@@ -1,7 +1,8 @@
 'use client';
 /** The end-to-end workflow as a scroll-driven timeline: the rail fills with scroll progress, nodes ignite as they enter view. */
 import { useRef } from 'react';
-import { motion, useInView, useReducedMotion, useScroll, useSpring } from 'framer-motion';
+import { motion, useInView, useScroll, useSpring } from "framer-motion";
+import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 import {
   Brain, ClipboardCheck, Coins, FileText, Gauge, Lightbulb, Lock, MessagesSquare, Plug, Radar, Scale, Store, type LucideIcon,
 } from 'lucide-react';

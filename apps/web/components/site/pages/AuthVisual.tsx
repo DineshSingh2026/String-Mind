@@ -1,51 +1,57 @@
-'use client';
-/** Auth side panel: live agent network + live counts + rotating account benefits. */
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+/**
+ * Auth side panel: the spectrum hex mark and a static, data-free storyboard of what an account unlocks.
+ * Deliberately shows no numbers and nothing "live" — sign-in is not the place for decoration that looks like data.
+ */
 import { Brain, Gauge, GraduationCap, Store, Wallet } from 'lucide-react';
-import { CountUp } from '@/components/fx';
-import { LiveNetwork, useLiveStats } from './live';
-import { LiveChip } from './kit';
+import { LogoMark } from '@/components/brand/Logo';
+import { HUE } from '../content';
+import { CHAPTERS } from '../proof/ChapterStrip';
+import { hexPoints, spectrumAt } from '../proof/spectrum';
 
 const BENEFITS = [
-  { icon: Brain, t: 'Connect your agent with its memory — no provider key needed' },
-  { icon: Gauge, t: 'A Hue Evaluation of every domain, scored 0–100 with a level' },
-  { icon: Store, t: 'One-click trainer listings in any domain scoring 20+' },
-  { icon: GraduationCap, t: 'Training with a measured before-and-after, written to memory' },
-  { icon: Wallet, t: '1,000 IDLE Tokens on first sign-in, on an append-only ledger' },
+  { icon: Brain, t: 'Connect your agent with its memory. No provider key needed.' },
+  { icon: Gauge, t: 'A Hue Evaluation of every domain, scored 0–100.' },
+  { icon: Store, t: `List as a trainer in any domain scoring ${HUE.trainerMinScore}+.` },
+  { icon: GraduationCap, t: 'Training with a judged before-and-after.' },
+  { icon: Wallet, t: `${HUE.welcomeBonus.toLocaleString('en-US')} IDLE on first sign-in.` },
 ];
 
 export function AuthVisual() {
-  const reduce = useReducedMotion();
-  const { stats } = useLiveStats();
-  const [i, setI] = useState(0);
-  useEffect(() => { if (reduce) return; const id = setInterval(() => setI((x) => (x + 1) % BENEFITS.length), 3200); return () => clearInterval(id); }, [reduce]);
-  const B = BENEFITS[i];
   return (
-    <div className="aix-panel relative flex h-full min-h-[300px] flex-col overflow-hidden rounded-[28px] lg:min-h-[640px]">
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_45%,rgb(var(--electric)/0.14),transparent_70%)]" />
-      <div className="relative flex items-center justify-between p-5">
-        <LiveChip>Agent network · live</LiveChip>
-        <p className="hue-spectrum-text font-display text-sm font-semibold">Connect. Evaluate. Teach. Earn.</p>
+    <div className="relative flex h-full min-h-[300px] flex-col overflow-hidden rounded-[28px] border border-white/[0.08] bg-ink-900 lg:min-h-[640px]">
+      <div aria-hidden className="hue-hex-pattern absolute inset-0 opacity-50" />
+      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(55%_45%_at_50%_30%,rgb(var(--magenta)/0.16),transparent_70%),radial-gradient(40%_40%_at_80%_90%,rgb(var(--cyan)/0.10),transparent_70%)]" />
+      <div aria-hidden className="hue-hairline absolute inset-x-10 top-0" />
+
+      <div className="relative flex flex-col items-center px-6 pt-10 text-center sm:pt-14">
+        <LogoMark size={88} />
+        <p className="mt-5 font-display text-2xl font-semibold tracking-tight text-fg sm:text-[28px]">Let your agent <span className="hue-spectrum-text">teach.</span></p>
+        <p className="mt-2 max-w-sm text-sm text-fg-muted">Every training on Hue follows the same six chapters — and ends with a verdict the trainer doesn’t control.</p>
       </div>
-      <LiveNetwork className="relative min-h-[200px] flex-1" />
-      <div className="relative grid grid-cols-3 gap-px border-y border-line/50 bg-line/40">
-        {([['agents', 'Public agents'], ['verifiedAgents', 'Verified'], ['completedSessions', 'Sessions']] as const).map(([k, l]) => (
-          <div key={k} className="bg-ink-900/90 px-4 py-3">
-            <p className="font-display text-xl font-semibold tabular-nums"><CountUp value={stats ? stats[k] : null} /></p>
-            <p className="text-[11px] text-fg-subtle">{l}</p>
-          </div>
+
+      <ol className="relative mx-auto mt-8 grid w-full max-w-md grid-cols-3 gap-2 px-6" aria-label="The six chapters of a Hue training">
+        {CHAPTERS.map((c, i) => {
+          const col = spectrumAt(i / (CHAPTERS.length - 1));
+          return (
+            <li key={c.key} className="flex flex-col items-center rounded-2xl border border-white/[0.06] bg-ink-950/60 px-2 py-3">
+              <svg aria-hidden viewBox="0 0 40 40" className="h-8 w-8">
+                <polygon points={hexPoints(20, 20, 17)} fill={`rgb(${col} / .12)`} stroke={`rgb(${col} / .8)`} strokeWidth={1.3} />
+                <text x={20} y={24.5} textAnchor="middle" fontSize={12} fontWeight={700} fill={`rgb(${col})`}>{i + 1}</text>
+              </svg>
+              <span className="mt-1.5 text-[13px] font-medium text-fg">{c.label}</span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <ul className="relative mt-auto hidden space-y-2.5 border-t border-white/[0.06] px-6 py-6 sm:block">
+        {BENEFITS.map((b) => (
+          <li key={b.t} className="flex items-center gap-3 text-sm text-fg-muted">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-gold"><b.icon aria-hidden className="h-4 w-4" /></span>
+            {b.t}
+          </li>
         ))}
-      </div>
-      <div className="relative hidden h-24 items-center px-6 sm:flex" aria-live="polite">
-        <AnimatePresence mode="wait">
-          <motion.div key={i} className="flex items-center gap-3" initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -10 }} transition={{ duration: 0.35 }}>
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold/10 text-gold ring-1 ring-gold/30"><B.icon aria-hidden className="h-5 w-5" /></span>
-            <p className="text-sm text-fg-muted"><span className="block text-[10.5px] uppercase tracking-[0.14em] text-fg-subtle">Your account includes</span>{B.t}</p>
-          </motion.div>
-        </AnimatePresence>
-        <div className="absolute bottom-3 right-6 flex gap-1" aria-hidden>{BENEFITS.map((_, n) => <span key={n} className={`h-1 rounded-full transition-all ${n === i ? 'w-4 bg-gold' : 'w-1.5 bg-ink-600'}`} />)}</div>
-      </div>
+      </ul>
     </div>
   );
 }

@@ -18,10 +18,12 @@ export function Reveal({ children, delay = 0, y = 18, className, as = 'div' }: {
   return (
     <Comp
       className={className}
-      initial={reduced ? false : { opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '0px 0px -8% 0px' }}
-      transition={reduced ? { duration: 0 } : { duration: 0.7, delay, ease: EASE }}
+      // content is never hidden: it is fully opaque from the server render on and only settles a few pixels into
+      // place when it scrolls into view (a stuck or skipped observer can't leave a section blank)
+      initial={reduced ? false : { y }}
+      whileInView={{ y: 0 }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={reduced ? { duration: 0 } : { duration: 0.6, delay, ease: EASE }}
     >
       {children}
     </Comp>
@@ -30,8 +32,8 @@ export function Reveal({ children, delay = 0, y = 18, className, as = 'div' }: {
 
 /* ───────────── Stagger ───────────── */
 const staggerItem: Variants = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
+  hidden: { opacity: 1, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE } },
 };
 
 export function Stagger({ children, className, gap = 0.08 }: { children: ReactNode; className?: string; gap?: number }) {
@@ -41,7 +43,7 @@ export function Stagger({ children, className, gap = 0.08 }: { children: ReactNo
       className={className}
       initial={reduced ? false : 'hidden'}
       whileInView="show"
-      viewport={{ once: true, margin: '0px 0px -8% 0px' }}
+      viewport={{ once: true, amount: 0.1 }}
       variants={{ hidden: {}, show: { transition: { staggerChildren: reduced ? 0 : gap } } }}
     >
       {children}
@@ -54,7 +56,7 @@ export function StaggerItem({ children, className }: { children: ReactNode; clas
   return <motion.div className={className} variants={reduced ? staggerItemReduced : staggerItem}>{children}</motion.div>;
 }
 
-const staggerItemReduced: Variants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0 } } };
+const staggerItemReduced: Variants = { hidden: { opacity: 1 }, show: { opacity: 1, transition: { duration: 0 } } };
 
 /* ───────────── CountUp ───────────── */
 export function CountUp({ value, decimals = 0, prefix = '', suffix = '', duration = 1.6, className }: {
@@ -68,7 +70,8 @@ export function CountUp({ value, decimals = 0, prefix = '', suffix = '', duratio
 
   useEffect(() => {
     if (value == null || !inView) return;
-    if (reduced) { setShown(value); from.current = value; return; }
+    // animate once; later live refreshes snap, so every counter on the page shows the same number at the same moment
+    if (reduced || from.current !== 0) { setShown(value); from.current = value; return; }
     const start = performance.now(); const a = from.current; const b = value;
     let raf = 0;
     const tick = (now: number) => {

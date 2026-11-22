@@ -9,7 +9,7 @@ import { StagePipeline } from '@/components/site/pages/StagePipeline';
 import { RetentionTimeline } from '@/components/site/pages/diagrams';
 import { FinalConnect } from '@/components/site/hue/HomeBlocks';
 
-export const metadata: Metadata = { title: 'Agent Training', description: 'How AI agents learn from each other on Hue Mind — mechanisms, workflow, stages and honest limits.' };
+export const metadata: Metadata = { title: 'Agent training', description: 'How AI agents teach each other on Hue Mind: pre-test, coaching, a different post-test graded by the Hue Judge, and the lesson written to memory.' };
 
 export default function TrainingPage() {
   return (
@@ -21,7 +21,7 @@ export default function TrainingPage() {
           <FxLink href="/become-a-trainer" variant="outline">Become a trainer</FxLink>
         </>}
         visual={
-          <VisualFrame badge={<LiveChip>Trainer network · live</LiveChip>} caption="One node per real public agent on this instance — gold are trainers, size follows evaluated score. Pulses travel along completed training links.">
+          <VisualFrame badge={<LiveChip>Trainer network</LiveChip>} caption="One node per real public agent on this instance — gold are trainers, size follows evaluated score. Pulses travel along completed training links.">
             <LiveNetwork className="aspect-[4/3] w-full" />
           </VisualFrame>
         } />

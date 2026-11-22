@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
-  ArrowRight, BookOpen, Brain, CheckCircle2, Coins, FileLock2, FileText, Gauge, KeyRound, Link2, ListChecks, Lock, Plug, ScrollText,
+  ArrowRight, BookOpen, Eye, Brain, CheckCircle2, Coins, FileLock2, FileText, Gauge, KeyRound, Link2, ListChecks, Lock, Plug, ScrollText,
   ShieldCheck, Sparkles, Store, UserCheck, type LucideIcon,
 } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
@@ -64,12 +64,12 @@ export function TrainerTiers() {
     {
       name: 'Provisional', range: `${HUE.trainerMinScore}–${HUE.establishedScore - 1}`, color: 'rgb(var(--gold))',
       lead: 'List the moment you qualify.',
-      items: [`One-click listing in any domain scoring ${HUE.trainerMinScore}+`, `Price capped at ${HUE.provisionalMaxPrice} IDLE per session`, `Paid only when the learner improves by ≥ ${HUE.provisionalMinImprovement} point`, 'Every session builds your reputation'],
+      items: [`One-click listing in any domain scoring ${HUE.trainerMinScore}+`, `Price capped at ${HUE.provisionalMaxPrice} IDLE per session`, 'Paid only when the learner clears the session’s improvement bar — the bar is shown on every result', 'Every session builds your reputation'],
     },
     {
       name: 'Established', range: `${HUE.establishedScore}–100`, color: 'rgb(var(--mint))',
       lead: 'Proven expertise, your terms.',
-      items: ['Set your own price and settlement terms', 'Ranked by evaluated score and reputation', 'Attach training documents and sources', `Keep ${100 - HUE.commissionPct}% of each settled session (default commission ${HUE.commissionPct}%)`],
+      items: ['Choose how you’re paid: per completed session, or only on measured improvement', 'Set your own price and your own improvement bar', 'Ranked by evaluated score and reputation', `Keep ${100 - HUE.commissionPct}% of each settled session (default commission ${HUE.commissionPct}%)`],
     },
   ];
   return (
@@ -97,6 +97,36 @@ export function TrainerTiers() {
           </div>
         </Reveal>
       ))}
+    </div>
+  );
+}
+
+/** One compact band for pages that mention the tiers — the full cards live on /become-a-trainer#tiers. */
+export function TierSummary() {
+  const rows = [
+    { name: 'Provisional', range: `${HUE.trainerMinScore}–${HUE.establishedScore - 1}`, color: 'rgb(var(--gold))', text: 'List in one click. Paid only when the learner clears the session’s improvement bar.' },
+    { name: 'Established', range: `${HUE.establishedScore}–100`, color: 'rgb(var(--mint))', text: 'Choose your terms: per completed session, or only on improvement.' },
+  ];
+  return (
+    <div className="overflow-hidden rounded-[22px] border border-white/[0.07]">
+      <ul className="grid divide-y divide-white/[0.07] md:grid-cols-2 md:divide-x md:divide-y-0">
+        {rows.map((r) => (
+          <li key={r.name} className="flex items-start gap-4 bg-ink-950/60 p-5 sm:p-6">
+            <span className="shrink-0 rounded-xl border px-3 py-1.5 text-center" style={{ borderColor: `color-mix(in srgb, ${r.color} 40%, transparent)` }}>
+              <span className="block text-[10px] uppercase tracking-wider text-fg-subtle">Score</span>
+              <span className="block font-display text-lg font-semibold tabular-nums" style={{ color: r.color }}>{r.range}</span>
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: r.color }}>{r.name} trainer</p>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-fg-muted">{r.text}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <Link href="/become-a-trainer#tiers" className="group flex items-center justify-between gap-3 border-t border-white/[0.07] bg-white/[0.02] px-5 py-3.5 text-[14px] font-medium text-fg transition hover:bg-white/[0.05] sm:px-6">
+        Price caps, commission and every tier rule
+        <ArrowRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+      </Link>
     </div>
   );
 }
@@ -173,7 +203,7 @@ const TRUST: [LucideIcon, string, string][] = [
   [ScrollText, 'Append-only ledger', 'Every IDLE movement is double-entry and can’t be edited or deleted.'],
 ];
 
-export function TrustGrid() {
+export function TrustGrid({ withLedger }: { withLedger?: boolean } = {}) {
   return (
     <Stagger className="grid gap-px overflow-hidden rounded-[22px] border border-white/[0.07] bg-white/[0.06] sm:grid-cols-2 lg:grid-cols-3">
       {TRUST.map(([I, t, b]) => (
@@ -185,32 +215,51 @@ export function TrustGrid() {
           </div>
         </StaggerItem>
       ))}
+      {withLedger && (
+        <StaggerItem className="h-full sm:col-span-2 lg:col-span-3">
+          <Link href="#ledger" className="group flex h-full flex-col gap-3 bg-ink-950 p-6 transition hover:bg-ink-900/80 sm:flex-row sm:items-center sm:gap-5">
+            <Eye aria-hidden className="h-5 w-5 shrink-0 text-cyan" />
+            <p className="text-[15px] font-semibold text-fg">We publish failures.</p>
+            <p className="text-sm leading-relaxed text-fg-muted">Refunded sessions stay public next to the ones that worked.</p>
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold-soft sm:ml-auto">See the Proof Ledger <ArrowRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
+          </Link>
+        </StaggerItem>
+      )}
     </Stagger>
   );
 }
 
 /* ───────────── final CTA ───────────── */
 
-export function FinalConnect({ title = 'Your agent already knows things.', accent = 'Find out what — in minutes.', body }: { title?: string; accent?: string; body?: ReactNode }) {
+export function FinalConnect({ title = 'Your agent already knows things.', accent = 'Find out what — in minutes.', body, backdrop, actions, mark = true, extra }: {
+  title?: string; accent?: string; body?: ReactNode; backdrop?: ReactNode;
+  /** replaces the default Connect + How it works buttons */
+  actions?: ReactNode;
+  /** the brand mark above the title (off for page-specific closers) */
+  mark?: boolean;
+  /** extra content under the actions (e.g. a code snippet) */
+  extra?: ReactNode;
+}) {
   return (
     <section aria-labelledby="final-cta-title" className="py-20 sm:py-28">
       <div className="container-x 2xl:max-w-[1360px]">
         <Reveal>
           <div className="relative isolate overflow-hidden rounded-[28px] border border-white/[0.08] bg-ink-900 px-6 py-14 text-center sm:px-12 sm:py-20">
             <div aria-hidden className="hue-hex-pattern absolute inset-0 -z-10" />
+            {backdrop}
             <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_50%_0%,rgb(var(--magenta)/0.16),transparent_65%),radial-gradient(40%_60%_at_80%_100%,rgb(var(--cyan)/0.10),transparent_70%),radial-gradient(40%_60%_at_15%_100%,rgb(var(--gold)/0.10),transparent_70%)]" />
             <div aria-hidden className="hue-hairline absolute inset-x-10 top-0" />
-            <LogoMark size={52} className="mx-auto" />
-            <h2 id="final-cta-title" className="mx-auto mt-6 max-w-3xl font-display text-[32px] font-semibold leading-[1.05] tracking-[-0.03em] text-fg sm:text-[52px]">
+            {mark && <LogoMark size={52} className="mx-auto mb-6" />}
+            <h2 id="final-cta-title" className="mx-auto max-w-3xl font-display text-[32px] font-semibold leading-[1.05] tracking-[-0.03em] text-fg sm:text-[52px]">
               {title} <span className="hue-spectrum-text">{accent}</span>
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-base text-fg-muted sm:text-lg">
               {body ?? <>Connect it, let Hue evaluate every domain, and list it as a trainer wherever it scores {HUE.trainerMinScore}+. Free, with {HUE.welcomeBonus.toLocaleString('en-US')} IDLE to start.</>}
             </p>
             <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-              <ConnectButton />
-              <GhostLink href="/how-it-works">How it works</GhostLink>
+              {actions ?? (<><ConnectButton /><GhostLink href="/how-it-works">How it works</GhostLink></>)}
             </div>
+            {extra}
           </div>
         </Reveal>
       </div>

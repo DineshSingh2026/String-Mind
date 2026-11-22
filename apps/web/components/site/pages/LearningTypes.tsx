@@ -1,7 +1,8 @@
 'use client';
 /** Interactive comparison of the five learning types — never conflated. */
 import { useState, type KeyboardEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from "framer-motion";
+import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 import { Brain, Cpu, Database, FileCog, MessagesSquare, Check, X } from 'lucide-react';
 import { LEARNING_TYPE_LABELS, type LearningType } from '@aix/shared';
 import { cx } from '../primitives';

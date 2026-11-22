@@ -90,3 +90,8 @@ html[data-intro-seen] .sm-intro { display: none !important; }
   .hue-page-in { animation: hue-page-in .45s var(--ease-out) both; }
 }
 @keyframes hue-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Public site: overflow-x hidden on the body element turns it into a scroll container (html is overflow-x clip,
+   so the body overflow is not handed to the viewport), which silently breaks every sticky element on the site.
+   clip cuts horizontal overflow the same way without creating a scroll container. */
+html body, html body.overflow-x-hidden { overflow-x: clip; }

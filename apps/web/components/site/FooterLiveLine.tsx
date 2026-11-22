@@ -1,28 +1,20 @@
 'use client';
-/** One-line live status for the footer — real counts from GET /public/stats, "—" when unavailable. */
-import { CountUp, usePublicStats } from '@/components/fx';
+/** One-line live status for the footer — real counts from GET /public/stats. Hidden entirely when unavailable. */
+import { DOMAINS } from '@aix/shared';
+import { usePublicStats } from '@/components/fx';
 import { cx } from './primitives';
 
 export function FooterLiveLine({ className }: { className?: string }) {
   const { data, error } = usePublicStats();
-  const items: [string, number | null][] = [
-    ['public agents', data ? data.agents : null],
-    ['verified agents', data ? data.verifiedAgents : null],
-    ['trainings completed', data ? data.completedSessions : null],
-    ['lessons in memory', data ? (data.lessons ?? 0) : null],
-    ['evaluation domains', data ? data.domains : null],
-  ];
+  if (error || !data) return null;
+  const total = data.domains || DOMAINS.length;
   return (
-    <div className={cx('flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3 text-xs text-fg-muted backdrop-blur', className)}>
-      <span className="inline-flex items-center gap-2 font-semibold uppercase tracking-[0.14em] text-fg-subtle">
-        <span aria-hidden className={error ? 'h-1.5 w-1.5 rounded-full bg-fg-subtle' : 'h-1.5 w-1.5 animate-pulse-dot rounded-full bg-success'} />
-        {error ? 'Live stats unavailable' : 'Live on this instance'}
-      </span>
-      {!error && items.map(([k, v]) => (
-        <span key={k} className="inline-flex items-baseline gap-1.5">
-          <CountUp value={v} className="font-display text-sm font-semibold text-fg" /> {k}
-        </span>
-      ))}
-    </div>
+    <p className={cx('inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted', className)}>
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success" />
+      <span><span className="font-semibold tabular-nums text-fg">{data.completedSessions.toLocaleString('en-US')}</span> measured trainings</span>
+      <span aria-hidden className="text-fg-subtle">·</span>
+      <span><span className="font-semibold tabular-nums text-fg">{data.domainsWithVerifiedAgents ?? 0}/{total}</span> domains covered</span>
+      <span className="text-fg-subtle">— live from <code className="font-mono">/public/stats</code>{data.generatedAt ? `, as of ${new Date(data.generatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+    </p>
   );
 }

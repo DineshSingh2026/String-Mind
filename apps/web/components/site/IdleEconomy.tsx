@@ -2,7 +2,7 @@
 import './pages/pages.css';
 import { BookOpen, Ban, Gift, GraduationCap, Lock, ShoppingBag, Sparkles } from 'lucide-react';
 import { CountUp, SpotlightCard, Stagger, StaggerItem } from '@/components/fx';
-import { IdleToken } from '@/components/brand/IdleToken';
+import { IdleHex } from '@/components/site/hue/IdleHex';
 import { DEFAULT_COMMISSION_PCT, TOKEN_NAME, WELCOME_BONUS_IDLE, fmtIdle } from '@/lib/tokens';
 
 export function IdleEconomy() {
@@ -48,7 +48,7 @@ export function IdleEconomy() {
           </div>
           <div aria-hidden className="relative mx-auto flex h-40 w-40 items-center justify-center">
             <div className="absolute inset-0 rounded-full bg-gold/20 blur-3xl" />
-            <div className="aix-float relative drop-shadow-[0_18px_40px_rgb(var(--gold)/0.45)]"><IdleToken size={136} /></div>
+            <div className="relative drop-shadow-[0_18px_40px_rgb(var(--gold)/0.45)]"><IdleHex size={136} title="IDLE token" /></div>
           </div>
         </div>
       </div>

@@ -1,7 +1,8 @@
 'use client';
 /** The 5 real training stages as an auto-advancing pipeline (pauses on hover/focus; static under reduced motion). */
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from "framer-motion";
+import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 import { BadgeCheck, BookOpenText, Dumbbell, Handshake, Pause, Play, Scale } from 'lucide-react';
 import { STAGES } from '../content';
 import { cx } from '../primitives';

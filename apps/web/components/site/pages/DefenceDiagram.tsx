@@ -1,7 +1,8 @@
 'use client';
 /** Layered defence diagram. Each ring is a control that exists in the Hue Mind codebase. */
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from "framer-motion";
+import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 import { Fingerprint, Building2, KeyRound, ScrollText, Scale, ShieldAlert, type LucideIcon } from 'lucide-react';
 import { cx } from '../primitives';
 

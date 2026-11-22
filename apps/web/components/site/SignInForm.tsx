@@ -3,7 +3,8 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { mutate } from 'swr';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from "framer-motion";
+import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { Alert, Button, Field, Input } from '@/components/ui';

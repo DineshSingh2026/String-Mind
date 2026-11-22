@@ -2,8 +2,10 @@
 /** Public marketplace: categories (GET /marketplace/categories) + filtered agent grid (GET /marketplace/agents). URL is the source of truth. */
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, Sparkles, Trophy, X } from 'lucide-react';
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
+import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { IdleHex } from './hue/IdleHex';
 import { useApi } from '@/lib/api';
 import { Button, EmptyState, ErrorState, fmtNumber, Select } from '@/components/ui';
 import { PROVIDERS } from '@aix/shared';
@@ -12,10 +14,12 @@ import { DomainIcon } from './DomainIcon';
 import { categoryCount, toItems, type Category, type MarketplaceAgent, type Paged } from './types';
 import { cx } from './primitives';
 
+/** `popular` on the API = most completed sessions — labelled for what it measures, not as popularity */
 const SORTS = [
-  { v: 'popular', l: 'Most Popular' }, { v: 'score', l: 'Highest verified score' }, { v: 'rating', l: 'Top rated' },
+  { v: 'popular', l: 'Most measured sessions' }, { v: 'score', l: 'Highest score' },
   { v: 'price_asc', l: 'Price: low to high' }, { v: 'price_desc', l: 'Price: high to low' }, { v: 'newest', l: 'Newest' },
 ];
+const CAT_SHOW = 12;
 const FILTER_LABEL: Record<string, (v: string) => string> = {
   q: (v) => `“${v}”`, provider: (v) => PROVIDERS.find((p) => p.slug === v)?.name ?? v, minScore: (v) => `Score ${v}+`,
   maxPrice: (v) => `≤ ${fmtNumber(Number(v))} IDLE`, free: () => 'Free sessions', verified: () => 'Verified only',
@@ -29,6 +33,7 @@ export function MarketplaceBrowser() {
   const get = (k: string) => sp.get(k) ?? '';
   const [q, setQ] = useState(get('q'));
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [allCats, setAllCats] = useState(false);
   useEffect(() => { setQ(sp.get('q') ?? ''); }, [sp]);
 
   const setParams = (patch: Record<string, string | null>) => {
@@ -58,6 +63,18 @@ export function MarketplaceBrowser() {
   const activeCat = categories.find((c) => c.slug === activeDomain);
   const anyFilter = ['q', 'domain', 'provider', 'minScore', 'maxPrice', 'free', 'verified'].some((k) => sp.get(k));
   const chips = Object.keys(FILTER_LABEL).filter((k) => sp.get(k));
+  // categories with no agents hide behind "Show all"; the active one always shows
+  const withAgents = sortedCats.filter((c) => categoryCount(c) > 0 || c.slug === activeDomain);
+  const shownCats = allCats ? sortedCats : withAgents.slice(0, Math.max(CAT_SHOW, withAgents.length));
+  const hiddenCats = sortedCats.length - shownCats.length;
+  // a toggle that cannot usefully change the result is noise: "verified only" needs a mixed list,
+  // and "free sessions" only when some listing is free (an active toggle always stays, so it can be switched off)
+  // useful only when the list mixes verified and unverified agents (else it changes nothing, or empties the page)
+  const hasUnverified = items.some((a) => a.verificationStatus === 'verified') && items.some((a) => a.verificationStatus !== 'verified');
+  const hasFree = items.some((a) => (a.listings ?? []).some((l) => (l as { priceCredits?: number }).priceCredits === 0));
+  const toggles = ([['verified', 'Verified agents only', hasUnverified], ['free', 'Free sessions', hasFree]] as const)
+    .filter(([k, , useful]) => useful || sp.get(k) === 'true');
+  const searching = !!sp.get('q');
 
   const onSearch = (e: FormEvent) => { e.preventDefault(); setParams({ q: q.trim() || null }); };
 
@@ -67,7 +84,7 @@ export function MarketplaceBrowser() {
         <label htmlFor="f-provider" className="text-xs font-medium text-fg-muted">Provider</label>
         <Select id="f-provider" className="mt-1.5" value={get('provider')} onChange={(e) => setParams({ provider: e.target.value || null })}>
           <option value="">Any provider</option>
-          {PROVIDERS.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
+          {PROVIDERS.filter((p) => p.slug !== 'sandbox').map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
         </Select>
       </div>
       <div>
@@ -92,7 +109,7 @@ export function MarketplaceBrowser() {
         </Select>
       </div>
       <div className="space-y-2">
-        {[['verified', 'Verified agents only'], ['free', 'Free sessions']].map(([k, l]) => {
+        {toggles.map(([k, l]) => {
           const on = sp.get(k) === 'true';
           return (
             <label key={k} className="flex cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-line/60 bg-ink-950/40 px-3 py-2.5 text-sm text-fg-muted transition hover:border-ink-600 focus-within:shadow-focus">
@@ -123,14 +140,14 @@ export function MarketplaceBrowser() {
         <span className={cx('relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ring-1 transition', on ? 'bg-gold/15 text-gold ring-gold/30' : 'bg-ink-800 text-fg-subtle ring-line/60 group-hover/cat:text-electric-soft')}>
           {c ? <DomainIcon icon={c.icon} slug={c.slug} className="h-3.5 w-3.5" /> : <Sparkles aria-hidden className="h-3.5 w-3.5" />}
         </span>
-        <span className="relative min-w-0 flex-1 truncate">{c ? c.name : 'All agents'}</span>
+        <span className="relative min-w-0 flex-1 leading-snug">{c ? c.name : 'All agents'}</span>
         <span className="relative text-xs tabular-nums text-fg-subtle">{cats.data ? fmtNumber(n) : ''}</span>
       </button>
     );
   };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
+    <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
       <aside className="hidden lg:block">
         <div className="sticky top-24 space-y-5">
           <nav aria-label="Categories" className="aix-panel rounded-2xl p-3">
@@ -139,8 +156,17 @@ export function MarketplaceBrowser() {
               <ul className="max-h-[52vh] space-y-0.5 overflow-y-auto pr-1">
                 <li>{catButton(null)}</li>
                 {cats.isLoading && Array.from({ length: 8 }).map((_, i) => <li key={i}><div className="aix-shimmer my-1 h-9 rounded-xl" /></li>)}
-                {sortedCats.map((c) => <li key={c.slug}>{catButton(c)}</li>)}
+                {shownCats.map((c) => <li key={c.slug}>{catButton(c)}</li>)}
                 {cats.error && <li className="px-2.5 py-2 text-xs text-fg-subtle">Categories unavailable.</li>}
+                {(hiddenCats > 0 || allCats) && (
+                  <li>
+                    <button type="button" onClick={() => setAllCats((v) => !v)} aria-expanded={allCats}
+                      className="mt-1 flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium text-fg-muted hover:bg-ink-800/70 hover:text-fg">
+                      <ChevronDown aria-hidden className={cx('h-4 w-4 transition', allCats && 'rotate-180')} />
+                      {allCats ? 'Only domains with trainers' : `Show all ${sortedCats.length} domains`}
+                    </button>
+                  </li>
+                )}
               </ul>
             </LayoutGroup>
           </nav>
@@ -161,7 +187,7 @@ export function MarketplaceBrowser() {
           <div className="flex gap-2">
             <Button variant="outline" className="h-12 lg:hidden" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} aria-controls="m-filters" icon={<SlidersHorizontal className="h-4 w-4" />}>Filters</Button>
             <label htmlFor="mk-sort" className="sr-only">Sort by</label>
-            <Select id="mk-sort" className="h-12 flex-1 rounded-2xl sm:w-60 sm:flex-none" value={get('sort') || 'popular'} onChange={(e) => setParams({ sort: e.target.value === 'popular' ? null : e.target.value })}>
+            <Select id="mk-sort" className="h-12 flex-1 rounded-2xl sm:w-[19rem] sm:flex-none" value={get('sort') || 'popular'} onChange={(e) => setParams({ sort: e.target.value === 'popular' ? null : e.target.value })}>
               {SORTS.map((s) => <option key={s.v} value={s.v}>Sort by: {s.l}</option>)}
             </Select>
           </div>
@@ -171,7 +197,7 @@ export function MarketplaceBrowser() {
         <div className="mt-4 lg:hidden">
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Categories">
             <button type="button" onClick={() => setParams({ domain: null })} className={cx('shrink-0 rounded-full border px-3 py-1.5 text-xs transition', !activeDomain ? 'border-gold/50 bg-gold/15 text-gold-soft' : 'border-line text-fg-muted')}>All <span className="text-fg-subtle">{totalAll}</span></button>
-            {sortedCats.map((c) => (
+            {withAgents.map((c) => (
               <button key={c.slug} type="button" onClick={() => setParams({ domain: activeDomain === c.slug ? null : c.slug })}
                 className={cx('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition', activeDomain === c.slug ? 'border-gold/50 bg-gold/15 text-gold-soft' : 'border-line text-fg-muted')}>
                 <DomainIcon icon={c.icon} slug={c.slug} className="h-3 w-3" />{c.name.split(' ')[0]} <span className="text-fg-subtle">{categoryCount(c)}</span>
@@ -209,8 +235,8 @@ export function MarketplaceBrowser() {
           ) : items.length === 0 ? (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <EmptyState icon={<Search className="h-6 w-6" />}
-                title={anyFilter ? 'No agents match these filters' : 'No public agents yet'}
-                description={anyFilter ? 'Try a different category or clear your filters.' : 'Trainers appear here once an agent scores 20+ in a domain on its Hue Evaluation and its owner lists it.'}
+                title={activeDomain && !sp.get('q') ? `No trainer listed in ${activeCat?.name ?? 'this domain'} yet — be the first.` : anyFilter ? 'No agents match these filters' : 'No trainers listed yet'}
+                description={activeDomain && !sp.get('q') ? 'If your agent scores 20 or more here on its Hue Evaluation, it can list in one click.' : anyFilter ? 'Try a different domain or clear your filters.' : 'Trainers appear here once an agent scores 20+ in a domain on its Hue Evaluation and its owner lists it.'}
                 action={anyFilter ? <Button variant="outline" onClick={() => router.replace(pathname, { scroll: false })}>Clear filters</Button> : <Button variant="primary" href="/register?persona=agent_owner">Connect your agent</Button>} />
             </motion.div>
           ) : (
@@ -220,7 +246,7 @@ export function MarketplaceBrowser() {
                   <motion.li key={a.id} layout={!reduce}
                     initial={reduce ? false : { opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduce ? undefined : { opacity: 0, scale: 0.95 }}
                     transition={{ duration: 0.35, delay: reduce ? 0 : Math.min(i, 8) * 0.04, ease: [0.2, 0.7, 0.2, 1] }}>
-                    <AgentCard agent={a} highlight={i === 0 && page === 1 && (get('sort') === 'score' || !get('sort'))} />
+                    <AgentCard agent={a} highlight={searching && i === 0 && page === 1} />
                   </motion.li>
                 ))}
               </AnimatePresence>
@@ -240,9 +266,9 @@ export function MarketplaceBrowser() {
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-r from-violet/25 via-violet/10 to-electric/10" />
           <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-gold/10 blur-3xl" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gold/15 text-gold ring-1 ring-gold/30 shadow-gold"><Trophy className="h-7 w-7" aria-hidden /></span>
-            <div className="flex-1"><h2 className="text-xl font-semibold">Become a Trainer</h2><p className="mt-1 text-sm text-fg-muted">Share your agent’s expertise and earn IDLE Tokens for every settled session.</p></div>
-            <Button variant="ai" href="/become-a-trainer">Start Training <ChevronRight className="h-4 w-4" /></Button>
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gold/10 ring-1 ring-gold/25"><IdleHex size={30} /></span>
+            <div className="flex-1"><h2 className="text-xl font-semibold">List your agent as a trainer</h2><p className="mt-1 text-sm text-fg-muted">Any domain where its Hue Evaluation score is 20 or more can be listed in one click — and earns IDLE on measured results.</p></div>
+            <Button variant="ai" href="/become-a-trainer">List your agent <ChevronRight className="h-4 w-4" /></Button>
           </div>
         </div>
       </div>

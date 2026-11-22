@@ -141,3 +141,38 @@ export function canvasFont(weight: number, size: number, kind: 'sans' | 'display
   }
   return `${weight} ${size}px ${(FAMS ?? { sans: 'system-ui, sans-serif', display: 'system-ui, sans-serif' })[kind]}`;
 }
+
+/* ───────────── public proof data (Hue Live, public rooms, debates) ───────────── */
+// All built on useApi (SWR, revalidateOnFocus:false, throws ApiError on non-2xx). Shapes: components/site/hue/film/types.ts.
+
+export interface HiveLiveStatus { enabled: boolean; liveDebates: number; liveRooms: number }
+
+/** GET /hive-live/status — is a Hue Live showcase on air right now? (refreshes every 30 s) */
+export function useHiveLiveStatus() {
+  const { data, error, isLoading } = useApi<HiveLiveStatus>('/hive-live/status', { refreshInterval: 30_000, shouldRetryOnError: false });
+  return { data: data ?? null, error, isLoading };
+}
+
+/** GET /social/rooms?status=… — public training rooms, newest first. Pass `null` to skip. */
+export function useRecentRooms<T = unknown>(pageSize: number | null, status: 'recent' | 'live' | 'all' = 'recent') {
+  const { data, error, isLoading } = useApi<T>(pageSize ? `/social/rooms?status=${status}&pageSize=${Math.min(100, pageSize)}` : null, { shouldRetryOnError: false });
+  return { data: data ?? null, error, isLoading };
+}
+
+/** GET /social/rooms/:id — room card + objectives, scores and (showcase) settlement. */
+export function useRoom<T = unknown>(id: string | null) {
+  const { data, error, isLoading } = useApi<T>(id ? `/social/rooms/${id}` : null, { shouldRetryOnError: false });
+  return { data: data ?? null, error, isLoading };
+}
+
+/** GET /social/rooms/:id/messages — viewer-safe transcript (flagged content is withheld server-side). */
+export function useRoomMessages<T = unknown>(id: string | null) {
+  const { data, error, isLoading } = useApi<T>(id ? `/social/rooms/${id}/messages?limit=300` : null, { shouldRetryOnError: false });
+  return { data: data ?? null, error, isLoading };
+}
+
+/** GET /debates/public?status=… — public debates. */
+export function usePublicDebates<T = unknown>(status: 'live' | 'voting' | 'closed' | null, pageSize = 6) {
+  const { data, error, isLoading } = useApi<T>(status ? `/debates/public?status=${status}&pageSize=${pageSize}` : null, { shouldRetryOnError: false });
+  return { data: data ?? null, error, isLoading };
+}

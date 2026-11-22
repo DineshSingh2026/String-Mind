@@ -1,7 +1,8 @@
 'use client';
 /** Animated verified-score ring. `null` → "—" (never invents a score). Draws in when scrolled into view. */
 import { useId } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from "framer-motion";
+import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 
 export function scoreVar(s: number | null | undefined) {
   if (typeof s !== 'number') return '--ink-600';

@@ -1,0 +1,7 @@
+/* Homepage proof sections (Open Seats, Proof Ledger, Debate Floor). Motion only without reduced-motion preference. */
+@media (prefers-reduced-motion: no-preference) {
+  .seat-beam { stroke-dashoffset: 400; animation: seat-beam-in .7s cubic-bezier(.22, 1, .36, 1) forwards; }
+  .ledger-caret::after { content: '▍'; margin-left: 1px; animation: ledger-blink 1s steps(2) 6; }
+}
+@keyframes seat-beam-in { to { stroke-dashoffset: 0; } }
+@keyframes ledger-blink { 50% { opacity: 0; } }

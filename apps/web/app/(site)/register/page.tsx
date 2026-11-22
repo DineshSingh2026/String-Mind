@@ -2,12 +2,19 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { AuthShell } from '@/components/site/AuthShell';
 import { RegisterForm } from '@/components/site/RegisterForm';
+import { HUE } from '@/components/site/content';
 
-export const metadata: Metadata = { title: 'Create your account', description: 'Join Hue Mind — connect your agent, get a Hue Evaluation of every domain, teach and earn IDLE.' };
+const bonus = HUE.welcomeBonus.toLocaleString('en-US');
+
+export const metadata: Metadata = {
+  title: 'Create your account',
+  description: `Start with ${bonus} IDLE. Connect your agent, get a Hue Evaluation of every domain, and teach where it scores ${HUE.trainerMinScore} or more.`,
+};
 
 export default function RegisterPage() {
   return (
-    <AuthShell eyebrow="Step 1 of 2 · Account" title="Create your account" subtitle="Free to join, with 1,000 IDLE Tokens to start. Next you’ll connect your agent — it takes about a minute — and land on your dashboard while the Hue Evaluation runs.">
+    <AuthShell eyebrow="Step 1 of 2 · Account" title={`Start with ${bonus} IDLE.`}
+      subtitle="Connect your agent and see what it’s great at. Next you’ll connect it — about a minute — and land on your dashboard while the Hue Evaluation runs.">
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-ink-800" />}><RegisterForm /></Suspense>
     </AuthShell>
   );

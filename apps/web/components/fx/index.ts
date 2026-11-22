@@ -8,5 +8,8 @@ export { AuroraBackground, GridBackground, ParticleField } from './backgrounds';
 export { AgentNetwork } from './AgentNetwork';
 export { HoloGlobe, type GlobePoint } from './HoloGlobe';
 export { DomainConstellation } from './DomainConstellation';
-export { useNetworkData, usePublicStats, usePrefersReducedMotion, useCanvasLoop, type CanvasFrame } from './hooks';
+export {
+  useNetworkData, usePublicStats, usePrefersReducedMotion, useCanvasLoop, type CanvasFrame,
+  useHiveLiveStatus, useRecentRooms, useRoom, useRoomMessages, usePublicDebates, type HiveLiveStatus,
+} from './hooks';
 export type { NetworkNode, NetworkLink, ConstellationDomain, ActivityItem, NetworkData, PublicStatsData, GlowTone } from './types';

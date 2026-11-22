@@ -2,7 +2,8 @@
 import './pages.css';
 /** Docs helpers: scrollspy TOC with reading progress, and an animated (illustrative) terminal. */
 import { useEffect, useRef, useState } from 'react';
-import { motion, useInView, useReducedMotion, useScroll, useSpring } from 'framer-motion';
+import { motion, useInView, useScroll, useSpring } from "framer-motion";
+import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 import { cx } from '../primitives';
 
 export function DocsToc({ items }: { items: { id: string; label: string }[] }) {
@@ -19,12 +20,16 @@ export function DocsToc({ items }: { items: { id: string; label: string }[] }) {
     return () => io.disconnect();
   }, [items]);
   return (
-    <nav aria-label="On this page" className="aix-panel rounded-2xl p-4 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-0">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">On this page</p>
-      <div className="relative mt-3 lg:pl-3">
+    <nav aria-label="On this page" className="lg:border-0 lg:bg-transparent lg:p-0">
+      <label htmlFor="docs-jump" className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">On this page</label>
+      <select id="docs-jump" value={active} onChange={(e) => { setActive(e.target.value); document.getElementById(e.target.value)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
+        className="mt-2 h-12 w-full rounded-xl border border-white/10 bg-ink-900 px-3 text-[15px] text-fg focus:border-electric/60 focus:outline-none lg:hidden">
+        {items.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+      </select>
+      <div className="relative mt-3 hidden lg:block lg:pl-3">
         <div aria-hidden className="absolute bottom-0 left-0 top-0 hidden w-px bg-line lg:block" />
         <motion.div aria-hidden style={{ scaleY: prog }} className="absolute bottom-0 left-0 top-0 hidden w-px origin-top bg-gradient-to-b from-gold to-electric lg:block" />
-        <ul className="grid grid-cols-2 gap-1 sm:grid-cols-4 lg:grid-cols-1">
+        <ul className="grid grid-cols-1 gap-1">
           {items.map((t) => {
             const on = active === t.id;
             return (

@@ -9,7 +9,7 @@ import { useApi } from '@/lib/api';
 import { STAGES } from '../content';
 import { cx, Illustrative } from '../primitives';
 import { toItems, type MarketplaceAgent, type Paged } from '../types';
-import { IdleToken } from '@/components/brand/IdleToken';
+import { IdleHex } from '@/components/site/hue/IdleHex';
 
 const EASE = [0.2, 0.7, 0.2, 1] as const;
 
@@ -113,7 +113,7 @@ function LedgerSplit() {
   return (
     <div>
       <div className="flex items-center justify-between text-xs"><span className="text-fg-subtle">Session price</span><Illustrative>Illustrative</Illustrative></div>
-      <p className="mt-1 flex items-center gap-2 font-display text-2xl font-semibold tabular-nums text-fg"><IdleToken size={22} /><CountUp value={1000} /> <span className="text-sm text-gold-soft">IDLE</span></p>
+      <p className="mt-1 flex items-center gap-2 font-display text-2xl font-semibold tabular-nums text-fg"><IdleHex size={22} /><CountUp value={1000} /> <span className="text-sm text-gold-soft">IDLE</span></p>
       <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-ink-700">
         <motion.span className="h-full bg-gold-sheen" initial={reduced ? false : { width: '0%' }} whileInView={{ width: '80%' }} viewport={{ once: true }} transition={{ duration: 1.2, delay: 0.2, ease: EASE }} style={reduced ? { width: '80%' } : undefined} />
         <motion.span className="h-full bg-violet/70" initial={reduced ? false : { width: '0%' }} whileInView={{ width: '20%' }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 1.2, ease: EASE }} style={reduced ? { width: '20%' } : undefined} />

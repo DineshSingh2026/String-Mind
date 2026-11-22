@@ -1,7 +1,8 @@
 'use client';
 /** Live view of the real role → permission matrix from @aix/shared (ROLE_PERMISSIONS). */
 import { useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from "framer-motion";
+import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 import { Check, Minus } from 'lucide-react';
 import { ORG_ROLES, roleHas, type Permission } from '@aix/shared';
 import { cx } from '../primitives';

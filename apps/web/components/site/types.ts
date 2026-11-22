@@ -42,5 +42,16 @@ export function providerName(p: MarketplaceAgent['provider']): string | null {
   if (!p) return null;
   return typeof p === 'string' ? p : p.name ?? p.slug ?? null;
 }
+/** Hue's own showcase agents run on the internal sandbox provider — label them plainly instead of leaking its ids. */
+export function isDemoAgent(a: Pick<MarketplaceAgent, 'provider'>): boolean {
+  const p = a.provider;
+  return !!p && (typeof p === 'string' ? p === 'sandbox' : p.slug === 'sandbox');
+}
+/** Public description, without the seed's internal "Sandbox trainer for …" phrasing (meaning unchanged). */
+export function publicDescription(d: string | null | undefined): string | null {
+  if (!d) return null;
+  const t = d.replace(/^sandbox trainer (for|covering)\s+/i, 'Teaches ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 export function categoryCount(c: Category): number { return c.count ?? c.agentCount ?? c.agents ?? 0 }
 export const humanize = (s: string) => s.replace(/[_-]+/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());

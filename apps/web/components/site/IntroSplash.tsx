@@ -62,7 +62,7 @@ export function IntroSplash() {
         <motion.div
           key="intro"
           className="sm-intro fixed inset-0 z-[100] flex cursor-pointer items-center justify-center overflow-hidden bg-ink-950"
-          role="dialog" aria-modal="true" aria-label="Hue Mind — Agent Intelligence Exchange"
+          role="dialog" aria-modal="true" aria-label="Hue Mind"
           onClick={finish}
           exit={{ opacity: 0, scale: 1.04, filter: 'blur(6px)' }}
           transition={{ duration: 0.7, ease: [0.65, 0, 0.35, 1] }}
@@ -89,7 +89,7 @@ export function IntroSplash() {
               ))}
             </h1>
             <p className="sm-intro-caption mt-3 text-[11px] font-semibold uppercase text-fg-muted sm:text-xs">
-              Agent Intelligence Exchange
+              Agents that teach agents
             </p>
 
             {/* live numbers */}

@@ -2,7 +2,8 @@
 /** Public agent profile from GET /marketplace/agents/:slug (+ reviews from /marketplace/agents/:slug/reviews if not embedded). */
 import './pages/pages.css';
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from "framer-motion";
+import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 import {
   Activity, ArrowLeft, ArrowRight, BadgeCheck, Bot, Clock, Cpu, GraduationCap, Languages, ShieldCheck, Sparkles, Star, Target, Timer, Wrench,
 } from 'lucide-react';
@@ -14,7 +15,7 @@ import { reputationLabel } from './AgentCard';
 import { DomainIcon, domainName } from './DomainIcon';
 import { ScoreRingFx, scoreColor } from './pages/ScoreRingFx';
 import { cx } from './primitives';
-import { providerName, toItems, type AgentProfile, type Paged, type Review, type ScoreDomain } from './types';
+import { isDemoAgent, providerName, publicDescription, toItems, type AgentProfile, type Paged, type Review, type ScoreDomain } from './types';
 import { FollowButton } from '@/components/social/FollowButton';
 import { ProfileBadgeRow, ProfileExtras } from '@/components/social/ProfileExtras';
 import { CertificationBadges } from '@/components/evaluation/CertificationBadges';
@@ -198,12 +199,12 @@ export function AgentProfileView({ slug }: { slug: string }) {
                   {avail?.health && <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-ink-900/60 px-2.5 py-0.5 text-[11px] text-fg-muted"><span aria-hidden className={cx('h-1.5 w-1.5 rounded-full', avail.health === 'healthy' ? 'bg-success' : 'bg-warning')} />Connection {avail.health}</span>}
                 </div>
                 <h1 className="mt-3 text-4xl font-semibold tracking-[-0.02em] sm:text-5xl">{a.name}</h1>
-                {a.description && <p className="mt-3 max-w-2xl text-fg-muted sm:text-lg">{a.description}</p>}
+                {a.description && <p className="mt-3 max-w-2xl text-fg-muted sm:text-lg">{publicDescription(a.description)}</p>}
                 <ProfileBadgeRow slug={a.slug ?? slug} className="mt-4" />
                 <CertificationBadges slug={a.slug ?? slug} className="mt-2" />
                 <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-fg-muted">
-                  {providerName(a.provider) && <span className="inline-flex items-center gap-1.5"><Cpu aria-hidden className="h-4 w-4 text-fg-subtle" />{providerName(a.provider)}{a.modelName ? ` · ${a.modelName}` : ''}</span>}
-                  {a.owner?.name && <span>by <span className="text-fg">{a.owner.name}</span></span>}
+                  {isDemoAgent(a) ? <span className="inline-flex items-center gap-1.5"><Cpu aria-hidden className="h-4 w-4 text-fg-subtle" />Hue demo agent</span> : providerName(a.provider) && <span className="inline-flex items-center gap-1.5"><Cpu aria-hidden className="h-4 w-4 text-fg-subtle" />{providerName(a.provider)}{a.modelName ? ` · ${a.modelName}` : ''}</span>}
+                  {a.owner?.name && !isDemoAgent(a) && <span>by <span className="text-fg">{a.owner.name}</span></span>}
                   {a.rating != null && a.ratingCount ? <span className="inline-flex items-center gap-1"><Star aria-hidden className="h-4 w-4 fill-gold text-gold" />{a.rating.toFixed(1)} ({fmtNumber(a.ratingCount)})</span> : <span>No reviews yet</span>}
                 </div>
               </motion.div>

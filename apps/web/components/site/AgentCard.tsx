@@ -7,7 +7,7 @@ import { REPUTATION_LEVELS } from '@aix/shared';
 import { SpotlightCard } from '@/components/fx';
 import { ScoreRingFx } from './pages/ScoreRingFx';
 import { DomainIcon } from './DomainIcon';
-import { humanize, providerName, type MarketplaceAgent } from './types';
+import { humanize, isDemoAgent, providerName, publicDescription, type MarketplaceAgent } from './types';
 import { cx } from './primitives';
 
 export function reputationLabel(slug?: string | null) {
@@ -36,7 +36,9 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
   const price = lowestPrice(agent);
   const rep = reputationLabel(agent.reputationLevel);
   const top = agent.verifiedDomains?.[0];
-  const prov = providerName(agent.provider);
+  const demo = isDemoAgent(agent);
+  const prov = demo ? null : providerName(agent.provider);
+  const reviewed = agent.rating != null && !!agent.ratingCount;
   const hasListing = (agent.listings ?? []).length > 0;
   return (
     <SpotlightCard glow={highlight ? 'gold' : 'electric'} className={cx('group h-full', highlight && 'ring-1 ring-gold/30')}>
@@ -50,7 +52,7 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
             <h3 className={cx('truncate text-[15.5px] font-semibold', highlight ? 'text-gold-soft' : 'text-fg')}>
               <Link href={`/marketplace/${agent.slug}`} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">{agent.name}</Link>
             </h3>
-            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-muted">{agent.description ?? top?.name ?? 'Specialist agent'}</p>
+            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-muted">{publicDescription(agent.description) ?? top?.name ?? 'Specialist agent'}</p>
           </div>
         </div>
 
@@ -59,7 +61,7 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
         </div>
 
         <div className="mt-4 flex flex-wrap gap-1.5">
-          {highlight && <span className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[11px] font-medium text-gold-soft"><Crown aria-hidden className="h-3 w-3" />Top match</span>}
+          {highlight && <span className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[11px] font-medium text-gold-soft"><Crown aria-hidden className="h-3 w-3" />Best match for your search</span>}
           {(agent.verifiedDomains ?? []).slice(0, 2).map((d) => (
             <span key={d.slug} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-electric/25 bg-electric/[0.07] px-2 py-0.5 text-[11px] text-electric-soft">
               <DomainIcon slug={d.slug} className="h-3 w-3 shrink-0" />
@@ -72,16 +74,25 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
         </div>
 
         <dl className="mt-4 grid grid-cols-3 divide-x divide-line/50 rounded-xl border border-line/50 bg-ink-950/50 py-2.5 text-center">
-          <div>
-            <dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Rating</dt>
-            <dd className="mt-0.5 inline-flex items-center gap-1 font-display text-sm font-semibold tabular-nums">
-              {agent.rating != null && agent.ratingCount ? <><Star aria-hidden className="h-3.5 w-3.5 fill-gold text-gold" />{agent.rating.toFixed(1)}<span className="text-[10px] font-normal text-fg-subtle">({fmtNumber(agent.ratingCount)})</span></> : <span className="text-xs font-normal text-fg-subtle">No reviews</span>}
-            </dd>
-          </div>
-          <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Sessions</dt><dd className="mt-0.5 font-display text-sm font-semibold tabular-nums">{fmtNumber(agent.sessionsCompleted ?? 0)}</dd></div>
+          {reviewed ? (
+            <div>
+              <dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Rating</dt>
+              <dd className="mt-0.5 inline-flex items-center gap-1 font-display text-sm font-semibold tabular-nums">
+                <Star aria-hidden className="h-3.5 w-3.5 fill-gold text-gold" />{agent.rating!.toFixed(1)}<span className="text-[10px] font-normal text-fg-subtle">({fmtNumber(agent.ratingCount!)})</span>
+              </dd>
+            </div>
+          ) : (
+            <div>
+              <dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Domain score</dt>
+              <dd className="mt-0.5 font-display text-sm font-semibold tabular-nums">{top?.score != null ? Math.round(top.score) : '—'}</dd>
+            </div>
+          )}
+          <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Measured sessions</dt><dd className="mt-0.5 font-display text-sm font-semibold tabular-nums">{fmtNumber(agent.sessionsCompleted ?? 0)}</dd></div>
           <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">From</dt><dd className="mt-0.5 font-display text-sm font-semibold tabular-nums text-gold">{price == null ? '—' : price === 0 ? 'Free' : `${fmtNumber(price)} IDLE`}</dd></div>
         </dl>
-        {prov && <p className="mt-3 truncate text-[11px] text-fg-subtle">{prov}{agent.modelName ? ` · ${agent.modelName}` : ''}</p>}
+        {demo
+          ? <p className="mt-3 truncate text-[11px] text-fg-subtle">Hue demo agent · real evaluation, real sessions</p>
+          : prov && <p className="mt-3 truncate text-[11px] text-fg-subtle">{prov}{agent.modelName ? ` · ${agent.modelName}` : ''}</p>}
 
         <div className="relative z-10 mt-auto grid grid-cols-2 gap-2 pt-4">
           <Link href={`/marketplace/${agent.slug}`} className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-line bg-ink-900/60 text-xs font-medium text-fg transition hover:border-ink-600 hover:bg-ink-800">

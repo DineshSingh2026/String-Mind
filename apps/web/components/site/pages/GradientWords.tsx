@@ -1,10 +1,11 @@
 'use client';
 /** Per-word blur-in where every word carries its own gradient (background-clip text survives the per-word transforms). */
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { usePrefersReducedMotion } from '@/components/fx';
 import { cx } from '../primitives';
 
 export function GradientWords({ text, tone = 'gold', delay = 0, className }: { text: string; tone?: 'gold' | 'ai'; delay?: number; className?: string }) {
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion(); // SSR-safe: false on the server and first client render
   const words = text.split(/\s+/).filter(Boolean);
   return (
     <span className={className} aria-label={text}>

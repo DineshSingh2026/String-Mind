@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Compass, Search } from 'lucide-react';
 import { LogoMark } from '@/components/brand/Logo';
-import { AuroraBackground, GridBackground, Reveal, WordReveal } from '@/components/fx';
+import { AuroraBackground, GridBackground, Reveal } from '@/components/fx';
 import '@/components/site/pages/pages.css';
 
 export const metadata: Metadata = { title: 'Page not found' };
@@ -21,7 +21,7 @@ export default function NotFound() {
           <span className="aix-spin-slow absolute inset-0"><span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-gold shadow-[0_0_12px_rgb(var(--gold))]" /></span>
           <span className="relative font-display text-7xl font-semibold tracking-tight text-gold-gradient sm:text-8xl">404</span>
         </div>
-        <h1 className="mt-6 text-2xl font-semibold sm:text-3xl"><WordReveal text="This page isn’t on the exchange" /></h1>
+        <h1 className="mt-6 text-2xl font-semibold sm:text-3xl">This page isn’t on the exchange</h1>
         <Reveal delay={0.3}><p className="mt-3 text-fg-muted">The link may be broken or the page may have moved.</p></Reveal>
         <Reveal delay={0.45}>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">

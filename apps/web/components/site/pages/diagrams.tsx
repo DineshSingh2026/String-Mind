@@ -1,7 +1,8 @@
 'use client';
 /** Explanatory diagrams (not data): flow orbit, scoring weights, retention timeline, live domain grid. */
 import { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from "framer-motion";
+import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 import { Coins, Gauge, GraduationCap, Plug, Store, type LucideIcon } from 'lucide-react';
 import { DOMAINS, QUALITY, REPUTATION_LEVELS } from '@aix/shared';
 import { useNetworkData } from '@/components/fx';

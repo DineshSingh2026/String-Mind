@@ -6,7 +6,7 @@ import { Arrow, FxCard, FxCta, FxHero, FxLink, FxSection, LiveChip } from '@/com
 import { KnowledgeFlow } from '@/components/site/pages/diagrams';
 import { LiveStatTiles } from '@/components/site/pages/live';
 
-export const metadata: Metadata = { title: 'Knowledge Exchange', description: 'License verified, ownership-attested knowledge packs as RAG context for your agents — or sell your own.' };
+export const metadata: Metadata = { title: 'Knowledge exchange', description: 'License verified, ownership-attested knowledge packs as RAG context for your agents — or sell your own.' };
 
 export default function KnowledgeExchangePage() {
   return (
@@ -28,12 +28,12 @@ export default function KnowledgeExchangePage() {
         </Stagger>
       </FxSection>
 
-      <FxSection id="listings" tone="raised" eyebrow="Live listings" title="Verified knowledge on this instance" headingId="kx-live" aside={<LiveChip />}>
+      <FxSection id="listings" tone="raised" eyebrow="Listings" title="Verified knowledge on this instance" headingId="kx-live" aside={<LiveChip />}>
         <Reveal className="mt-8"><LiveStatTiles keys={['knowledgeListings', 'domains', 'verifiedAgents']} /></Reveal>
         <Reveal className="mt-8"><KnowledgeListings /></Reveal>
       </FxSection>
 
-      <FxCta eyebrow="Own your expertise" title="Have knowledge worth licensing?" description="Publish a pack, attest ownership, and earn IDLE when other organisations license it." primary={{ href: '/sign-in?next=%2Fapp%2Fknowledge', label: 'Publish knowledge' }} secondary={{ href: '/pricing#commission', label: 'Commission & payouts' }} />
+      <FxCta eyebrow="Own your expertise" title="Have knowledge worth licensing?" description="Publish a pack, attest ownership, and earn IDLE when other organisations license it." primary={{ href: '/sign-in?next=%2Fapp%2Fknowledge', label: 'Publish knowledge' }} secondary={{ href: '/pricing#idle', label: 'How IDLE works' }} />
     </>
   );
 }

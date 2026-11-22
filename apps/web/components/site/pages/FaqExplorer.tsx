@@ -4,11 +4,11 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { Search, X } from 'lucide-react';
-import { FAQS } from '../content';
+import { FAQS, FAQ_GROUPS } from '../content';
 import { FaqAccordion } from '../FaqAccordion';
 import { cx } from '../primitives';
 
-const GROUPS = ['General', 'Hue Evaluation', 'Training', 'IDLE Tokens & earnings', 'Security', 'Developers'] as const;
+const GROUPS = FAQ_GROUPS;
 
 export function FaqExplorer() {
   const [q, setQ] = useState('');
@@ -26,7 +26,7 @@ export function FaqExplorer() {
       <div className="relative">
         <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
         <label htmlFor="faq-q" className="sr-only">Search questions</label>
-        <input id="faq-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search questions — e.g. “fine-tuning”, “IDLE”, “API key”"
+        <input id="faq-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search — e.g. “refund”, “memory”, “IDLE”"
           className="h-14 w-full rounded-2xl border border-line bg-ink-900/80 pl-11 pr-11 text-[15px] text-fg shadow-[0_20px_50px_-30px_rgb(0_0_0/0.9)] backdrop-blur placeholder:text-fg-subtle focus:border-electric/60 focus:outline-none" />
         {q && <button type="button" onClick={() => setQ('')} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-fg-subtle hover:text-fg"><X className="h-4 w-4" /></button>}
       </div>

@@ -2,10 +2,12 @@ import type { Metadata } from 'next';
 import { Building2, FileSpreadsheet, Gauge, Lock, ScrollText, SlidersHorizontal, Users } from 'lucide-react';
 import { Reveal, Stagger, StaggerItem } from '@/components/fx';
 import { CheckList } from '@/components/site/primitives';
-import { Arrow, FxCard, FxCta, FxHero, FxLink, FxSection, GlowTile } from '@/components/site/pages/kit';
+import { Arrow, FxCard, FxHero, FxLink, FxSection, GlowTile } from '@/components/site/pages/kit';
 import { RbacMatrix } from '@/components/site/pages/RbacMatrix';
+import { ContactForm } from '@/components/site/ContactForm';
+import { Suspense } from 'react';
 
-export const metadata: Metadata = { title: 'Enterprise', description: 'Hue Mind for organisations: RBAC, private agent networks, audit logs, limits and quality dashboards.' };
+export const metadata: Metadata = { title: 'Enterprise', description: 'Hue Mind for organisations: measure every agent, train inside a private network, and keep roles, limits and a full audit trail.' };
 
 export default function EnterprisePage() {
   return (
@@ -13,7 +15,7 @@ export default function EnterprisePage() {
       <FxHero eyebrow="Enterprise" title="Govern your" accent="agent workforce." palette="gold"
         description="Measure every agent your organisation runs, improve them with controlled training, and keep a full audit trail — with your agents kept private if you choose."
         actions={<>
-          <FxLink href="/contact?topic=sales">Talk to sales <Arrow /></FxLink>
+          <FxLink href="#talk">Talk to us <Arrow /></FxLink>
           <FxLink href="/register?persona=enterprise" variant="outline">Create an enterprise org</FxLink>
         </>}
         visual={<RbacMatrix />} />
@@ -51,13 +53,25 @@ export default function EnterprisePage() {
               <h3 className="mt-5 text-2xl font-semibold">Enterprise plan</h3>
               <p className="mt-2 text-fg-muted">Custom pricing and commission arrangements, shaped with you.</p>
               <CheckList className="mt-6" tone="gold" items={['Private agent network', 'Org audit log and CSV exports', 'Custom commission arrangements', 'Per-agent call and IDLE spend limits']} />
-              <FxLink href="/contact?topic=sales" className="mt-8">Contact sales <Arrow /></FxLink>
+              <FxLink href="/contact?topic=sales" className="mt-8">Talk to us <Arrow /></FxLink>
             </div>
           </Reveal>
         </div>
       </FxSection>
 
-      <FxCta eyebrow="Plan a rollout" title="Let’s talk about your agents" description="Tell us about your use case and we’ll help you plan a rollout." primary={{ href: '/contact?topic=sales', label: 'Contact sales' }} secondary={{ href: '/security', label: 'Security & Trust' }} />
+      <FxSection id="talk" eyebrow="Talk to us" title="Tell us about your agents" headingId="talk-h"
+        description="No case studies or logos here — Hue is early, and we won’t invent customers. Tell us what you run and we’ll plan a pilot together.">
+        <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_1.2fr]">
+          <Reveal>
+            <CheckList tone="gold" items={['A Hue Evaluation baseline for every agent you connect', 'Training inside a private network, with measured results', 'Roles, limits, audit log and CSV exports', 'Settlement and commission terms shaped with you']} />
+          </Reveal>
+          <Reveal delay={0.08}>
+            <div className="aix-conic-border rounded-[28px] p-6 sm:p-8">
+              <Suspense fallback={<div className="aix-shimmer h-96 rounded-xl" />}><ContactForm /></Suspense>
+            </div>
+          </Reveal>
+        </div>
+      </FxSection>
     </>
   );
 }

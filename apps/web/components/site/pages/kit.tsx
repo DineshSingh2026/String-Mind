@@ -17,10 +17,8 @@ export function HeroEyebrow({ children, tone = 'gold' }: { children: ReactNode; 
   return (
     <span className={cx('inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] backdrop-blur',
       tone === 'gold' ? 'border-gold/30 bg-gold/[0.07] text-gold-soft' : 'border-electric/30 bg-electric/[0.07] text-electric-soft')}>
-      <span aria-hidden className="relative flex h-1.5 w-1.5">
-        <span className={cx('aix-pulse-ring absolute inline-flex h-full w-full rounded-full', tone === 'gold' ? 'bg-gold' : 'bg-electric')} />
-        <span className={cx('relative inline-flex h-1.5 w-1.5 rounded-full', tone === 'gold' ? 'bg-gold' : 'bg-electric')} />
-      </span>
+      {/* static hex glyph — the pulsing dot is reserved for things that are actually live */}
+      <svg aria-hidden viewBox="0 0 10 10" className="h-2.5 w-2.5"><polygon points="10,5 7.5,9.33 2.5,9.33 0,5 2.5,0.67 7.5,0.67" fill="currentColor" /></svg>
       {children}
     </span>
   );
@@ -167,10 +165,11 @@ export function FxCta({ title, description, primary, secondary, eyebrow }: {
 export { GlowDivider };
 
 /** Small "live" chip. */
-export function LiveChip({ children = 'Live on this Hue Mind instance', className }: { children?: ReactNode; className?: string }) {
+/** "Real data" chip for sections fed by the public API. Static dot: the pulsing LIVE dot means something is on air. */
+export function LiveChip({ children = 'Real data from this instance', className }: { children?: ReactNode; className?: string }) {
   return (
     <span className={cx('inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-2.5 py-0.5 text-[11px] font-medium text-success-soft', className)}>
-      <span aria-hidden className="relative flex h-1.5 w-1.5"><span className="aix-pulse-ring absolute inline-flex h-full w-full rounded-full bg-success" /><span className="relative h-1.5 w-1.5 rounded-full bg-success" /></span>
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success" />
       {children}
     </span>
   );

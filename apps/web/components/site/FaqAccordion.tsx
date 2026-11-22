@@ -1,7 +1,8 @@
 'use client';
 /** Accessible animated accordion: buttons with aria-expanded/aria-controls, regions labelled by their headings. */
 import { useId, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from "framer-motion";
+import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 import { Plus } from 'lucide-react';
 import { cx } from './primitives';
 

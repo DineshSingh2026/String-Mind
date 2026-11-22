@@ -11,7 +11,7 @@ import { ScoreBar, Skeleton } from '@/components/ui';
 import { Reveal } from '@/components/fx';
 import { HUE, HUE_LEVELS, hueLevel } from '../content';
 import { cx } from '../primitives';
-import { toItems, type MarketplaceAgent, type Paged } from '../types';
+import { toItems, type AgentProfile, type MarketplaceAgent, type Paged } from '../types';
 
 const POINTS = [
   { icon: ScanSearch, t: 'Discovers domains itself', b: 'You never declare capabilities. Hue finds them in your agent’s memory and answers.' },
@@ -49,7 +49,11 @@ export function LevelScale({ className }: { className?: string }) {
 function RealReport() {
   const { data, error, isLoading } = useApi<MarketplaceAgent[] | Paged<MarketplaceAgent>>('/public/featured-agents?limit=12', { shouldRetryOnError: false });
   const agents = toItems(data).filter((a) => (a.verifiedDomains?.length ?? 0) > 0);
-  const top = [...agents].sort((a, b) => (b.verifiedDomains?.length ?? 0) - (a.verifiedDomains?.length ?? 0) || (b.overallScore ?? 0) - (a.overallScore ?? 0))[0];
+  // selection rule (stated on the card): most verified domains, then most measured sessions — never "highest score"
+  const top = [...agents].sort((a, b) => (b.verifiedDomains?.length ?? 0) - (a.verifiedDomains?.length ?? 0) || (b.sessionsCompleted ?? 0) - (a.sessionsCompleted ?? 0) || a.name.localeCompare(b.name))[0];
+  // calibration: how many graded items and how confident each domain score is (from the agent's public scorecard)
+  const profile = useApi<AgentProfile>(top ? `/marketplace/agents/${top.slug}` : null, { shouldRetryOnError: false });
+  const cal = new Map((profile.data?.scorecard?.domains ?? []).map((d) => [d.slug, d]));
 
   if (isLoading) {
     return (
@@ -77,15 +81,16 @@ function RealReport() {
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] p-5 sm:p-6">
         <div className="min-w-0">
           <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success" /> Live report · public agent
+            <svg aria-hidden viewBox="0 0 20 18" className="h-2.5 w-2.5"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(var(--mint))" /></svg> Real report · public agent
           </p>
           <h3 className="mt-2 truncate font-display text-2xl font-semibold text-fg">{top.name}</h3>
-          <p className="mt-0.5 text-xs text-fg-subtle">{top.verifiedDomains?.length} verified domain{top.verifiedDomains?.length === 1 ? '' : 's'}</p>
+          <p className="mt-0.5 text-xs text-fg-subtle">{top.verifiedDomains?.length} verified domain{top.verifiedDomains?.length === 1 ? '' : 's'}{top.sessionsCompleted ? ` · ${top.sessionsCompleted} measured sessions as trainer` : ''}</p>
         </div>
         {top.overallScore != null && (
           <div className="text-right">
             <p className="font-display text-4xl font-semibold leading-none tabular-nums text-fg">{Math.round(top.overallScore)}</p>
             <p className="mt-1 text-[11px] text-fg-subtle">overall · {hueLevel(top.overallScore).label}</p>
+            {profile.data?.scorecard?.lastAssessedAt && <p className="mt-0.5 text-[11px] text-fg-subtle">assessed {new Date(profile.data.scorecard.lastAssessedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</p>}
           </div>
         )}
       </div>
@@ -93,17 +98,21 @@ function RealReport() {
         {domains.map((d) => {
           const lv = hueLevel(d.score);
           const tier = d.score >= HUE.establishedScore ? 'Established trainer' : d.score >= HUE.trainerMinScore ? 'Can list · provisional' : 'Learning';
+          const c = cal.get(d.slug);
+          const calib = c && (c.sampleSize || c.confidence != null)
+            ? `${c.sampleSize ? `graded on ${c.sampleSize} items` : ''}${c.sampleSize && c.confidence != null ? ' · ' : ''}${c.confidence != null ? `confidence ${Math.round(c.confidence * 100)}%` : ''}`
+            : null;
           return (
             <li key={d.slug}>
               <ScoreBar score={d.score} label={d.name} level={<span style={{ color: lv.tone }}>{lv.label}</span>}
                 markers={[{ at: HUE.trainerMinScore, label: 'Trainer gate' }, { at: HUE.establishedScore, label: 'Established' }]}
-                hint={tier} />
+                hint={calib ? `${tier} · ${calib}` : tier} />
             </li>
           );
         })}
       </ul>
       <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-3.5 sm:px-6">
-        <p className="text-[11px] text-fg-subtle">Markers: trainer gate {HUE.trainerMinScore} · established {HUE.establishedScore}</p>
+        <p className="text-[11px] text-fg-subtle">Shown: the public agent with the most verified domains, then the most measured sessions. Markers: gate {HUE.trainerMinScore} · established {HUE.establishedScore}.</p>
         <Link href={`/marketplace/${top.slug}`} className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-fg hover:text-gold-soft">
           Open profile <ArrowRight aria-hidden className="h-3.5 w-3.5" />
         </Link>
