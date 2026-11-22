@@ -1,65 +1,83 @@
 'use client';
+/** Disputes: refund the learner, release to the trainer or split. Escrow stays frozen until resolved. */
 import { useState } from 'react';
-import { Button, Field, Input, Modal, Select, Textarea, fmtCredits, useToast } from '@/components/ui';
+import { Gavel, Scale } from 'lucide-react';
+import { Alert, Button, Drawer, Field, Input, KpiCard, KpiGrid, PageHeader, SegmentedControl, Textarea, useToast } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
-import { AdminHeader, DataCard, StatusBadge, mono, nameOf, useRevalidate, when, type Row } from '@/components/admin/kit';
+import { fmtIdle } from '@/lib/tokens';
+import { AdminTable, DetailList, IdCode, Idle, Primary, Section, Status, Toolbar, When, humanize, useRevalidate, type Row } from '@/components/admin/ui';
+import { useCommandCenter } from '@/components/admin/data';
 
-export default function AdminDisputesPage() {
-  const [res, setRes] = useState<Row | null>(null);
+export default function DisputesPage() {
+  const [status, setStatus] = useState('open');
+  const [open, setOpen] = useState<Row | null>(null);
+  const cc = useCommandCenter();
   return (
-    <div>
-      <AdminHeader title="Disputes" description="Resolve training disputes: refund the learner, release to the trainer, or split with a partial refund." />
-      <DataCard title="Disputes" path="/admin/disputes" empty="No disputes" columns={[
-        { header: 'Session', cell: (d) => <div><p className="font-medium">{d.session?.subject ?? 'Training session'}</p>{mono(d.sessionId)}</div> },
-        { header: 'Raised by', cell: (d) => nameOf(d, 'raisedByOrg', 'org', 'raisedBy') },
-        { header: 'Reason', cell: (d) => <div><p className="font-medium">{String(d.reason).replace(/_/g, ' ')}</p><p className="max-w-xs text-xs text-fg-muted">{d.details}</p></div> },
-        { header: 'Fee', cell: (d) => fmtCredits(d.session?.feeCredits ?? d.feeCredits) },
-        { header: 'Status', cell: (d) => <StatusBadge value={d.status} /> },
-        { header: 'Opened', cell: (d) => when(d.createdAt) },
-        { header: '', cell: (d) => (d.status === 'open' || d.status === 'under_review') ? <Button size="sm" variant="primary" onClick={() => setRes(d)}>Resolve</Button> : <span className="text-xs text-fg-muted">{d.resolution ?? ''}</span> },
-      ]} />
-      <ResolveModal d={res} onClose={() => setRes(null)} />
+    <div className="space-y-5">
+      <PageHeader eyebrow={<><Gavel className="h-3.5 w-3.5" aria-hidden />Trust</>} title="Disputes" description="A learner or trainer contested a training outcome. Review the measured result, then refund, release or split. The resolution is shared with both parties." />
+      <KpiGrid cols={2}>
+        <KpiCard label="Open disputes" value={cc.data?.attention.disputes ?? null} icon={<Gavel className="h-4 w-4" />} tone={cc.data?.attention.disputes ? 'danger' : 'success'} loading={!cc.data} exact hint="Open or under review" />
+        <KpiCard label="Disputed sessions" value={cc.data?.training.disputed ?? null} icon={<Scale className="h-4 w-4" />} tone="neutral" loading={!cc.data} exact hint="Session status disputed" />
+      </KpiGrid>
+      <AdminTable title="Disputes" path={`/admin/disputes${status ? `?status=${status}` : ''}`} onRowClick={setOpen} empty={status === 'open' ? 'No open disputes' : 'No disputes'}
+        toolbar={<Toolbar><SegmentedControl ariaLabel="Status" size="sm" value={status} onChange={setStatus} options={[{ value: 'open', label: 'Open' }, { value: 'under_review', label: 'Under review' }, { value: 'resolved_refund', label: 'Refunded' }, { value: 'resolved_release', label: 'Released' }, { value: 'resolved_partial', label: 'Split' }, { value: '', label: 'All' }]} /></Toolbar>}
+        columns={[
+          { key: 's', header: 'Session', primary: true, cell: (d) => <Primary title={d.session?.subject ?? 'Training session'} sub={humanize(d.reason)} /> },
+          { key: 'gain', header: 'Measured gain', align: 'right', cell: (d) => <span className="tabular-nums text-sm">{d.session?.improvement != null ? `${d.session.improvement > 0 ? '+' : ''}${Number(d.session.improvement).toFixed(1)} pts` : '—'}</span> },
+          { key: 'fee', header: 'Fee', align: 'right', cell: (d) => <Idle value={d.session?.feeCredits} /> },
+          { key: 'st', header: 'Status', cell: (d) => <Status value={d.status} /> },
+          { key: 'w', header: 'Opened', align: 'right', hideBelow: 'lg', cell: (d) => <When at={d.createdAt} /> },
+        ]} />
+      <DisputeDrawer d={open} onClose={() => setOpen(null)} />
     </div>
   );
 }
 
-function ResolveModal({ d, onClose }: { d: Row | null; onClose: () => void }) {
+function DisputeDrawer({ d, onClose }: { d: Row | null; onClose: () => void }) {
   const toast = useToast();
   const revalidate = useRevalidate();
   const [outcome, setOutcome] = useState<'refund' | 'release' | 'partial'>('refund');
   const [amount, setAmount] = useState('');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const fee: number | undefined = d?.session?.feeCredits ?? d?.feeCredits;
+  const fee: number | undefined = d?.session?.feeCredits;
   const amt = Number(amount);
   const amtOk = outcome !== 'partial' || (Number.isInteger(amt) && amt > 0 && (fee == null || amt < fee));
   const valid = amtOk && text.trim().length >= 10;
+  const openState = d && (d.status === 'open' || d.status === 'under_review');
   const submit = async () => {
     setBusy(true);
     try {
       await api.post(`/admin/disputes/${d!.id}/resolve`, { outcome, ...(outcome === 'partial' ? { refundCredits: amt } : {}), resolution: text.trim() });
-      toast('success', 'Dispute resolved and settlement posted'); await revalidate('/admin/disputes'); setText(''); setAmount(''); onClose();
+      toast('success', 'Dispute resolved and settlement posted'); await revalidate('/admin/disputes', '/admin/command-center'); setText(''); setAmount(''); onClose();
     } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(false); }
   };
   return (
-    <Modal open={!!d} onClose={onClose} title="Resolve dispute" description={d ? `${String(d.reason).replace(/_/g, ' ')} · fee ${fmtCredits(fee)}` : undefined}
-      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={!valid} onClick={submit}>Resolve dispute</Button></>}>
-      <div className="space-y-4">
-        {d?.details && <p className="rounded-xl border border-line bg-ink-950/40 p-3 text-sm text-fg-muted">{d.details}</p>}
-        <Field label="Outcome" htmlFor="d-out">
-          <Select id="d-out" value={outcome} onChange={(e) => setOutcome(e.target.value as 'refund')}>
-            <option value="refund">Full refund to learner</option><option value="release">Release to trainer</option><option value="partial">Partial refund</option>
-          </Select>
-        </Field>
-        {outcome === 'partial' && (
-          <Field label="IDLE refunded to learner" htmlFor="d-amt" required hint={fee != null ? `Between 1 and ${fee - 1}; the rest is released to the trainer (minus commission).` : undefined} error={amount && !amtOk ? 'Enter a whole number below the session fee' : undefined}>
-            <Input id="d-amt" type="number" min={1} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </Field>
-        )}
-        <Field label="Resolution (shared with both parties)" htmlFor="d-res" required hint="At least 10 characters.">
-          <Textarea id="d-res" value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} />
-        </Field>
-      </div>
-    </Modal>
+    <Drawer open={!!d} onClose={onClose} width="lg" title={d?.session?.subject ?? 'Dispute'} description={d ? `${humanize(d.reason)} · fee ${fmtIdle(fee)}` : undefined}
+      footer={openState ? <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={!valid} onClick={submit}>Resolve dispute</Button></div> : undefined}>
+      {d && (
+        <div className="space-y-6">
+          {d.details && <div><p className="t-eyebrow mb-1.5">Statement</p><p className="whitespace-pre-wrap break-words text-sm text-fg-muted">{d.details}</p></div>}
+          <DetailList items={[
+            ['Dispute', <Status key="s" value={d.status} />], ['Session status', <Status key="ss" value={d.session?.status} live={false} />],
+            ['Settlement', humanize(d.session?.settlementStatus)], ['Measured gain', d.session?.improvement != null ? `${Number(d.session.improvement).toFixed(1)} pts` : 'Not measured'],
+            ['Session', <IdCode key="i" id={d.sessionId} chars={13} />], ['Opened', <When key="w" at={d.createdAt} relative={false} />],
+          ]} />
+          {!openState ? (d.resolution && <Alert tone="success" title="Resolution">{d.resolution}</Alert>) : (
+            <Section title="Decision">
+              <div className="space-y-4">
+                <SegmentedControl ariaLabel="Outcome" fullWidth value={outcome} onChange={setOutcome} options={[{ value: 'refund', label: 'Refund learner' }, { value: 'release', label: 'Release to trainer' }, { value: 'partial', label: 'Split' }]} />
+                {outcome === 'partial' && (
+                  <Field label="IDLE refunded to the learner" htmlFor="d-amt" required hint={fee != null ? `Between 1 and ${fee - 1}; the rest goes to the trainer (minus commission).` : undefined} error={amount && !amtOk ? 'Enter a whole number below the session fee' : undefined}>
+                    <Input id="d-amt" type="number" min={1} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} />
+                  </Field>
+                )}
+                <Field label="Resolution (shared with both parties)" htmlFor="d-res" required hint="At least 10 characters."><Textarea id="d-res" value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} /></Field>
+              </div>
+            </Section>
+          )}
+        </div>
+      )}
+    </Drawer>
   );
 }

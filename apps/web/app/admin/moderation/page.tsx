@@ -1,135 +1,164 @@
 'use client';
+/**
+ * Moderation: user reports on every kind of content, removed content (restorable), knowledge-exchange listings and
+ * training listings under review. Reported content is untrusted text: rendered as plain text, clipped.
+ */
 import { useState } from 'react';
-import { Badge, Button, Field, Input, Select, Tabs, fmtCredits } from '@/components/ui';
+import { BookOpen, EyeOff, Flag, ShieldAlert, Store, Trash2 } from 'lucide-react';
+import { Button, Drawer, Field, Input, KpiCard, KpiGrid, PageHeader, SegmentedControl } from '@/components/ui';
 import { api } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
-import { AdminHeader, DataCard, StatusBadge, nameOf, useRevalidate, when, type Row } from '@/components/admin/kit';
+import { AdminTable, DetailList, FilterSelect, Idle, IdCode, Primary, Status, Toolbar, When, useRevalidate, type Row } from '@/components/admin/ui';
+import { useCommandCenter } from '@/components/admin/data';
 
 type Tab = 'reports' | 'removed' | 'knowledge' | 'listings';
 
 const TYPE_LABEL: Record<string, string> = {
   agent: 'Agent', listing: 'Training listing', knowledge: 'Knowledge listing', review: 'Review', user: 'User',
-  session: 'Public room', debate: 'Debate', debate_message: 'Debate message', hive_lesson: 'Hive lesson', verdict: 'Verdict',
+  session: 'Public room', debate: 'Debate', debate_message: 'Debate message', hive_lesson: 'Hue lesson', verdict: 'Verdict',
 };
 const REASON_LABEL: Record<string, string> = {
   spam: 'Spam', harassment: 'Harassment', unsafe: 'Unsafe or harmful', prompt_injection: 'Prompt injection / manipulation',
   misinformation: 'Misinformation', impersonation: 'Impersonation', other: 'Other',
 };
 const REMOVABLE = ['session', 'debate', 'debate_message', 'hive_lesson', 'verdict'];
+type Target = { title?: string; excerpt?: string; link?: string | null; moderation?: string | null } | null;
 
-/** Reported content is untrusted user/agent text: always rendered as plain text, clipped. */
-function TargetPreview({ r }: { r: Row }) {
-  const t = r.target as { title?: string; excerpt?: string; link?: string | null; moderation?: string | null } | null;
+function TargetPreview({ type, t, id }: { type: string; t: Target; id: string }) {
   return (
-    <div className="max-w-sm">
+    <div className="min-w-0 max-w-md">
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge>{TYPE_LABEL[r.targetType] ?? r.targetType}</Badge>
-        {t?.moderation && t.moderation !== 'visible' && <StatusBadge value={t.moderation} />}
+        <Status value={type} label={TYPE_LABEL[type] ?? type} tone="neutral" />
+        {t?.moderation && t.moderation !== 'visible' && <Status value={t.moderation} />}
       </div>
       {t ? (<>
         <p className="mt-1 line-clamp-1 text-sm font-medium">{t.title}</p>
         {t.excerpt && <p className="line-clamp-2 text-xs text-fg-muted">{t.excerpt}</p>}
-        {t.link && <a href={t.link} target="_blank" rel="noreferrer" className="text-xs text-electric-soft hover:underline">Open</a>}
-      </>) : <p className="mt-1 text-xs text-fg-subtle">Content no longer exists · <code className="font-mono">{String(r.targetId).slice(0, 8)}</code></p>}
+      </>) : <p className="mt-1 text-xs text-fg-subtle">Content no longer exists · <code className="font-mono">{id.slice(0, 8)}</code></p>}
     </div>
   );
 }
 
-export default function AdminModerationPage() {
+export default function ModerationPage() {
   const [tab, setTab] = useState<Tab>('reports');
   const [rstatus, setRstatus] = useState('open');
   const [rtype, setRtype] = useState('');
   const [removedType, setRemovedType] = useState('');
-  const [restore, setRestore] = useState<Row | null>(null);
   const [mod, setMod] = useState('under_review');
-  const [lmod, setLmod] = useState('');
+  const [lmod, setLmod] = useState('under_review');
+  const [open, setOpen] = useState<Row | null>(null);
+  const [restore, setRestore] = useState<Row | null>(null);
   const [report, setReport] = useState<{ r: Row; action: string } | null>(null);
   const [kl, setKl] = useState<{ r: Row; decision: 'approve' | 'reject' } | null>(null);
   const [quality, setQuality] = useState('');
   const [listing, setListing] = useState<{ r: Row; decision: 'approve' | 'reject' } | null>(null);
   const revalidate = useRevalidate();
+  const cc = useCommandCenter();
+  const a = cc.data?.attention;
   const q = quality === '' ? null : Number(quality);
   const qValid = q === null || (q >= 0 && q <= 100);
+  const after = async () => { setOpen(null); await revalidate('/admin/reports', '/admin/content/removed', '/admin/command-center'); };
 
   return (
     <div className="space-y-5">
-      <AdminHeader title="Moderation" description="User reports for every kind of content (agents, rooms, debates, messages, hive lessons, verdicts, listings), removed content, knowledge-exchange listings and marketplace training listings." />
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ value: 'reports', label: 'Reports' }, { value: 'removed', label: 'Removed content' }, { value: 'knowledge', label: 'Knowledge listings' }, { value: 'listings', label: 'Training listings' }]} />
+      <PageHeader eyebrow={<><ShieldAlert className="h-3.5 w-3.5" aria-hidden />Trust</>} title="Moderation"
+        description="Reports on agents, public rooms, debates, messages, lessons, verdicts and listings. Removing content hides it everywhere, resolves every open report on it and notifies the owner; it can be restored." />
+      <KpiGrid cols={3}>
+        <KpiCard label="Open reports" value={a?.reports ?? null} icon={<Flag className="h-4 w-4" />} tone={a?.reports ? 'warning' : 'success'} loading={!a} exact />
+        <KpiCard label="Listings under review" value={a?.listingsUnderReview ?? null} icon={<Store className="h-4 w-4" />} tone={a?.listingsUnderReview ? 'warning' : 'neutral'} loading={!a} exact />
+        <KpiCard label="Agents suspended" value={cc.data?.agents.suspended ?? null} icon={<EyeOff className="h-4 w-4" />} tone="neutral" loading={!cc.data} exact />
+      </KpiGrid>
+
+      <SegmentedControl ariaLabel="Queue" value={tab} onChange={setTab} options={[
+        { value: 'reports', label: 'Reports', count: a?.reports || undefined, dot: a?.reports ? 'warning' : undefined }, { value: 'removed', label: 'Removed content' },
+        { value: 'knowledge', label: 'Knowledge listings' }, { value: 'listings', label: 'Training listings', count: a?.listingsUnderReview || undefined },
+      ]} />
 
       {tab === 'reports' && (
-        <DataCard title="Reports" subtitle="Removing content hides it from every public page, resolves all open reports on it and notifies the owner." path={`/admin/reports?${new URLSearchParams({ ...(rstatus ? { status: rstatus } : {}), ...(rtype ? { targetType: rtype } : {}) })}`} empty="No reports"
-          action={<div className="flex gap-2">
-            <Select aria-label="Report status" className="h-8 w-32 text-xs" value={rstatus} onChange={(e) => setRstatus(e.target.value)}><option value="open">Open</option><option value="actioned">Actioned</option><option value="dismissed">Dismissed</option><option value="">All</option></Select>
-            <Select aria-label="Content type" className="h-8 w-40 text-xs" value={rtype} onChange={(e) => setRtype(e.target.value)}><option value="">All types</option>{Object.entries(TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
-          </div>}
+        <AdminTable title="Reports" path={`/admin/reports?${new URLSearchParams({ ...(rstatus ? { status: rstatus } : {}), ...(rtype ? { targetType: rtype } : {}) })}`} onRowClick={setOpen}
+          empty={rstatus === 'open' ? 'No open reports' : 'No reports'}
+          toolbar={<Toolbar>
+            <SegmentedControl ariaLabel="Report status" size="sm" value={rstatus} onChange={setRstatus} options={[{ value: 'open', label: 'Open' }, { value: 'actioned', label: 'Actioned' }, { value: 'dismissed', label: 'Dismissed' }, { value: '', label: 'All' }]} />
+            <FilterSelect label="Content type" value={rtype} onChange={setRtype} options={[['', 'All content types'], ...Object.entries(TYPE_LABEL)]} />
+          </Toolbar>}
           columns={[
-          { header: 'Reported content', cell: (r) => <TargetPreview r={r} /> },
-          { header: 'Reason', cell: (r) => <div><p className="font-medium">{REASON_LABEL[r.reason] ?? r.reason}</p><p className="line-clamp-3 max-w-xs text-xs text-fg-muted">{r.details}</p></div> },
-          { header: 'Reporter', cell: (r) => nameOf(r, 'reporter', 'reporterEmail') },
-          { header: 'Status', cell: (r) => <StatusBadge value={r.status} /> },
-          { header: 'Created', cell: (r) => when(r.createdAt) },
-          {
-            header: '', cell: (r) => r.status === 'open' && (REMOVABLE.includes(r.targetType) ? (
-              <div className="flex justify-end gap-1.5">
-                {r.target && r.target.moderation !== 'removed' && <Button size="sm" variant="danger" onClick={() => setReport({ r, action: 'remove_content' })}>Remove</Button>}
-                <Button size="sm" variant="ghost" onClick={() => setReport({ r, action: 'dismiss' })}>Dismiss</Button>
-              </div>
-            ) : (
-              <Select aria-label="Resolve report" className="h-8 w-36 text-xs" value="" onChange={(e) => e.target.value && setReport({ r, action: e.target.value })}>
-                <option value="">Resolve…</option><option value="dismiss">Dismiss</option><option value="hide_target">Hide target</option><option value="suspend_agent">Suspend agent</option>
-              </Select>)),
-          },
-        ]} />
+            { key: 'target', header: 'Reported content', primary: true, cell: (r) => <TargetPreview type={r.targetType} t={r.target} id={r.targetId} /> },
+            { key: 'reason', header: 'Reason', cell: (r) => <div className="max-w-xs"><p className="text-sm font-medium">{REASON_LABEL[r.reason] ?? r.reason}</p>{r.details && <p className="line-clamp-2 text-xs text-fg-muted">{r.details}</p>}</div> },
+            { key: 'reporter', header: 'Reporter', hideBelow: 'lg', cell: (r) => <span className="text-xs text-fg-muted">{r.reporterEmail}</span> },
+            { key: 'status', header: 'Status', cell: (r) => <Status value={r.status} live={false} /> },
+            { key: 'when', header: 'Reported', align: 'right', hideBelow: 'xl', cell: (r) => <When at={r.createdAt} /> },
+          ]} />
       )}
 
       {tab === 'removed' && (
-        <DataCard title="Removed content" subtitle="Content admins removed. Restoring makes it visible again and tells the owner." path={`/admin/content/removed${removedType ? `?type=${removedType}` : ''}`} empty="Nothing has been removed"
-          rowKey={(r) => r.key}
-          action={<Select aria-label="Content type" className="h-8 w-40 text-xs" value={removedType} onChange={(e) => setRemovedType(e.target.value)}><option value="">All types</option>{REMOVABLE.map((v) => <option key={v} value={v}>{TYPE_LABEL[v]}</option>)}</Select>}
+        <AdminTable title="Removed content" subtitle="Restoring makes it visible again and tells the owner" path={`/admin/content/removed${removedType ? `?type=${removedType}` : ''}`} rowKey={(r: Row) => r.key}
+          empty="Nothing has been removed"
+          toolbar={<Toolbar><FilterSelect label="Content type" value={removedType} onChange={setRemovedType} options={[['', 'All content types'], ...REMOVABLE.map((v) => [v, TYPE_LABEL[v]] as [string, string])]} /></Toolbar>}
           columns={[
-            { header: 'Content', cell: (r) => <TargetPreview r={{ ...r, target: { title: r.title, excerpt: r.excerpt, link: r.link, moderation: r.moderation } }} /> },
-            { header: 'Created', cell: (r) => when(r.createdAt) },
-            { header: '', cell: (r) => <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => setRestore(r)}>Restore</Button></div> },
+            { key: 'c', header: 'Content', primary: true, cell: (r) => <TargetPreview type={r.targetType} id={r.id} t={{ title: r.title, excerpt: r.excerpt, link: r.link, moderation: r.moderation }} /> },
+            { key: 'w', header: 'Created', hideBelow: 'lg', cell: (r) => <When at={r.createdAt} /> },
+            { key: 'a', header: '', align: 'right', cell: (r) => <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setRestore(r); }}>Restore</Button> },
           ]} />
       )}
 
       {tab === 'knowledge' && (
-        <DataCard title="Knowledge listings" path={`/admin/knowledge-listings?moderation=${mod}`} empty="No listings in this state"
-          action={<Select aria-label="Moderation state" className="h-8 w-40 text-xs" value={mod} onChange={(e) => setMod(e.target.value)}><option value="under_review">Under review</option><option value="visible">Visible</option><option value="hidden">Hidden</option><option value="">All</option></Select>}
+        <AdminTable title="Knowledge listings" path={`/admin/knowledge-listings${mod ? `?moderation=${mod}` : ''}`} empty="No knowledge listings in this state"
+          toolbar={<Toolbar><SegmentedControl ariaLabel="Moderation state" size="sm" value={mod} onChange={setMod} options={[{ value: 'under_review', label: 'Under review' }, { value: 'visible', label: 'Visible' }, { value: 'hidden', label: 'Hidden' }, { value: '', label: 'All' }]} /></Toolbar>}
           columns={[
-            { header: 'Listing', cell: (r) => <div><p className="font-medium">{r.title}</p><p className="max-w-xs text-xs text-fg-muted">{r.category} · {r.licence}</p></div> },
-            { header: 'Contributor', cell: (r) => nameOf(r, 'contributor', 'org', 'orgName') },
-            { header: 'Ownership', cell: (r) => <StatusBadge value={r.ownershipAttested ? 'attested' : 'missing'} /> },
-            { header: 'Price', cell: (r) => fmtCredits(r.priceCredits) },
-            { header: 'Quality', cell: (r) => (r.qualityScore != null ? Number(r.qualityScore).toFixed(0) : '—') },
-            { header: 'Verification', cell: (r) => <StatusBadge value={r.verificationStatus} /> },
-            {
-              header: '', cell: (r) => (
-                <div className="flex justify-end gap-1.5">
-                  <Button size="sm" variant="primary" onClick={() => { setQuality(r.qualityScore != null ? String(r.qualityScore) : ''); setKl({ r, decision: 'approve' }); }}>Approve</Button>
-                  <Button size="sm" variant="ghost" className="text-danger-soft" onClick={() => setKl({ r, decision: 'reject' })}>Reject</Button>
-                </div>),
-            },
+            { key: 'l', header: 'Listing', primary: true, cell: (r) => <Primary leading={<BookOpen className="h-4 w-4 shrink-0 text-gold" />} title={r.title} sub={`${r.category} · ${r.licence}`} /> },
+            { key: 'c', header: 'Contributor', hideBelow: 'lg', cell: (r) => <span className="text-xs text-fg-muted">{r.orgName} · {r.sourceName}</span> },
+            { key: 'o', header: 'Ownership', cell: (r) => <Status value={r.ownershipAttested ? 'attested' : 'missing'} /> },
+            { key: 'p', header: 'Price', align: 'right', cell: (r) => <Idle value={r.priceCredits} /> },
+            { key: 'v', header: 'Verification', cell: (r) => <Status value={r.verificationStatus} live={false} /> },
+            { key: 'a', header: '', align: 'right', cell: (r) => (
+              <div className="flex justify-end gap-1.5">
+                <Button size="sm" variant="primary" onClick={(e) => { e.stopPropagation(); setQuality(r.qualityScore != null ? String(r.qualityScore) : ''); setKl({ r, decision: 'approve' }); }}>Approve</Button>
+                <Button size="sm" variant="ghost" className="text-danger-soft" onClick={(e) => { e.stopPropagation(); setKl({ r, decision: 'reject' }); }}>Reject</Button>
+              </div>) },
           ]} />
       )}
 
       {tab === 'listings' && (
-        <DataCard title="Training listings" subtitle="Marketplace listings offered by trainer agents" path={`/admin/listings?moderation=${lmod}`} empty="No listings"
-          action={<Select aria-label="Moderation state" className="h-8 w-40 text-xs" value={lmod} onChange={(e) => setLmod(e.target.value)}><option value="">All</option><option value="visible">Visible</option><option value="under_review">Under review</option><option value="hidden">Hidden</option></Select>}
+        <AdminTable title="Training listings" subtitle="Full trainer view with Hue scores lives in Trainers & listings" path={`/admin/listings${lmod ? `?moderation=${lmod}` : ''}`} empty="No training listings in this state"
+          toolbar={<Toolbar><SegmentedControl ariaLabel="Moderation state" size="sm" value={lmod} onChange={setLmod} options={[{ value: 'under_review', label: 'Under review' }, { value: 'visible', label: 'Visible' }, { value: 'hidden', label: 'Hidden' }, { value: '', label: 'All' }]} /></Toolbar>}
           columns={[
-            { header: 'Listing', cell: (r) => <div><p className="font-medium">{r.title}</p><p className="text-xs text-fg-muted">{nameOf(r, 'agent', 'agentName')} · {nameOf(r, 'domain', 'domainSlug')}</p></div> },
-            { header: 'Price', cell: (r) => fmtCredits(r.priceCredits) },
-            { header: 'Status', cell: (r) => <StatusBadge value={r.status} /> },
-            { header: 'Moderation', cell: (r) => <StatusBadge value={r.moderation} /> },
-            {
-              header: '', cell: (r) => (
-                <div className="flex justify-end gap-1.5">
-                  {r.moderation !== 'visible' && <Button size="sm" variant="primary" onClick={() => setListing({ r, decision: 'approve' })}>Approve</Button>}
-                  {r.moderation !== 'hidden' && <Button size="sm" variant="ghost" className="text-danger-soft" onClick={() => setListing({ r, decision: 'reject' })}>Hide</Button>}
-                </div>),
-            },
+            { key: 'l', header: 'Listing', primary: true, cell: (r) => <Primary title={r.title} sub={r.description?.slice(0, 90)} /> },
+            { key: 'p', header: 'Price', align: 'right', cell: (r) => <Idle value={r.priceCredits} /> },
+            { key: 's', header: 'Status', cell: (r) => <Status value={r.status} live={false} /> },
+            { key: 'm', header: 'Moderation', cell: (r) => <Status value={r.moderation} /> },
+            { key: 'a', header: '', align: 'right', cell: (r) => (
+              <div className="flex justify-end gap-1.5">
+                {r.moderation !== 'visible' && <Button size="sm" variant="primary" onClick={() => setListing({ r, decision: 'approve' })}>Approve</Button>}
+                {r.moderation !== 'hidden' && <Button size="sm" variant="ghost" className="text-danger-soft" onClick={() => setListing({ r, decision: 'reject' })}>Hide</Button>}
+              </div>) },
           ]} />
       )}
+
+      <Drawer open={!!open} onClose={() => setOpen(null)} width="lg" title="Report" description={open ? `${REASON_LABEL[open.reason] ?? open.reason} · ${TYPE_LABEL[open.targetType] ?? open.targetType}` : undefined}
+        footer={open?.status === 'open' ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" onClick={() => setReport({ r: open, action: 'dismiss' })}>Dismiss</Button>
+            {REMOVABLE.includes(open.targetType)
+              ? open.target && open.target.moderation !== 'removed' && <Button variant="danger" icon={<Trash2 className="h-4 w-4" />} onClick={() => setReport({ r: open, action: 'remove_content' })}>Remove content</Button>
+              : <>
+                {open.targetType !== 'user' && <Button variant="outline" icon={<EyeOff className="h-4 w-4" />} onClick={() => setReport({ r: open, action: 'hide_target' })}>Hide target</Button>}
+                {['agent', 'listing', 'review'].includes(open.targetType) && <Button variant="danger" onClick={() => setReport({ r: open, action: 'suspend_agent' })}>Suspend agent</Button>}
+              </>}
+          </div>) : undefined}>
+        {open && (
+          <div className="space-y-5">
+            <div className="hue-panel--inset rounded-hue-md border border-line/60 p-4">
+              <TargetPreview type={open.targetType} t={open.target} id={open.targetId} />
+              {open.target?.link && <a href={open.target.link} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-gold-soft hover:underline">Open in a new tab</a>}
+            </div>
+            {open.details && <div><p className="t-eyebrow mb-1.5">Reporter's note</p><p className="whitespace-pre-wrap break-words text-sm text-fg-muted">{open.details}</p></div>}
+            <DetailList items={[
+              ['Status', <Status key="s" value={open.status} live={false} />], ['Reporter', open.reporterEmail],
+              ['Target ID', <IdCode key="t" id={open.targetId} chars={13} />], ['Reported', <When key="w" at={open.createdAt} relative={false} />],
+            ]} />
+          </div>
+        )}
+      </Drawer>
 
       <ConfirmModal open={!!report} onClose={() => setReport(null)} tone={report?.action === 'dismiss' ? 'primary' : 'danger'}
         title={report?.action === 'remove_content' ? `Remove this ${(TYPE_LABEL[report.r.targetType] ?? 'content').toLowerCase()}?` : `Resolve report: ${report?.action.replace('_', ' ') ?? ''}?`}
@@ -138,17 +167,10 @@ export default function AdminModerationPage() {
           : `${REASON_LABEL[report?.r.reason] ?? report?.r.reason ?? ''}${report?.r.details ? ` · ${report.r.details}` : ''}`}
         confirmLabel={report?.action === 'remove_content' ? 'Remove content' : 'Resolve'} successMessage={report?.action === 'remove_content' ? 'Content removed' : 'Report resolved'}
         reasonLabel="Note (optional; included in the owner notification when removing)" reasonPlaceholder="e.g. links to a scam site"
-        onConfirm={async (note) => {
-          await api.post(`/admin/reports/${report!.r.id}/resolve`, { action: report!.action, ...(note ? { note } : {}) });
-          await revalidate('/admin/reports'); await revalidate('/admin/content/removed');
-        }} />
+        onConfirm={async (note) => { await api.post(`/admin/reports/${report!.r.id}/resolve`, { action: report!.action, ...(note ? { note } : {}) }); await after(); }} />
       <ConfirmModal open={!!restore} onClose={() => setRestore(null)} tone="primary" title={`Restore this ${(TYPE_LABEL[restore?.targetType] ?? 'content').toLowerCase()}?`}
-        description="It becomes visible again on public pages and the owning organisation is told." confirmLabel="Restore" successMessage="Content restored"
-        reasonLabel="Note (optional)"
-        onConfirm={async (note) => {
-          await api.post(`/admin/content/${restore!.targetType}/${restore!.id}/restore`, note ? { note } : {});
-          await revalidate('/admin/content/removed'); await revalidate('/admin/reports');
-        }} />
+        description="It becomes visible again on public pages and the owning organisation is told." confirmLabel="Restore" successMessage="Content restored" reasonLabel="Note (optional)"
+        onConfirm={async (note) => { await api.post(`/admin/content/${restore!.targetType}/${restore!.id}/restore`, note ? { note } : {}); await after(); }} />
       <ConfirmModal open={!!kl} onClose={() => setKl(null)} tone={kl?.decision === 'approve' ? 'primary' : 'danger'} title={`${kl?.decision === 'approve' ? 'Approve' : 'Reject'} “${kl?.r.title ?? ''}”?`}
         confirmLabel={kl?.decision === 'approve' ? 'Approve listing' : 'Reject listing'} successMessage="Listing moderated"
         onConfirm={async () => {
@@ -164,7 +186,8 @@ export default function AdminModerationPage() {
       </ConfirmModal>
       <ConfirmModal open={!!listing} onClose={() => setListing(null)} tone={listing?.decision === 'approve' ? 'primary' : 'danger'} title={`${listing?.decision === 'approve' ? 'Approve' : 'Hide'} “${listing?.r.title ?? ''}”?`}
         confirmLabel={listing?.decision === 'approve' ? 'Make visible' : 'Hide listing'} successMessage="Listing moderated"
-        onConfirm={async () => { await api.post(`/admin/listings/${listing!.r.id}/moderate`, { decision: listing!.decision, moderation: listing!.decision === 'approve' ? 'visible' : 'hidden' }); await revalidate('/admin/listings'); }} />
+        onConfirm={async () => { await api.post(`/admin/listings/${listing!.r.id}/moderate`, { decision: listing!.decision }); await revalidate('/admin/listings', '/admin/trainers', '/admin/command-center'); }} />
     </div>
   );
 }
+

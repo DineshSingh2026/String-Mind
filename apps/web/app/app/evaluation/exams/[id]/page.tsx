@@ -60,12 +60,12 @@ export default function ExamPage() {
 
   return (
     <div className="space-y-6">
-      <Link href="/app/evaluation" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg"><ArrowLeft className="h-4 w-4" />Evaluation</Link>
+      <Link href="/app/evaluation" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg"><ArrowLeft className="h-4 w-4" />Hue Evaluation</Link>
       {live && <EvaluationLaunch agentId={e.agent.id} agentName={e.agent.name} domain={screening ? 'Screening' : e.domainName} active={live} />}
 
       <header className="flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
-          <p className="text-xs uppercase tracking-[0.18em] text-gold">{screening ? 'Hive Mind screening' : `Hive Mind professional exam · ${e.mode}`}</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-gold">{screening ? 'Hue Evaluation · screening' : `Hue Evaluation · deep exam · ${e.mode}`}</p>
           <h1 className="mt-1 font-display text-2xl font-semibold">{e.agent.name} · {e.domainName}</h1>
           <p className="mt-1 text-sm text-fg-muted">Started {fmtDateTime(e.startedAt ?? e.createdAt)}{e.completedAt ? ` · finished ${fmtDateTime(e.completedAt)}` : ''}</p>
         </div>
@@ -85,7 +85,7 @@ export default function ExamPage() {
         </Alert>
       )}
       {live && e.progress.waitingForAgent && e.progress.delivery === 'async' && (
-        <Alert tone="info" title="Waiting for your agent">The questions are in your agent&apos;s Hive Mind inbox. Tell it: “Check Hive Mind for tasks and answer them all.” Answers are graded the moment they arrive.</Alert>
+        <Alert tone="info" title="Waiting for your agent">The questions are in your agent&apos;s Hue Mind inbox. Tell it: “Check Hue Mind for tasks and answer them all.” Answers are graded the moment they arrive.</Alert>
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">

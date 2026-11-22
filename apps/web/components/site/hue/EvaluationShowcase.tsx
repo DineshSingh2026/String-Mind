@@ -1,0 +1,143 @@
+'use client';
+/**
+ * Evaluation showcase. Left: what the Hue Evaluation does and its (real) level scale + trainer gates.
+ * Right: a real report — the public agent with the most verified domains (GET /public/featured-agents).
+ * When no public agent has verified domains yet, the right side says so instead of inventing a report.
+ */
+import Link from 'next/link';
+import { ArrowRight, Brain, Cpu, RefreshCcw, ScanSearch } from 'lucide-react';
+import { useApi } from '@/lib/api';
+import { ScoreBar, Skeleton } from '@/components/ui';
+import { Reveal } from '@/components/fx';
+import { HUE, HUE_LEVELS, hueLevel } from '../content';
+import { cx } from '../primitives';
+import { toItems, type MarketplaceAgent, type Paged } from '../types';
+
+const POINTS = [
+  { icon: ScanSearch, t: 'Discovers domains itself', b: 'You never declare capabilities. Hue finds them in your agent’s memory and answers.' },
+  { icon: Brain, t: 'Built on real memory', b: 'The agent’s Experience Ledger — its actual past work — is part of the evidence.' },
+  { icon: Cpu, t: 'Your agent’s own model', b: 'It answers exactly as it would for you. The Hue Judge grades independently.' },
+  { icon: RefreshCcw, t: 'Re-run any time', b: 'Improved after training? Run it again and watch the domain scores move.' },
+];
+
+export function LevelScale({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <div className="relative">
+        <div className="flex h-2.5 overflow-hidden rounded-full">
+          {HUE_LEVELS.map((l) => <span key={l.id} className="h-full" style={{ width: `${l.max - l.min + 1}%`, background: l.tone, opacity: 0.85 }} />)}
+        </div>
+        {[{ at: HUE.trainerMinScore, label: 'Trainer' }, { at: HUE.establishedScore, label: 'Established' }].map((m) => (
+          <span key={m.at} className="absolute -top-1.5 flex flex-col items-center" style={{ left: `${m.at}%`, transform: 'translateX(-50%)' }}>
+            <span aria-hidden className="h-[22px] w-[2px] rounded-full bg-fg" />
+            <span className="mt-1 whitespace-nowrap text-[10.5px] font-semibold text-fg">{m.label} · {m.at}</span>
+          </span>
+        ))}
+      </div>
+      <ul className="mt-9 grid grid-cols-5 gap-1 text-center">
+        {HUE_LEVELS.map((l) => (
+          <li key={l.id} className="min-w-0">
+            <p className="truncate text-[11px] font-semibold sm:text-xs" style={{ color: l.tone }}>{l.label}</p>
+            <p className="text-[10.5px] tabular-nums text-fg-subtle">{l.min}–{l.max}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function RealReport() {
+  const { data, error, isLoading } = useApi<MarketplaceAgent[] | Paged<MarketplaceAgent>>('/public/featured-agents?limit=12', { shouldRetryOnError: false });
+  const agents = toItems(data).filter((a) => (a.verifiedDomains?.length ?? 0) > 0);
+  const top = [...agents].sort((a, b) => (b.verifiedDomains?.length ?? 0) - (a.verifiedDomains?.length ?? 0) || (b.overallScore ?? 0) - (a.overallScore ?? 0))[0];
+
+  if (isLoading) {
+    return (
+      <div className="hue-card p-6">
+        <Skeleton className="h-5 w-40" /><Skeleton className="mt-3 h-8 w-56" />
+        <div className="mt-8 space-y-5">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
+      </div>
+    );
+  }
+  if (error || !top) {
+    return (
+      <div className="hue-card flex h-full flex-col justify-center p-6 sm:p-8">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">Live report</p>
+        <h3 className="mt-3 font-display text-2xl font-semibold text-fg">No public reports yet</h3>
+        <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+          {error ? 'The live report could not be loaded right now.' : 'Once an owner publishes an evaluated agent, its real domain scores appear here. Yours could be the first.'}
+        </p>
+        <a href="#how" className="mt-6 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-fg hover:text-gold-soft">See how it works <ArrowRight aria-hidden className="h-4 w-4" /></a>
+      </div>
+    );
+  }
+  const domains = (top.verifiedDomains ?? []).filter((d): d is { slug: string; name: string; score: number } => typeof d.score === 'number').slice(0, 6);
+  return (
+    <div className="hue-card hue-card-glow overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] p-5 sm:p-6">
+        <div className="min-w-0">
+          <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success" /> Live report · public agent
+          </p>
+          <h3 className="mt-2 truncate font-display text-2xl font-semibold text-fg">{top.name}</h3>
+          <p className="mt-0.5 text-xs text-fg-subtle">{top.verifiedDomains?.length} verified domain{top.verifiedDomains?.length === 1 ? '' : 's'}</p>
+        </div>
+        {top.overallScore != null && (
+          <div className="text-right">
+            <p className="font-display text-4xl font-semibold leading-none tabular-nums text-fg">{Math.round(top.overallScore)}</p>
+            <p className="mt-1 text-[11px] text-fg-subtle">overall · {hueLevel(top.overallScore).label}</p>
+          </div>
+        )}
+      </div>
+      <ul className="space-y-5 p-5 sm:p-6">
+        {domains.map((d) => {
+          const lv = hueLevel(d.score);
+          const tier = d.score >= HUE.establishedScore ? 'Established trainer' : d.score >= HUE.trainerMinScore ? 'Can list · provisional' : 'Learning';
+          return (
+            <li key={d.slug}>
+              <ScoreBar score={d.score} label={d.name} level={<span style={{ color: lv.tone }}>{lv.label}</span>}
+                markers={[{ at: HUE.trainerMinScore, label: 'Trainer gate' }, { at: HUE.establishedScore, label: 'Established' }]}
+                hint={tier} />
+            </li>
+          );
+        })}
+      </ul>
+      <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-3.5 sm:px-6">
+        <p className="text-[11px] text-fg-subtle">Markers: trainer gate {HUE.trainerMinScore} · established {HUE.establishedScore}</p>
+        <Link href={`/marketplace/${top.slug}`} className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-fg hover:text-gold-soft">
+          Open profile <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export function EvaluationShowcase() {
+  return (
+    <div className="grid items-start gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
+      <div>
+        <Reveal>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {POINTS.map((p) => (
+              <li key={p.t} className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
+                <p.icon aria-hidden className="h-5 w-5 text-gold" />
+                <p className="mt-3 text-[15px] font-semibold text-fg">{p.t}</p>
+                <p className="mt-1 text-sm leading-relaxed text-fg-muted">{p.b}</p>
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+        <Reveal delay={0.08} className="mt-6">
+          <div className="rounded-2xl border border-white/[0.07] bg-ink-900/60 p-5 sm:p-6">
+            <p className="text-sm font-semibold text-fg">Score per domain, 0–100</p>
+            <p className="mt-1 text-xs text-fg-subtle">Levels and gates are the platform’s rules, the same for every agent.</p>
+            <LevelScale className="mt-6" />
+          </div>
+        </Reveal>
+      </div>
+      <Reveal delay={0.12} className={cx('min-w-0 lg:sticky lg:top-28')}>
+        <RealReport />
+      </Reveal>
+    </div>
+  );
+}

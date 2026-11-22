@@ -1,17 +1,19 @@
 'use client';
 /**
- * Admin · Question bank — professional evaluation items (pro_questions): real counts, filters, bulk review actions and
+ * Admin · Question bank — Hue Evaluation items (pro_questions): real counts, filters, bulk review actions and
  * "Run import". Clean imports are live ('active') immediately; admins review after activation.
+ * Sources: GET /pro-bank/stats, GET /pro-bank/questions, POST /pro-bank/import, POST /pro-bank/questions/bulk-status.
  */
-import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { BookOpenCheck, CheckCircle2, Database, FlaskConical, ShieldAlert, Sparkles, UploadCloud } from 'lucide-react';
+import { BookOpenCheck, CheckCircle2, Database, FlaskConical, LibraryBig, ShieldAlert, SlidersHorizontal, Sparkles, UploadCloud, X } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
-import { Alert, Badge, Button, Card, CardHeader, Checkbox, EmptyState, ErrorState, Input, Modal, Select, Skeleton, Stat, Table, Td, fmtNumber, useToast } from '@/components/ui';
-import { AdminHeader, StatusBadge } from '@/components/admin/kit';
+import {
+  Alert, BarRows, Button, Checkbox, DataTable, Drawer, EmptyState, ErrorState, Input, KpiCard, KpiGrid, Modal, PageHeader, Panel, StatusChip,
+  fmtNumber, useToast, type DataColumn,
+} from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
+import { FilterSelect, Pager, SearchInput, Status, Toolbar, type Row } from '@/components/admin/ui';
 
-type Row = Record<string, any>;
 type Stats = {
   total: number; withIssues: number; needsExpertReview: number; reviewed: number;
   byStatus: Record<string, number>; byVisibility: Record<string, number>; byDifficulty: Record<string, number>; byMode: Record<string, number>;
@@ -25,16 +27,19 @@ type ImportSummary = {
   dir: string; dryRun: boolean; durationMs: number; unmappedDomains: string[];
   sources: { source: string; read: number; imported: number; updated: number; unchanged: number; failedVerification: number; flagged: number; duplicates: number; parseErrors: number; calibrations: { imported: number }; twists: { imported: number }; proofGuidance: number }[];
 };
+type DomainRow = Stats['byDomain'][number];
 
 const DIFFICULTIES = ['beginner', 'intermediate', 'professional', 'expert'];
 const MODES = ['case_rubric', 'template_rubric', 'numeric'];
 const STATUSES = ['active', 'review', 'draft', 'retired', 'rejected'];
 const TASK_TYPES = ['conceptual_diagnosis', 'case_decision', 'work_product', 'error_analysis', 'quant_reasoning', 'counterfactual', 'research_synthesis', 'adversarial_test', 'teach_and_transfer', 'safety_and_governance', 'calculation'];
 const domainName = (slug: string | null) => DOMAINS.find((d) => d.slug === slug)?.name ?? slug ?? '(unmapped)';
-const label = (s: string) => s.replace(/_/g, ' ');
+const label = (s: string) => String(s ?? '').replace(/_/g, ' ');
+const PAGE_SIZE = 25;
 
 type Filters = { domain: string; subtopic: string; difficulty: string; taskType: string; gradingMode: string; visibility: string; status: string; source: string; hasIssues: string; needsExpertReview: boolean; q: string };
 const EMPTY: Filters = { domain: '', subtopic: '', difficulty: '', taskType: '', gradingMode: '', visibility: '', status: '', source: '', hasIssues: '', needsExpertReview: false, q: '' };
+const FILTER_LABEL: Record<keyof Filters, string> = { domain: 'Domain', subtopic: 'Subtopic', difficulty: 'Difficulty', taskType: 'Task type', gradingMode: 'Mode', visibility: 'Visibility', status: 'Status', source: 'Source', hasIssues: 'Issues', needsExpertReview: 'Needs expert review', q: 'Search' };
 
 function toQuery(f: Filters) {
   const p = new URLSearchParams();
@@ -47,16 +52,19 @@ function toFilterBody(f: Filters) {
   return b;
 }
 
+const modeTone = (m: string): 'gold' | 'electric' | 'neutral' => (m === 'case_rubric' ? 'gold' : m === 'numeric' ? 'electric' : 'neutral');
+
 export default function QuestionBankPage() {
   const stats = useApi<Stats>('/pro-bank/stats');
   const [f, setF] = useState<Filters>(EMPTY);
   const [page, setPage] = useState(1);
+  const [more, setMore] = useState(false);
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => { setF((x) => ({ ...x, [k]: v })); setPage(1); };
-  const qs = useMemo(() => { const p = toQuery(f); p.set('page', String(page)); p.set('pageSize', '25'); return p.toString(); }, [f, page]);
+  const qs = useMemo(() => { const p = toQuery(f); p.set('page', String(page)); p.set('pageSize', String(PAGE_SIZE)); return p.toString(); }, [f, page]);
   const list = useApi<{ items: Row[]; total: number; page: number; pageSize: number }>(`/pro-bank/questions?${qs}`, { keepPreviousData: true });
   const [importing, setImporting] = useState(false);
   const [summary, setSummary] = useState<ImportSummary | null>(null);
-  const [bulk, setBulk] = useState<null | { action: 'approve' | 'active' | 'retired' | 'review' | 'rejected' }>(null);
+  const [bulk, setBulk] = useState<null | { action: keyof typeof ACTION_TEXT }>(null);
   const toast = useToast();
   const s = stats.data;
 
@@ -69,119 +77,148 @@ export default function QuestionBankPage() {
     } catch (e) { toast('danger', errorMessage(e)); } finally { setImporting(false); }
   };
 
-  const pages = list.data ? Math.max(1, Math.ceil(list.data.total / list.data.pageSize)) : 1;
+  const pages = list.data ? Math.max(1, Math.ceil(list.data.total / (list.data.pageSize || PAGE_SIZE))) : 1;
   const sources = Object.keys(s?.bySource ?? {}).sort();
+  const active = (Object.keys(EMPTY) as (keyof Filters)[]).filter((k) => f[k] !== '' && f[k] !== false && k !== 'q');
+  const advancedCount = active.filter((k) => !['domain', 'status', 'difficulty'].includes(k)).length;
+  const chipValue = (k: keyof Filters) => (k === 'domain' ? domainName(String(f[k])) : k === 'needsExpertReview' ? 'yes' : k === 'hasIssues' ? (f[k] === 'true' ? 'has issues' : 'no issues') : label(String(f[k])));
+
+  const columns: DataColumn<Row>[] = [
+    { key: 'q', header: 'Question', primary: true, cell: (r) => (
+      <div className="min-w-0 max-w-xl">
+        <code className="font-mono text-[11px] text-fg-subtle">{r.source} · {r.externalId}</code>
+        <p className="mt-0.5 line-clamp-2 text-xs text-fg">{r.caseMaterial ? <span className="text-fg-muted">{String(r.caseMaterial).slice(0, 110)}… </span> : null}{r.task}</p>
+      </div>
+    ) },
+    { key: 'domain', header: 'Domain', sort: (r) => domainName(r.domainSlug), cell: (r) => <div className="min-w-0"><p className="truncate text-xs">{domainName(r.domainSlug)}</p>{r.subtopic && <p className="truncate text-[11px] text-fg-subtle">{r.subtopic}</p>}</div> },
+    { key: 'difficulty', header: 'Difficulty · type', hideBelow: 'lg', sort: (r) => DIFFICULTIES.indexOf(r.difficulty), cell: (r) => <div className="flex flex-col gap-1"><StatusChip tone="neutral" size="sm">{r.difficulty}</StatusChip><span className="text-[11px] text-fg-muted">{label(r.taskType)}</span></div> },
+    { key: 'mode', header: 'Mode', hideBelow: 'xl', cell: (r) => <StatusChip tone={modeTone(r.gradingMode)} size="sm">{label(r.gradingMode)}</StatusChip> },
+    { key: 'vis', header: 'Visibility', hideBelow: 'xl', cell: (r) => <StatusChip tone={r.visibility === 'private' ? 'violet' : 'neutral'} size="sm">{label(r.visibility)}</StatusChip> },
+    { key: 'status', header: 'Status', sort: (r) => r.status, cell: (r) => (
+      <div className="flex flex-wrap gap-1">
+        <Status value={r.status} />
+        {r.expertReviewRequired && !r.reviewedAt && <StatusChip tone="warning" size="sm">expert review</StatusChip>}
+        {r.reviewedAt && <StatusChip tone="success" size="sm">reviewed</StatusChip>}
+      </div>
+    ) },
+    { key: 'issues', header: 'Issues', align: 'right', sort: (r) => r.validationIssues?.length ?? 0, cell: (r) => (r.validationIssues?.length ? <StatusChip tone="danger" size="sm">{r.validationIssues.length}</StatusChip> : <span className="text-xs text-fg-subtle">—</span>) },
+  ];
 
   return (
     <div className="space-y-5">
-      <AdminHeader
+      <PageHeader
+        eyebrow={<><LibraryBig className="h-3.5 w-3.5" aria-hidden />Evaluation</>}
         title="Question bank"
-        description="Professional evaluation items imported from the knowledge library and generated scenarios. Clean items go live on import; admins review after activation. Difficulty labels are author- or generator-assigned, not calibrated."
+        description="The items Hue Evaluation draws from: imported from the knowledge library and generated scenarios. Clean items go live on import; admins review after activation. Difficulty labels are author- or generator-assigned, not calibrated."
+        meta={s && <><StatusChip tone="neutral" size="sm">Inbox: <code className="ml-1 font-mono">{s.inboxDir}</code></StatusChip><StatusChip tone={s.withIssues ? 'warning' : 'success'} size="sm" dot>{fmtNumber(s.withIssues)} with validation issues</StatusChip></>}
         actions={<Button variant="primary" icon={<UploadCloud className="h-4 w-4" />} loading={importing} onClick={runImport}>Run import</Button>}
       />
 
       {stats.error ? <ErrorState error={stats.error} onRetry={() => void stats.mutate()} /> : (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          <Stat label="Questions" value={s?.total ?? 0} loading={!s} icon={<Database className="h-4 w-4" />} tone="gold" hint={s ? `${fmtNumber(s.byVisibility.private ?? 0)} private · ${fmtNumber(s.byVisibility.public_example ?? 0)} public examples` : undefined} />
-          <Stat label="Active" value={s?.byStatus.active ?? 0} loading={!s} icon={<CheckCircle2 className="h-4 w-4" />} tone="success" hint={s ? `${fmtNumber(s.byStatus.retired ?? 0)} retired · ${fmtNumber(s.byStatus.rejected ?? 0)} rejected` : undefined} />
-          <Stat label="In review" value={s?.byStatus.review ?? 0} loading={!s} icon={<ShieldAlert className="h-4 w-4" />} tone="violet" hint={s ? `${fmtNumber(s.withIssues)} with validation issues` : undefined} />
-          <Stat label="Needs expert review" value={s?.needsExpertReview ?? 0} loading={!s} icon={<BookOpenCheck className="h-4 w-4" />} tone="electric" hint="active, flagged, not yet reviewed" />
-          <Stat label="Calibration answers" value={s?.calibration.total ?? 0} loading={!s} icon={<FlaskConical className="h-4 w-4" />} hint={s ? `${fmtNumber(s.calibration.byProvenance.human_verified ?? 0)} human-verified · ${fmtNumber(s.calibration.byProvenance.synthetic ?? 0)} synthetic` : undefined} />
-          <Stat label="Twists" value={s?.twists ?? 0} loading={!s} icon={<Sparkles className="h-4 w-4" />} hint={s ? `proof guidance: ${s.proofGuidanceDomains} domain record(s)` : undefined} />
-        </div>
+        <KpiGrid cols={6}>
+          <KpiCard label="Questions" value={s?.total ?? null} loading={!s} icon={<Database className="h-4 w-4" />} tone="gold" exact hint={s ? `${fmtNumber(s.byVisibility.private ?? 0)} private · ${fmtNumber(s.byVisibility.public_example ?? 0)} public` : undefined} />
+          <KpiCard label="Active" value={s?.byStatus.active ?? null} loading={!s} icon={<CheckCircle2 className="h-4 w-4" />} tone="success" exact hint={s ? `${fmtNumber(s.byStatus.retired ?? 0)} retired · ${fmtNumber(s.byStatus.rejected ?? 0)} rejected` : undefined} />
+          <KpiCard label="In review" value={s?.byStatus.review ?? null} loading={!s} icon={<ShieldAlert className="h-4 w-4" />} tone="violet" exact hint="Not selectable for exams" />
+          <KpiCard label="Needs expert review" value={s?.needsExpertReview ?? null} loading={!s} icon={<BookOpenCheck className="h-4 w-4" />} tone="warning" exact hint="Active, flagged, not reviewed" />
+          <KpiCard label="Calibration answers" value={s?.calibration.total ?? null} loading={!s} icon={<FlaskConical className="h-4 w-4" />} tone="cyan" exact hint={s ? `${fmtNumber(s.calibration.byProvenance.human_verified ?? 0)} verified · ${fmtNumber(s.calibration.byProvenance.synthetic ?? 0)} synthetic` : undefined} />
+          <KpiCard label="Twists" value={s?.twists ?? null} loading={!s} icon={<Sparkles className="h-4 w-4" />} tone="magenta" exact hint={s ? `Proof guidance: ${s.proofGuidanceDomains} domain(s)` : undefined} />
+        </KpiGrid>
       )}
 
-      {s && <Breakdown s={s} onDomain={(slug) => set('domain', slug)} />}
+      {s && s.total > 0 && <Breakdown s={s} onDomain={(slug) => set('domain', slug)} />}
 
-      <Card>
-        <CardHeader title="Filters" subtitle="Bulk actions apply to every item matching the filters (items with validation issues are skipped unless you filter for them)." action={<Button size="sm" variant="ghost" onClick={() => { setF(EMPTY); setPage(1); }}>Reset</Button>} />
-        <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4">
-          <Select aria-label="Domain" value={f.domain} onChange={(e) => set('domain', e.target.value)}>
-            <option value="">All domains</option>
-            {DOMAINS.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
-            <option value="(unmapped)">(unmapped)</option>
-          </Select>
-          <Input aria-label="Subtopic" placeholder="Subtopic contains…" value={f.subtopic} onChange={(e) => set('subtopic', e.target.value)} />
-          <Select aria-label="Difficulty" value={f.difficulty} onChange={(e) => set('difficulty', e.target.value)}><option value="">Any difficulty</option>{DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}</Select>
-          <Select aria-label="Task type" value={f.taskType} onChange={(e) => set('taskType', e.target.value)}><option value="">Any task type</option>{TASK_TYPES.map((d) => <option key={d} value={d}>{label(d)}</option>)}</Select>
-          <Select aria-label="Grading mode" value={f.gradingMode} onChange={(e) => set('gradingMode', e.target.value)}><option value="">Any grading mode</option>{MODES.map((d) => <option key={d} value={d}>{label(d)}</option>)}</Select>
-          <Select aria-label="Visibility" value={f.visibility} onChange={(e) => set('visibility', e.target.value)}><option value="">Any visibility</option><option value="private">private</option><option value="public_example">public example</option></Select>
-          <Select aria-label="Status" value={f.status} onChange={(e) => set('status', e.target.value)}><option value="">Any status</option>{STATUSES.map((d) => <option key={d} value={d}>{d}</option>)}</Select>
-          <Select aria-label="Source" value={f.source} onChange={(e) => set('source', e.target.value)}><option value="">Any source</option>{sources.map((d) => <option key={d} value={d}>{d}</option>)}</Select>
-          <Select aria-label="Validation issues" value={f.hasIssues} onChange={(e) => set('hasIssues', e.target.value)}><option value="">Issues: any</option><option value="true">Has issues</option><option value="false">No issues</option></Select>
-          <Input aria-label="Search" placeholder="Search id, task or case…" value={f.q} onChange={(e) => set('q', e.target.value)} />
-          <div className="flex items-center"><Checkbox label="Needs expert review" checked={f.needsExpertReview} onChange={(v) => set('needsExpertReview', v)} /></div>
+      <Panel title="Items" subtitle={list.data ? `${fmtNumber(list.data.total)} matching` : 'Loading…'} icon={<LibraryBig className="h-4 w-4" />} iconTone="gold" padded={false}
+        footer={list.data && pages > 1 ? <Pager page={page} pages={pages} total={list.data.total} onPage={setPage} /> : undefined}>
+        <div className="space-y-3 border-b border-line/50 px-4 py-3 sm:px-5">
+          <Toolbar>
+            <SearchInput value={f.q} onChange={(v) => set('q', v)} placeholder="Search id, task or case" className="sm:w-72" />
+            <FilterSelect label="Domain" value={f.domain} onChange={(v) => set('domain', v)} options={[['', 'All domains'], ...DOMAINS.map((d) => [d.slug, d.name] as [string, string]), ['(unmapped)', '(unmapped)']]} className="sm:max-w-[14rem]" />
+            <FilterSelect label="Status" value={f.status} onChange={(v) => set('status', v)} options={[['', 'Any status'], ...STATUSES.map((d) => [d, d] as [string, string])]} />
+            <FilterSelect label="Difficulty" value={f.difficulty} onChange={(v) => set('difficulty', v)} options={[['', 'Any difficulty'], ...DIFFICULTIES.map((d) => [d, d] as [string, string])]} />
+            <Button size="sm" variant="outline" icon={<SlidersHorizontal className="h-4 w-4" />} onClick={() => setMore(true)}>More filters{advancedCount ? ` · ${advancedCount}` : ''}</Button>
+          </Toolbar>
+          {active.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {active.map((k) => (
+                <button key={k} type="button" onClick={() => set(k, EMPTY[k])} className="inline-flex items-center gap-1 rounded-full border border-line/70 bg-ink-900/70 px-2.5 py-1 text-[11px] text-fg-muted transition hover:border-line-strong hover:text-fg" aria-label={`Remove filter ${FILTER_LABEL[k]}`}>
+                  <span className="text-fg-subtle">{FILTER_LABEL[k]}:</span> {chipValue(k)} <X className="h-3 w-3" aria-hidden />
+                </button>
+              ))}
+              <button type="button" onClick={() => { setF(EMPTY); setPage(1); }} className="px-1.5 text-[11px] text-fg-subtle underline-offset-2 hover:text-fg hover:underline">Clear all</button>
+            </div>
+          )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 border-t border-line/60 px-5 py-3 text-xs text-fg-muted">
-          <span className="mr-auto">{list.data ? `${fmtNumber(list.data.total)} matching` : '…'}</span>
-          <Button size="sm" variant="primary" disabled={!list.data?.total} onClick={() => setBulk({ action: 'approve' })}>Approve filtered</Button>
+        <div className="flex flex-wrap items-center gap-2 border-b border-line/50 bg-ink-950/30 px-4 py-2.5 sm:px-5">
+          <span className="mr-auto text-xs text-fg-muted">Bulk actions apply to every item matching the filters (items with validation issues are skipped unless you include them).</span>
+          <Button size="sm" variant="primary" disabled={!list.data?.total} onClick={() => setBulk({ action: 'approve' })}>Approve</Button>
           <Button size="sm" variant="outline" disabled={!list.data?.total} onClick={() => setBulk({ action: 'active' })}>Activate</Button>
-          <Button size="sm" variant="outline" disabled={!list.data?.total} onClick={() => setBulk({ action: 'review' })}>Send back to review</Button>
+          <Button size="sm" variant="outline" disabled={!list.data?.total} onClick={() => setBulk({ action: 'review' })}>To review</Button>
           <Button size="sm" variant="outline" disabled={!list.data?.total} onClick={() => setBulk({ action: 'retired' })}>Retire</Button>
           <Button size="sm" variant="danger" disabled={!list.data?.total} onClick={() => setBulk({ action: 'rejected' })}>Reject</Button>
         </div>
-      </Card>
+        {list.error ? <div className="p-5"><ErrorState error={list.error} onRetry={() => void list.mutate()} /></div> : (
+          <div className="p-2 sm:p-3">
+            <DataTable<Row> columns={columns} rows={list.data?.items} rowKey={(r) => r.id} loading={!list.data} rowHref={(r) => `/admin/question-bank/${r.id}`} cardsBelow="lg"
+              empty={<EmptyState title={s?.total ? 'No questions match these filters' : 'The bank is empty'} description={s?.total ? undefined : 'Run the import to load the knowledge-library inbox.'} />} />
+          </div>
+        )}
+      </Panel>
 
-      <Card>
-        {list.error ? <div className="p-5"><ErrorState error={list.error} onRetry={() => void list.mutate()} /></div>
-          : !list.data ? <div className="space-y-2 p-5">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10" />)}</div>
-            : !list.data.items.length ? <div className="p-5"><EmptyState title={s?.total ? 'No questions match these filters' : 'The bank is empty'} description={s?.total ? undefined : 'Run the import to load the knowledge-library inbox.'} /></div>
-              : (
-                <>
-                  <Table head={['Question', 'Domain', 'Difficulty · type', 'Mode', 'Visibility', 'Status', 'Issues']}>
-                    {list.data.items.map((r) => (
-                      <tr key={r.id} className="transition-colors hover:bg-ink-850/60">
-                        <Td className="max-w-md">
-                          <Link href={`/admin/question-bank/${r.id}`} className="block hover:text-gold-soft">
-                            <code className="font-mono text-[11px] text-fg-subtle">{r.source} · {r.externalId}</code>
-                            <p className="mt-0.5 line-clamp-2 text-xs">{r.caseMaterial ? `${r.caseMaterial.slice(0, 120)}… ` : ''}{r.task}</p>
-                          </Link>
-                        </Td>
-                        <Td><p className="text-xs">{domainName(r.domainSlug)}</p>{r.subtopic && <p className="text-[11px] text-fg-subtle">{r.subtopic}</p>}</Td>
-                        <Td><div className="flex flex-col gap-1"><Badge>{r.difficulty}</Badge><span className="text-[11px] text-fg-muted">{label(r.taskType)}</span></div></Td>
-                        <Td><Badge tone={r.gradingMode === 'case_rubric' ? 'gold' : r.gradingMode === 'numeric' ? 'electric' : 'neutral'}>{label(r.gradingMode)}</Badge></Td>
-                        <Td><Badge tone={r.visibility === 'private' ? 'violet' : 'neutral'}>{label(r.visibility)}</Badge></Td>
-                        <Td><div className="flex flex-col gap-1"><StatusBadge value={r.status} />{r.expertReviewRequired && !r.reviewedAt && <Badge tone="warning">expert review</Badge>}{r.reviewedAt && <Badge tone="success">reviewed</Badge>}</div></Td>
-                        <Td>{r.validationIssues?.length ? <Badge tone="danger">{r.validationIssues.length}</Badge> : <span className="text-fg-subtle">—</span>}</Td>
-                      </tr>
-                    ))}
-                  </Table>
-                  <div className="flex items-center justify-between border-t border-line/60 px-5 py-3 text-xs text-fg-muted">
-                    <span>Page {page} of {pages} · {fmtNumber(list.data.total)} total</span>
-                    <div className="flex gap-2"><Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button></div>
-                  </div>
-                </>
-              )}
-      </Card>
+      <Drawer open={more} onClose={() => setMore(false)} title="More filters" description="Narrow the item list and the bulk-action scope."
+        footer={<div className="flex justify-between gap-2"><Button variant="ghost" onClick={() => { setF(EMPTY); setPage(1); }}>Reset all</Button><Button variant="primary" onClick={() => setMore(false)}>Show {list.data ? fmtNumber(list.data.total) : ''} items</Button></div>}>
+        <div className="space-y-4">
+          <FilterField label="Subtopic"><Input aria-label="Subtopic" placeholder="Subtopic contains…" value={f.subtopic} onChange={(e) => set('subtopic', e.target.value)} /></FilterField>
+          <FilterField label="Task type"><FilterSelect label="Task type" value={f.taskType} onChange={(v) => set('taskType', v)} options={[['', 'Any task type'], ...TASK_TYPES.map((d) => [d, label(d)] as [string, string])]} className="sm:w-full" /></FilterField>
+          <FilterField label="Grading mode"><FilterSelect label="Grading mode" value={f.gradingMode} onChange={(v) => set('gradingMode', v)} options={[['', 'Any grading mode'], ...MODES.map((d) => [d, label(d)] as [string, string])]} className="sm:w-full" /></FilterField>
+          <FilterField label="Visibility"><FilterSelect label="Visibility" value={f.visibility} onChange={(v) => set('visibility', v)} options={[['', 'Any visibility'], ['private', 'private'], ['public_example', 'public example']]} className="sm:w-full" /></FilterField>
+          <FilterField label="Source"><FilterSelect label="Source" value={f.source} onChange={(v) => set('source', v)} options={[['', 'Any source'], ...sources.map((d) => [d, d] as [string, string])]} className="sm:w-full" /></FilterField>
+          <FilterField label="Validation issues"><FilterSelect label="Validation issues" value={f.hasIssues} onChange={(v) => set('hasIssues', v)} options={[['', 'Any'], ['true', 'Has issues'], ['false', 'No issues']]} className="sm:w-full" /></FilterField>
+          <Checkbox label="Needs expert review only" checked={f.needsExpertReview} onChange={(v) => set('needsExpertReview', v)} />
+        </div>
+      </Drawer>
 
       <BulkModal open={!!bulk} action={bulk?.action ?? 'approve'} filters={f} matching={list.data?.total ?? 0} onClose={() => setBulk(null)}
         onDone={async () => { setBulk(null); await Promise.all([stats.mutate(), list.mutate()]); }} />
-      <ImportModal summary={summary} onClose={() => setSummary(null)} />
+      <ImportDrawer summary={summary} onClose={() => setSummary(null)} />
     </div>
   );
 }
 
+function FilterField({ label: l, children }: { label: string; children: React.ReactNode }) {
+  return <div className="space-y-1.5"><p className="t-eyebrow">{l}</p>{children}</div>;
+}
+
 function Breakdown({ s, onDomain }: { s: Stats; onDomain: (slug: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const rows = open ? s.byDomain : s.byDomain.slice(0, 8);
+  const [all, setAll] = useState(false);
+  const sorted = [...s.byDomain].sort((a, b) => b.total - a.total);
+  const rows = all ? sorted : sorted.slice(0, 8);
+  const cols: DataColumn<DomainRow>[] = [
+    { key: 'd', header: 'Domain', primary: true, sort: (d) => domainName(d.slug), cell: (d) => <button type="button" className="text-left text-sm hover:text-gold-soft" onClick={(e) => { e.stopPropagation(); onDomain(d.slug); }}>{domainName(d.slug)}</button> },
+    { key: 't', header: 'Total', align: 'right', sort: (d) => d.total, cell: (d) => <span className="tabular-nums">{fmtNumber(d.total)}</span> },
+    { key: 'a', header: 'Active', align: 'right', sort: (d) => d.active, cell: (d) => <span className="tabular-nums text-success-soft">{fmtNumber(d.active)}</span> },
+    { key: 'r', header: 'Review', align: 'right', sort: (d) => d.review, cell: (d) => <span className="tabular-nums">{fmtNumber(d.review)}</span> },
+    { key: 'p', header: 'Private', align: 'right', hideBelow: 'lg', sort: (d) => d.private, cell: (d) => <span className="tabular-nums text-fg-muted">{fmtNumber(d.private)}</span> },
+    { key: 'lv', header: 'Beg · Int · Pro · Exp', align: 'right', hideBelow: 'xl', cell: (d) => <span className="tabular-nums text-xs text-fg-muted">{d.beginner} · {d.intermediate} · {d.professional} · {d.expert}</span> },
+    { key: 'm', header: 'Case · Tmpl · Num', align: 'right', hideBelow: 'xl', cell: (d) => <span className="tabular-nums text-xs text-fg-muted">{d.caseRubric} · {d.templateRubric} · {d.numeric}</span> },
+  ];
+  const byDiff = DIFFICULTIES.map((k, i) => ({ label: k, value: s.byDifficulty[k] ?? 0, tone: (['mint', 'cyan', 'violet', 'magenta'] as const)[i] }));
+  const byMode = MODES.map((k) => ({ label: label(k), value: s.byMode[k] ?? 0, tone: modeTone(k) === 'neutral' ? ('violet' as const) : modeTone(k) }));
   return (
-    <Card>
-      <CardHeader title="By domain" subtitle={`${s.byDomain.length} domains with items · difficulty is author-assigned, not calibrated`} action={<Button size="sm" variant="ghost" onClick={() => setOpen(!open)}>{open ? 'Show fewer' : `Show all ${s.byDomain.length}`}</Button>} />
-      <Table head={['Domain', 'Total', 'Active', 'Review', 'Active private', 'Beginner', 'Intermediate', 'Professional', 'Expert', 'Case', 'Template', 'Numeric']}>
-        {rows.map((d) => (
-          <tr key={d.slug} className="text-xs">
-            <Td><button className="text-left hover:text-gold-soft" onClick={() => onDomain(d.slug)}>{domainName(d.slug)}</button></Td>
-            {[d.total, d.active, d.review, d.private, d.beginner, d.intermediate, d.professional, d.expert, d.caseRubric, d.templateRubric, d.numeric].map((n, i) => <Td key={i} className="tabular-nums">{fmtNumber(n)}</Td>)}
-          </tr>
-        ))}
-      </Table>
-      {s.issueKinds.length > 0 && (
-        <div className="border-t border-line/60 p-5">
-          <p className="mb-2 text-xs font-medium text-fg-muted">Validation issue kinds</p>
-          <ul className="space-y-1 text-xs">{s.issueKinds.map((k) => <li key={k.kind} className="flex gap-3"><span className="w-12 shrink-0 text-right tabular-nums text-danger-soft">{k.n}</span><span className="text-fg-muted">{k.kind}</span></li>)}</ul>
-        </div>
-      )}
-    </Card>
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <Panel title="By domain" subtitle={`${s.byDomain.length} domains with items · click a domain to filter`} padded={false}
+        actions={s.byDomain.length > 8 ? <Button size="sm" variant="ghost" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${s.byDomain.length}`}</Button> : undefined}>
+        <div className="p-2 sm:p-3"><DataTable<DomainRow> columns={cols} rows={rows} rowKey={(d) => d.slug} dense cardsBelow="md" onRowClick={(d) => onDomain(d.slug)} /></div>
+      </Panel>
+      <div className="grid gap-4">
+        <Panel title="Difficulty mix" subtitle="Author-assigned, not calibrated"><BarRows items={byDiff} valueFormat={(n) => fmtNumber(n)} /></Panel>
+        <Panel title="Grading mode"><BarRows items={byMode} valueFormat={(n) => fmtNumber(n)} /></Panel>
+        {s.issueKinds.length > 0 && (
+          <Panel title="Validation issue kinds" iconTone="danger">
+            <BarRows items={s.issueKinds.slice(0, 8).map((k) => ({ label: k.kind, value: k.n, tone: 'danger' as const }))} valueFormat={(n) => fmtNumber(n)} />
+          </Panel>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -220,23 +257,31 @@ function BulkModal({ open, action, filters, matching, onClose, onDone }: { open:
   );
 }
 
-function ImportModal({ summary, onClose }: { summary: ImportSummary | null; onClose: () => void }) {
+type SourceRow = ImportSummary['sources'][number];
+function ImportDrawer({ summary, onClose }: { summary: ImportSummary | null; onClose: () => void }) {
+  const n = (v: number) => <span className="tabular-nums">{fmtNumber(v)}</span>;
+  const cols: DataColumn<SourceRow>[] = [
+    { key: 's', header: 'Source', primary: true, cell: (x) => <code className="font-mono text-xs">{x.source}</code> },
+    { key: 'r', header: 'Read', align: 'right', cell: (x) => n(x.read) },
+    { key: 'i', header: 'New', align: 'right', cell: (x) => <span className="tabular-nums text-success-soft">{fmtNumber(x.imported)}</span> },
+    { key: 'u', header: 'Updated', align: 'right', cell: (x) => n(x.updated) },
+    { key: 'c', header: 'Unchanged', align: 'right', cell: (x) => n(x.unchanged) },
+    { key: 'f', header: 'Failed verification', align: 'right', cell: (x) => <span className={x.failedVerification ? 'tabular-nums text-danger-soft' : 'tabular-nums'}>{fmtNumber(x.failedVerification)}</span> },
+    { key: 'fl', header: 'Flagged', align: 'right', cell: (x) => n(x.flagged) },
+    { key: 'd', header: 'Duplicates', align: 'right', cell: (x) => n(x.duplicates) },
+    { key: 'p', header: 'Parse errors', align: 'right', cell: (x) => n(x.parseErrors) },
+    { key: 'ca', header: 'Calibrations +', align: 'right', cell: (x) => n(x.calibrations.imported) },
+    { key: 't', header: 'Twists +', align: 'right', cell: (x) => n(x.twists.imported) },
+  ];
   return (
-    <Modal open={!!summary} onClose={onClose} size="xl" title="Import finished" description={summary ? `${summary.dir} · ${(summary.durationMs / 1000).toFixed(1)}s` : undefined}
-      footer={<Button onClick={onClose}>Close</Button>}>
+    <Drawer open={!!summary} onClose={onClose} width="xl" title="Import finished" description={summary ? `${summary.dir} · ${(summary.durationMs / 1000).toFixed(1)}s` : undefined}
+      footer={<div className="flex justify-end"><Button onClick={onClose}>Close</Button></div>}>
       {summary && (
-        <div className="space-y-3">
-          <Table head={['Source', 'Read', 'New', 'Updated', 'Unchanged', 'Failed verification', 'Flagged', 'Duplicates', 'Parse errors', 'Calibrations +', 'Twists +']}>
-            {summary.sources.map((x) => (
-              <tr key={x.source} className="text-xs">
-                <Td><code className="font-mono">{x.source}</code></Td>
-                {[x.read, x.imported, x.updated, x.unchanged, x.failedVerification, x.flagged, x.duplicates, x.parseErrors, x.calibrations.imported, x.twists.imported].map((n, i) => <Td key={i} className="tabular-nums">{fmtNumber(n)}</Td>)}
-              </tr>
-            ))}
-          </Table>
+        <div className="space-y-4">
+          <DataTable<SourceRow> columns={cols} rows={summary.sources} rowKey={(x) => x.source} cardsBelow="lg" dense empty={<EmptyState title="No sources found in the inbox" />} />
           <p className="text-xs text-fg-muted">Flagged items are imported as <b>review</b>; everything else is active. Unmapped domains: {summary.unmappedDomains.length ? summary.unmappedDomains.join(', ') : 'none'}.</p>
         </div>
       )}
-    </Modal>
+    </Drawer>
   );
 }

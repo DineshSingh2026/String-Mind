@@ -13,6 +13,10 @@ import { api, useApi } from '@/lib/api';
 import { Chip, ChipRow, ListSkeleton, Pagination, Section, titleCase, useAction } from '@/components/app/primitives';
 import { listOf, type NotificationItem, type Paged } from '@/components/app/types';
 
+/** Older notifications carry API-style links (/training/sessions/:id …); map them onto the web app's routes. */
+const appHref = (l: string) => (l.startsWith('/app') || l.startsWith('/admin') || /^https?:/.test(l) ? l
+  : l.startsWith('/training/sessions/') ? `/app/training/${l.split('/').pop()}` : l === '/wallet' ? '/app/wallet' : `/app${l}`);
+
 interface Pref { type: string; inApp: boolean; email: boolean }
 
 /** Friendly label, icon and colour per notification type (unknown types fall back to the title-cased slug). */
@@ -68,7 +72,7 @@ function Inbox() {
   const isRead = (n: NotificationItem) => n.read ?? !!n.readAt;
   const open = async (n: NotificationItem) => {
     if (!isRead(n)) { await api.post(`/notifications/${n.id}/read`).catch(() => undefined); refresh(); }
-    if (n.link) router.push(n.link);
+    if (n.link) router.push(appHref(n.link));
   };
   return (
     <div className="space-y-4">

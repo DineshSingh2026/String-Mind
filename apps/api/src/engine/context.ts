@@ -1,5 +1,5 @@
 /**
- * Builds the persistent context Hive Mind injects into every agent call:
+ * Builds the persistent context Hue Mind injects into every agent call:
  *   instructions (agent_versions) + the agent's own past experience (Experience Ledger) + persistent memories
  *   (incl. cases learned from trainers) + retrieved knowledge (RAG).
  * Only knowledge the agent's org may access is used (own-org sources linked to the agent,

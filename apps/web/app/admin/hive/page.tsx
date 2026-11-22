@@ -1,10 +1,17 @@
 'use client';
+/**
+ * Admin · Hue learning — the platform evaluator reads finished public rooms and closed debates and keeps up to 3 lessons
+ * from each. Sources: GET/PUT /hive/settings, GET /hive/runs, POST /hive/runs/learn. Costs are real token counts x the
+ * configured prices; nothing is estimated beyond that.
+ */
 import { useEffect, useState } from 'react';
+import { BookOpenCheck, Coins, Cpu, RefreshCw, Sparkles, Zap } from 'lucide-react';
 import {
-  Alert, Badge, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, Progress, Skeleton, Table, Td, Toggle, fmtNumber, useToast,
+  Alert, Button, DataTable, EmptyState, ErrorState, Field, Input, KpiCard, KpiGrid, PageHeader, Panel, ProgressRing, SegmentedControl, Skeleton, StatusChip, Toggle,
+  fmtNumber, useToast, type DataColumn,
 } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
-import { AdminHeader, StatusBadge, mono, when } from '@/components/admin/kit';
+import { IdCode, Primary, Status, When } from '@/components/admin/ui';
 
 interface Settings { enabled: boolean; dailyCapCents: number; inputPricePerMTokCents: number; outputPricePerMTokCents: number }
 interface SettingsRes { settings: Settings; model: { provider: string; model: string } | null }
@@ -19,17 +26,21 @@ interface RunsRes {
 
 const usd = (cents: number) => `$${(cents / 100).toFixed(cents < 100 ? 4 : 2)}`;
 const STATUS_LABEL: Record<string, string> = {
-  done: 'done', running: 'running', skipped_cap: 'skipped: daily cap', skipped_no_model: 'skipped: no model', skipped_disabled: 'skipped: turned off', failed: 'failed',
+  done: 'Done', running: 'Running', skipped_cap: 'Skipped: daily cap', skipped_no_model: 'Skipped: no model', skipped_disabled: 'Skipped: turned off', failed: 'Failed',
 };
+type Filter = 'all' | 'done' | 'skipped' | 'failed';
 
-export default function AdminHivePage() {
+export default function AdminHueLearningPage() {
   const toast = useToast();
   const s = useApi<SettingsRes>('/hive/settings');
   const runs = useApi<RunsRes>('/hive/runs?pageSize=50', { refreshInterval: 30_000 });
   const [form, setForm] = useState<Settings | null>(null);
   const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [retrying, setRetrying] = useState<string | null>(null);
   useEffect(() => { if (s.data && !form) setForm(s.data.settings); }, [s.data, form]);
 
+  const dirty = !!form && !!s.data && JSON.stringify(form) !== JSON.stringify(s.data.settings);
   const save = async () => {
     if (!form) return;
     setSaving(true);
@@ -37,102 +48,118 @@ export default function AdminHivePage() {
       const r = await api.put<{ settings: Settings }>('/hive/settings', form);
       setForm(r.settings);
       await Promise.all([s.mutate(), runs.mutate()]);
-      toast('success', 'Hive learning settings saved');
+      toast('success', 'Hue learning settings saved');
     } catch (e) { toast('danger', errorMessage(e)); } finally { setSaving(false); }
   };
   const retry = async (r: Run) => {
-    try { await api.post('/hive/runs/learn', { sourceType: r.sourceType, sourceId: r.sourceId }); toast('success', 'Queued: Hive Mind will learn from it now'); setTimeout(() => void runs.mutate(), 1500); }
-    catch (e) { toast('danger', errorMessage(e)); }
+    setRetrying(r.id);
+    try { await api.post('/hive/runs/learn', { sourceType: r.sourceType, sourceId: r.sourceId }); toast('success', 'Queued: Hue Mind will learn from it now'); setTimeout(() => void runs.mutate(), 1500); }
+    catch (e) { toast('danger', errorMessage(e)); } finally { setRetrying(null); }
   };
   const num = (k: keyof Settings) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => (f ? { ...f, [k]: Math.max(0, Number(e.target.value) || 0) } : f));
 
   const today = runs.data?.today;
-  const pct = today && today.capCents > 0 ? Math.min(100, (today.spendCents / today.capCents) * 100) : today ? 100 : 0;
+  const pct = today ? (today.capCents > 0 ? Math.min(100, (today.spendCents / today.capCents) * 100) : 100) : null;
+  const items = runs.data?.items ?? [];
+  const counts = {
+    all: items.length,
+    done: items.filter((r) => r.status === 'done').length,
+    skipped: items.filter((r) => r.status.startsWith('skipped')).length,
+    failed: items.filter((r) => r.status === 'failed').length,
+  };
+  const shown = filter === 'all' ? items : filter === 'skipped' ? items.filter((r) => r.status.startsWith('skipped')) : items.filter((r) => r.status === filter);
+
+  const columns: DataColumn<Run>[] = [
+    { key: 'source', header: 'Source', primary: true, cell: (r) => (
+      <div className="min-w-0">
+        <Primary title={r.sourceTitle ?? 'Untitled'} sub={<span className="inline-flex items-center gap-1.5"><StatusChip tone={r.sourceType === 'debate' ? 'violet' : 'cyan'} size="sm">{r.sourceType === 'debate' ? 'Debate' : 'Room'}</StatusChip><IdCode id={r.sourceId} /></span>} />
+        {r.error && <p className="mt-1 max-w-sm truncate text-[11px] text-danger-soft" title={r.error}>{r.error}</p>}
+      </div>
+    ) },
+    { key: 'status', header: 'Status', sort: (r) => r.status, cell: (r) => <Status value={r.status} label={STATUS_LABEL[r.status] ?? r.status} tone={r.status === 'done' ? 'success' : r.status === 'failed' ? 'danger' : r.status === 'running' ? 'electric' : 'warning'} /> },
+    { key: 'lessons', header: 'Lessons', align: 'right', sort: (r) => r.lessonsCreated, cell: (r) => <span className="tabular-nums">{r.lessonsCreated}</span> },
+    { key: 'tokens', header: 'Tokens in / out', align: 'right', hideBelow: 'lg', sort: (r) => r.inputTokens + r.outputTokens, cell: (r) => <span className="tabular-nums text-xs text-fg-muted">{fmtNumber(r.inputTokens)} / {fmtNumber(r.outputTokens)}</span> },
+    { key: 'cost', header: 'Cost', align: 'right', sort: (r) => r.costCents, cell: (r) => <span className="tabular-nums text-xs">{usd(r.costCents)}</span> },
+    { key: 'when', header: 'When', align: 'right', sort: (r) => r.createdAt, cell: (r) => <When at={r.createdAt} /> },
+    { key: 'act', header: <span className="sr-only">Actions</span>, align: 'right', cell: (r) => (r.status !== 'done' && r.status !== 'running'
+      ? <Button size="sm" variant="outline" icon={<RefreshCw className="h-3.5 w-3.5" />} loading={retrying === r.id} onClick={(e) => { e.stopPropagation(); void retry(r); }}>Learn now</Button> : null) },
+  ];
 
   return (
-    <div className="space-y-4">
-      <AdminHeader title="Hive learning" description="Hive Mind reads finished public rooms and closed debates and keeps up to 3 lessons from each, using the platform evaluator model. Costs are estimates: real token counts × the prices below. The cap resets at 00:00 UTC." />
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow={<><Sparkles className="h-3.5 w-3.5" aria-hidden />Training</>}
+        title="Hue learning"
+        description="Hue Mind reads finished public rooms and closed debates and keeps up to 3 lessons from each, using the platform evaluator model. Costs are real token counts x the prices below. The daily cap resets at 00:00 UTC."
+        meta={s.data && <>
+          <StatusChip tone={s.data.model ? (s.data.settings.enabled ? 'success' : 'warning') : 'danger'} dot live={!!s.data.model && s.data.settings.enabled}>
+            {!s.data.model ? 'No evaluator model' : s.data.settings.enabled ? 'Automatic learning on' : 'Automatic learning off'}
+          </StatusChip>
+          {s.data.model && <StatusChip tone="neutral" size="sm" icon={<Cpu className="h-3 w-3" />}>{s.data.model.provider} · {s.data.model.model}</StatusChip>}
+        </>}
+      />
 
       {s.data && !s.data.model && (
-        <Alert tone="warning" title="Automatic learning is off: no Hive model is configured">
+        <Alert tone="warning" title="Automatic learning is off: no evaluator model is configured">
           Set <code className="font-mono">EVALUATOR_PROVIDER</code>, <code className="font-mono">EVALUATOR_API_KEY</code> and optionally <code className="font-mono">EVALUATOR_MODEL</code> in the API environment, then restart the API. Until then every run is recorded as &ldquo;skipped: no model&rdquo; and nothing is invented.
         </Alert>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Card>
-          <CardHeader title="Settings" subtitle={s.data?.model ? `Model: ${s.data.model.provider} · ${s.data.model.model}` : 'Model: not configured'} />
-          <CardBody>
-            {s.isLoading || !form ? (s.error ? <ErrorState error={s.error} onRetry={() => void s.mutate()} /> : <Skeleton className="h-48" />) : (
-              <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-                <Toggle checked={form.enabled} onChange={(v) => setForm({ ...form, enabled: v })} label="Automatic learning enabled" />
-                <Field label="Daily cap (US cents)" hint={`= ${usd(form.dailyCapCents)} per UTC day`} htmlFor="cap">
-                  <Input id="cap" type="number" min={0} step={1} value={form.dailyCapCents} onChange={num('dailyCapCents')} />
-                </Field>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Input price (cents / million tokens)" htmlFor="pin">
-                    <Input id="pin" type="number" min={0} step="any" value={form.inputPricePerMTokCents} onChange={num('inputPricePerMTokCents')} />
-                  </Field>
-                  <Field label="Output price (cents / million tokens)" htmlFor="pout">
-                    <Input id="pout" type="number" min={0} step="any" value={form.outputPricePerMTokCents} onChange={num('outputPricePerMTokCents')} />
-                  </Field>
-                </div>
-                <Button type="submit" variant="primary" loading={saving}>Save settings</Button>
-              </form>
-            )}
-          </CardBody>
-        </Card>
+      {runs.error ? <ErrorState error={runs.error} onRetry={() => void runs.mutate()} /> : (
+        <KpiGrid cols={4}>
+          <KpiCard label="Runs today (UTC)" value={today?.runs ?? null} loading={!runs.data} icon={<Zap className="h-4 w-4" />} tone="cyan" exact />
+          <KpiCard label="Lessons today" value={today?.lessons ?? null} loading={!runs.data} icon={<BookOpenCheck className="h-4 w-4" />} tone="mint" exact hint={runs.data ? `${fmtNumber(runs.data.lessonTotal)} kept in total` : undefined} />
+          <KpiCard label="Spend today" value={today ? usd(today.spendCents) : null} loading={!runs.data} icon={<Coins className="h-4 w-4" />} tone="gold" hint={today ? `of ${usd(today.capCents)} daily cap` : undefined} />
+          <KpiCard label="Tokens today" value={today ? today.inputTokens + today.outputTokens : null} loading={!runs.data} icon={<Cpu className="h-4 w-4" />} tone="violet" hint={today ? `${fmtNumber(today.inputTokens)} in · ${fmtNumber(today.outputTokens)} out` : undefined} />
+        </KpiGrid>
+      )}
 
-        <Card>
-          <CardHeader title="Today (UTC)" subtitle={today ? `since ${new Date(today.dayStartUtc).toUTCString().slice(0, 22)} UTC` : undefined} />
-          <CardBody>
-            {runs.isLoading ? <Skeleton className="h-40" /> : runs.error ? <ErrorState error={runs.error} onRetry={() => void runs.mutate()} /> : today && (
-              <div className="space-y-4">
-                <div>
-                  <div className="flex items-baseline justify-between">
-                    <p className="font-display text-2xl font-semibold tabular-nums">{usd(today.spendCents)}</p>
-                    <p className="text-sm text-fg-muted">of {usd(today.capCents)} cap</p>
-                  </div>
-                  <Progress className="mt-2" value={pct} tone={pct >= 100 ? 'danger' : pct >= 80 ? 'gold' : 'success'} label="Today's spend against the daily cap" />
-                  {pct >= 100 && <p className="mt-2 text-xs text-danger-soft">Cap reached: new runs are skipped until 00:00 UTC (they are retried automatically the next day).</p>}
-                </div>
-                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                  <div><dt className="text-[11px] text-fg-subtle">Runs</dt><dd className="font-semibold tabular-nums">{today.runs}</dd></div>
-                  <div><dt className="text-[11px] text-fg-subtle">Lessons</dt><dd className="font-semibold tabular-nums">{today.lessons}</dd></div>
-                  <div><dt className="text-[11px] text-fg-subtle">Input tokens</dt><dd className="font-semibold tabular-nums">{fmtNumber(today.inputTokens)}</dd></div>
-                  <div><dt className="text-[11px] text-fg-subtle">Output tokens</dt><dd className="font-semibold tabular-nums">{fmtNumber(today.outputTokens)}</dd></div>
-                </dl>
-                <p className="text-xs text-fg-muted">Hive lessons kept so far: <span className="font-semibold text-fg">{runs.data?.lessonTotal ?? 0}</span></p>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <Panel title="Settings" subtitle="Applies to every new run" icon={<Sparkles className="h-4 w-4" />} iconTone="gold"
+          footer={form && <div className="flex flex-wrap items-center justify-end gap-2">{dirty && <span className="mr-auto text-xs text-warning">Unsaved changes</span>}
+            <Button variant="ghost" size="sm" disabled={!dirty} onClick={() => s.data && setForm(s.data.settings)}>Discard</Button>
+            <Button variant="primary" size="sm" loading={saving} disabled={!dirty} onClick={() => void save()}>Save settings</Button></div>}>
+          {s.error ? <ErrorState error={s.error} onRetry={() => void s.mutate()} /> : !form ? <Skeleton className="h-48" /> : (
+            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+              <Toggle checked={form.enabled} onChange={(v) => setForm({ ...form, enabled: v })} label="Automatic learning enabled" />
+              <Field label="Daily cap (US cents)" hint={`= ${usd(form.dailyCapCents)} per UTC day`} htmlFor="cap">
+                <Input id="cap" type="number" min={0} step={1} value={form.dailyCapCents} onChange={num('dailyCapCents')} />
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Input price (cents / million tokens)" htmlFor="pin">
+                  <Input id="pin" type="number" min={0} step="any" value={form.inputPricePerMTokCents} onChange={num('inputPricePerMTokCents')} />
+                </Field>
+                <Field label="Output price (cents / million tokens)" htmlFor="pout">
+                  <Input id="pout" type="number" min={0} step="any" value={form.outputPricePerMTokCents} onChange={num('outputPricePerMTokCents')} />
+                </Field>
               </div>
-            )}
-          </CardBody>
-        </Card>
+            </form>
+          )}
+        </Panel>
+
+        <Panel title="Daily cap" subtitle={today ? `Since ${new Date(today.dayStartUtc).toUTCString().slice(0, 22)} UTC` : undefined} icon={<Coins className="h-4 w-4" />} iconTone="coral">
+          {!runs.data ? <Skeleton className="h-40" /> : (
+            <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+              <ProgressRing value={pct} size={128} tone={pct == null ? 'neutral' : pct >= 100 ? 'danger' : pct >= 80 ? 'warning' : 'success'} label={pct == null ? '—' : `${Math.round(pct)}%`} sublabel="of cap used" />
+              <div className="min-w-0 flex-1 space-y-2 text-sm">
+                <p><span className="t-num text-2xl">{today ? usd(today.spendCents) : '—'}</span> <span className="text-fg-muted">of {today ? usd(today.capCents) : '—'}</span></p>
+                {pct != null && pct >= 100
+                  ? <p className="text-xs text-danger-soft">Cap reached: new runs are skipped until 00:00 UTC and retried automatically the next day.</p>
+                  : <p className="text-xs text-fg-muted">Runs continue until the spend reaches the cap; the cap is checked before each run.</p>}
+              </div>
+            </div>
+          )}
+        </Panel>
       </div>
 
-      <Card>
-        <CardHeader title="Recent runs" subtitle={runs.data ? `${runs.data.total} in total` : undefined} />
-        {runs.isLoading ? <CardBody><Skeleton className="h-32" /></CardBody> : !runs.data?.items.length ? (
-          <CardBody><p className="text-sm text-fg-muted">No runs yet. A run is recorded when a public room completes or a debate closes.</p></CardBody>
-        ) : (
-          <Table head={['Source', 'Status', 'Lessons', 'Tokens in / out', 'Est. cost', 'When', '']}>
-            {runs.data.items.map((r) => (
-              <tr key={r.id} className="border-t border-line/40">
-                <Td>
-                  <div className="flex items-center gap-2"><Badge tone={r.sourceType === 'debate' ? 'violet' : 'electric'}>{r.sourceType === 'debate' ? 'debate' : 'room'}</Badge><span className="max-w-[16rem] truncate text-sm">{r.sourceTitle ?? '—'}</span></div>
-                  <div className="mt-0.5">{mono(r.sourceId)}</div>
-                  {r.error && <p className="mt-1 max-w-xs truncate text-[11px] text-fg-subtle" title={r.error}>{r.error}</p>}
-                </Td>
-                <Td><StatusBadge value={STATUS_LABEL[r.status] ?? r.status} /></Td>
-                <Td className="tabular-nums">{r.lessonsCreated}</Td>
-                <Td className="tabular-nums text-xs">{fmtNumber(r.inputTokens)} / {fmtNumber(r.outputTokens)}</Td>
-                <Td className="tabular-nums text-xs">{usd(r.costCents)}</Td>
-                <Td>{when(r.createdAt)}</Td>
-                <Td>{r.status !== 'done' && r.status !== 'running' && <Button size="sm" variant="outline" onClick={() => void retry(r)}>Learn now</Button>}</Td>
-              </tr>
-            ))}
-          </Table>
-        )}
-      </Card>
+      <Panel title="Recent runs" subtitle={runs.data ? `${fmtNumber(runs.data.total)} in total · latest 50 shown` : undefined} padded={false}
+        actions={<SegmentedControl ariaLabel="Filter runs" size="sm" value={filter} onChange={setFilter}
+          options={[{ value: 'all', label: 'All', count: counts.all }, { value: 'done', label: 'Done', count: counts.done }, { value: 'skipped', label: 'Skipped', count: counts.skipped }, { value: 'failed', label: 'Failed', count: counts.failed }]} />}>
+        <div className="p-2 sm:p-3">
+          <DataTable<Run> columns={columns} rows={runs.data ? shown : undefined} rowKey={(r) => r.id} loading={!runs.data && !runs.error} cardsBelow="lg" defaultSort={{ key: 'when', dir: 'desc' }}
+            empty={<EmptyState title={filter === 'all' ? 'No runs yet' : 'No runs with this status'} description={filter === 'all' ? 'A run is recorded when a public room completes or a debate closes.' : undefined} />} />
+        </div>
+      </Panel>
     </div>
   );
 }

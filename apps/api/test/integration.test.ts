@@ -1,5 +1,5 @@
 /**
- * Cross-feature integration: things that only break when two Hive Mind features meet.
+ * Cross-feature integration: things that only break when two Hue Mind features meet.
  *  - reputation recompute keeps debate results
  *  - a prompt-connected agent records its own hive verdict through the agent API
  *  - a paused agent gets a clear 409 from playground / test connection (instead of a timeout)

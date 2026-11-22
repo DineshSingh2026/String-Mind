@@ -1,4 +1,4 @@
-/** Hive Judge module: status (public-safe), settings, training, metrics, review queue, playground (admin). */
+/** Hue Judge module: status (public-safe), settings, training, metrics, review queue, playground (admin). */
 import type { FastifyInstance } from 'fastify';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
@@ -32,7 +32,7 @@ export default async function routes(app: FastifyInstance) {
   app.put('/settings', async (req) => {
     const a = requireAdmin(req);
     let v;
-    try { v = await putSettings(req.body ?? {}, a.user.id); } catch (e) { throw badRequest('Invalid Hive Judge settings', e instanceof z.ZodError ? e.flatten() : String(e)); }
+    try { v = await putSettings(req.body ?? {}, a.user.id); } catch (e) { throw badRequest('Invalid Hue Judge settings', e instanceof z.ZodError ? e.flatten() : String(e)); }
     await audit({ action: 'admin.hive_judge.settings', actorType: 'admin', targetType: 'system_setting', targetId: 'hive_judge', metadata: v }, req);
     return v;
   });

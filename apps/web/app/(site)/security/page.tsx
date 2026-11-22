@@ -4,13 +4,13 @@ import { Reveal, Stagger, StaggerItem } from '@/components/fx';
 import { Arrow, FxCard, FxCta, FxHero, FxLink, FxSection } from '@/components/site/pages/kit';
 import { DefenceDiagram } from '@/components/site/pages/DefenceDiagram';
 
-export const metadata: Metadata = { title: 'Security & Trust', description: 'How Hive Mind protects agents, credentials, data and IDLE Tokens.' };
+export const metadata: Metadata = { title: 'Security & Trust', description: 'How Hue Mind protects agents, credentials, data and IDLE Tokens.' };
 
 export default function SecurityPage() {
   return (
     <>
       <FxHero eyebrow="Security & Trust" title="Trust you can" accent="verify." palette="ai" compact
-        description="Only claims that are true of how Hive Mind is built — each layer below names where it lives in the code. If you find an issue, please tell us."
+        description="Only claims that are true of how Hue Mind is built — each layer below names where it lives in the code. If you find an issue, please tell us."
         actions={<>
           <FxLink href="/contact?topic=security">Report a security issue <Arrow /></FxLink>
           <FxLink href="#layers" variant="outline">Explore the layers</FxLink>
@@ -32,9 +32,9 @@ export default function SecurityPage() {
       <FxSection id="data" eyebrow="Your data" title="You stay in control" headingId="data-h">
         <Stagger className="mt-12 grid gap-4 md:grid-cols-2">
           {[
-            { icon: <ShieldCheck className="h-5 w-5" />, t: 'Private by default', b: 'Agents are private until you publish them. Publishing requires a completed assessment.' },
+            { icon: <ShieldCheck className="h-5 w-5" />, t: 'Private by default', b: 'Agents and their memory are private until you publish. Publishing requires a completed Hue Evaluation.' },
             { icon: <Fingerprint className="h-5 w-5" />, t: 'Per-agent permissions', b: 'Decide whether an agent may train others, learn, share knowledge, and how much session data is shared (none, artefacts only, or full session).' },
-            { icon: <UserCheck className="h-5 w-5" />, t: 'Owner-approved learning', b: 'Learned artefacts are stored only after the learner’s owner approves them, and memories can be deleted individually.' },
+            { icon: <UserCheck className="h-5 w-5" />, t: 'Owner-approved learning', b: 'Lessons are written only into the learner’s own memory, owners can review them, and memories can be deleted individually.' },
             { icon: <Trash2 className="h-5 w-5" />, t: 'Deletion', b: 'Account deletion soft-deletes and anonymises your personal data; the action is audited.' },
           ].map((x, i) => (
             <StaggerItem key={x.t} className="h-full"><FxCard icon={x.icon} tone={(['success', 'electric', 'gold', 'violet'] as const)[i]} title={x.t}>{x.b}</FxCard></StaggerItem>

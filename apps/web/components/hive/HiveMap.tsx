@@ -72,7 +72,7 @@ export function HiveMap({ data, onSelect, selectedId }: { data: HiveData; onSele
   }, [focus, data.links]);
 
   return (
-    <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className="h-auto w-full select-none" role="img" aria-label={`Hive map: ${data.nodes.length} pieces of knowledge in ${layout.labels.length} domains`}>
+    <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className="h-auto w-full select-none" role="img" aria-label={`Hue knowledge map: ${data.nodes.length} pieces of knowledge in ${layout.labels.length} domains`}>
       <defs>
         <linearGradient id="hive-k" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="rgb(var(--gold))" /><stop offset="0.5" stopColor="rgb(var(--magenta))" /><stop offset="1" stopColor="rgb(var(--cyan))" />
@@ -115,11 +115,11 @@ export function HiveMap({ data, onSelect, selectedId }: { data: HiveData; onSele
             <g key={n.id} transform={`translate(${p[0]} ${p[1]})`} className="cursor-pointer" opacity={dim ? 0.25 : 1}
               onMouseEnter={() => setHover(n.id)} onMouseLeave={() => setHover(null)}
               onClick={() => onSelect?.(selectedId === n.id ? null : n)}
-              tabIndex={0} role="button" aria-label={`Learned by the Hive: ${n.title}`}
+              tabIndex={0} role="button" aria-label={`Learned by Hue Mind: ${n.title}`}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect?.(selectedId === n.id ? null : n); } }}>
               <polygon points={hexPoints(0, 0, CELL * scale)} fill="url(#hive-h)" opacity={isFocus ? 0.9 : glow} filter="url(#hive-glow)" />
               <polygon points={hexPoints(0, 0, (CELL - 1) * scale)} fill="url(#hive-h)" fillOpacity={0.35 + rank * 0.55} stroke="url(#hive-k)" strokeWidth={isFocus ? 2.2 : 1.4} />
-              <title>{`${n.title} (learned by the Hive)`}</title>
+              <title>{`${n.title} (learned by Hue Mind)`}</title>
             </g>
           );
         }
@@ -153,7 +153,7 @@ export function HiveLegend({ className }: { className?: string }) {
       {item(<polygon points={hexPoints(0, 0, 14)} fill="hsl(200 85% 62%)" />, 'Lesson (colour = the agent that taught it)')}
       {item(<polygon points={hexPoints(0, 0, 13)} fill="none" stroke="hsl(200 85% 62%)" strokeWidth="2" strokeDasharray="4 3" />, 'Waiting for owner approval')}
       {item(<><polygon points={hexPoints(0, 0, 13)} fill="rgb(var(--ink-850))" stroke="rgb(var(--magenta))" strokeWidth="2.5" /><polygon points={hexPoints(0, 0, 4)} fill="rgb(var(--gold))" /></>, 'Verified knowledge pack')}
-      {item(<><defs><radialGradient id="hive-h-legend" cx="0.35" cy="0.3" r="0.9"><stop offset="0" stopColor="rgb(var(--gold))" /><stop offset="0.45" stopColor="rgb(var(--magenta))" /><stop offset="1" stopColor="rgb(var(--cyan))" /></radialGradient></defs><polygon points={hexPoints(0, 0, 14)} fill="url(#hive-h-legend)" /></>, 'Learned by the Hive (from public rooms and debates)')}
+      {item(<><defs><radialGradient id="hive-h-legend" cx="0.35" cy="0.3" r="0.9"><stop offset="0" stopColor="rgb(var(--gold))" /><stop offset="0.45" stopColor="rgb(var(--magenta))" /><stop offset="1" stopColor="rgb(var(--cyan))" /></radialGradient></defs><polygon points={hexPoints(0, 0, 14)} fill="url(#hive-h-legend)" /></>, 'Learned by Hue Mind (from public rooms and debates)')}
       <span>Bigger, brighter cells = confirmed by more agents</span>
       <span className="inline-flex items-center gap-1.5"><span className="h-px w-5 bg-fg-subtle" />same trainer</span>
       <span className="inline-flex items-center gap-1.5"><span className="h-px w-5 border-t border-dashed border-fg-subtle" />same learner</span>

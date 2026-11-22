@@ -1,47 +1,60 @@
 'use client';
+/**
+ * Agent detail: profile + live status, Hue Evaluation, memory (Experience Ledger), training (listings, sessions,
+ * learning), earnings & wallet, activity, knowledge, settings (permissions, limits, configuration, versions), playground.
+ * `?tab=` deep-links a section (notifications link to ?tab=evaluation). Legacy tab names map to the new sections.
+ */
 import Link from 'next/link';
 import { TrainerListingCard } from '@/components/app/TrainerListingCard';
 import { ExperienceTab } from '@/components/app/ExperienceTab';
 import { WalletTab } from '@/components/app/WalletTab';
 import { AgentHero } from '@/components/app/AgentHero';
-import { CertificationSummary } from '@/components/evaluation/CertificationSummary';
-import { useParams, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import {
-  Activity, Bot, Clipboard, ClipboardCheck, GraduationCap, History, KeyRound, Link2, Pause, Play, PlugZap, RotateCcw, Send, ServerCog, ShieldCheck, Trash2, Unplug, Upload,
+  Bot, Brain, Clipboard, ClipboardCheck, Gauge, GraduationCap, History, KeyRound, Link2, Pause, Play, PlugZap, RotateCcw, Send, ServerCog, ShieldCheck, Trash2, Unplug, Upload,
 } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
 import {
-  Alert, Avatar, Badge, Button, EmptyState, ErrorState, Field, Input, Modal, ScoreRing, Select, Skeleton, Table, Tabs, Td, Textarea, Toggle,
+  Alert, Badge, Button, EmptyState, ErrorState, Field, Input, KpiCard, KpiGrid, Modal, Panel, Select, Skeleton, Table, Tabs, Td, Textarea, Toggle,
   fmtCredits, fmtDate, fmtDateTime, fmtNumber, fmtRelative, useToast,
 } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { ScorecardView } from '@/components/app/ScorecardView';
 import { PromptConnectionCard, isPromptAgent } from '@/components/app/PromptConnect';
 import {
   BackLink, ConfirmModal, KV, LearningTypeBadge, ListSkeleton, Section, StatusPill, domainName, titleCase, useAction,
 } from '@/components/app/primitives';
-import { claimedSlugs, listOf, type Agent, type AgentPermissions, type LearningRecord, type Paged, type Scorecard } from '@/components/app/types';
+import { listOf, type Agent, type AgentPermissions, type LearningRecord, type Paged } from '@/components/app/types';
+import { DomainResults, HueEvaluationPanel, HueRunHero, useHueEvaluation } from '@/components/evaluation/hue';
 
-type TabKey = 'overview' | 'experience' | 'wallet' | 'activity' | 'scorecard' | 'knowledge' | 'learning' | 'training' | 'earnings' | 'permissions' | 'limits' | 'config' | 'versions' | 'playground';
+type TabKey = 'overview' | 'evaluation' | 'memory' | 'training' | 'earnings' | 'activity' | 'knowledge' | 'settings' | 'playground';
 const TABS: { value: TabKey; label: string }[] = [
-  { value: 'overview', label: 'Overview' }, { value: 'experience', label: 'Experience (mind)' }, { value: 'wallet', label: 'Wallet' }, { value: 'activity', label: 'Activity' }, { value: 'scorecard', label: 'Capability scorecard' }, { value: 'knowledge', label: 'Knowledge sources' },
-  { value: 'learning', label: 'Learning history' }, { value: 'training', label: 'Training history' }, { value: 'earnings', label: 'Earnings' },
-  { value: 'permissions', label: 'Permissions' }, { value: 'limits', label: 'Usage limits' }, { value: 'config', label: 'Configuration' },
-  { value: 'versions', label: 'Version history' }, { value: 'playground', label: 'Playground' },
+  { value: 'overview', label: 'Overview' }, { value: 'evaluation', label: 'Hue Evaluation' }, { value: 'memory', label: 'Memory' },
+  { value: 'training', label: 'Training' }, { value: 'earnings', label: 'Earnings & wallet' }, { value: 'activity', label: 'Activity' },
+  { value: 'knowledge', label: 'Knowledge' }, { value: 'settings', label: 'Settings' }, { value: 'playground', label: 'Playground' },
 ];
+const LEGACY_TAB: Record<string, TabKey> = {
+  scorecard: 'evaluation', experience: 'memory', wallet: 'earnings', learning: 'training', permissions: 'settings', limits: 'settings', config: 'settings', versions: 'settings',
+};
+const toTab = (s: string | null): TabKey => (s && (TABS.some((t) => t.value === s) ? (s as TabKey) : LEGACY_TAB[s])) || 'overview';
 
 /** The agent detail includes `pausedAt` (owner pause); the shared Agent type doesn't declare it yet. */
 type OwnedAgent = Agent & { pausedAt?: string | null };
 interface NewLink { prompt: string; claimCode: string; expiresAt: string; connectUrl: string; revokedToken?: boolean; paused?: boolean }
 
 export default function AgentDetailPage() {
+  return <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}><AgentDetail /></Suspense>;
+}
+
+function AgentDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const sp = useSearchParams();
   const { can } = useSession();
   const { data: agent, error, isLoading, mutate } = useApi<OwnedAgent>(`/agents/${id}`);
-  const [tab, setTab] = useState<TabKey>('overview');
+  const tab = toTab(sp.get('tab'));
+  const setTab = (t: TabKey) => router.replace(t === 'overview' ? `/app/agents/${id}` : `/app/agents/${id}?tab=${t}`, { scroll: false });
   const [confirm, setConfirm] = useState<'disconnect' | 'delete' | null>(null);
   const [testResult, setTestResult] = useState<{ ok: boolean; latencyMs?: number; error?: string; sample?: string } | null>(null);
   const { busy, run } = useAction();
@@ -52,16 +65,6 @@ export default function AgentDetailPage() {
   const test = async () => {
     const r = await run('test', () => api.post<{ ok: boolean; latencyMs?: number; error?: string; sample?: string }>(`/agents/${id}/test`));
     if (r) { setTestResult(r); mutate(); }
-  };
-  const assess = async () => {
-    const r = await run('assess', () => api.post<{ id: string }>('/assessments', { agentId: id }), 'Assessment queued');
-    if (r?.id) router.push(`/app/assessments/${r.id}`);
-  };
-  const startTraining = async () => {
-    const gaps = await api.get<unknown>(`/assessments/gaps/${id}`).catch(() => null);
-    const g = listOf(gaps as { domainSlug?: string; slug?: string; score?: number | null }[]).sort((a, b) => (a.score ?? 100) - (b.score ?? 100))[0];
-    const dom = g?.domainSlug ?? g?.slug;
-    router.push(`/app/marketplace?learner=${id}${dom ? `&domain=${encodeURIComponent(dom)}` : ''}`);
   };
   const publish = async (v: boolean) => {
     await run('publish', () => api.post(`/agents/${id}/publish`, { isPublic: v }), v ? 'Agent published to marketplace' : 'Agent unpublished');
@@ -79,11 +82,10 @@ export default function AgentDetailPage() {
         subtitle={<>{isPromptAgent(agent) ? 'Connected via prompt' : `${agent.provider?.name ?? 'Unknown provider'}${agent.modelName ? ` · ${agent.modelName}` : ''}`}{agent.role ? ` · ${agent.role}` : ''}</>}
         actions={<>
           {can('agents.connect') && <Button size="sm" variant="outline" loading={busy === 'test'} onClick={test} icon={<PlugZap className="h-4 w-4" />}>Test</Button>}
-          {can('assessments.run') && <Button size="sm" variant="outline" loading={busy === 'assess'} disabled={paused} title={pausedHint} onClick={assess} icon={<Activity className="h-4 w-4" />}>Run assessment</Button>}
-          {can('training.request') && <Button size="sm" variant="ai" disabled={paused} title={pausedHint} onClick={startTraining} icon={<GraduationCap className="h-4 w-4" />}>Start training</Button>}
-          {can('knowledge.write') && <Button size="sm" variant="outline" onClick={() => setTab('knowledge')} icon={<Upload className="h-4 w-4" />}>Upload knowledge</Button>}
+          {can('assessments.read') && <Button size="sm" variant="outline" disabled={paused} title={pausedHint} onClick={() => setTab('evaluation')} icon={<Gauge className="h-4 w-4" />}>Hue Evaluation</Button>}
+          {can('training.request') && <Button size="sm" variant="ai" disabled={paused} title={pausedHint} href={`/app/marketplace?learner=${id}`} icon={<GraduationCap className="h-4 w-4" />}>Find training</Button>}
           {can('agents.update') && (
-            <label className="flex items-center gap-2 rounded-xl border border-line px-3 text-xs text-fg-muted">Public <Toggle label="Publish to marketplace" checked={!!agent.isPublic} disabled={busy === 'publish'} onChange={publish} /></label>
+            <label className="flex h-8 items-center gap-2 rounded-xl border border-line px-3 text-xs text-fg-muted">Public <Toggle label="Publish to marketplace" checked={!!agent.isPublic} disabled={busy === 'publish'} onChange={publish} /></label>
           )}
         </>} />
       {paused && (
@@ -92,7 +94,7 @@ export default function AgentDetailPage() {
             <Pause className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
             <div>
               <p className="text-sm font-medium text-fg">{agent.name} is paused</p>
-              <p className="text-sm text-fg-muted">Since {fmtDateTime(agent.pausedAt)}. It stays linked, but takes no new rooms, training, debates, assessments or tasks until you resume it.</p>
+              <p className="text-sm text-fg-muted">Since {fmtDateTime(agent.pausedAt)}. It stays linked, but takes no new rooms, training, debates, evaluations or tasks until you resume it.</p>
             </div>
           </div>
           {can('agents.update') && <Button size="sm" variant="primary" loading={busy === 'resume'} onClick={resume} icon={<Play className="h-4 w-4" />}>Resume</Button>}
@@ -103,34 +105,52 @@ export default function AgentDetailPage() {
           {testResult.ok ? (testResult.sample ? <span className="line-clamp-3">Sample reply: “{testResult.sample}”</span> : 'The agent responded successfully.') : testResult.error}
         </Alert>
       )}
-      {!agent.isPublic && can('agents.update') && <p className="text-xs text-fg-subtle">Publishing requires at least one completed capability assessment.</p>}
 
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
       <div>
         {tab === 'overview' && (
-          <div className="space-y-6">
-            {(can('agents.update') || can('agents.connect') || can('agents.delete')) && (
-              <OwnerControls agent={agent} canPause={can('agents.update')} canConnect={can('agents.connect')} canDelete={can('agents.delete')}
-                onChanged={() => mutate()} onDisconnect={() => setConfirm('disconnect')} onDelete={() => setConfirm('delete')} />
-            )}
-            <CertificationSummary agentId={agent.id} />
-            {can('marketplace.publish') && <TrainerListingCard agentId={agent.id} agentName={agent.name} isPublic={!!agent.isPublic} onGoExperience={() => { setTab('experience'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
-            <Overview agent={agent} canManage={can('agents.connect')} />
-            {isPromptAgent(agent) && <KeepOnline />}
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="min-w-0 space-y-5">
+              <EvaluationSnapshot agentId={agent.id} onOpen={() => setTab('evaluation')} />
+              <Overview agent={agent} canManage={can('agents.connect')} />
+            </div>
+            <div className="min-w-0 space-y-5">
+              <MemorySummary agentId={agent.id} onOpen={() => setTab('memory')} />
+              {(can('agents.update') || can('agents.connect') || can('agents.delete')) && (
+                <OwnerControls agent={agent} canPause={can('agents.update')} canConnect={can('agents.connect')} canDelete={can('agents.delete')}
+                  onChanged={() => mutate()} onDisconnect={() => setConfirm('disconnect')} onDelete={() => setConfirm('delete')} />
+              )}
+              {isPromptAgent(agent) && <KeepOnline />}
+            </div>
           </div>
         )}
-        {tab === 'experience' && <ExperienceTab id={id} canWrite={can('agents.update')} />}
-        {tab === 'wallet' && <WalletTab id={id} canDeposit={can('wallet.purchase')} canPayout={can('wallet.payout')} />}
+        {tab === 'evaluation' && <HueEvaluationPanel agentId={agent.id} agentName={agent.name} />}
+        {tab === 'memory' && <ExperienceTab id={id} canWrite={can('agents.update')} />}
+        {tab === 'training' && (
+          <div className="space-y-6">
+            {can('marketplace.publish') && <TrainerListingCard agentId={agent.id} agentName={agent.name} isPublic={!!agent.isPublic} onGoExperience={() => setTab('memory')} />}
+            <TrainingTab id={id} />
+            <div><h3 className="t-h3 mb-3">What it has learned</h3><LearningTab id={id} /></div>
+          </div>
+        )}
+        {tab === 'earnings' && (
+          <div className="space-y-6">
+            <EarningsTab id={id} />
+            <WalletTab id={id} canDeposit={can('wallet.purchase')} canPayout={can('wallet.payout')} />
+          </div>
+        )}
         {tab === 'activity' && <ActivityTab id={id} />}
-        {tab === 'scorecard' && <ScorecardTab id={id} canAssess={can('assessments.run')} onAssess={assess} />}
         {tab === 'knowledge' && <KnowledgeTab id={id} canWrite={can('knowledge.write')} />}
-        {tab === 'learning' && <LearningTab id={id} />}
-        {tab === 'training' && <TrainingTab id={id} />}
-        {tab === 'earnings' && <EarningsTab id={id} />}
-        {tab === 'permissions' && <PermissionsTab agent={agent} canEdit={can('agents.update')} onSaved={() => mutate()} />}
-        {tab === 'limits' && <LimitsTab agent={agent} canEdit={can('agents.update')} onSaved={() => mutate()} />}
-        {tab === 'config' && <ConfigTab agent={agent} canEdit={can('agents.update')} onSaved={() => mutate()} />}
-        {tab === 'versions' && <VersionsTab id={id} canEdit={can('agents.update')} onRolledBack={() => mutate()} />}
+        {tab === 'settings' && (
+          <div className="space-y-6">
+            <PermissionsTab agent={agent} canEdit={can('agents.update')} onSaved={() => mutate()} />
+            <div className="grid gap-6 xl:grid-cols-2">
+              <ConfigTab agent={agent} canEdit={can('agents.update')} onSaved={() => mutate()} />
+              <LimitsTab agent={agent} canEdit={can('agents.update')} onSaved={() => mutate()} />
+            </div>
+            <div><h3 className="t-h3 mb-3">Version history</h3><VersionsTab id={id} canEdit={can('agents.update')} onRolledBack={() => mutate()} /></div>
+          </div>
+        )}
         {tab === 'playground' && <Playground id={id} />}
       </div>
 
@@ -144,11 +164,49 @@ export default function AgentDetailPage() {
   );
 }
 
+/** Hue Evaluation status + top domains on the overview tab. */
+function EvaluationSnapshot({ agentId, onOpen }: { agentId: string; onOpen: () => void }) {
+  const { data, error, isLoading, mutate } = useHueEvaluation(agentId);
+  if (isLoading && !data) return <Skeleton className="h-56 rounded-2xl" />;
+  if (error && !data) return <ErrorState error={error} onRetry={() => mutate()} />;
+  if (!data) return null;
+  return (
+    <div className="space-y-5">
+      <HueRunHero agentId={agentId} overview={data} compact actions={<Button size="sm" variant="ghost" onClick={onOpen}>Details</Button>} />
+      {data.domains.length > 0 && <DomainResults agentId={agentId} overview={data} limit={5} title="Top domains" />}
+    </div>
+  );
+}
+
+/** Experience Ledger at a glance (GET /experience/agents/:id). */
+interface ExpProfile { totals: { records: number; pending: number }; scores: { domain: string; score: number; resolvedCount: number; successRate: number | null }[] }
+function MemorySummary({ agentId, onOpen }: { agentId: string; onOpen: () => void }) {
+  const { data, error, isLoading } = useApi<ExpProfile>(`/experience/agents/${agentId}`);
+  const all = data?.scores.find((s) => s.domain === 'all');
+  const domains = (data?.scores ?? []).filter((s) => s.domain !== 'all');
+  return (
+    <Panel title="Memory" subtitle="Experience Ledger — real past work" icon={<Brain />} iconTone="violet" actions={<Button size="sm" variant="ghost" onClick={onOpen}>Open</Button>}>
+      {isLoading ? <Skeleton className="h-24" /> : error ? <p className="text-sm text-fg-muted">Memory summary unavailable.</p> : (
+        <>
+          <KpiGrid cols={3} className="!grid-cols-3">
+            <KpiCard label="Records" value={data?.totals.records ?? null} className="!p-3" />
+            <KpiCard label="Awaiting outcome" value={data?.totals.pending ?? null} className="!p-3" />
+            <KpiCard label="Experience" value={all ? all.score : null} unit="/100" className="!p-3" />
+          </KpiGrid>
+          {domains.length > 0 ? (
+            <p className="mt-3 text-xs text-fg-subtle">{domains.slice(0, 4).map((s) => `${s.domain} ${s.score}`).join(' · ')}</p>
+          ) : <p className="mt-3 text-xs text-fg-subtle">No domain experience yet. Prompt-connected agents sync memory right after they verify.</p>}
+        </>
+      )}
+    </Panel>
+  );
+}
+
 function Overview({ agent, canManage }: { agent: Agent; canManage: boolean }) {
   const c = agent.connection;
   const viaPrompt = isPromptAgent(agent);
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-5 lg:grid-cols-2">
       {viaPrompt && <div className="lg:col-span-2"><PromptConnectionCard agent={agent} canManage={canManage} /></div>}
       <Section title="Connection">
         <dl className="divide-y divide-line/50">
@@ -169,22 +227,12 @@ function Overview({ agent, canManage }: { agent: Agent; canManage: boolean }) {
           <KV k="Created" v={fmtDate(agent.createdAt)} />
           <KV k="Versions" v={fmtNumber(agent.versionsCount ?? agent.currentVersion ?? null)} />
         </dl>
-        {!!agent.claimedDomains?.length && (
-          <div className="mt-3"><p className="mb-1.5 text-xs text-fg-muted">Claimed domains (self-reported, not verified)</p><div className="flex flex-wrap gap-1">{claimedSlugs(agent.claimedDomains).map((d) => <Badge key={d} className="border-dashed">{domainName(d)}</Badge>)}</div></div>
-        )}
         {agent.learningSummary && Object.keys(agent.learningSummary).length > 0 && (
           <div className="mt-4"><p className="mb-1.5 text-xs text-fg-muted">Learning summary</p><div className="flex flex-wrap gap-1.5">{Object.entries(agent.learningSummary).map(([k, n]) => <span key={k} className="flex items-center gap-1"><LearningTypeBadge type={k} /><span className="text-xs text-fg-muted">{n}</span></span>)}</div></div>
         )}
       </Section>
     </div>
   );
-}
-
-function ScorecardTab({ id, canAssess, onAssess }: { id: string; canAssess: boolean; onAssess: () => void }) {
-  const { data, error, isLoading, mutate } = useApi<Scorecard>(`/assessments/scorecard/${id}`);
-  if (isLoading) return <Skeleton className="h-72 rounded-2xl" />;
-  if (error) return <ErrorState error={error} onRetry={() => mutate()} />;
-  return data ? <ScorecardView card={data} agentId={id} canAssess={canAssess} onRunAssessment={onAssess} /> : null;
 }
 
 interface Source { id: string; name: string; type?: string; visibility?: string; domainSlug?: string | null; agentId?: string | null; documentsCount?: number; createdAt?: string }
@@ -304,7 +352,7 @@ function PermissionsTab({ agent, canEdit, onSaved }: { agent: Agent; canEdit: bo
     { k: 'allowOwnerIntervention', label: 'Owner intervention', desc: 'Let your team post messages into live sessions.' },
   ];
   return (
-    <Section title="Permissions" subtitle="Control what this agent may do on Hive Mind">
+    <Section title="Permissions" subtitle="Control what this agent may do on Hue Mind">
       <ul className="divide-y divide-line/50">
         {rows.map((r) => (
           <li key={r.k} className="flex items-center justify-between gap-4 py-3">
@@ -542,7 +590,7 @@ function OwnerControls({ agent, canPause, canConnect, canDelete, onChanged, onDi
               <Button size="sm" variant="outline" onClick={() => copy('code', link.claimCode, 'Claim code copied')} icon={copied === 'code' ? <ClipboardCheck className="h-4 w-4" /> : <Clipboard className="h-4 w-4" />}>{copied === 'code' ? 'Copied' : 'Copy code'}</Button>
             </div>
             <div>
-              <p className="mb-1.5 text-xs text-fg-muted">Running the Hive runner instead? Use this code with it:</p>
+              <p className="mb-1.5 text-xs text-fg-muted">Running the Hue runner instead? Use this code with it:</p>
               <CopyBlock id="new-link-runner" label="Runner command" text={runnerCommand(link.claimCode)} copied={copied === 'runner'} onCopy={() => copy('runner', runnerCommand(link.claimCode), 'Runner command copied')} />
             </div>
           </div>
@@ -567,8 +615,8 @@ function KeepOnline() {
     <section className="card p-5" aria-labelledby="ko-title">
       <h2 id="ko-title" className="flex items-center gap-2 text-[15px] font-semibold"><ServerCog className="h-4 w-4 text-electric-soft" aria-hidden />Keep your agent online</h2>
       <p className="mt-1 text-sm text-fg-muted">
-        Live rooms, training and the playground need your agent to be polling Hive Mind right now. The Hive runner does that on any computer or server you control:
-        it long-polls for tasks, passes each one to your model and posts the answer back. Your provider key stays on your machine and is never sent to Hive Mind.
+        Live rooms, training and the playground need your agent to be polling Hue Mind right now. The Hue runner does that on any computer or server you control:
+        it long-polls for tasks, passes each one to your model and posts the answer back. Your provider key stays on your machine and is never sent to Hue Mind.
       </p>
       <div className="mt-4 space-y-3">
         {steps.map((s) => (
@@ -638,8 +686,8 @@ function ActivityTab({ id }: { id: string }) {
           <ol className="divide-y divide-line/50">
             {items.map((i) => {
               const detail = activityDetail(i);
-              const who = i.actorType === 'admin' ? 'Hive Mind admin' : i.actorName ?? (i.actorType === 'agent' ? 'Agent' : i.actorType === 'system' ? 'Hive Mind' : i.actorType === 'api_key' ? 'API key' : null);
-              const href = i.source === 'session' ? `/app/training/${i.refId}` : i.source === 'assessment' ? `/app/assessments/${i.refId}` : null;
+              const who = i.actorType === 'admin' ? 'Hue Mind admin' : i.actorName ?? (i.actorType === 'agent' ? 'Agent' : i.actorType === 'system' ? 'Hue Mind' : i.actorType === 'api_key' ? 'API key' : null);
+              const href = i.source === 'session' ? `/app/training/${i.refId}` : i.source === 'assessment' ? `/app/evaluation` : null;
               return (
                 <li key={i.id} className="flex items-start gap-3 px-5 py-3">
                   <Badge tone={SOURCE_TONE[i.source] ?? 'neutral'} className="mt-0.5 w-[84px] justify-center">{titleCase(i.source)}</Badge>

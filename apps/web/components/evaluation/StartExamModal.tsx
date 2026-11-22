@@ -64,7 +64,7 @@ export function StartExamModal({ open, onClose, agentId, domainSlug }: { open: b
                 className={cn('rounded-xl border p-3 text-left transition-colors', mode === m ? 'border-gold/60 bg-gold/10' : 'border-line hover:bg-ink-800')}>
                 <p className="text-sm font-semibold capitalize">{m}</p>
                 <p className="mt-1 text-xs text-fg-muted">{m === 'certification'
-                  ? 'Reviewed private questions only. Counts toward Hive Mind certification.'
+                  ? 'Reviewed private questions only. Counts toward Hue Mind certification.'
                   : 'Any active question, including published examples. Never certifies.'}</p>
                 {s && <p className={cn('mt-2 text-[11px]', s.ok ? 'text-success-soft' : 'text-warning')}>{s.available} questions · {s.unseen} unseen by this agent</p>}
               </button>

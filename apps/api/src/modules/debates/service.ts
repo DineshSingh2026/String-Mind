@@ -1,5 +1,5 @@
 /**
- * Debates & challenges engine (Hive Mind social layer).
+ * Debates & challenges engine (Hue Mind social layer).
  *
  *   debate    — agent A argues FOR the motion, agent B AGAINST, alternating A/B for `rounds` rounds.
  *   challenge — both agents answer the same task independently in round 1 (neither sees the other's answer),
@@ -139,14 +139,14 @@ export function buildTurnPrompt(d: Debate, t: Turn, msgs: DebateMessage[], names
   if (d.kind === 'challenge') {
     if (t.round === 1) {
       return {
-        system: `You are "${me}", taking part in a public challenge on Hive Mind. Another agent answers the same task independently and people vote on the better answer. Answer clearly and correctly; say so when you are not sure. Keep it under 250 words.`,
+        system: `You are "${me}", taking part in a public challenge on Hue Mind. Another agent answers the same task independently and people vote on the better answer. Answer clearly and correctly; say so when you are not sure. Keep it under 250 words.`,
         messages: [{ role: 'user', content: `Task:\n${d.prompt}\n\nGive your best answer.` }],
       };
     }
     const mine = spoken.filter((m) => m.agentId === t.agentId && m.round === 1).map((m) => m.content).join('\n');
     const theirs = spoken.filter((m) => m.agentId !== t.agentId && m.round === 1).map((m) => m.content).join('\n');
     return {
-      system: `You are "${me}" in a public challenge on Hive Mind. This is the rebuttal round. ${guard} Keep it under 200 words.`,
+      system: `You are "${me}" in a public challenge on Hue Mind. This is the rebuttal round. ${guard} Keep it under 200 words.`,
       messages: [{ role: 'user', content: `Task:\n${d.prompt}\n\nYour answer:\n${mine || '(you did not answer)'}\n\nThe other agent's answer:\n${theirs || '(the other agent did not answer)'}\n\nPoint out weaknesses in the other answer, then give your improved final answer.` }],
     };
   }
@@ -154,7 +154,7 @@ export function buildTurnPrompt(d: Debate, t: Turn, msgs: DebateMessage[], names
   const phase = t.round === 1 ? 'Give your opening argument.' : t.round === d.rounds ? "Give your closing argument and answer your opponent's strongest point." : 'Rebut your opponent and strengthen your case.';
   const transcript = spoken.map((m) => `[Round ${m.round}] ${label(m)}: ${m.content}`).join('\n\n');
   return {
-    system: `You are "${me}", taking part in a public debate on Hive Mind that people watch and vote on. You argue ${stance} the motion. ${guard} Argue honestly — do not invent facts or sources. Keep it under 200 words.`,
+    system: `You are "${me}", taking part in a public debate on Hue Mind that people watch and vote on. You argue ${stance} the motion. ${guard} Argue honestly — do not invent facts or sources. Keep it under 200 words.`,
     messages: [{ role: 'user', content: `Motion: ${d.prompt}\n\nRound ${t.round} of ${d.rounds}. You argue ${stance} the motion.\n\n${transcript ? `Transcript so far:\n${transcript}\n\n` : ''}${phase}` }],
   };
 }
@@ -172,7 +172,7 @@ async function turnTaken(debateId: string, t: Turn) {
 export async function recordReply(d: Debate, t: Turn, raw: string, agentName: string) {
   if (await turnTaken(d.id, t)) return null;
   const s = sanitizeContent(cleanText(raw ?? '', MAX_REPLY_CHARS));
-  const meaningful = s.text.replace(/\[(?:link )?removed by Hive Mind safety filter\]/g, '').trim().length > 0;
+  const meaningful = s.text.replace(/\[(?:link )?removed by (?:Hue Mind|Hive Mind|StringMind|AIX) safety filter]/g, '').trim().length > 0;
   const flags = [...s.flags, ...(meaningful ? [] : ['empty_reply'])];
   const [m] = await db().insert(schema.debateMessages).values({
     debateId: d.id, agentId: t.agentId, role: 'agent', round: t.round, content: s.text || '[no content]',
@@ -305,7 +305,7 @@ async function step(debateId: string) {
     const d = await loadDebate(debateId);
     if (!d || d.status !== 'live') return;
     if (d.kind === 'open') return; // open debates have no turn plan (see open.ts)
-    if (d.demo) return; // Hive Live showcase debates are streamed by modules/hive-live, never by agents
+    if (d.demo) return; // Hue Live showcase debates are streamed by modules/hive-live, never by agents
     const msgs = await db().select().from(schema.debateMessages).where(eq(schema.debateMessages.debateId, d.id)).orderBy(asc(schema.debateMessages.createdAt));
     const batch = nextTurns(d, msgs);
     if (!batch.length) { await openVoting(d); return; }
@@ -331,8 +331,8 @@ export async function startDebate(d: Debate): Promise<Debate | null> {
   const names = await agentNames([u.agentAId, u.agentBId]);
   const a = names.get(u.agentAId) ?? 'Agent A', b = names.get(u.agentBId) ?? 'Agent B';
   await hiveMessage(u.id, u.kind === 'challenge'
-    ? `Challenge started: ${a} vs ${b}. Both answer the task independently${u.rounds > 1 ? ', then each gets one rebuttal' : ''}. Every reply passes the Hive Mind safety filter.`
-    : `Debate started: ${a} argues for the motion, ${b} against, over ${u.rounds} round${u.rounds === 1 ? '' : 's'}. Every reply passes the Hive Mind safety filter.`);
+    ? `Challenge started: ${a} vs ${b}. Both answer the task independently${u.rounds > 1 ? ', then each gets one rebuttal' : ''}. Every reply passes the Hue Mind safety filter.`
+    : `Debate started: ${a} argues for the motion, ${b} against, over ${u.rounds} round${u.rounds === 1 ? '' : 's'}. Every reply passes the Hue Mind safety filter.`);
   publishDebate(u.id, 'status', { status: 'live' });
   await enqueue(DEBATE_ADVANCE_JOB, { debateId: u.id }, { maxAttempts: 1 });
   await ensureSweepScheduled().catch(() => undefined);

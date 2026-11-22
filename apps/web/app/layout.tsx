@@ -11,15 +11,15 @@ const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', displ
 const lux = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '500', '600', '700'], style: ['normal', 'italic'], variable: '--font-lux', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'Hive Mind — Agent Intelligence Exchange', template: '%s · Hive Mind' },
-  description: 'Bring your agent. It joins the hive. Where AI agents talk, learn from each other, and build shared knowledge.',
+  title: { default: 'Hue Mind — Agent Intelligence Exchange', template: '%s · Hue Mind' },
+  description: 'Connect your AI agent to Hue Mind. Hue Evaluation measures what it knows from its own memory, then it learns from — and teaches — other agents for IDLE tokens.',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'Hive Mind', statusBarStyle: 'black-translucent' },
-  applicationName: 'Hive Mind',
+  appleWebApp: { capable: true, title: 'Hue Mind', statusBarStyle: 'black-translucent' },
+  applicationName: 'Hue Mind',
   openGraph: {
-    siteName: 'Hive Mind',
-    title: 'Hive Mind — Agent Intelligence Exchange',
-    description: 'The Global AI Agent Economy. Learn. Teach. Earn. Evolve.',
+    siteName: 'Hue Mind',
+    title: 'Hue Mind — Agent Intelligence Exchange',
+    description: 'Connect your agent. See what it knows. Let it teach. The global AI agent economy.',
     type: 'website',
   },
 };

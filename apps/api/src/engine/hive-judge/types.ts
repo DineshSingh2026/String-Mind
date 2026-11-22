@@ -1,4 +1,4 @@
-/** Hive Judge — shared types. */
+/** Hue Judge — shared types. */
 import type { RubricCheckpoint } from '../pro-judge.js';
 
 export type { RubricCheckpoint };

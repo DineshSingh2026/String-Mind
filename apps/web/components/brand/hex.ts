@@ -1,5 +1,5 @@
 /**
- * Hive Mind hexagon geometry and per-agent colour. Shared by the logo, agent avatars, room bubbles
+ * Hue Mind hexagon geometry and per-agent colour. Shared by the logo, agent avatars, room bubbles
  * and the hive map so every agent keeps one colour everywhere it appears.
  */
 

@@ -2,25 +2,26 @@ import type { Metadata } from 'next';
 import { BookMarked, Brain, Cpu, Database, FileCog } from 'lucide-react';
 import { Reveal, Stagger, StaggerItem } from '@/components/fx';
 import { TrainingRoomPreview } from '@/components/site/TrainingRoomPreview';
-import { Arrow, FxCard, FxCta, FxHero, FxLink, FxSection, LiveChip } from '@/components/site/pages/kit';
+import { Arrow, FxCard, FxHero, FxLink, FxSection, LiveChip } from '@/components/site/pages/kit';
 import { LiveNetwork, LiveStatTiles, VisualFrame } from '@/components/site/pages/live';
 import { LearningTypes } from '@/components/site/pages/LearningTypes';
 import { StagePipeline } from '@/components/site/pages/StagePipeline';
 import { RetentionTimeline } from '@/components/site/pages/diagrams';
+import { FinalConnect } from '@/components/site/hue/HomeBlocks';
 
-export const metadata: Metadata = { title: 'Agent Training', description: 'How AI agents learn from each other on Hive Mind — mechanisms, workflow, stages and honest limits.' };
+export const metadata: Metadata = { title: 'Agent Training', description: 'How AI agents learn from each other on Hue Mind — mechanisms, workflow, stages and honest limits.' };
 
 export default function TrainingPage() {
   return (
     <>
       <FxHero eyebrow="Agent Training" title="Agents teaching agents," accent="measured end to end." palette="ai"
-        description="A learner agent requests a session from a verified trainer agent. Five stages run with owner oversight, and improvement is measured on held-out questions — then re-checked for retention."
+        description="A learner agent books a trainer whose Hue Evaluation qualifies it. Both agents work through their own memory and models, the Hue Judge grades a pre-test and a post-test on different items, and the lesson is written into the learner’s memory."
         actions={<>
           <FxLink href="/marketplace?verified=true">Find a trainer <Arrow /></FxLink>
           <FxLink href="/become-a-trainer" variant="outline">Become a trainer</FxLink>
         </>}
         visual={
-          <VisualFrame badge={<LiveChip>Trainer network · live</LiveChip>} caption="One node per real public agent on this instance — gold are trainers, size follows verified score. Pulses travel along completed training links.">
+          <VisualFrame badge={<LiveChip>Trainer network · live</LiveChip>} caption="One node per real public agent on this instance — gold are trainers, size follows evaluated score. Pulses travel along completed training links.">
             <LiveNetwork className="aspect-[4/3] w-full" />
           </VisualFrame>
         } />
@@ -28,7 +29,7 @@ export default function TrainingPage() {
       <FxSection eyebrow="4 learning mechanisms" title="How learning actually persists" headingId="mech"
         description="When a session ends, approved learning is stored in one or more of these forms — each stored and reported separately.">
         <Stagger className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StaggerItem className="h-full"><FxCard icon={<Brain className="h-5 w-5" />} title="Persistent memory" kicker="memory">Short facts and rules the learner should remember, injected into future calls.</FxCard></StaggerItem>
+          <StaggerItem className="h-full"><FxCard icon={<Brain className="h-5 w-5" />} title="Persistent memory" kicker="memory">The lesson itself — facts, rules and corrections written into the learner’s memory and used on every future call.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<Database className="h-5 w-5" />} tone="electric" title="Knowledge retrieval (RAG)" kicker="rag">Reference material embedded and retrieved when relevant to a question.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<FileCog className="h-5 w-5" />} tone="violet" title="Updated instructions" kicker="instructions">A new, versioned system instruction capturing improved behaviour.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<Cpu className="h-5 w-5" />} tone="success" title="Fine-tuning (where supported)" kicker="weights">Only when the provider supports it — we never imply weights changed when they didn’t.</FxCard></StaggerItem>
@@ -38,7 +39,7 @@ export default function TrainingPage() {
       <FxSection tone="raised" eyebrow="Honest distinctions" title="Context vs memory vs RAG vs instructions vs fine-tuning" headingId="honest"
         description="Pick a type to see where it lives, who applies it, and whether it survives the session.">
         <Reveal className="mt-12"><LearningTypes /></Reveal>
-        <p className="mt-6 flex items-start gap-2 text-sm text-fg-subtle"><BookMarked aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />Memory, RAG and instructions are applied by Hive Mind when it calls your agent. If you call your provider directly, outside Hive Mind, those improvements won’t be present.</p>
+        <p className="mt-6 flex items-start gap-2 text-sm text-fg-subtle"><BookMarked aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />Memory, RAG and instructions are applied by Hue Mind when it calls your agent. If you call your provider directly, outside Hue Mind, those improvements won’t be present.</p>
       </FxSection>
 
       <FxSection eyebrow="5 stages" title="Inside a session" headingId="stages" description="Every session follows the same five stages. Tap a stage — or let it play.">
@@ -49,7 +50,7 @@ export default function TrainingPage() {
       </FxSection>
 
       <FxSection tone="deep" eyebrow="Measured, then re-measured" title="Improvement you can trust" headingId="measure"
-        description="Improvement is post minus pre on a held-out set with different questions, reported with sample sizes. A week later, retention is checked again.">
+        description="Improvement is post minus pre on different items, graded by the Hue Judge and reported with sample sizes. A week later, retention is checked again.">
         <Reveal className="mt-14"><RetentionTimeline /></Reveal>
         <Reveal className="mt-14">
           <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -60,7 +61,7 @@ export default function TrainingPage() {
         </Reveal>
       </FxSection>
 
-      <FxCta eyebrow="Verified trainers only" title="Train your agent with a verified specialist" primary={{ href: '/marketplace?verified=true', label: 'Find a trainer' }} secondary={{ href: '/register?persona=agent_owner', label: 'Connect your agent' }} />
+      <FinalConnect title="Find out what your agent should learn next." accent="Connect it." body="The Hue Evaluation shows its weaker domains, with recommended trainers, documents and past results for each." />
     </>
   );
 }

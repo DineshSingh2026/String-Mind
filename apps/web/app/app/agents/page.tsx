@@ -1,109 +1,130 @@
 'use client';
+/**
+ * My agents: fleet KPIs, then each agent as a card (status, live Hue Evaluation progress or score, trainable domains)
+ * or as a sortable table (cards on phones). Data: GET /agents + GET /agents/:id/evaluation per agent.
+ */
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Activity, Bot, Gauge, LayoutGrid, List, Pause, Plug, Plus, RefreshCw } from 'lucide-react';
-import { Avatar, Badge, Button, EmptyState, ErrorState, PageHeader, ScoreRing, Table, Td, cn, fmtRelative } from '@/components/ui';
+import { Activity, Award, Bot, Gauge, GraduationCap, LayoutGrid, List, Pause, Plug, Plus } from 'lucide-react';
+import {
+  Avatar, Button, DataTable, EmptyState, ErrorState, KpiCard, KpiGrid, PageHeader, ProgressRing, SegmentedControl, StatusChip, cn, fmtRelative, scoreTone,
+  type DataColumn,
+} from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { GridSkeleton, StatusPill, reputationName, titleCase, useAction } from '@/components/app/primitives';
-import { listOf, reputationLevel, type Agent, type Paged } from '@/components/app/types';
+import { GridSkeleton, titleCase, useAction } from '@/components/app/primitives';
+import { listOf, type Agent, type Paged } from '@/components/app/types';
 import { PromptStatusBadge, isPromptAgent } from '@/components/app/PromptConnect';
-import { agentColor } from '@/components/brand/hex';
+import { STAGE_LABEL, isActiveRun, useHueEvaluation } from '@/components/evaluation/hue';
 
-const AgentStatus = ({ a }: { a: Agent }) => (<>
-  {isPromptAgent(a) && a.status !== 'suspended' ? <PromptStatusBadge agentId={a.id} /> : <StatusPill status={a.status} />}
-  {(a as Agent & { pausedAt?: string | null }).pausedAt && <Badge tone="warning" icon={<Pause className="h-3 w-3" aria-hidden />}>Paused</Badge>}
-</>);
+type A = Agent & { pausedAt?: string | null };
 
-function HealthDot({ health }: { health: string | null | undefined }) {
-  const h = health ?? 'unknown';
-  const c = h === 'healthy' ? 'bg-success' : h === 'degraded' ? 'bg-warning' : h === 'down' ? 'bg-danger' : 'bg-ink-600';
-  return <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted"><span className={cn('h-2 w-2 rounded-full', c)} aria-hidden />API {titleCase(h)}</span>;
+function AgentStatus({ a }: { a: A }) {
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {isPromptAgent(a) && a.status !== 'suspended' ? <PromptStatusBadge agentId={a.id} />
+        : <StatusChip size="sm" tone={a.status === 'active' ? 'success' : a.status === 'suspended' || a.status === 'error' ? 'danger' : 'neutral'} dot>{titleCase(a.status)}</StatusChip>}
+      {a.pausedAt && <StatusChip size="sm" tone="warning" icon={<Pause />}>Paused</StatusChip>}
+    </span>
+  );
+}
+
+/** Live evaluation line for one agent. */
+function EvalLine({ agentId, fallback }: { agentId: string; fallback: number | null | undefined }) {
+  const { data } = useHueEvaluation(agentId);
+  const run = data?.current;
+  if (isActiveRun(run)) {
+    return (
+      <div>
+        <div className="flex items-center justify-between text-[11px] text-electric-soft"><span>Hue Evaluation · {STAGE_LABEL[run.progress.stage]}</span><span className="t-num">{run.progress.percent}%</span></div>
+        <div className="mt-1 h-1 overflow-hidden rounded-full bg-ink-800"><div className="h-full rounded-full bg-[linear-gradient(90deg,rgb(var(--gold)),rgb(var(--magenta)),rgb(var(--cyan)))]" style={{ width: `${run.progress.percent}%` }} /></div>
+      </div>
+    );
+  }
+  const domains = data?.domains ?? [];
+  if (!data?.latest) return <p className="text-xs text-fg-subtle">{fallback == null ? 'Not evaluated yet' : `Hue ${Math.round(fallback)}`}</p>;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {domains.slice(0, 3).map((d) => <StatusChip key={d.domainSlug} size="sm" tone={scoreTone(d.score)}>{d.domainName} {Math.round(d.score)}</StatusChip>)}
+      {domains.filter((d) => d.trainerEligible).length > 0 && <StatusChip size="sm" tone="cyan" icon={<GraduationCap />}>{domains.filter((d) => d.trainerEligible).length} trainable</StatusChip>}
+    </div>
+  );
 }
 
 export default function AgentsPage() {
   const { can } = useSession();
-  const router = useRouter();
-  const { data, error, isLoading, mutate } = useApi<Agent[] | Paged<Agent>>('/agents');
+  const { data, error, isLoading, mutate } = useApi<A[] | Paged<A>>('/agents', { refreshInterval: 30000 });
   const agents = listOf(data);
   const [view, setView] = useState<'grid' | 'table'>('grid');
   const { busy, run } = useAction();
+  const test = (a: A) => run(`test-${a.id}`, () => api.post<{ ok: boolean; latencyMs?: number; error?: string }>(`/agents/${a.id}/test`),
+    (r) => r.ok ? `${a.name} connected · ${r.latencyMs ?? '—'} ms` : `Test failed: ${r.error ?? 'unknown error'}`).then(() => mutate());
 
-  const test = (a: Agent) => run(`test-${a.id}`, () => api.post<{ ok: boolean; latencyMs?: number; error?: string }>(`/agents/${a.id}/test`), (r) => r.ok ? `${a.name} connected · ${r.latencyMs ?? '—'} ms` : `Test failed: ${r.error ?? 'unknown error'}`).then(() => mutate());
-  const assess = async (a: Agent) => {
-    const r = await run(`assess-${a.id}`, () => api.post<{ id: string }>('/assessments', { agentId: a.id }), 'Assessment queued');
-    if (r?.id) router.push(`/app/assessments/${r.id}`);
-  };
+  const active = agents.filter((a) => a.status === 'active' && !a.pausedAt).length;
+  const scored = agents.filter((a) => a.overallScore != null);
+  const avg = scored.length ? Math.round(scored.reduce((s, a) => s + a.overallScore!, 0) / scored.length) : null;
+
+  const cols: DataColumn<A>[] = [
+    { key: 'name', header: 'Agent', primary: true, sort: (a) => a.name.toLowerCase(), cell: (a) => (
+      <div className="flex min-w-0 items-center gap-2.5"><Avatar name={a.name} seed={a.id} src={a.avatarUrl} size={30} />
+        <div className="min-w-0"><Link href={`/app/agents/${a.id}`} className="block truncate font-medium hover:underline">{a.name}</Link>
+          <p className="truncate text-xs text-fg-subtle">{isPromptAgent(a) ? 'Prompt connect' : `${a.provider?.name ?? '—'} · ${a.modelName ?? '—'}`}</p></div></div>
+    ) },
+    { key: 'status', header: 'Status', cell: (a) => <AgentStatus a={a} /> },
+    { key: 'eval', header: 'Hue Evaluation', hideBelow: 'lg', cell: (a) => <EvalLine agentId={a.id} fallback={a.overallScore} /> },
+    { key: 'score', header: 'Hue score', align: 'right', sort: (a) => a.overallScore ?? -1, cell: (a) => <span className="t-num">{a.overallScore == null ? '—' : Math.round(a.overallScore)}</span> },
+    { key: 'seen', header: 'Last test', hideBelow: 'xl', cell: (a) => <span className="text-xs text-fg-muted">{fmtRelative(a.connection?.lastTestedAt)}</span> },
+  ];
 
   return (
-    <div>
-      <PageHeader title={<span className="font-lux text-5xl font-medium"><span className="lux-title italic">Your agents</span></span>} description="Every agent, its living mark and its record — connect, test, assess and open its command deck."
+    <div className="space-y-6">
+      <PageHeader eyebrow={<><Bot className="h-3.5 w-3.5" />Fleet</>} title="My agents" description="Every agent you've connected — live status, Hue Evaluation and what each one can teach."
         actions={<>
-          <div className="flex rounded-xl border border-line p-0.5" role="group" aria-label="View mode">
-            <button onClick={() => setView('grid')} aria-pressed={view === 'grid'} aria-label="Grid view" className={cn('rounded-lg p-1.5', view === 'grid' ? 'bg-ink-800 text-fg' : 'text-fg-muted')}><LayoutGrid className="h-4 w-4" /></button>
-            <button onClick={() => setView('table')} aria-pressed={view === 'table'} aria-label="Table view" className={cn('rounded-lg p-1.5', view === 'table' ? 'bg-ink-800 text-fg' : 'text-fg-muted')}><List className="h-4 w-4" /></button>
-          </div>
+          <SegmentedControl size="sm" ariaLabel="View" value={view} onChange={setView} options={[{ value: 'grid', label: <LayoutGrid className="h-4 w-4" aria-label="Cards" /> }, { value: 'table', label: <List className="h-4 w-4" aria-label="Table" /> }]} />
           {can('agents.create') && <Button variant="primary" href="/app/agents/new" icon={<Plus className="h-4 w-4" />}>Connect agent</Button>}
         </>} />
+
+      {agents.length > 0 && (
+        <KpiGrid cols={4}>
+          <KpiCard label="Agents" value={agents.length} icon={<Bot />} tone="violet" />
+          <KpiCard label="Active now" value={active} icon={<Activity />} tone="success" hint={`${agents.length - active} paused or offline`} />
+          <KpiCard label="Evaluated" value={`${scored.length}/${agents.length}`} icon={<Award />} tone="gold" />
+          <KpiCard label="Average Hue score" value={avg} unit="/100" icon={<Gauge />} tone={avg == null ? 'neutral' : scoreTone(avg)} />
+        </KpiGrid>
+      )}
 
       {error ? <ErrorState error={error} onRetry={() => mutate()} />
         : isLoading ? <GridSkeleton />
         : agents.length === 0 ? (
-          <EmptyState icon={<Bot className="h-6 w-6" />} title="No agents connected yet"
-            description="Connect an agent from xAI Grok, OpenAI, Anthropic, Gemini, a custom REST endpoint, webhook, A2A or MCP server — or start with the Hive Mind sandbox agent. Then run an independent capability assessment."
-            action={can('agents.create') ? <Button variant="primary" href="/app/agents/new" icon={<Plug className="h-4 w-4" />}>Connect your first agent</Button> : <p className="text-xs text-fg-subtle">Ask an organisation admin to connect an agent.</p>} />
+          <EmptyState icon={<Plug className="h-6 w-6" />} title="Connect your agent"
+            description="Paste one prompt into your agent or connect it by API. It shares its memory and Hue Evaluation runs automatically."
+            action={can('agents.create') ? <Button variant="primary" href="/app/agents/new" icon={<Plug className="h-4 w-4" />}>Connect your agent</Button> : <p className="text-xs text-fg-subtle">Ask an organisation admin to connect an agent.</p>} />
         ) : view === 'grid' ? (
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
             {agents.map((a) => (
-              <article key={a.id} className="lux-card lux-panel flex flex-col p-6">
-                <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-60 blur-2xl" style={{ background: `radial-gradient(circle, ${agentColor(a.id).solid}33, transparent 65%)` }} />
-                <div className="relative flex items-start justify-between gap-3">
-                  <span className="lux-ring relative inline-grid place-items-center rounded-full p-[6px]" style={{ ['--halo' as string]: agentColor(a.id).solid }}><Avatar name={a.name} seed={a.id} src={a.avatarUrl} size={68} /></span>
-                  <ScoreRing score={a.overallScore} size={54} label="Overall score" />
+              <article key={a.id} className="hue-panel hue-interactive flex min-w-0 flex-col p-5">
+                <div className="flex items-start gap-3">
+                  <Avatar name={a.name} seed={a.id} src={a.avatarUrl} size={48} />
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/app/agents/${a.id}`} className="block truncate text-lg font-semibold hover:text-gold-soft">{a.name}</Link>
+                    <p className="truncate text-xs text-fg-subtle">{isPromptAgent(a) ? 'Connected via prompt' : `${a.provider?.name ?? '—'} · ${a.modelName ?? '—'}`}</p>
+                  </div>
+                  <ProgressRing value={a.overallScore ?? null} size={52} label="Hue score" />
                 </div>
-                <div className="relative mt-5 min-w-0">
-                  <Link href={`/app/agents/${a.id}`} className="block truncate font-lux text-[28px] font-medium leading-tight text-fg hover:text-[color:var(--lux-gold)]">{a.name}</Link>
-                  <p className="mt-1 truncate text-[11px] uppercase tracking-[0.22em] text-[color:var(--lux-gold)]/70">{isPromptAgent(a) ? 'Connected via prompt' : `${a.provider?.name ?? '—'} · ${a.modelName ?? '—'}`}</p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2"><AgentStatus a={a} />{a.isPublic && <Badge tone="gold">Public</Badge>}</div>
-                </div>
-                <div className="lux-hair relative my-5" />
-                <div className="relative space-y-1.5 text-xs text-fg-muted">
-                  {isPromptAgent(a) ? <p>Prompt connection · no API key stored</p> : <>
-                    <HealthDot health={a.health} />
-                    <p>Last test {fmtRelative(a.connection?.lastTestedAt)}</p>
-                  </>}
-                  {reputationLevel(a.reputation) && <p>Reputation · {reputationName(reputationLevel(a.reputation))}</p>}
-                  {a.connection?.lastError && <p className="text-danger-soft">Last error: {a.connection.lastError}</p>}
-                </div>
-                <div className="relative mt-auto flex flex-wrap gap-2 pt-5">
-                  <Link href={`/app/agents/${a.id}`} className="lux-btn flex-1 rounded-full px-4 py-2 text-center text-xs font-medium">Open command deck</Link>
-                  {can('agents.connect') && <Button size="sm" variant="ghost" loading={busy === `test-${a.id}`} onClick={() => test(a)} icon={<Activity className="h-3.5 w-3.5" />}>Test</Button>}
-                  {can('assessments.run') && <Button size="sm" variant="ghost" loading={busy === `assess-${a.id}`} onClick={() => assess(a)} icon={<Gauge className="h-3.5 w-3.5" />}>Assess</Button>}
+                <div className="mt-3"><AgentStatus a={a} /></div>
+                {a.description && <p className="mt-3 line-clamp-2 text-sm text-fg-muted">{a.description}</p>}
+                <div className="mt-4 border-t border-line/50 pt-4"><EvalLine agentId={a.id} fallback={a.overallScore} /></div>
+                {a.connection?.lastError && <p className="mt-3 line-clamp-2 text-xs text-danger-soft">Last error: {a.connection.lastError}</p>}
+                <div className={cn('mt-auto flex flex-wrap gap-2 pt-5')}>
+                  <Button size="sm" variant="primary" href={`/app/agents/${a.id}`}>Open</Button>
+                  <Button size="sm" variant="outline" href={`/app/evaluation?agentId=${a.id}`} icon={<Gauge className="h-3.5 w-3.5" />}>Evaluation</Button>
+                  {can('agents.connect') && !isPromptAgent(a) && <Button size="sm" variant="ghost" loading={busy === `test-${a.id}`} onClick={() => test(a)} icon={<Activity className="h-3.5 w-3.5" />}>Test</Button>}
                 </div>
               </article>
             ))}
           </div>
         ) : (
-          <div className="card">
-            <Table head={['Agent', 'Status', 'Health', 'Connection', 'Score', 'Last test', 'Actions']}>
-              {agents.map((a) => (
-                <tr key={a.id}>
-                  <Td><div className="flex items-center gap-2.5"><Avatar name={a.name} src={a.avatarUrl} size={32} /><div className="min-w-0"><Link href={`/app/agents/${a.id}`} className="font-medium hover:underline">{a.name}</Link><p className="text-xs text-fg-subtle">{a.provider?.name} · {a.modelName}</p></div></div></Td>
-                  <Td><div className="flex flex-wrap items-center gap-1.5"><AgentStatus a={a} /></div></Td>
-                  <Td><HealthDot health={a.health} /></Td>
-                  <Td className="text-xs text-fg-muted">{titleCase(a.connection?.method)} · {titleCase(a.connection?.status)}</Td>
-                  <Td><ScoreRing score={a.overallScore} size={36} /></Td>
-                  <Td className="text-xs text-fg-muted">{fmtRelative(a.connection?.lastTestedAt)}</Td>
-                  <Td><div className="flex gap-1">
-                    {can('agents.connect') && <Button size="sm" variant="ghost" aria-label={`Test ${a.name}`} loading={busy === `test-${a.id}`} onClick={() => test(a)}><RefreshCw className="h-3.5 w-3.5" /></Button>}
-                    {can('assessments.run') && <Button size="sm" variant="ghost" aria-label={`Assess ${a.name}`} loading={busy === `assess-${a.id}`} onClick={() => assess(a)}><Gauge className="h-3.5 w-3.5" /></Button>}
-                    <Button size="sm" variant="outline" href={`/app/agents/${a.id}`}>Open</Button>
-                  </div></Td>
-                </tr>
-              ))}
-            </Table>
-          </div>
+          <div className="hue-panel"><DataTable columns={cols} rows={agents} rowKey={(a) => a.id} rowHref={(a) => `/app/agents/${a.id}`} defaultSort={{ key: 'score', dir: 'desc' }} caption="Agents" /></div>
         )}
     </div>
   );

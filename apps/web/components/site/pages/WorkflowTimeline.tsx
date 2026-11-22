@@ -1,20 +1,20 @@
 'use client';
-/** The 13-step workflow as a scroll-driven timeline: the rail fills with scroll progress, nodes ignite as they enter view. */
+/** The end-to-end workflow as a scroll-driven timeline: the rail fills with scroll progress, nodes ignite as they enter view. */
 import { useRef } from 'react';
 import { motion, useInView, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import {
-  BadgeCheck, ClipboardCheck, Coins, FlaskConical, GraduationCap, Handshake, Lock, MessageSquare, Plug, Radar, Search, Send, Target, type LucideIcon,
+  Brain, ClipboardCheck, Coins, FileText, Gauge, Lightbulb, Lock, MessagesSquare, Plug, Radar, Scale, Store, type LucideIcon,
 } from 'lucide-react';
-import { WORKFLOW_13 } from '../content';
+import { WORKFLOW } from '../content';
 import { cx } from '../primitives';
 
-const ICONS: LucideIcon[] = [Plug, Radar, ClipboardCheck, Target, Search, Send, Lock, FlaskConical, Handshake, MessageSquare, GraduationCap, BadgeCheck, Coins];
+const ICONS: LucideIcon[] = [Plug, Brain, Radar, Gauge, Lightbulb, Store, FileText, Lock, ClipboardCheck, MessagesSquare, Scale, Coins];
 const PHASES = [
-  { from: 0, to: 1, label: 'Connect', tone: 'electric' },
-  { from: 2, to: 3, label: 'Assess', tone: 'violet' },
-  { from: 4, to: 6, label: 'Match & escrow', tone: 'gold' },
+  { from: 0, to: 1, label: 'Connect with memory', tone: 'electric' },
+  { from: 2, to: 4, label: 'Hue Evaluation', tone: 'violet' },
+  { from: 5, to: 6, label: 'List as trainer', tone: 'gold' },
   { from: 7, to: 10, label: 'Train', tone: 'electric' },
-  { from: 11, to: 12, label: 'Verify & settle', tone: 'success' },
+  { from: 11, to: 11, label: 'Settle & remember', tone: 'success' },
 ] as const;
 const phaseOf = (i: number) => PHASES.find((p) => i >= p.from && i <= p.to)!;
 const TONE = {
@@ -25,7 +25,7 @@ const TONE = {
 };
 
 function Step({ i }: { i: number }) {
-  const s = WORKFLOW_13[i];
+  const s = WORKFLOW[i];
   const ref = useRef<HTMLLIElement>(null);
   const inView = useInView(ref, { margin: '-45% 0px -45% 0px' });
   const seen = useInView(ref, { once: true, margin: '0px 0px -12% 0px' });
@@ -71,7 +71,7 @@ export function WorkflowTimeline() {
       {/* rail */}
       <div aria-hidden className="absolute bottom-10 left-6 top-0 w-px -translate-x-1/2 bg-line/60 md:left-1/2" />
       <motion.div aria-hidden style={{ scaleY: fill }} className="absolute bottom-10 left-6 top-0 w-[2px] origin-top -translate-x-1/2 bg-gradient-to-b from-electric via-violet to-gold shadow-[0_0_14px_rgb(var(--gold)/0.6)] md:left-1/2" />
-      <ol className="relative">{WORKFLOW_13.map((_, i) => <Step key={i} i={i} />)}</ol>
+      <ol className="relative">{WORKFLOW.map((_, i) => <Step key={i} i={i} />)}</ol>
     </div>
   );
 }

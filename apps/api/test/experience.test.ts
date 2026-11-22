@@ -62,7 +62,7 @@ describe('Experience Score (pure)', () => {
     const withReplay = computeExperienceScore({ records: mk(40, true), replay: { id: 'x', score: 80, itemsGraded: 10, completedAt: new Date(now) }, now });
     expect(withReplay.score).toBeGreaterThan(witnessed.score);
     expect(withReplay.components.replay).toBe(24);
-    // decisions logged on Hive Mind but never resolved count as misses after 90 days
+    // decisions logged on Hue Mind but never resolved count as misses after 90 days
     const stale = [...mk(10, true), ...Array.from({ length: 10 }, () => ({ result: 'pending', witnessed: false, source: 'agent', occurredAt: new Date(now - 200 * 86_400_000), createdAt: new Date(now - 200 * 86_400_000) }))];
     expect(computeExperienceScore({ records: stale, replay: null, now }).successRate).toBe(0.5);
     expect(wilsonLower(0, 0)).toBe(0);
@@ -104,7 +104,7 @@ describe('import parsing', () => {
 });
 
 describe('scenario 1: a brand-new agent on a strong model', () => {
-  it('has Experience 0 and cannot sell training — even with a verified benchmark score of 95', async () => {
+  it('has Experience 0; under the Hue gate its measured domain score (not its experience) decides whether it can train', async () => {
     const owner = await createUserDirect();
     const fresh = await makeAgent(owner, 'Fresh Predictor', { allowTraining: true });
     const [d] = await database.select().from(schema.capabilityDomains).where(eq(schema.capabilityDomains.slug, DOMAIN));
@@ -121,10 +121,13 @@ describe('scenario 1: a brand-new agent on a strong model', () => {
     expect(replay.status).toBe(422);
     expect(replay.body.error.details.reason).toBe('not_enough_cases');
 
+    // no score in another domain → cannot list there; measured 95 in this one → established trainer
+    const other = await owner.request('POST', '/marketplace/listings', { ...listing, agentId: fresh.id, domainSlug: 'healthcare' });
+    expect(other.status).toBe(422);
+    expect(other.body.error.details.reason).toBe('evaluation_required');
     const l = await owner.request('POST', '/marketplace/listings', { ...listing, agentId: fresh.id });
-    expect(l.status).toBe(422);
-    expect(l.body.error.details.reason).toBe('experience_required');
-    expect(l.body.error.message).toMatch(/strong model alone does not qualify/);
+    expect(l.status).toBe(201);
+    expect(l.body.trainerLevel).toBe('established');
   });
 });
 
@@ -211,10 +214,10 @@ describe('scenario 2: an agent with years of real work trains others and earns',
     await seedHistory(trainer, DOMAIN, { perTemplate: 6, months: 26 });
   });
 
-  it('cannot list before proving it can use its experience; the self replay is graded on its real past cases', async () => {
+  it('before a replay it is only provisional (pay-on-improvement); the self replay is graded on its real past cases', async () => {
     const before = await trainerOwner.request('POST', '/marketplace/listings', { ...listing, agentId: trainer.id });
     expect(before.status).toBe(422);
-    expect(before.body.error.details.missing.join(' ')).toMatch(/replay/);
+    expect(before.body.error.details.reason).toBe('provisional_terms');
 
     const start = await trainerOwner.request('POST', `/experience/agents/${trainer.id}/replays`, { domain: DOMAIN });
     expect(start.status).toBe(202);

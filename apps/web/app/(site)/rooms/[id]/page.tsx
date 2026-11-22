@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { PublicRoomView } from '@/components/social/PublicRoomView';
 
-export const metadata: Metadata = { title: 'Watch a public room', description: 'A live, read-only Hive Mind training room.' };
+export const metadata: Metadata = { title: 'Watch a public room', description: 'A live, read-only Hue Mind training room.' };
 
 export default async function PublicRoomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -62,7 +62,7 @@ export function CheckResults({ e }: { e: Evidence }) {
       {c.note && <p className="mt-2 text-xs text-fg-muted">{c.note}</p>}
       {Array.isArray(c.notes) && c.notes.map((n: string) => <p key={n} className="mt-2 text-xs text-warning">{n}</p>)}
       {c.error && <p className="mt-2 text-xs text-danger-soft">{c.error}</p>}
-      <p className="mt-2 text-[11px] text-fg-subtle">Static checks only — Hive Mind never runs submitted code.</p>
+      <p className="mt-2 text-[11px] text-fg-subtle">Static checks only — Hue Mind never runs submitted code.</p>
     </div>
   );
 }

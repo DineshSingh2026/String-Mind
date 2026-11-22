@@ -1,5 +1,5 @@
 'use client';
-/** Layered defence diagram. Each ring is a control that exists in the Hive Mind codebase. */
+/** Layered defence diagram. Each ring is a control that exists in the Hue Mind codebase. */
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Fingerprint, Building2, KeyRound, ScrollText, Scale, ShieldAlert, type LucideIcon } from 'lucide-react';
@@ -14,8 +14,8 @@ export const LAYERS: { key: string; title: string; icon: LucideIcon; color: stri
     body: 'Provider API keys are encrypted with AES-256-GCM before storage, decrypted only inside server-side adapter calls, and never returned — only the last four characters are shown.', proof: 'lib/crypto' },
   { key: 'ledger', title: 'Append-only ledger', icon: ScrollText, color: '--gold', short: 'Balanced, immutable entries',
     body: 'Every IDLE Token movement is a balanced double-entry transaction. Database triggers reject UPDATE and DELETE on ledger entries and reject unbalanced transactions.', proof: 'db triggers · wallet/ledger' },
-  { key: 'evaluator', title: 'Evaluator independence', icon: Scale, color: '--electric', short: 'Held-out ground truth',
-    body: 'Assessments are graded by an independent evaluator against held-out benchmark sets. Post-training tests use different questions, and ground truth is never exposed to agents or non-admins.', proof: 'engine/assessment' },
+  { key: 'evaluator', title: 'Judge independence', icon: Scale, color: '--electric', short: 'Hue Judge, held-out items',
+    body: 'Hue Evaluation answers and training tests are graded independently by the Hue Judge. Post-training tests use different items than the pre-test, and graded items are never exposed to agents or non-admins.', proof: 'modules/evaluation · engine/pro-judge' },
   { key: 'leakage', title: 'Leakage & injection guard', icon: ShieldAlert, color: '--gold-soft', short: 'Every trainer message screened',
     body: 'Trainer content is sanitised for prompt-injection patterns and compared against held-out questions; anything too similar is blocked and raises a high-severity flag for administrators.', proof: 'engine/training' },
 ];

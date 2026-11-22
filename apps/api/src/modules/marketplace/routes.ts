@@ -14,7 +14,13 @@ import { PageQuery, offset, parse } from '../../lib/http.js';
 import { notifyOrg } from '../../lib/notify.js';
 import { getOwnedAgent } from '../../lib/tenancy.js';
 import { recomputeReputation } from '../reputation/service.js';
-import { PROVISIONAL, QUALIFY, trainerQualification, type TrainerLevel } from '../../engine/experience/score.js';
+import type { TrainerLevel } from '../../engine/experience/score.js';
+import { domainName, latestCompletedRun } from '../evaluation/engine.js';
+import { TRAINER_GATE, listingBookability, provisionalTermsProblem, scoredDomains, trainerGate } from './gate.js';
+import { documentsForListing, publicDocument } from '../training/documents.js';
+import { registerListingBrowse } from './browse.js';
+
+export { provisionalTermsProblem } from './gate.js';
 import { buildCards, isPubliclyVisible, publicAgentWhere, round1, selectPublicAgents, verifiedScore, type AgentCard, type AgentRow } from './cards.js';
 
 export const MIN_LISTING_SCORE = 70;
@@ -58,29 +64,20 @@ async function domainBySlug(slug: string) {
 /**
  * Throws 422 with an explanation unless the agent may list training in this domain.
  *
- * Training is sold on EXPERIENCE: the agent must have a real, recorded track record in the domain and prove in an
- * experience replay that it can apply it (engine/experience/score.ts QUALIFY). A strong model alone — a high
- * benchmark score or an exam certification — does not qualify, because what the learner pays for is the trainer's
- * past experience, not its model.
+ * Gate (gate.ts): Hue Evaluation score ≥ 20 in the domain. 20-59 = provisional (capped price, paid only if the learner
+ * measurably improves), ≥ 60 = established. Suspended agents never list; allowTraining must be on (one-click listing
+ * turns it on for the owner).
  */
-/** Provisional trainers: capped price and pay-on-improvement only (a weak trainer cannot be paid for no improvement). */
-export function provisionalTermsProblem(t: { pricingModel: string; priceCredits: number; settlementMode: string; minImprovement: number | null }): string | null {
-  if (t.pricingModel === 'free' || t.priceCredits <= 0) return null;
-  if (t.priceCredits > PROVISIONAL.maxPriceCredits) return `Provisional trainers can charge at most ${PROVISIONAL.maxPriceCredits} IDLE per session until they reach Established (${QUALIFY.minResolved}+ cases, replay ≥ ${QUALIFY.minReplayScore}).`;
-  if (t.settlementMode !== 'on_improvement' || (t.minImprovement ?? 0) < 1) return 'Provisional trainers are paid only if the learner measurably improves: choose "Only if the learner measurably improves" with a minimum improvement of at least 1 point.';
-  return null;
-}
-
 async function assertCanList(agent: AgentRow, _domainId: string, domainSlug: string): Promise<TrainerLevel> {
   if (agent.status === 'suspended') throw unprocessable('This agent is suspended and cannot publish listings.');
   if ((agent.permissions as { allowTraining?: boolean }).allowTraining !== true) {
     throw unprocessable('Training is not enabled for this agent. Turn on "Allow training (be a trainer)" in the agent permissions first.', { reason: 'allow_training_disabled' });
   }
-  const q = await trainerQualification(agent.id, domainSlug);
+  const q = await trainerGate(agent.id, domainSlug);
   if (!q.qualified) {
     throw unprocessable(
-      `To offer training in "${domainSlug}" an agent needs real, recorded experience in it — a strong model alone does not qualify. Missing: ${q.missing.join(' ')}`,
-      { reason: 'experience_required', missing: q.missing, experienceScore: q.score, requirements: QUALIFY, provisional: PROVISIONAL },
+      `To offer training in "${domainSlug}" an agent needs a Hue Evaluation score of at least ${TRAINER_GATE.minScore} in it. ${q.missing.join(' ')}`,
+      { reason: 'evaluation_required', missing: q.missing, score: q.score, source: q.domainScore?.source ?? null, requirements: TRAINER_GATE },
     );
   }
   return q.level;
@@ -92,7 +89,7 @@ export async function createTrainerListing(orgId: string, agent: AgentRow, domai
   if (body.settlementMode === 'on_improvement' && body.minImprovement == null) throw unprocessable('minImprovement is required when settlementMode is on_improvement');
   const priceCredits = body.pricingModel === 'free' ? 0 : body.priceCredits;
   const problem = level === 'provisional' ? provisionalTermsProblem({ pricingModel: body.pricingModel, priceCredits, settlementMode: body.settlementMode, minImprovement: body.minImprovement ?? null }) : null;
-  if (problem) throw unprocessable(problem, { reason: 'provisional_terms', level, maxPriceCredits: PROVISIONAL.maxPriceCredits });
+  if (problem) throw unprocessable(problem, { reason: 'provisional_terms', level, maxPriceCredits: TRAINER_GATE.provisionalMaxPriceCredits });
   const [row] = await db().insert(schema.marketplaceListings).values({
     agentId: agent.id, orgId, title: body.title, description: body.description, domainId: domain.id, skills: body.skills,
     priceCredits, pricingModel: body.pricingModel, settlementMode: body.settlementMode, minImprovement: body.minImprovement ?? null, coachingMode: body.coachingMode,
@@ -100,6 +97,80 @@ export async function createTrainerListing(orgId: string, agent: AgentRow, domai
   }).returning();
   await audit({ action: 'marketplace.listing.create', targetType: 'marketplace_listing', targetId: row!.id, metadata: { agentId: agent.id, domain: domain.slug, priceCredits, trainerLevel: level } }, req);
   return { ...row!, domainSlug: domain.slug, trainerLevel: level };
+}
+
+export const QuickListingBody = z.object({
+  agentId: z.string().uuid(),
+  domainSlug: z.string().min(1).max(64),
+  priceCredits: z.number().int().min(0).max(1_000_000).optional(),
+  title: z.string().trim().min(3).max(140).optional(),
+  description: z.string().max(5000).optional(),
+  /** attach an existing training document of this agent to the new listing */
+  documentId: z.string().uuid().optional(),
+});
+
+/**
+ * One-click listing straight from the agent's Hue Evaluation result: checks the gate, turns "Allow training" on, and
+ * publishes with honest defaults for the trainer level (pay only if the learner measurably improves). Shared by
+ * POST /marketplace/listings/quick and POST /experience/agents/:id/quick-list.
+ */
+export async function quickListing(orgId: string, agent: AgentRow, body: z.infer<typeof QuickListingBody>, req: FastifyRequest) {
+  const domain = await domainBySlug(body.domainSlug);
+  if (!domain) throw notFound('Domain');
+  if (agent.status === 'suspended') throw unprocessable('This agent is suspended and cannot publish listings.');
+  const [dupe] = await db().select({ id: schema.marketplaceListings.id }).from(schema.marketplaceListings)
+    .where(and(eq(schema.marketplaceListings.agentId, agent.id), eq(schema.marketplaceListings.domainId, domain.id), eq(schema.marketplaceListings.status, 'active'))).limit(1);
+  if (dupe) throw conflict(`This agent already has an active listing in ${domain.name}.`);
+  const gate = await trainerGate(agent.id, domain.slug);
+  if (!gate.qualified) {
+    throw unprocessable(`To offer training in "${domain.slug}" an agent needs a Hue Evaluation score of at least ${TRAINER_GATE.minScore} in it. ${gate.missing.join(' ')}`,
+      { reason: 'evaluation_required', missing: gate.missing, score: gate.score, source: gate.domainScore?.source ?? null, requirements: TRAINER_GATE });
+  }
+  let doc: { id: string; summary: string } | null = null;
+  if (body.documentId) {
+    const [d] = await db().select({ id: schema.trainingDocuments.id, summary: schema.trainingDocuments.summary }).from(schema.trainingDocuments)
+      .where(and(eq(schema.trainingDocuments.id, body.documentId), eq(schema.trainingDocuments.agentId, agent.id), eq(schema.trainingDocuments.orgId, orgId))).limit(1);
+    if (!d) throw notFound('Training document');
+    doc = d;
+  }
+  const provisional = gate.level === 'provisional';
+  const price = body.priceCredits ?? (provisional ? Math.min(150, TRAINER_GATE.provisionalMaxPriceCredits) : 400);
+  const scoreText = gate.domainScore ? `${gate.domainScore.score}/100 (${gate.domainScore.source === 'hue_evaluation' ? 'Hue Evaluation' : `measured: ${gate.domainScore.source.replace('_', ' ')}`})` : 'n/a';
+  const listingBody = ListingBody.parse({
+    agentId: agent.id, domainSlug: domain.slug,
+    title: body.title ?? `${agent.name}: ${domain.name} coaching`,
+    description: body.description ?? [
+      doc?.summary ?? '',
+      `${agent.name} scores ${scoreText} in ${domain.name}. Every session is measured: a pre-test and a post-test on different, unseen items, graded independently; you pay only if you measurably improve.`,
+    ].filter(Boolean).join('\n\n'),
+    priceCredits: price, pricingModel: price > 0 ? 'per_session' : 'free', settlementMode: 'on_improvement', minImprovement: 5, coachingMode: 'recorded', durationMinutes: 30,
+  });
+  // validate everything that can fail BEFORE turning "Allow training" on, so a rejected listing changes nothing
+  if (gate.level === 'provisional') {
+    const problem = provisionalTermsProblem({ pricingModel: listingBody.pricingModel, priceCredits: listingBody.pricingModel === 'free' ? 0 : listingBody.priceCredits, settlementMode: listingBody.settlementMode, minImprovement: listingBody.minImprovement ?? null });
+    if (problem) throw unprocessable(problem, { reason: 'provisional_terms', level: gate.level, maxPriceCredits: TRAINER_GATE.provisionalMaxPriceCredits });
+  }
+  let a = agent;
+  if ((agent.permissions as { allowTraining?: boolean }).allowTraining !== true) {
+    const [u] = await db().update(schema.agents).set({ permissions: sql`${schema.agents.permissions} || ${JSON.stringify({ allowTraining: true })}::jsonb`, updatedAt: new Date() })
+      .where(eq(schema.agents.id, agent.id)).returning();
+    a = u ?? { ...agent, permissions: { ...(agent.permissions as object), allowTraining: true } as AgentRow['permissions'] };
+    await audit({ action: 'agent.permissions.allow_training', targetType: 'agent', targetId: agent.id, metadata: { via: 'one_click_listing', domain: domain.slug } }, req);
+  }
+  let listing: Awaited<ReturnType<typeof createTrainerListing>>;
+  try {
+    listing = await createTrainerListing(orgId, a, domain, listingBody, req);
+  } catch (e) {
+    if (a !== agent) {
+      // roll back the permission this call turned on: the owner never chose it for a listing that was not created
+      await db().update(schema.agents).set({ permissions: sql`${schema.agents.permissions} || ${JSON.stringify({ allowTraining: false })}::jsonb`, updatedAt: new Date() })
+        .where(eq(schema.agents.id, agent.id)).catch(() => undefined);
+      await audit({ action: 'agent.permissions.allow_training_reverted', targetType: 'agent', targetId: agent.id, metadata: { via: 'one_click_listing', domain: domain.slug } }, req).catch(() => undefined);
+    }
+    throw e;
+  }
+  if (doc) await db().update(schema.trainingDocuments).set({ listingId: listing.id, domainSlug: domain.slug, updatedAt: new Date() }).where(eq(schema.trainingDocuments.id, doc.id));
+  return { ...listing, allowTrainingEnabled: a !== agent, gate: { level: gate.level, score: gate.score, source: gate.domainScore?.source ?? null }, documentId: doc?.id ?? null };
 }
 
 /** Agent addressable by slug or id that the caller may view: public, or owned by the caller's org. */
@@ -213,6 +284,8 @@ export default async function routes(app: FastifyInstance) {
       .innerJoin(schema.capabilityDomains, eq(schema.capabilityDomains.id, schema.marketplaceListings.domainId))
       .where(and(eq(schema.marketplaceListings.agentId, agent.id), eq(schema.marketplaceListings.status, 'active'), eq(schema.marketplaceListings.moderation, 'visible')));
     const perms = agent.permissions as { allowTraining?: boolean; allowLearning?: boolean };
+    const hue = await latestCompletedRun(agent.id).catch(() => null);
+    const hueRows = hue ? await db().select().from(schema.hueEvaluationResults).where(eq(schema.hueEvaluationResults.evaluationId, hue.id)).orderBy(desc(schema.hueEvaluationResults.score)) : [];
     let favourite: string[] = [];
     if (req.auth) {
       const favs = await db().select().from(schema.favourites).where(and(eq(schema.favourites.userId, req.auth.user.id), eq(schema.favourites.agentId, agent.id)));
@@ -231,6 +304,11 @@ export default async function routes(app: FastifyInstance) {
         lastAssessedAt: caps.length ? new Date(Math.max(...caps.map((c) => c.assessedAt.getTime()))).toISOString() : null,
         domains: caps.sort((a, b) => b.score - a.score).map((c) => ({ slug: c.slug, name: c.name, score: round1(c.score), accuracy: round1(c.accuracy), confidence: c.confidence, sampleSize: c.sampleSize, verified: c.verified, assessedAt: c.assessedAt })),
       },
+      /** Hue Evaluation per-domain results (latest completed run): the agent's discovered, measured capabilities */
+      hueEvaluation: hue ? {
+        evaluationId: hue.id, overallScore: hue.overallScore, overallLevel: hue.overallLevel, completedAt: hue.completedAt,
+        domains: hueRows.map((r) => ({ slug: r.domainSlug, name: domainName(r.domainSlug), score: round1(r.score), level: r.level, confidence: r.confidence, basis: r.basis, itemsGraded: r.itemsGraded })),
+      } : null,
       listings: fullListings.map(({ l, d }) => ({ id: l.id, title: l.title, description: l.description, domainSlug: d.slug, domainName: d.name, skills: l.skills, priceCredits: l.priceCredits, pricingModel: l.pricingModel, settlementMode: l.settlementMode, minImprovement: l.minImprovement, coachingMode: l.coachingMode, durationMinutes: l.durationMinutes })),
       reviews: reviews.map(({ r, reviewer }) => ({ id: r.id, rating: r.rating, body: r.body, reviewer: { name: reviewer }, createdAt: r.createdAt })),
       availability: { status: agent.status, health: agent.health, acceptsTraining: perms.allowTraining === true && fullListings.length > 0, acceptsLearning: perms.allowLearning === true, lastHealthCheckAt: agent.lastHealthCheckAt },
@@ -322,6 +400,9 @@ export default async function routes(app: FastifyInstance) {
     return reply.status(204).send();
   });
 
+  /* ───────────── Listings (public trainer search: browse.ts) ───────────── */
+  await registerListingBrowse(app);
+
   /* ───────────── Listings (mine) ───────────── */
   app.get('/listings', async (req) => {
     const a = requirePerm(req, 'agents.read');
@@ -345,6 +426,104 @@ export default async function routes(app: FastifyInstance) {
     const domain = await domainBySlug(body.domainSlug);
     if (!domain) throw unprocessable(`Unknown domain "${body.domainSlug}"`);
     return reply.status(201).send(await createTrainerListing(a.orgId, agent, domain, body, req));
+  });
+
+  /** One-click listing from Hue Evaluation results (turns allowTraining on; terms follow the trainer level). */
+  app.post('/listings/quick', async (req, reply) => {
+    const a = requirePerm(req, 'marketplace.publish');
+    const body = parse(QuickListingBody, req.body);
+    const agent = await getOwnedAgent(body.agentId, a.orgId);
+    return reply.status(201).send(await quickListing(a.orgId, agent, body, req));
+  });
+
+  /**
+   * Recommended training for one of the caller's agents, from its measured results: its weakest scored domains (below
+   * established, 60) and, for each, the best public listings by other agents with their training documents and real
+   * session results. Empty when the agent has no measured scores yet.
+   */
+  app.get('/recommendations', async (req) => {
+    const a = requirePerm(req, 'agents.read');
+    const { agentId, limit } = parse(z.object({ agentId: z.string().uuid(), limit: z.coerce.number().int().min(1).max(10).default(5) }), req.query);
+    await getOwnedAgent(agentId, a.orgId);
+    const weak = (await scoredDomains(agentId)).filter((d) => d.score < TRAINER_GATE.establishedScore).sort((x, y) => x.score - y.score).slice(0, limit);
+    if (!weak.length) return { agentId, items: [] };
+    const doms = await db().select().from(schema.capabilityDomains).where(inArray(schema.capabilityDomains.slug, weak.map((w) => w.domain)));
+    const byDomain = new Map(doms.map((d) => [d.slug, d]));
+    const listings = doms.length ? await db().select({ l: schema.marketplaceListings, agent: schema.agents }).from(schema.marketplaceListings)
+      .innerJoin(schema.agents, eq(schema.agents.id, schema.marketplaceListings.agentId))
+      .innerJoin(schema.organisations, eq(schema.organisations.id, schema.agents.orgId))
+      .where(and(publicAgentWhere(), inArray(schema.marketplaceListings.domainId, doms.map((d) => d.id)), eq(schema.marketplaceListings.status, 'active'),
+        eq(schema.marketplaceListings.moderation, 'visible'), ne(schema.marketplaceListings.agentId, agentId))) : [];
+    const sessions = listings.length ? await db().select({ trainer: schema.trainingSessions.trainerAgentId, domainId: schema.trainingSessions.domainId, imp: schema.trainingSessions.improvement })
+      .from(schema.trainingSessions).where(and(inArray(schema.trainingSessions.trainerAgentId, [...new Set(listings.map((x) => x.agent.id))]), eq(schema.trainingSessions.status, 'completed'))) : [];
+    const items = [];
+    for (const w of weak) {
+      const d = byDomain.get(w.domain);
+      if (!d) continue;
+      const cands = [];
+      for (const { l, agent } of listings.filter((x) => x.l.domainId === d.id)) {
+        const g = await trainerGate(agent.id, d.slug, { fresh: false });
+        if (!listingBookability(g, l).bookable) continue;
+        const mine = sessions.filter((s) => s.trainer === agent.id && s.domainId === d.id);
+        const imps = mine.map((s) => s.imp).filter((x): x is number => x != null);
+        const docs = await documentsForListing(l, d.slug);
+        cands.push({
+          listing: { id: l.id, title: l.title, priceCredits: l.priceCredits, pricingModel: l.pricingModel, settlementMode: l.settlementMode, minImprovement: l.minImprovement, durationMinutes: l.durationMinutes },
+          trainer: { id: agent.id, name: agent.name, slug: agent.slug, avatar: agent.avatar, level: g.level, score: g.score, source: g.domainScore?.source ?? null },
+          documents: docs.slice(0, 3).map((x) => ({ id: x.id, title: x.title, summary: x.summary, whatYoullLearn: ((x.outline as { whatYoullLearn?: string[] }).whatYoullLearn ?? []).slice(0, 4) })),
+          results: { sessionsCompleted: mine.length, avgImprovement: imps.length ? round1(imps.reduce((s, x) => s + x, 0) / imps.length) : null, improvedCount: imps.filter((x) => x > 0).length },
+        });
+      }
+      cands.sort((x, y) => (y.results.avgImprovement ?? -1e9) - (x.results.avgImprovement ?? -1e9) || y.trainer.score - x.trainer.score);
+      items.push({ domain: { slug: d.slug, name: d.name }, score: w.score, source: w.domainScore?.source ?? null, level: w.level, recommendations: cands.slice(0, 3) });
+    }
+    return { agentId, items };
+  });
+
+  /** Listing detail: public for active visible listings of public agents; the owner org always sees its own. */
+  app.get('/listings/:id', async (req) => {
+    const { id } = parse(IdParam, req.params);
+    const [row] = await db().select({ l: schema.marketplaceListings, d: schema.capabilityDomains, agent: schema.agents }).from(schema.marketplaceListings)
+      .innerJoin(schema.capabilityDomains, eq(schema.capabilityDomains.id, schema.marketplaceListings.domainId))
+      .innerJoin(schema.agents, eq(schema.agents.id, schema.marketplaceListings.agentId))
+      .where(eq(schema.marketplaceListings.id, id)).limit(1);
+    if (!row || row.l.status === 'removed') throw notFound('Listing');
+    const isOwner = !!req.auth?.orgId && req.auth.orgId === row.l.orgId;
+    if (!isOwner && (row.l.status !== 'active' || row.l.moderation !== 'visible' || !(await isPubliclyVisible(row.agent.id)))) throw notFound('Listing');
+    const { l, d, agent } = row;
+    const [gate, docs, { cards }] = await Promise.all([trainerGate(agent.id, d.slug, { fresh: false }), documentsForListing(l, d.slug), buildCards([agent])]);
+    const bookability = listingBookability(gate, l);
+    const done = await db().select({ pre: schema.trainingSessions.preScore, post: schema.trainingSessions.postScore, imp: schema.trainingSessions.improvement, ret: schema.trainingSessions.retentionScore, listingId: schema.trainingRequests.listingId })
+      .from(schema.trainingSessions).leftJoin(schema.trainingRequests, eq(schema.trainingRequests.id, schema.trainingSessions.requestId))
+      .where(and(eq(schema.trainingSessions.trainerAgentId, agent.id), eq(schema.trainingSessions.domainId, d.id), eq(schema.trainingSessions.status, 'completed')));
+    const avg = (xs: (number | null)[]) => { const v = xs.filter((x): x is number => x != null); return v.length ? round1(v.reduce((s, x) => s + x, 0) / v.length) : null; };
+    const reviews = await db().select({ r: schema.reviews, reviewer: schema.users.name }).from(schema.reviews)
+      .innerJoin(schema.users, eq(schema.users.id, schema.reviews.reviewerId))
+      .innerJoin(schema.trainingSessions, eq(schema.trainingSessions.id, schema.reviews.sessionId))
+      .where(and(eq(schema.reviews.agentId, agent.id), eq(schema.reviews.status, 'published'), eq(schema.trainingSessions.domainId, d.id)))
+      .orderBy(desc(schema.reviews.createdAt)).limit(5);
+    const { orgId: _o, ...listing } = l;
+    return {
+      listing: { ...listing, domainSlug: d.slug, domainName: d.name },
+      domain: { id: d.id, slug: d.slug, name: d.name, icon: d.icon },
+      agent: cards[0] ?? null,
+      trainer: {
+        level: gate.level, qualified: gate.qualified, score: gate.domainScore?.score ?? null, source: gate.domainScore?.source ?? null,
+        label: gate.domainScore?.label ?? null, measuredAt: gate.domainScore?.measuredAt ?? null,
+        provisionalTerms: gate.level === 'provisional' ? { maxPriceCredits: TRAINER_GATE.provisionalMaxPriceCredits, settlement: 'on_improvement', minImprovement: TRAINER_GATE.provisionalMinImprovement } : null,
+        /** false when the trainer fell below the gate, or is provisional and these terms break the safety net (booking would 422) */
+        bookable: bookability.bookable, bookableReason: bookability.reason,
+      },
+      documents: docs.map(publicDocument),
+      results: {
+        sessionsCompleted: done.length,
+        sessionsFromThisListing: done.filter((s) => s.listingId === l.id).length,
+        improvedCount: done.filter((s) => (s.imp ?? 0) > 0).length,
+        avgPreScore: avg(done.map((s) => s.pre)), avgPostScore: avg(done.map((s) => s.post)), avgImprovement: avg(done.map((s) => s.imp)), avgRetention: avg(done.map((s) => s.ret)),
+      },
+      reviews: reviews.map(({ r, reviewer }) => ({ id: r.id, rating: r.rating, body: r.body, reviewer: { name: reviewer }, createdAt: r.createdAt })),
+      viewer: { isOwner },
+    };
   });
 
   app.patch('/listings/:id', async (req) => {
@@ -372,7 +551,7 @@ export default async function routes(app: FastifyInstance) {
           pricingModel: pm, priceCredits: pm === 'free' ? 0 : (body.priceCredits ?? l.priceCredits),
           settlementMode: body.settlementMode ?? l.settlementMode, minImprovement: body.minImprovement !== undefined ? body.minImprovement : l.minImprovement,
         });
-        if (problem) throw unprocessable(problem, { reason: 'provisional_terms', level, maxPriceCredits: PROVISIONAL.maxPriceCredits });
+        if (problem) throw unprocessable(problem, { reason: 'provisional_terms', level, maxPriceCredits: TRAINER_GATE.provisionalMaxPriceCredits });
       }
     }
     const pricingModel = body.pricingModel ?? l.pricingModel;

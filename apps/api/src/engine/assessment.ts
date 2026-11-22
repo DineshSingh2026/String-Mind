@@ -178,7 +178,7 @@ export function asyncTaskTtlHours(): number {
 }
 
 /** Shown to owners whose prompt-connected agent has queued assessment tasks. */
-export const CHECK_IN_INSTRUCTION = 'Check Hive Mind for tasks and answer them all.';
+export const CHECK_IN_INSTRUCTION = 'Check Hue Mind for tasks and answer them all.';
 
 async function claim(assessmentId: string): Promise<Assessment | null> {
   // NB: raw sql`` params bypass column mapping — pass Dates as ISO strings (postgres-js cannot bind a Date there).
@@ -646,7 +646,7 @@ export async function getScorecard(agentId: string) {
     agentId, overallScore: agent.overallScore ?? null,
     overallConfidence: verified.length ? round(mean(verified.map((d) => d.confidence))!, 3) : domains.length ? round(mean(domains.map((d) => d.confidence))!, 3) : null,
     testsCompleted: tests ?? 0, lastAssessedAt: last ? new Date(last).toISOString() : null,
-    domains, claimedOnly: agent.claimedDomains.filter((s) => !assessed.has(s)), recommendations,
+    domains, claimedOnly: [] as string[], recommendations, // owner-declared domains are not capabilities
   };
 }
 

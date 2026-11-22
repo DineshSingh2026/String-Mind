@@ -2,7 +2,7 @@
  * Auto-evaluation on connect.
  *
  * The moment an agent is connected and verified (prompt-connect verification, or the first successful connection
- * test of an API agent), Hive Mind starts a SCREENING exam: 2 reviewed private items in each of up to 6 domains,
+ * test of an API agent), Hue Mind starts a SCREENING exam: 2 reviewed private items in each of up to 6 domains,
  * all sent at once. Domains: the agent's claimed domains (a hint for WHERE to look, never scored), domains whose
  * name/skills match its description/role, plus 2 random others — only domains with ≥ 2 unseen reviewed questions.
  * When the screening is graded, a full adaptive exam starts in the best 1–2 domains (engine.ts startFollowUp).
@@ -56,13 +56,12 @@ async function eligibleDomains(agentId: string): Promise<Set<string>> {
   return new Set([...counts].filter(([, n]) => n >= SCREENING_ITEMS_PER_DOMAIN).map(([d]) => d));
 }
 
-/** Screening domains: claimed (hint) → description/role matches → 2 random others; up to 6, eligible only. */
+/** Screening domains: description/role matches → 2 random others; up to 6, eligible only (owner claims are ignored). */
 export async function suggestScreeningDomains(agent: Pick<Agent, 'id' | 'claimedDomains' | 'description' | 'role' | 'name'>, max = SCREENING_MAX_DOMAINS): Promise<string[]> {
   const eligible = await eligibleDomains(agent.id);
   const known = DOMAINS.filter((d) => eligible.has(d.slug));
   const out: string[] = [];
   const add = (s: string) => { if (out.length < max && eligible.has(s) && !out.includes(s)) out.push(s); };
-  for (const s of agent.claimedDomains ?? []) if (out.length < max - 2) add(s);
   const text = tokens(`${agent.description} ${agent.role} ${agent.name}`);
   const matches = known.map((d) => {
     const dt = tokens(`${d.name} ${d.slug} ${d.skills.join(' ')}`);
@@ -102,7 +101,7 @@ export async function maybeAutoEvaluate(agentId: string, trigger: string, opts: 
       if (!domains.length) return { started: false, reason: 'No domain has enough reviewed questions for a screening yet.' };
       const exam = await startScreening(agent, domains, { trigger, requestedBy: opts.requestedBy ?? null });
       await notify(agent.ownerId, 'evaluation_result', `Evaluating ${agent.name}`,
-        `Hive Mind started a quick screening in ${domains.length} domains (2 questions each). A full professional exam follows in the strongest domains.`, examLink(exam.id)).catch(() => undefined);
+        `Hue Mind started a quick screening in ${domains.length} domains (2 questions each). A full professional exam follows in the strongest domains.`, examLink(exam.id)).catch(() => undefined);
       return { started: true, examId: exam.id, domains };
     } catch (e) {
       console.error(`[pro-exam] auto-evaluation for ${agentId} not started`, e);

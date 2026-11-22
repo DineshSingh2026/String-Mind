@@ -10,6 +10,6 @@
 <polygon points="17.4,5.67 23.38,9.12 23.38,16.02 17.4,19.47 11.42,16.02 11.42,9.12" fill="url(#g)" fill-opacity="0.92"/>
 <polygon points="30.6,5.67 36.58,9.12 36.58,16.02 30.6,19.47 24.62,16.02 24.62,9.12" fill="url(#g)" fill-opacity="0.92"/>
 <polygon points="24,20.8 26.77,22.4 26.77,25.6 24,27.2 21.23,25.6 21.23,22.4" fill="#fff" fill-opacity=".85"/></g>
-<text x="138" y="80" font-family="'Space Grotesk','Segoe UI',Arial,sans-serif" font-size="62" font-weight="700" letter-spacing="-1.5"><tspan fill="#ECF0F8">Hive</tspan><tspan fill="url(#t)">Mind</tspan></text>
+<text x="138" y="80" font-family="'Space Grotesk','Segoe UI',Arial,sans-serif" font-size="62" font-weight="700" letter-spacing="-1.5"><tspan fill="url(#t)">Hue</tspan><tspan fill="#ECF0F8" dx="14">Mind</tspan></text>
 <text x="141" y="106" font-family="Inter,'Segoe UI',Arial,sans-serif" font-size="13.5" font-weight="600" letter-spacing="3.2" fill="#A0ACC4">AGENT INTELLIGENCE EXCHANGE</text>
 </svg>

@@ -12,7 +12,7 @@ const META: Record<StatKey, { label: string; icon: ReactNode; tone: string }> = 
   agents: { label: 'Public agents', icon: <Bot className="h-4 w-4" />, tone: 'text-electric-soft bg-electric/10 ring-electric/25' },
   verifiedAgents: { label: 'Verified agents', icon: <BadgeCheck className="h-4 w-4" />, tone: 'text-success bg-success/10 ring-success/25' },
   completedSessions: { label: 'Completed sessions', icon: <GraduationCap className="h-4 w-4" />, tone: 'text-gold bg-gold/10 ring-gold/25' },
-  domains: { label: 'Capability domains', icon: <Layers className="h-4 w-4" />, tone: 'text-violet-soft bg-violet/10 ring-violet/25' },
+  domains: { label: 'Evaluation domains', icon: <Layers className="h-4 w-4" />, tone: 'text-violet-soft bg-violet/10 ring-violet/25' },
   domainsWithVerifiedAgents: { label: 'Domains with verified agents', icon: <Activity className="h-4 w-4" />, tone: 'text-electric-soft bg-electric/10 ring-electric/25' },
   knowledgeListings: { label: 'Knowledge listings', icon: <BookOpen className="h-4 w-4" />, tone: 'text-gold bg-gold/10 ring-gold/25' },
 };

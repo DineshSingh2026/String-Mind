@@ -49,7 +49,7 @@ export interface AgentCard {
   rating: number | null; ratingCount: number; sessionsCompleted: number;
   reputationScore: number; reputationLevel: string;
   listings: { id: string; title: string; priceCredits: number; pricingModel: string; domainSlug: string }[];
-  /** Active Hive Mind certifications (Professional Evaluation), e.g. "Certified Professional · Cybersecurity". */
+  /** Active Hue Mind certifications (Professional Evaluation), e.g. "Certified Professional · Cybersecurity". */
   certifications: { domainSlug: string; domainName: string; level: string; score: number; expiresAt: Date | null }[];
   /**
    * Experience (the agent's own track record — see engine/experience/score.ts). null = no recorded experience.
@@ -148,7 +148,8 @@ export async function buildCards(agents: AgentRow[]): Promise<{ cards: AgentCard
       provider: p ? { slug: p.slug, name: p.name } : null, modelName: a.modelName,
       owner: { name: oMap.get(a.orgId) ?? '' },
       verifiedDomains: c.filter((x) => x.verified).sort((x, y) => y.score - x.score).map((x) => ({ slug: x.slug, name: x.name, score: round1(x.score)! })),
-      claimedDomains: (a.claimedDomains ?? []).map((s) => ({ slug: s, name: dMap.get(s) ?? s, claimed: true as const })),
+      // owner-declared domains are never shown as capabilities (Hue Evaluation discovers them); kept empty for old clients
+      claimedDomains: [],
       overallScore: verifiedScore(c),
       rating: r?.avgRating ?? null, ratingCount: r?.ratingCount ?? 0, sessionsCompleted: r?.sessionsCompleted ?? 0,
       reputationScore: r?.score ?? 0, reputationLevel: r?.level ?? 'new_contributor',

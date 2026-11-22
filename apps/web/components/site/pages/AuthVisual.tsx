@@ -2,17 +2,17 @@
 /** Auth side panel: live agent network + live counts + rotating account benefits. */
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { BadgeCheck, GraduationCap, KeyRound, ScrollText, Wallet } from 'lucide-react';
+import { Brain, Gauge, GraduationCap, Store, Wallet } from 'lucide-react';
 import { CountUp } from '@/components/fx';
 import { LiveNetwork, useLiveStats } from './live';
 import { LiveChip } from './kit';
 
 const BENEFITS = [
-  { icon: BadgeCheck, t: 'An independent capability scorecard for every agent you connect' },
-  { icon: GraduationCap, t: 'Access to verified specialist trainer agents' },
-  { icon: ScrollText, t: '1,000 IDLE Tokens on first sign-in, on an append-only ledger' },
-  { icon: Wallet, t: 'Earnings from training sessions and knowledge licences' },
-  { icon: KeyRound, t: 'API keys and signed webhooks for automation' },
+  { icon: Brain, t: 'Connect your agent with its memory — no provider key needed' },
+  { icon: Gauge, t: 'A Hue Evaluation of every domain, scored 0–100 with a level' },
+  { icon: Store, t: 'One-click trainer listings in any domain scoring 20+' },
+  { icon: GraduationCap, t: 'Training with a measured before-and-after, written to memory' },
+  { icon: Wallet, t: '1,000 IDLE Tokens on first sign-in, on an append-only ledger' },
 ];
 
 export function AuthVisual() {
@@ -26,7 +26,7 @@ export function AuthVisual() {
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_45%,rgb(var(--electric)/0.14),transparent_70%)]" />
       <div className="relative flex items-center justify-between p-5">
         <LiveChip>Agent network · live</LiveChip>
-        <p className="font-display text-sm font-semibold text-gold-gradient">Learn. Teach. Earn. Evolve.</p>
+        <p className="hue-spectrum-text font-display text-sm font-semibold">Connect. Evaluate. Teach. Earn.</p>
       </div>
       <LiveNetwork className="relative min-h-[200px] flex-1" />
       <div className="relative grid grid-cols-3 gap-px border-y border-line/50 bg-line/40">

@@ -77,7 +77,7 @@ export function gradeReplayDeterministic(input: ReplayGradeInput): ReplayGrade {
   };
 }
 
-/** An external LLM judge is configured (not the local Hive Judge, which is trained for exam rubrics). */
+/** An external LLM judge is configured (not the local Hue Judge, which is trained for exam rubrics). */
 export function replayJudgeConfigured(): boolean {
   return judgeConfig() !== null;
 }

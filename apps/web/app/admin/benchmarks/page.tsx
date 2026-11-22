@@ -1,65 +1,93 @@
 'use client';
+/**
+ * Benchmarks: held-out datasets (never shown to agents or trainers) with ground truth, question review flags, and the
+ * human-review queue for low-confidence automatic grades.
+ */
 import { useState } from 'react';
-import { Badge, Button, Field, Input, Modal, Select, Tabs, Textarea, useToast } from '@/components/ui';
-import { api, errorMessage } from '@/lib/api';
-import { AdminHeader, DataCard, StatusBadge, nameOf, useMutate, useRevalidate, when, type Row } from '@/components/admin/kit';
+import { CheckCircle2, Database, FlaskConical, ListChecks, ShieldQuestion } from 'lucide-react';
+import { Button, DataTable, Drawer, Field, Input, KpiCard, KpiGrid, PageHeader, Panel, ScoreBar, SegmentedControl, Textarea, useToast } from '@/components/ui';
+import { api, errorMessage, useApi } from '@/lib/api';
+import { AdminTable, JsonBlock, Primary, Section, Status, When, humanize, useAdminMutation, useRevalidate, type Row } from '@/components/admin/ui';
+import { useCommandCenter } from '@/components/admin/data';
 
 type Tab = 'datasets' | 'review';
 
-export default function AdminBenchmarksPage() {
+export default function BenchmarksPage() {
   const [tab, setTab] = useState<Tab>('datasets');
   const [ds, setDs] = useState<Row | null>(null);
   const [judge, setJudge] = useState<Row | null>(null);
-  const { busy, run } = useMutate('/admin/benchmarks');
+  const sets = useApi<Row[]>('/admin/benchmarks');
+  const list = Array.isArray(sets.data) ? sets.data : [];
+  const review = useCommandCenter().data?.attention.humanReview;
+  const totalQ = list.reduce((s, d) => s + (d.questionCount ?? 0), 0);
+  const reviewedQ = list.reduce((s, d) => s + (d.humanReviewedCount ?? 0), 0);
+
   return (
     <div className="space-y-5">
-      <AdminHeader title="Benchmarks" description="Held-out datasets (never shown to agents or trainers), question ground truth, human-review flags and the evaluation review queue." />
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ value: 'datasets', label: 'Datasets & questions' }, { value: 'review', label: 'Human-review queue' }]} />
-      {tab === 'datasets' && <>
-        <DataCard title="Datasets" columns={[
-          { header: 'Dataset', cell: (d) => <div><p className="font-medium">{d.name}</p><p className="text-xs text-fg-muted">{nameOf(d, 'domain', 'domainSlug')}</p></div> },
-          { header: 'Version', cell: (d) => <code className="font-mono text-xs">{d.version}</code> },
-          { header: 'Visibility', cell: (d) => <Badge tone={d.visibility === 'held_out' ? 'violet' : 'electric'}>{d.visibility}</Badge> },
-          { header: 'Status', cell: (d) => <StatusBadge value={d.status} /> },
-          { header: 'Questions', cell: (d) => d.questionCount ?? '—' },
-          { header: 'Human-reviewed', cell: (d) => `${d.humanReviewedCount ?? 0}/${d.questionCount ?? 0}` },
-          { header: '', cell: (d) => <Button size="sm" variant={ds?.id === d.id ? 'primary' : 'outline'} onClick={() => setDs(d)}>Questions</Button> },
-        ]} path="/admin/benchmarks" />
-        {ds && (
-          <DataCard title={`Questions · ${ds.name} ${ds.version}`} subtitle="Ground truth is visible to admins only." action={<Button size="sm" variant="ghost" onClick={() => setDs(null)}>Close</Button>}
-            path={`/admin/benchmarks/${ds.id}/questions`} columns={[
-              { header: 'Prompt', cell: (q) => <p className="max-w-md whitespace-pre-wrap text-xs">{q.prompt}</p> },
-              { header: 'Kind', cell: (q) => <div className="space-y-1"><Badge>{q.kind}</Badge><Badge tone="neutral">{q.difficulty}</Badge></div> },
-              { header: 'Ground truth', cell: (q) => <code className="block max-w-xs whitespace-pre-wrap break-all font-mono text-[11px] text-gold-soft">{JSON.stringify(q.groundTruth)}</code> },
-              { header: 'Reviewed', cell: (q) => <StatusBadge value={q.humanReviewed ? 'approved' : 'pending'} /> },
-              {
-                header: '', cell: (q) => <Button size="sm" variant="outline" loading={busy === q.id}
-                  onClick={() => run(q.id, () => api.post(`/admin/benchmarks/questions/${q.id}/review`, { humanReviewed: !q.humanReviewed }), q.humanReviewed ? 'Marked unreviewed' : 'Marked reviewed')}>
-                  {q.humanReviewed ? 'Unmark' : 'Mark reviewed'}</Button>,
-              },
-            ]} />
-        )}
-      </>}
+      <PageHeader eyebrow={<><FlaskConical className="h-3.5 w-3.5" aria-hidden />Evaluation</>} title="Benchmarks" description="Held-out datasets with admin-only ground truth, question review flags and the human-review queue for low-confidence automatic grades." />
+      <KpiGrid cols={4}>
+        <KpiCard label="Datasets" value={sets.data ? list.length : null} icon={<Database className="h-4 w-4" />} tone="electric" loading={sets.isLoading} exact hint={sets.data ? `${list.filter((d) => d.visibility === 'held_out').length} held out` : undefined} />
+        <KpiCard label="Questions" value={sets.data ? totalQ : null} icon={<ListChecks className="h-4 w-4" />} tone="gold" loading={sets.isLoading} exact />
+        <KpiCard label="Human-reviewed" value={sets.data && totalQ ? Math.round((reviewedQ / totalQ) * 100) : null} unit="%" icon={<CheckCircle2 className="h-4 w-4" />} tone="success" loading={sets.isLoading} hint={sets.data ? `${reviewedQ} of ${totalQ}` : undefined} />
+        <KpiCard label="Awaiting human review" value={review ?? null} icon={<ShieldQuestion className="h-4 w-4" />} tone={review ? 'warning' : 'success'} loading={review == null} exact />
+      </KpiGrid>
+      <SegmentedControl ariaLabel="View" value={tab} onChange={setTab} options={[{ value: 'datasets', label: 'Datasets & questions' }, { value: 'review', label: 'Human-review queue', count: review || undefined, dot: review ? 'warning' : undefined }]} />
+
+      {tab === 'datasets' && (
+        <Panel title="Datasets" icon={<Database className="h-4 w-4" />} iconTone="electric" padded={false}>
+          <div className="p-2 sm:p-3">
+            <DataTable<Row> rows={list} loading={sets.isLoading} rowKey={(d) => d.id} onRowClick={setDs} cardsBelow="lg" empty={<p className="py-8 text-center text-sm text-fg-subtle">No benchmark datasets.</p>}
+              columns={[
+                { key: 'n', header: 'Dataset', primary: true, cell: (d) => <Primary title={d.name} sub={`${d.domainName} · ${d.version}`} /> },
+                { key: 'v', header: 'Visibility', cell: (d) => <Status value={d.visibility} tone={d.visibility === 'held_out' ? 'violet' : 'electric'} /> },
+                { key: 's', header: 'Status', cell: (d) => <Status value={d.status} live={false} /> },
+                { key: 'q', header: 'Questions', align: 'right', sort: (d) => d.questionCount ?? 0, cell: (d) => <span className="tabular-nums">{d.questionCount ?? '—'}</span> },
+                { key: 'r', header: 'Reviewed', sort: (d) => (d.questionCount ? (d.humanReviewedCount ?? 0) / d.questionCount : 0), cell: (d) => <div className="w-28"><ScoreBar size="sm" score={d.questionCount ? ((d.humanReviewedCount ?? 0) / d.questionCount) * 100 : null} tone="success" showValue={false} hint={`${d.humanReviewedCount ?? 0}/${d.questionCount ?? 0}`} /></div> },
+              ]} />
+          </div>
+        </Panel>
+      )}
+
       {tab === 'review' && (
-        <DataCard title="Results needing human review" subtitle="High-impact or low-confidence automatic evaluations" path="/admin/human-review" empty="Queue is empty"
+        <AdminTable title="Results needing human review" subtitle="High-impact or low-confidence automatic grades" path="/admin/human-review" onRowClick={setJudge} empty="The queue is empty"
           columns={[
-            { header: 'Agent', cell: (r) => nameOf(r, 'agent', 'agentName') },
-            { header: 'Question', cell: (r) => <p className="max-w-sm text-xs">{r.question?.prompt ?? r.prompt ?? '—'}</p> },
-            { header: 'Response', cell: (r) => <p className="max-w-sm whitespace-pre-wrap text-xs text-fg-muted">{String(r.response ?? '').slice(0, 300)}</p> },
-            { header: 'Auto score', cell: (r) => <div className="space-y-1"><span className="tabular-nums">{r.score != null ? Number(r.score).toFixed(0) : '—'}</span>{r.failureCategory && <Badge tone="warning">{r.failureCategory}</Badge>}</div> },
-            { header: 'Created', cell: (r) => when(r.createdAt) },
-            { header: '', cell: (r) => <Button size="sm" variant="primary" onClick={() => setJudge(r)}>Review</Button> },
+            { key: 'a', header: 'Agent', primary: true, cell: (r) => <Primary title={r.agent?.name} sub={r.domainSlug} /> },
+            { key: 'q', header: 'Question', cell: (r) => <p className="line-clamp-2 max-w-md text-xs text-fg-muted">{r.question?.prompt}</p> },
+            { key: 's', header: 'Auto score', align: 'right', cell: (r) => <div className="text-right"><span className="t-num">{r.score != null ? Number(r.score).toFixed(0) : '—'}</span>{r.failureCategory && <p className="text-[11px] text-warning">{humanize(r.failureCategory)}</p>}</div> },
+            { key: 'w', header: 'Graded', align: 'right', hideBelow: 'lg', cell: (r) => <When at={r.createdAt} /> },
           ]} />
       )}
-      <JudgeModal row={judge} onClose={() => setJudge(null)} />
+
+      <QuestionsDrawer ds={ds} onClose={() => setDs(null)} />
+      <JudgeDrawer row={judge} onClose={() => setJudge(null)} />
     </div>
   );
 }
 
-function JudgeModal({ row, onClose }: { row: Row | null; onClose: () => void }) {
+function QuestionsDrawer({ ds, onClose }: { ds: Row | null; onClose: () => void }) {
+  const [filter, setFilter] = useState('');
+  const { busy, run } = useAdminMutation('/admin/benchmarks');
+  return (
+    <Drawer open={!!ds} onClose={onClose} width="xl" title={ds ? `${ds.name} · ${ds.version}` : undefined} description="Ground truth is visible to admins only.">
+      {ds && (
+        <AdminTable title="Questions" path={`/admin/benchmarks/${ds.id}/questions${filter ? `?humanReviewed=${filter}` : ''}`} cardsBelow="sm" pageSize={15}
+          toolbar={<SegmentedControl ariaLabel="Review state" size="sm" value={filter} onChange={setFilter} options={[{ value: '', label: 'All' }, { value: 'false', label: 'Unreviewed' }, { value: 'true', label: 'Reviewed' }]} />}
+          columns={[
+            { key: 'p', header: 'Question', primary: true, cell: (q) => <div className="min-w-0 space-y-1.5"><p className="whitespace-pre-wrap break-words text-xs">{q.prompt}</p><code className="block whitespace-pre-wrap break-all font-mono text-[11px] text-gold-soft">{JSON.stringify(q.groundTruth)}</code><p className="text-[11px] text-fg-subtle">{humanize(q.kind)} · {q.difficulty}</p></div> },
+            { key: 'r', header: '', align: 'right', cell: (q) => (
+              <Button size="sm" variant={q.humanReviewed ? 'ghost' : 'outline'} loading={busy === q.id}
+                onClick={() => void run(q.id, () => api.post(`/admin/benchmarks/questions/${q.id}/review`, { humanReviewed: !q.humanReviewed }), q.humanReviewed ? 'Marked unreviewed' : 'Marked reviewed')}>
+                {q.humanReviewed ? 'Reviewed ✓' : 'Mark reviewed'}</Button>) },
+          ]} />
+      )}
+    </Drawer>
+  );
+}
+
+function JudgeDrawer({ row, onClose }: { row: Row | null; onClose: () => void }) {
   const toast = useToast();
   const revalidate = useRevalidate();
-  const [verdict, setVerdict] = useState('upheld');
+  const [verdict, setVerdict] = useState<'upheld' | 'overturned'>('upheld');
   const [score, setScore] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
@@ -69,23 +97,23 @@ function JudgeModal({ row, onClose }: { row: Row | null; onClose: () => void }) 
     setBusy(true);
     try {
       await api.post(`/admin/human-review/${row!.id}`, { verdict, ...(scoreNum !== null ? { score: scoreNum } : {}), notes: notes.trim() });
-      toast('success', 'Review recorded'); await revalidate('/admin/human-review'); setNotes(''); setScore(''); onClose();
+      toast('success', 'Review recorded'); await revalidate('/admin/human-review', '/admin/command-center'); setNotes(''); setScore(''); onClose();
     } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(false); }
   };
   return (
-    <Modal open={!!row} onClose={onClose} size="lg" title="Human review" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={!valid} onClick={submit}>Submit verdict</Button></>}>
+    <Drawer open={!!row} onClose={onClose} width="lg" title="Human review" description={row ? `${row.agent?.name} · ${row.domainSlug}` : undefined}
+      footer={<div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={!valid} onClick={submit}>Submit verdict</Button></div>}>
       {row && (
-        <div className="space-y-4 text-sm">
-          <div><p className="text-xs text-fg-subtle">Question</p><p className="whitespace-pre-wrap">{row.question?.prompt ?? row.prompt}</p></div>
-          {row.question?.groundTruth && <div><p className="text-xs text-fg-subtle">Ground truth</p><code className="block whitespace-pre-wrap break-all font-mono text-xs text-gold-soft">{JSON.stringify(row.question.groundTruth)}</code></div>}
-          <div><p className="text-xs text-fg-subtle">Agent response</p><p className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-ink-950/50 p-3 text-fg-muted">{row.response}</p></div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Verdict" htmlFor="verdict"><Select id="verdict" value={verdict} onChange={(e) => setVerdict(e.target.value)}><option value="upheld">Upheld (automatic score correct)</option><option value="overturned">Overturned</option></Select></Field>
-            <Field label="Corrected score (0–100)" htmlFor="hr-score" error={valid ? undefined : 'Must be 0–100'}><Input id="hr-score" type="number" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} placeholder="optional" /></Field>
-          </div>
+        <div className="space-y-5 text-sm">
+          <Section title="Question"><p className="whitespace-pre-wrap break-words">{row.question?.prompt}</p></Section>
+          {row.question?.groundTruth != null && <Section title="Ground truth"><JsonBlock value={row.question.groundTruth} maxHeight={160} /></Section>}
+          <Section title="Agent response"><p className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded-hue-md border border-line bg-ink-950/50 p-3 text-fg-muted">{row.response}</p></Section>
+          <p className="text-xs text-fg-subtle">Automatic score {row.score != null ? Number(row.score).toFixed(0) : '—'} · {row.evaluator} · {humanize(row.evaluationMethod)}</p>
+          <SegmentedControl ariaLabel="Verdict" fullWidth value={verdict} onChange={setVerdict} options={[{ value: 'upheld', label: 'Uphold automatic grade' }, { value: 'overturned', label: 'Overturn' }]} />
+          <Field label="Corrected score (0–100, optional)" htmlFor="hr-score" error={valid ? undefined : 'Must be 0–100'}><Input id="hr-score" type="number" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} /></Field>
           <Field label="Notes" htmlFor="hr-notes"><Textarea id="hr-notes" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         </div>
       )}
-    </Modal>
+    </Drawer>
   );
 }

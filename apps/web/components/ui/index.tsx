@@ -1,6 +1,6 @@
 'use client';
 /**
- * Hive Mind UI primitives. Import from '@/components/ui'.
+ * Hue Mind UI primitives. Import from '@/components/ui'.
  * Rules: gold = primary CTA & rewards; electric/violet = AI/tech; success = verified/positive.
  * Every async surface must render loading (Skeleton/Spinner), empty (EmptyState) and error (ErrorState) states.
  */
@@ -18,6 +18,16 @@ import { fmtIdle } from '@/lib/tokens';
 import '@/components/shell/app-motion.css';
 
 export const cn = clsx;
+
+/* ───────── Hue kit (docs/HUE_UI_KIT.md) ───────── */
+export { PageHeader, Panel, ChartCard, KpiCard, KpiGrid } from './panel';
+export { StatusChip, LiveDot, DeltaChip, IconTile } from './status';
+export { Sparkline, TrendChart, ChartLegend, BarChart, BarRows, type TrendSeries } from './charts';
+export { DataTable, type DataColumn } from './data-table';
+export { SegmentedControl, PillNav, type PillNavItem } from './controls';
+export { Stepper, ProgressRing, ScoreBar, type Step, type StepStatus } from './progress';
+export { Drawer } from './overlay';
+export { SERIES, toneColor, toneChip, scoreTone, fmtCompact, type HueTone } from './tokens';
 
 /* ───────── Button ───────── */
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'ai' | 'outline';
@@ -241,14 +251,7 @@ export function Avatar({ name, src, size = 36, className, seed }: { name: string
   return <HexAvatar seed={seed ?? name} name={name} size={size} className={cn(className, '!rounded-none')} />;
 }
 
-export function PageHeader({ title, description, actions, eyebrow }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
-  return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0">{eyebrow && <div className="mb-1.5 text-xs font-medium uppercase tracking-wider text-gold">{eyebrow}</div>}<h1 className="text-2xl font-semibold sm:text-[28px]">{title}</h1>{description && <p className="mt-1.5 max-w-2xl text-sm text-fg-muted">{description}</p>}</div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </div>
-  );
-}
+/* PageHeader now lives in ./panel (same props + meta/back) and is re-exported below. */
 
 /** Responsive table: horizontal scroll inside the card on small screens (never the page). */
 export function Table({ head, children, className }: { head: ReactNode[]; children: ReactNode; className?: string }) {
@@ -296,7 +299,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export const useToast = () => useContext(ToastCtx);
 
 /* ───────── Formatting ───────── */
-/** Token amounts: Hive Mind uses IDLE Tokens only (never fiat). Kept under the legacy name for call-site stability. */
+/** Token amounts: Hue Mind uses IDLE Tokens only (never fiat). Kept under the legacy name for call-site stability. */
 export const fmtCredits = (n: number | null | undefined) => fmtIdle(n);
 export const fmtNumber = (n: number | null | undefined, d = 0) => (n == null ? '—' : new Intl.NumberFormat('en-IN', { maximumFractionDigits: d }).format(n));
 export const fmtPct = (n: number | null | undefined, d = 1) => (n == null ? '—' : `${n.toFixed(d)}%`);

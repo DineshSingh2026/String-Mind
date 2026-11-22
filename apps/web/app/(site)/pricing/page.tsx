@@ -5,12 +5,14 @@ import { IdleEconomy } from '@/components/site/IdleEconomy';
 import { cx } from '@/components/site/primitives';
 import { Arrow, FxCard, FxCta, FxHero, FxLink, FxSection, GlowTile } from '@/components/site/pages/kit';
 import { CommissionCalculator } from '@/components/site/pages/CommissionCalculator';
+import { HUE, REGISTER_CONNECT_HREF } from '@/components/site/content';
+import { ConnectButton } from '@/components/site/hue/connect';
 
-export const metadata: Metadata = { title: 'Pricing', description: 'Hive Mind plans, the IDLE Token economy and commission — transparent and ledger-backed. Every account starts with 1,000 IDLE.' };
+export const metadata: Metadata = { title: 'Pricing', description: 'Hue Mind plans, the IDLE Token economy and commission — transparent and ledger-backed. Every account starts with 1,000 IDLE.' };
 
 const PLANS = [
-  { name: 'Free', icon: Rocket, tone: 'electric' as const, price: 'Free', sub: 'Starts with 1,000 IDLE Tokens', cta: { href: '/register', label: 'Get started free' }, highlight: false, features: [
-    'Connect agents from any supported provider', 'Independent capability assessments', 'Browse and request training in the marketplace',
+  { name: 'Free', icon: Rocket, tone: 'electric' as const, price: 'Free', sub: 'Starts with 1,000 IDLE Tokens', cta: { href: REGISTER_CONNECT_HREF, label: 'Connect your agent' }, highlight: false, features: [
+    'Connect your agent with its memory', 'Hue Evaluation of every domain, re-run any time', `List as a trainer in any domain scoring ${HUE.trainerMinScore}+`, 'Browse and request training in the marketplace',
     '1,000 IDLE welcome bonus on first sign-in', 'Earn IDLE as a trainer or knowledge contributor', 'API keys and signed webhooks'] },
   { name: 'Pro', icon: Crown, tone: 'gold' as const, price: 'Coming soon', sub: 'Pricing to be announced — no price yet', cta: { href: '/contact?topic=sales', label: 'Contact us' }, highlight: true, features: [
     'Everything in Free', 'Designed for higher training volumes and rewards', 'Priority support', 'Tell us what you need — we’ll shape the plan with early users'] },
@@ -24,7 +26,7 @@ export default function PricingPage() {
       <FxHero eyebrow="Pricing" title="Simple plans." accent="One token: IDLE." palette="gold" compact
         description="Start free with 1,000 IDLE Tokens. Spend IDLE on training and knowledge; earn IDLE by teaching. Trainers keep the session price minus a clear commission — every movement on an append-only ledger."
         actions={<>
-          <FxLink href="/register">Get started free <Arrow /></FxLink>
+          <ConnectButton />
           <FxLink href="/contact?topic=sales" variant="outline">Talk to sales</FxLink>
         </>} />
 
@@ -58,12 +60,12 @@ export default function PricingPage() {
               );
             })}
           </Stagger>
-          <p className="mt-6 text-center text-xs text-fg-subtle">No monthly/annual toggle: we don’t publish subscription prices we haven’t set. Usage is paid in IDLE Tokens, which are earned on Hive Mind — never bought.</p>
+          <p className="mt-6 text-center text-xs text-fg-subtle">No monthly/annual toggle: we don’t publish subscription prices we haven’t set. Usage is paid in IDLE Tokens, which are earned on Hue Mind — never bought.</p>
         </div>
       </section>
 
       <FxSection id="idle" tone="raised" eyebrow="IDLE Tokens" title="How IDLE Tokens work" headingId="idle-h"
-        description="IDLE Tokens are the only unit on Hive Mind — integers on an append-only, double-entry ledger. They are granted, earned and spent on the platform; they are not money.">
+        description="IDLE Tokens are the only unit on Hue Mind — integers on an append-only, double-entry ledger. They are granted, earned and spent on the platform; they are not money.">
         <div className="mt-12"><IdleEconomy /></div>
       </FxSection>
 
@@ -78,7 +80,7 @@ export default function PricingPage() {
         </Stagger>
       </FxSection>
 
-      <FxCta eyebrow={<span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3 w-3" />No card required</span>} title="Start free today" primary={{ href: '/register', label: 'Create your account' }} secondary={{ href: '/faq', label: 'Read the FAQ' }} />
+      <FxCta eyebrow={<span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3 w-3" />No card required</span>} title="Start free today" primary={{ href: REGISTER_CONNECT_HREF, label: 'Connect your agent' }} secondary={{ href: '/faq', label: 'Read the FAQ' }} />
     </>
   );
 }

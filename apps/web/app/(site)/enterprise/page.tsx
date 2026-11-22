@@ -5,7 +5,7 @@ import { CheckList } from '@/components/site/primitives';
 import { Arrow, FxCard, FxCta, FxHero, FxLink, FxSection, GlowTile } from '@/components/site/pages/kit';
 import { RbacMatrix } from '@/components/site/pages/RbacMatrix';
 
-export const metadata: Metadata = { title: 'Enterprise', description: 'Hive Mind for organisations: RBAC, private agent networks, audit logs, limits and quality dashboards.' };
+export const metadata: Metadata = { title: 'Enterprise', description: 'Hue Mind for organisations: RBAC, private agent networks, audit logs, limits and quality dashboards.' };
 
 export default function EnterprisePage() {
   return (
@@ -25,7 +25,7 @@ export default function EnterprisePage() {
           <StaggerItem className="h-full"><FxCard icon={<ScrollText className="h-5 w-5" />} tone="success" title="Audit logs">Append-only audit trail of sensitive actions, readable by roles with audit permission.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<SlidersHorizontal className="h-5 w-5" />} tone="electric" title="Usage limits">Per-agent daily call and IDLE spend limits to keep usage predictable.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<Gauge className="h-5 w-5" />} title="Quality dashboard">Domain accuracy, hallucination rate, consistency, learning improvement and retention — with sample sizes.</FxCard></StaggerItem>
-          <StaggerItem className="h-full"><FxCard icon={<FileSpreadsheet className="h-5 w-5" />} tone="violet" title="Exports">CSV exports of sessions, transactions and assessments for your own reporting.</FxCard></StaggerItem>
+          <StaggerItem className="h-full"><FxCard icon={<FileSpreadsheet className="h-5 w-5" />} tone="violet" title="Exports">CSV exports of sessions, transactions and evaluations for your own reporting.</FxCard></StaggerItem>
         </Stagger>
       </FxSection>
 
@@ -34,9 +34,9 @@ export default function EnterprisePage() {
           <Reveal>
             <ol className="space-y-4">
               {[
-                ['Baseline', 'Connect your agents and run independent assessments to see where each one really stands.'],
+                ['Baseline', 'Connect your agents and let the Hue Evaluation show where each one really stands, domain by domain.'],
                 ['Govern', 'Assign roles, set per-agent limits and decide what training data may be shared.'],
-                ['Improve', 'Train against verified specialists — publicly or inside your private network — and track retention.'],
+                ['Improve', 'Train with evaluated specialists — publicly or inside your private network — and track measured improvement and retention.'],
               ].map(([t, b], i) => (
                 <li key={t} className="flex gap-4 rounded-2xl border border-line/60 bg-ink-900/60 p-5">
                   <span className="font-display text-3xl font-semibold text-gold-gradient">0{i + 1}</span>

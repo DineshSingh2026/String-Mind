@@ -83,6 +83,22 @@ export function withLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/* ───────────── settle hooks ───────────── */
+
+/** Called (fire-and-forget) whenever an exam reaches a final state: completed, awaiting_judge, failed or cancelled. */
+export type ExamSettledHook = (exam: { id: string; agentId: string; status: string; report: Record<string, unknown> }) => void | Promise<void>;
+const settledHooks = new Set<ExamSettledHook>();
+export function onExamSettled(fn: ExamSettledHook) { settledHooks.add(fn); }
+async function emitSettled(examId: string) {
+  if (!settledHooks.size) return;
+  const e = await loadExam(examId).catch(() => null);
+  if (!e) return;
+  for (const fn of settledHooks) {
+    try { await fn({ id: e.id, agentId: e.agentId, status: e.status, report: (e.report ?? {}) as Record<string, unknown> }); }
+    catch (err) { console.error('[pro-exam] settle hook failed', err); }
+  }
+}
+
 /* ───────────── helpers ───────────── */
 
 export async function adapterOf(agent: Pick<Agent, 'providerId'>): Promise<string | null> {
@@ -94,7 +110,15 @@ export async function adapterOf(agent: Pick<Agent, 'providerId'>): Promise<strin
 export async function seenQuestionIds(agentId: string): Promise<Set<string>> {
   const rows = await db().select({ q: schema.proExamItems.questionId }).from(schema.proExamItems)
     .innerJoin(schema.proExams, eq(schema.proExams.id, schema.proExamItems.examId)).where(eq(schema.proExams.agentId, agentId));
-  return new Set(rows.map((r) => r.q));
+  const seen = new Set(rows.map((r) => r.q));
+  // bank items this agent answered (and was coached around) as a learner in a bank-measured training session
+  // (training-bank.ts planBankTests: plan.bank.pre / post / retention) are seen too — never re-used for evaluation
+  const sessions = await db().select({ plan: schema.trainingSessions.plan }).from(schema.trainingSessions).where(eq(schema.trainingSessions.learnerAgentId, agentId));
+  for (const s of sessions) {
+    const b = ((s.plan ?? {}) as { bank?: { pre?: string[]; post?: string[]; retention?: string[] } }).bank;
+    for (const id of [...(b?.pre ?? []), ...(b?.post ?? []), ...(b?.retention ?? [])]) seen.add(id);
+  }
+  return seen;
 }
 
 export async function loadExam(id: string) {
@@ -132,6 +156,8 @@ export interface StartInput {
   agentId: string; orgId: string; requestedBy: string | null; domainSlug: string; mode: ExamMode; targetItems?: number;
   /** started automatically (auto-evaluation); `next` = further domains to examine after this one */
   auto?: { trigger: string; screeningId?: string; next?: string[] };
+  /** extra keys merged into report (e.g. { hueEvaluationId } for exams a Hue Evaluation run started) */
+  extraReport?: Record<string, unknown>;
 }
 
 /** Validate and create an adaptive exam (status queued) and enqueue its first step. Throws AppError with a clear message. */
@@ -167,7 +193,7 @@ export async function startExam(input: StartInput): Promise<Exam> {
     mode: input.mode, seedHash: hash, targetItems,
     report: {
       currentTier: START_TIER, trajectory: [], delivery: adapter === 'inbox' ? 'async' : 'sync',
-      pool: { available: check.available, perBand: check.perBand, unseen }, ...(input.auto ? { auto: input.auto } : {}),
+      pool: { available: check.available, perBand: check.perBand, unseen }, ...(input.auto ? { auto: input.auto } : {}), ...(input.extraReport ?? {}),
     },
   }).returning();
   rememberSeed(exam!.id, seed);
@@ -175,15 +201,26 @@ export async function startExam(input: StartInput): Promise<Exam> {
   return exam!;
 }
 
-/** Create a screening exam over `domains` (2 items each, all sent at once). Caller checks auto-evaluation rules. */
-export async function startScreening(agent: Agent, domains: string[], opts: { trigger: string; requestedBy?: string | null; followUp?: boolean }): Promise<Exam> {
+/**
+ * Create a screening exam over `domains` (2 items each by default, all sent at once). Caller checks auto-evaluation rules.
+ * `perDomain` overrides the item count per domain (Hue Evaluation: 1 for a broad sweep, 2 where memory points);
+ * `extraReport` is merged into report (e.g. { hueEvaluationId }).
+ */
+export async function startScreening(agent: Agent, domains: string[], opts: {
+  trigger: string; requestedBy?: string | null; followUp?: boolean; perDomain?: Record<string, number>; extraReport?: Record<string, unknown>;
+}): Promise<Exam> {
   const adapter = await adapterOf(agent);
   await requireConnected(agent, adapter);
   const { seed, hash } = newSeed();
+  const per = (d: string) => Math.max(1, Math.min(4, Math.round(opts.perDomain?.[d] ?? SCREENING_ITEMS_PER_DOMAIN)));
   const [exam] = await db().insert(schema.proExams).values({
     agentId: agent.id, orgId: agent.orgId, domainSlug: 'screening', requestedBy: opts.requestedBy ?? null, status: 'queued',
-    mode: 'screening', seedHash: hash, targetItems: domains.length * SCREENING_ITEMS_PER_DOMAIN,
-    report: { delivery: adapter === 'inbox' ? 'async' : 'sync', screening: { domains, trigger: opts.trigger, followUp: opts.followUp !== false } },
+    mode: 'screening', seedHash: hash, targetItems: domains.reduce((s, d) => s + per(d), 0),
+    report: {
+      delivery: adapter === 'inbox' ? 'async' : 'sync',
+      screening: { domains, trigger: opts.trigger, followUp: opts.followUp !== false, ...(opts.perDomain ? { perDomain: Object.fromEntries(domains.map((d) => [d, per(d)])) } : {}) },
+      ...(opts.extraReport ?? {}),
+    },
   }).returning();
   rememberSeed(exam!.id, seed);
   await enqueue(PRO_EXAM_STEP_JOB, { examId: exam!.id }, { maxAttempts: 3 }); // wakes the worker immediately
@@ -232,7 +269,7 @@ async function gradeItem(exam: Pick<Exam, 'id' | 'domainSlug'>, item: ExamItem, 
         domain: q.domainName || domainName(q.domainSlug ?? exam.domainSlug), task: item.renderedPrompt, rubric,
         referenceSolution: [q.referenceSolution, twistNote ? `Variant note (a twist was added to the task): ${twistNote}` : ''].filter(Boolean).join('\n\n'),
         redFlags: q.redFlags ?? [], answer,
-        // lets the Hive Judge use this question's own calibration exemplars, traps and expected elements
+        // lets the Hue Judge use this question's own calibration exemplars, traps and expected elements
         refKind: 'exam_item', refId: item.id, questionId: q.id, domainSlug: q.domainSlug ?? exam.domainSlug,
         caseMaterial: q.caseMaterial || undefined,
       });
@@ -333,6 +370,9 @@ async function insertAndDispatch(exam: Exam, agent: Agent, planned: Planned[], s
 
 /* ───────────── stepping ───────────── */
 
+/** Exams started by a Hue Evaluation run stay quiet: the run sends one notification when it completes. */
+const partOfHueEvaluation = (e: Pick<Exam, 'report'> | null | undefined) => typeof (e?.report as Record<string, unknown> | undefined)?.hueEvaluationId === 'string';
+
 async function failExam(exam: Pick<Exam, 'id' | 'orgId' | 'agentId'>, message: string) {
   const [row] = await db().update(schema.proExams).set({ status: 'failed', failureReason: message, completedAt: new Date(), updatedAt: new Date() })
     .where(and(eq(schema.proExams.id, exam.id), inArray(schema.proExams.status, ACTIVE))).returning({ id: schema.proExams.id });
@@ -340,7 +380,8 @@ async function failExam(exam: Pick<Exam, 'id' | 'orgId' | 'agentId'>, message: s
   await expireExamTasks(exam.id);
   forgetSeed(exam.id);
   publish(channelOf(exam.id), 'failed', { examId: exam.id, error: message });
-  await notifyOrg(exam.orgId, 'evaluation_result', 'Professional exam failed', message, examLink(exam.id)).catch(() => undefined);
+  if (!partOfHueEvaluation(await loadExam(exam.id))) await notifyOrg(exam.orgId, 'evaluation_result', 'Professional exam failed', message, examLink(exam.id)).catch(() => undefined);
+  await emitSettled(exam.id);
 }
 
 /**
@@ -393,13 +434,14 @@ async function stepLocked(examId: string): Promise<'continue' | 'waiting' | 'don
   /* screening: plan + send everything once, finalize when all items are final */
   if (exam.mode === 'screening') {
     if (!rows.length) {
-      const domains = ((rep(exam).screening ?? {}) as { domains?: string[] }).domains ?? [];
+      const scr = (rep(exam).screening ?? {}) as { domains?: string[]; perDomain?: Record<string, number> };
+      const domains = scr.domains ?? [];
       const seen = await seenQuestionIds(exam.agentId);
       const planned: Planned[] = [];
       for (const d of domains) {
         const pool = await loadPool(d, 'certification');
         const used: string[] = [];
-        for (let k = 0; k < SCREENING_ITEMS_PER_DOMAIN; k++) {
+        for (let k = 0; k < (scr.perDomain?.[d] ?? SCREENING_ITEMS_PER_DOMAIN); k++) {
           const q = pickNext(pool, { tier: START_TIER, seen, usedSubtopics: used, usedTaskTypes: [] }, rand);
           if (!q) break;
           seen.add(q.id); used.push(q.subtopic);
@@ -542,6 +584,7 @@ export async function finalizeExam(examId: string, stopReason: string): Promise<
     publish(channelOf(examId), 'awaiting_judge', { examId, awaiting: st.awaiting, graded: st.graded });
     await notifyOrg(exam.orgId, 'evaluation_result', screening ? 'Screening awaiting review' : 'Professional exam awaiting review',
       `All answers are in. ${st.awaiting} answer(s) are waiting for the judge; the score will appear once they are graded.`, examLink(examId)).catch(() => undefined);
+    await emitSettled(examId);
     return won;
   }
   const failedItems = st.errors + st.timeouts;
@@ -571,16 +614,18 @@ export async function finalizeExam(examId: string, stopReason: string): Promise<
   const [agent] = await db().select().from(schema.agents).where(eq(schema.agents.id, exam.agentId)).limit(1);
   publish(channelOf(examId), 'completed', { examId, score, axes, confidence, ...(sResults ? { screening: sResults } : {}) });
 
+  const quiet = partOfHueEvaluation(exam);
   if (screening) {
-    await notifyOrg(exam.orgId, 'evaluation_result', `Screening complete: ${agent?.name ?? 'agent'}`,
+    if (!quiet) await notifyOrg(exam.orgId, 'evaluation_result', `Screening complete: ${agent?.name ?? 'agent'}`,
       `Strongest: ${sResults!.slice(0, 3).map((d) => `${d.name} ${d.score ?? '—'}`).join(', ')}.`, examLink(examId)).catch(() => undefined);
     if (agent && (rep(exam).screening as { followUp?: boolean })?.followUp !== false) await startFollowUp(won, agent, sResults!);
   } else {
     await recomputeCertification(exam.agentId, exam.domainSlug).catch((e) => console.error('[pro-exam] recomputeCertification failed', e));
-    await notifyOrg(exam.orgId, 'evaluation_result', `Professional exam complete: ${agent?.name ?? 'agent'}`,
+    if (!quiet) await notifyOrg(exam.orgId, 'evaluation_result', `Professional exam complete: ${agent?.name ?? 'agent'}`,
       `${domainName(exam.domainSlug)} (${exam.mode}): ${score}/100 over ${st.graded} items, confidence ${Math.round(confidence * 100)}%.`, examLink(examId)).catch(() => undefined);
     await continueAutoChain(won).catch((e) => console.error('[pro-exam] auto chain failed', e));
   }
+  await emitSettled(examId);
   return won;
 }
 
@@ -688,7 +733,7 @@ export async function cancelExam(examId: string): Promise<boolean> {
       .where(and(eq(schema.proExams.id, examId), inArray(schema.proExams.status, OPEN))).returning({ id: schema.proExams.id });
     await expireExamTasks(examId);
     forgetSeed(examId);
-    if (row) publish(channelOf(examId), 'cancelled', { examId });
+    if (row) { publish(channelOf(examId), 'cancelled', { examId }); await emitSettled(examId); }
     return !!row;
   });
 }

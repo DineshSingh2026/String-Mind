@@ -5,8 +5,9 @@
 import type { FastifyInstance } from 'fastify';
 import { and, count, desc, eq, gte, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import { trainerQualification } from '../../engine/experience/score.js';
-import { provisionalTermsProblem } from '../marketplace/routes.js';
+import { provisionalTermsProblem, trainerGate } from '../marketplace/gate.js';
+import { registerDocumentRoutes } from './documents.js';
+import { sessionReport } from './report.js';
 import { db, schema } from '../../db/client.js';
 import { requirePerm } from '../../lib/auth.js';
 import { audit } from '../../lib/audit.js';
@@ -163,6 +164,9 @@ export async function acceptRequest(req: typeof schema.trainingRequests.$inferSe
 }
 
 export default async function routes(app: FastifyInstance) {
+  /* ───────────── training documents (documents.ts) ───────────── */
+  await registerDocumentRoutes(app);
+
   /* ───────────── requests ───────────── */
   app.post('/requests', async (req, reply) => {
     const a = requirePerm(req, 'training.request');
@@ -185,9 +189,9 @@ export default async function routes(app: FastifyInstance) {
       const [l] = await db().select().from(schema.marketplaceListings).where(eq(schema.marketplaceListings.id, body.listingId)).limit(1);
       if (!l || l.agentId !== trainer.id || l.status !== 'active' || l.moderation === 'hidden') throw notFound('Listing');
       if (l.domainId !== domain.id) throw badRequest('Listing is for a different domain');
-      // Training is sold on the trainer's real experience: a listing only sells while the trainer still qualifies.
-      const q = await trainerQualification(trainer.id, domain.slug);
-      if (!q.qualified) throw unprocessable(`${trainer.name} does not currently meet the experience requirement to train in ${domain.name}: ${q.missing.join(' ')}`, { reason: 'trainer_not_qualified', missing: q.missing });
+      // A listing only sells while the trainer still meets the gate (Hue Evaluation score ≥ 20 in the domain).
+      const q = await trainerGate(trainer.id, domain.slug);
+      if (!q.qualified) throw unprocessable(`${trainer.name} does not currently meet the trainer requirement in ${domain.name}: ${q.missing.join(' ')}`, { reason: 'trainer_not_qualified', missing: q.missing, score: q.score });
       price = l.pricingModel === 'free' ? 0 : l.priceCredits;
       if (q.level === 'provisional') {
         const problem = provisionalTermsProblem({ pricingModel: l.pricingModel, priceCredits: price, settlementMode: l.settlementMode, minImprovement: l.minImprovement });
@@ -322,6 +326,14 @@ export default async function routes(app: FastifyInstance) {
       scores: { preScore: s.preScore, postScore: s.postScore, improvement: s.improvement, retentionScore: s.retentionScore },
       settlement: { feeCredits: s.feeCredits, commissionRateBps: s.commissionRateBps, commissionCredits: s.commissionCredits, trainerEarningsCredits: s.trainerEarningsCredits, terms: s.settlementTerms, status: s.settlementStatus },
     };
+  });
+
+  /** Session report: before/after, delta, per-skill breakdown, transcript, lesson written to the learner's memory. */
+  app.get('/sessions/:id/report', async (req) => {
+    const a = requirePerm(req, 'training.read');
+    const s = await loadSessionForOrg((req.params as { id: string }).id, a.orgId, a.user.platformRole);
+    const side = s.learnerOrgId === a.orgId ? 'learner' : s.trainerOrgId === a.orgId ? 'trainer' : 'admin';
+    return sessionReport(s, side);
   });
 
   app.get('/sessions/:id/messages', async (req) => {

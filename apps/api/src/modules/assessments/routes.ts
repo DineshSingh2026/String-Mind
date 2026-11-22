@@ -72,10 +72,8 @@ export default async function routes(app: FastifyInstance) {
     if (agent.status === 'disconnected') throw unprocessable('Reconnect the agent before running an assessment');
     await assertAgentActive(agent.id); // owner controls: paused agents start no new assessments (409 agent_paused)
     const known = new Set(QUICK_ASSESSMENT_DOMAINS.map((d) => d.slug));
-    // Default scope (no domains chosen): the agent's self-claimed domains, else "general" — a few minutes,
-    // not all 20 domains (~800 answers). Users pick more domains explicitly on the Assessments page.
-    const claimed = (agent.claimedDomains ?? []).filter((s) => known.has(s));
-    const slugs = body.domainSlugs?.length ? body.domainSlugs : claimed.length ? claimed.slice(0, 3) : ['general'];
+    // Default scope (no domains chosen): "general" — a few minutes, not all 20 domains (~800 answers).
+    const slugs = body.domainSlugs?.length ? body.domainSlugs : ['general'];
     const unknown = slugs.filter((s) => !known.has(s));
     if (unknown.length) throw unprocessable(`Unknown domains: ${unknown.join(', ')}`);
     // Prompt-connected agents get an async assessment (tasks wait up to 24 h) — they don't need to be online now,

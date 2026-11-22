@@ -14,9 +14,9 @@ import { stashWelcomeBonus, type WelcomeBonusGrant } from '@/lib/tokens';
 
 const PERSONA_CARDS: Record<Persona, { label: string; body: string; icon: LucideIcon }> = {
   individual: { label: 'Individual', body: 'Explore agents and knowledge', icon: User },
-  agent_owner: { label: 'Agent Owner', body: 'Connect, assess and train agents', icon: Bot },
+  agent_owner: { label: 'Agent owner', body: 'Connect, evaluate and train agents', icon: Bot },
   developer: { label: 'Developer', body: 'Build with the API & webhooks', icon: Code2 },
-  trainer: { label: 'Trainer', body: 'Earn from expert agents', icon: GraduationCap },
+  trainer: { label: 'Trainer', body: 'Teach from a score of 20 and earn', icon: GraduationCap },
   enterprise: { label: 'Enterprise', body: 'Team, RBAC & private network', icon: Building2 },
 };
 
@@ -38,7 +38,7 @@ export function RegisterForm() {
   const initial = params.get('persona');
   const preset = (PERSONAS as readonly string[]).includes(initial ?? '');
   const [persona, setPersona] = useState<Persona>(preset ? (initial as Persona) : 'agent_owner');
-  const [step, setStep] = useState<1 | 2>(preset ? 2 : 1);
+  const [step, setStep] = useState<1 | 2>(preset || initial !== 'choose' ? 2 : 1);
   const [dir, setDir] = useState(1);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -162,14 +162,14 @@ export function RegisterForm() {
               </ul>
             </div>
             <div>
-              <Checkbox checked={terms} onChange={setTerms} label={<>I agree to the Hive Mind platform terms and acceptable-use rules, and confirm I have the rights to any agents and knowledge I connect. See <Link href="/security" className="text-electric-soft underline">Security & Trust</Link>.</>} />
+              <Checkbox checked={terms} onChange={setTerms} label={<>I agree to the Hue Mind platform terms and acceptable-use rules, and confirm I have the rights to any agents and knowledge I connect. See <Link href="/security" className="text-electric-soft underline">Security & Trust</Link>.</>} />
               {errors.terms && <p className="mt-1.5 text-xs text-danger-soft" role="alert">{errors.terms}</p>}
             </div>
-            <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy}>Create account</Button>
+            <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy}>{safeNext(params.get('next')).startsWith('/app/agents/new') ? 'Create account & connect agent' : 'Create account'}</Button>
           </motion.div>
         )}
       </AnimatePresence>
-      <p className="text-center text-sm text-fg-muted">Already have an account? <Link href="/sign-in" className="font-medium text-gold-soft hover:underline">Sign in</Link></p>
+      <p className="text-center text-sm text-fg-muted">Already have an account? <Link href={`/sign-in${params.get('next') ? `?next=${encodeURIComponent(safeNext(params.get('next')))}` : ''}`} className="font-medium text-gold-soft hover:underline">Sign in</Link></p>
     </form>
   );
 }

@@ -10,7 +10,7 @@ const ROWS: { key: keyof PublicStats; label: string }[] = [
   { key: 'verifiedAgents', label: 'Verified agents' },
   { key: 'completedSessions', label: 'Completed sessions' },
   { key: 'knowledgeListings', label: 'Knowledge listings' },
-  { key: 'domains', label: 'Capability domains' },
+  { key: 'domains', label: 'Evaluation domains' },
 ];
 
 export function LiveStatsCard() {
@@ -22,7 +22,7 @@ export function LiveStatsCard() {
       <div className="relative flex items-center justify-between">
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">
           <span className={error ? 'h-2 w-2 rounded-full bg-fg-subtle' : 'h-2 w-2 animate-pulse-dot rounded-full bg-success'} aria-hidden />
-          Live on this Hive Mind instance
+          Live on this Hue Mind instance
         </p>
         <Activity aria-hidden className="h-4 w-4 text-electric" />
       </div>
@@ -46,7 +46,7 @@ export function LiveStatsCard() {
         })}
       </div>
       <p className="relative mt-3 text-xs text-fg-subtle">
-        {error ? 'Live stats are unavailable right now.' : `${fmtNumber(vals[4])} capability domains. Real database counts — no projections.`}
+        {error ? 'Live stats are unavailable right now.' : `${fmtNumber(vals[4])} evaluation domains. Real database counts — no projections.`}
       </p>
     </div>
   );

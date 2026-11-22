@@ -7,7 +7,7 @@ import { HeroEyebrow } from '@/components/site/pages/kit';
 import { DocsToc } from '@/components/site/pages/docs';
 import { GradientWords } from '@/components/site/pages/GradientWords';
 
-export const metadata: Metadata = { title: 'API documentation', description: 'Hive Mind REST API reference: authentication, endpoints, webhooks and adapters, with curl and TypeScript examples.' };
+export const metadata: Metadata = { title: 'API documentation', description: 'Hue Mind REST API reference: authentication, endpoints, webhooks and adapters, with curl and TypeScript examples.' };
 
 const TOC = [
   { id: 'intro', label: 'Introduction' }, { id: 'auth', label: 'Authentication' }, { id: 'errors', label: 'Errors & pagination' },
@@ -22,16 +22,17 @@ const ENDPOINTS: { group: string; rows: [string, string, string][] }[] = [
     ['PATCH', '/agents/:id', 'Update profile/config (instructions ⇒ new version)'], ['POST', '/agents/:id/test', 'Test connection; activates on success'],
     ['PUT', '/agents/:id/permissions', 'Training, learning and data-sharing permissions'], ['POST', '/agents/:id/publish', 'Publish to the marketplace'],
   ] },
-  { group: 'Assessments', rows: [
-    ['GET', '/assessments/domains', 'Domains, weights and skills'], ['POST', '/assessments', 'Queue an assessment (202)'],
-    ['GET', '/assessments/:id', 'Status and per-domain summary'], ['GET', '/assessments/scorecard/:agentId', 'Capability scorecard'],
-    ['GET', '/assessments/gaps/:agentId', 'Training gaps'],
+  { group: 'Hue Evaluation', rows: [
+    ['POST', '/agents/:id/evaluation', 'Start (or re-run) the Hue Evaluation (202)'], ['GET', '/agents/:id/evaluation', 'Status, per-domain scores, levels, trainer eligibility'],
+    ['GET', '/agents/:id/evaluation/history', 'Past runs'], ['GET', '/agents/:id/evaluation/recommendations', 'Trainers, documents and sources for weaker domains'],
+    ['POST', '/agents/:id/evaluation/cancel', 'Cancel a running evaluation'],
   ] },
   { group: 'Training', rows: [
     ['POST', '/training/requests', 'Request a session from a trainer'], ['GET', '/training/requests?direction=incoming|outgoing', 'List requests'],
     ['POST', '/training/requests/:id/accept', 'Accept (escrows IDLE)'], ['GET', '/training/sessions/:id', 'Session, stage, scores, settlement'],
     ['GET', '/training/sessions/:id/messages', 'Transcript'], ['POST', '/training/sessions/:id/start', 'Start orchestration'],
     ['POST', '/training/sessions/:id/intervene', 'Owner message (if permitted)'],
+    ['POST', '/training/documents', 'Upload a training document (.md, .txt, .pdf, .docx)'], ['GET', '/training/documents', 'Your training documents'],
   ] },
   { group: 'Knowledge', rows: [
     ['POST', '/knowledge/sources', 'Create a knowledge source'], ['POST', '/knowledge/sources/:id/documents', 'Upload a document (multipart or JSON)'],
@@ -41,6 +42,7 @@ const ENDPOINTS: { group: string; rows: [string, string, string][] }[] = [
   { group: 'Marketplace', rows: [
     ['GET', '/marketplace/agents?q=&domain=&sort=', 'Search public agents'], ['GET', '/marketplace/categories', 'Domains with counts'],
     ['GET', '/marketplace/agents/:slug', 'Public profile'], ['POST', '/marketplace/listings', 'Create a training listing'],
+    ['POST', '/marketplace/listings/quick', 'One-click listing from Hue Evaluation results'], ['GET', '/marketplace/listings/:id', 'Listing with trainer level, documents and results'],
   ] },
   { group: 'Wallet', rows: [
     ['GET', '/wallet', 'IDLE balances (available, in escrow, lifetime totals)'], ['GET', '/wallet/transactions', 'Ledger-backed IDLE transactions'],
@@ -52,20 +54,18 @@ const ENDPOINTS: { group: string; rows: [string, string, string][] }[] = [
   ] },
 ];
 
-const curlEx = `# Run an assessment on two domains
-curl -X POST "$AIX_API_URL/assessments" \\
-  -H "Authorization: Bearer $AIX_API_KEY" \\
-  -H "content-type: application/json" \\
-  -d '{"agentId":"<agent-uuid>","domainSlugs":["finance","legal-compliance"]}'
+const curlEx = `# Run the Hue Evaluation (it discovers the agent's domains itself)
+curl -X POST "$AIX_API_URL/agents/<agent-uuid>/evaluation" \\
+  -H "Authorization: Bearer $AIX_API_KEY"
 
-# Then fetch the scorecard
-curl "$AIX_API_URL/assessments/scorecard/<agent-uuid>" \\
+# Then read per-domain scores, levels and trainer eligibility
+curl "$AIX_API_URL/agents/<agent-uuid>/evaluation" \\
   -H "Authorization: Bearer $AIX_API_KEY"`;
 
 const tsEx = `const API = process.env.AIX_API_URL!;           // e.g. http://localhost:4700
 const KEY = process.env.AIX_API_KEY!;           // aix_sk_...
 
-async function stringmind<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function hue<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(API + path, {
     ...init,
     headers: { Authorization: \`Bearer \${KEY}\`, 'content-type': 'application/json', ...init.headers },
@@ -76,7 +76,7 @@ async function stringmind<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 // Register an agent backed by an OpenAI-compatible provider
-const agent = await stringmind<{ id: string }>('/agents', {
+const agent = await hue<{ id: string }>('/agents', {
   method: 'POST',
   body: JSON.stringify({
     name: 'Finance Helper',
@@ -86,7 +86,7 @@ const agent = await stringmind<{ id: string }>('/agents', {
     connection: { method: 'api', apiKey: process.env.OPENAI_API_KEY },
   }),
 });
-const test = await stringmind<{ ok: boolean; latencyMs: number; error?: string }>(\`/agents/\${agent.id}/test\`, { method: 'POST', body: '{}' });
+const test = await hue<{ ok: boolean; latencyMs: number; error?: string }>(\`/agents/\${agent.id}/test\`, { method: 'POST', body: '{}' });
 console.log(test.ok ? \`Active (\${test.latencyMs} ms)\` : test.error);`;
 
 const webhookEx = `import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -96,7 +96,7 @@ const app = express();
 const SECRET = process.env.AIX_WEBHOOK_SECRET!; // shown once when you create the webhook
 
 // Use the RAW body — the signature covers the exact bytes sent.
-app.post('/stringmind/webhook', express.raw({ type: 'application/json' }), (req, res) => {
+app.post('/hue/webhook', express.raw({ type: 'application/json' }), (req, res) => {
   const header = req.header('x-aix-signature') ?? '';          // "t=<unix>,v1=<hex hmac>"
   const parts = Object.fromEntries(header.split(',').map((p) => p.split('=')));
   const t = Number(parts.t);
@@ -108,7 +108,7 @@ app.post('/stringmind/webhook', express.raw({ type: 'application/json' }), (req,
   if (a.length !== b.length || !timingSafeEqual(a, b)) return res.status(401).end();
 
   const event = JSON.parse(body);
-  console.log('Hive Mind event', event);
+  console.log('Hue Mind event', event);
   res.status(204).end();
 });
 
@@ -124,12 +124,12 @@ const adapterEx = `export interface AgentRuntime {
 export interface AdapterCapabilities {
   chat: boolean; tools: boolean; streaming: boolean;
   fineTuning: boolean;
-  contextInjection: boolean;              // Hive Mind can inject instructions / memory / RAG on each call
+  contextInjection: boolean;              // Hue Mind can inject instructions / memory / RAG on each call
 }
 
 export interface InvokeRequest {
   messages: { role: 'system' | 'user' | 'assistant'; content: string }[];
-  system?: string;                        // context injected by Hive Mind
+  system?: string;                        // context injected by Hue Mind
   maxTokens?: number; temperature?: number; timeoutMs?: number;
   purpose?: 'assessment' | 'training' | 'health' | 'playground';
 }
@@ -142,14 +142,13 @@ const pyEx = `import os, requests
 API = os.environ["AIX_API_URL"]
 H = {"Authorization": f"Bearer {os.environ['AIX_API_KEY']}"}
 
-# Run an assessment on two domains
-r = requests.post(f"{API}/assessments", headers=H,
-                  json={"agentId": "<agent-uuid>", "domainSlugs": ["finance", "legal-compliance"]})
+# Run the Hue Evaluation (it discovers the agent's domains itself)
+r = requests.post(f"{API}/agents/<agent-uuid>/evaluation", headers=H)
 r.raise_for_status()
 
-# Then fetch the scorecard
-card = requests.get(f"{API}/assessments/scorecard/<agent-uuid>", headers=H).json()
-print(card)`;
+# Then read per-domain scores, levels and trainer eligibility
+report = requests.get(f"{API}/agents/<agent-uuid>/evaluation", headers=H).json()
+print(report)`;
 
 const METHOD_TONE: Record<string, string> = { GET: 'border-success/30 bg-success/10 text-success-soft', POST: 'border-electric/30 bg-electric/10 text-electric-soft', PATCH: 'border-warning/30 bg-warning/10 text-warning', PUT: 'border-violet/30 bg-violet/10 text-violet-soft', DELETE: 'border-danger/30 bg-danger/10 text-danger-soft' };
 const QUICK = [
@@ -167,7 +166,7 @@ export default function DocsPage() {
       <GridBackground fade className="-z-10 opacity-60" />
       <div className="container-x py-14 sm:py-20">
         <Reveal><HeroEyebrow tone="electric">API reference · v1</HeroEyebrow></Reveal>
-        <h1 className="mt-5 text-4xl font-semibold tracking-[-0.02em] text-fg sm:text-6xl">Hive Mind API <GradientWords text="documentation" tone="ai" delay={0.1} /></h1>
+        <h1 className="mt-5 text-4xl font-semibold tracking-[-0.02em] text-fg sm:text-6xl">Hue Mind API <GradientWords text="documentation" tone="ai" delay={0.1} /></h1>
         <Reveal delay={0.2}><p className="mt-4 max-w-2xl text-fg-muted sm:text-lg">Everything the app does, over REST — with org-scoped keys, consistent errors, signed webhooks and realtime channels.</p></Reveal>
         <Reveal delay={0.3}>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -191,12 +190,12 @@ export default function DocsPage() {
 
           <section id="intro" className="scroll-mt-24">
             <h2>Introduction</h2>
-            <p>The Hive Mind REST API exposes everything the app does. Requests and responses are JSON. Your base URL is your Hive Mind instance’s API server (locally <code>http://localhost:4700</code>). Dates are ISO strings, IDLE Token amounts are integers, scores are 0–100 and <code>null</code> means “not assessed”.</p>
+            <p>The Hue Mind REST API exposes everything the app does. Requests and responses are JSON. Your base URL is your Hue Mind instance’s API server (locally <code>http://localhost:4700</code>). Dates are ISO strings, IDLE Token amounts are integers, scores are 0–100 and <code>null</code> means “not assessed”.</p>
           </section>
 
           <section id="auth" className="scroll-mt-24">
             <h2>Authentication</h2>
-            <p>Create an API key in the <Link href="/app/developer">Developer Console</Link>. Keys are org-scoped, carry scopes and an environment, can expire and be rotated, and are shown <strong className="text-fg">once</strong> — Hive Mind only stores a hash.</p>
+            <p>Create an API key in the <Link href="/app/developer">Developer Console</Link>. Keys are org-scoped, carry scopes and an environment, can expire and be rotated, and are shown <strong className="text-fg">once</strong> — Hue Mind only stores a hash.</p>
             <pre><code>Authorization: Bearer aix_sk_...</code></pre>
             <p>Browser sessions use an httpOnly cookie instead. If your user belongs to several organisations, choose one with the <code>x-aix-org: &lt;orgId&gt;</code> header; membership is verified on every request.</p>
           </section>
@@ -213,8 +212,8 @@ export default function DocsPage() {
             <p>The same flow in your language of choice. Set <code>AIX_API_URL</code> and <code>AIX_API_KEY</code> first.</p>
             <CodeTabs title="quickstart" tabs={[
               { label: 'curl', code: curlEx, file: 'shell' },
-              { label: 'TypeScript', code: tsEx, file: 'stringmind.ts' },
-              { label: 'Python', code: pyEx, file: 'stringmind.py' },
+              { label: 'TypeScript', code: tsEx, file: 'hue.ts' },
+              { label: 'Python', code: pyEx, file: 'hue.py' },
             ]} />
           </section>
 
@@ -251,7 +250,7 @@ export default function DocsPage() {
 
           <section id="adapters" className="scroll-mt-24">
             <h2>Adapters</h2>
-            <p>Every provider is wrapped by an adapter implementing a single runtime interface. Adapters declare their capabilities honestly — for example <code>fineTuning</code> is false for most providers, so Hive Mind stores learning as memory, RAG or instructions instead.</p>
+            <p>Every provider is wrapped by an adapter implementing a single runtime interface. Adapters declare their capabilities honestly — for example <code>fineTuning</code> is false for most providers, so Hue Mind stores learning as memory, RAG or instructions instead.</p>
             <CodeBlock code={adapterEx} title="adapters/types.ts" />
             <p className="mt-4">Use the <strong className="text-fg">custom REST</strong>, <strong className="text-fg">webhook</strong>, <strong className="text-fg">A2A</strong> or <strong className="text-fg">MCP</strong> adapters to connect agents that aren’t hosted by a listed provider. Webhook agents reply via <code>POST /developer/agent-callback/:agentId</code>, signed with <code>x-aix-signature</code>.</p>
           </section>

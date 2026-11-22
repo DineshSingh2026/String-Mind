@@ -1,24 +1,29 @@
 'use client';
+/** Hue Judge: the local grader behind every evaluation and training post-test. Honest held-out accuracy, retrain, review queue. */
 import { useState } from 'react';
-import { Alert, Badge, Button, Card, CardBody, CardHeader, PageHeader, Spinner, Table, Td, fmtDateTime, useToast } from '@/components/ui';
+import { Crosshair, Gauge, ListOrdered, RefreshCw, Scale, ShieldAlert, Target } from 'lucide-react';
+import { Alert, Button, DataTable, Drawer, KpiCard, KpiGrid, PageHeader, Panel, Skeleton, useToast } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
+import { JsonBlock, Primary, Section, Status, When, type Row } from '@/components/admin/ui';
 
 type Block = { answers: number; mae: number | null; within10: number | null; rankOrderAccuracy: number | null; levelOrderAccuracy: number | null; redFlagRecall: number | null; genericAtMost45: number | null; redFlagFalsePositiveOnExpert: number | null };
 type Metrics = { version: number; trainedAt: string; label: string; data: Record<string, unknown>; cv: { method?: string; note?: string; overall?: Block; byDomain?: Record<string, Block>; byGradingMode?: Record<string, Block> } };
 type Review = { id: string; domain: string; status: string; createdAt: string; task: string; suggestedTotal: number; confidence?: number; reasons: string[] };
+type GroupRow = Block & { group: string; kind: string };
 
-const v = (x: number | null | undefined, s = '') => (x == null ? '—' : `${x}${s}`);
+const pct = (x: number | null | undefined) => (x == null ? '—' : `${x}%`);
 
-/** Hive Judge admin: honest accuracy metrics, retrain, and the (optional) expert review queue. */
-export default function HiveJudgePage() {
+export default function HueJudgePage() {
   const toast = useToast();
   const metrics = useApi<Metrics>('/hive-judge/metrics');
   const reviews = useApi<{ reviews: Review[] }>('/hive-judge/reviews?status=open');
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const m = metrics.data;
+  const o = m?.cv.overall;
   const train = async () => {
     setBusy(true);
     try {
-      // training runs in the background on the server; poll status until it finishes (max ~3 min)
       const before = (await api.get<{ model: { version: number } | null }>('/hive-judge/status')).model?.version ?? 0;
       await api.post('/hive-judge/train');
       toast('info', 'Retraining started: this usually takes under a minute');
@@ -29,44 +34,85 @@ export default function HiveJudgePage() {
         done = !!st && !st.training && (st.model?.version ?? 0) > before;
       }
       await metrics.mutate();
-      toast(done ? 'success' : 'info', done ? 'Hive Judge retrained' : 'Still training: refresh this page in a minute');
-    }
-    catch (e) { toast('danger', errorMessage(e)); }
-    finally { setBusy(false); }
+      toast(done ? 'success' : 'info', done ? 'Hue Judge retrained' : 'Still training: refresh in a minute');
+    } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(false); }
   };
-  const m = metrics.data;
-  const rows = (blocks?: Record<string, Block>) => Object.entries(blocks ?? {}).map(([k, b]) => (
-    <tr key={k}><Td>{k}</Td><Td>{b.answers}</Td><Td>{v(b.mae)}</Td><Td>{v(b.within10, '%')}</Td><Td>{v(b.rankOrderAccuracy, '%')}</Td><Td>{v(b.redFlagRecall, '%')}</Td><Td>{v(b.genericAtMost45, '%')}</Td></tr>
-  ));
+  const rows: GroupRow[] = m ? [
+    ...(o ? [{ ...o, group: 'Overall', kind: 'overall' }] : []),
+    ...Object.entries(m.cv.byGradingMode ?? {}).map(([k, b]) => ({ ...b, group: k.replace(/_/g, ' '), kind: 'mode' })),
+    ...Object.entries(m.cv.byDomain ?? {}).map(([k, b]) => ({ ...b, group: k, kind: 'domain' })),
+  ] : [];
+
   return (
-    <div className="space-y-6">
-      <PageHeader title="Hive Judge" description="Local, CPU-only judge: deterministic checks → calibrated rubric scorer → optional local LLM → optional admin review." actions={<Button variant="primary" loading={busy} onClick={train}>Retrain now</Button>} />
-      {metrics.isLoading && <Spinner />}
-      {m && (
-        <>
-          <Alert tone="warning" title={m.label}>Metrics are cross-validated on held-out questions; they only describe the calibration data listed below.</Alert>
-          <Card>
-            <CardHeader title={`Model v${m.version}`} subtitle={`trained ${fmtDateTime(m.trainedAt)} · ${m.cv.method ?? m.cv.note ?? ''}`} />
-            <CardBody><pre className="overflow-x-auto text-xs text-fg-muted">{JSON.stringify(m.data, null, 2)}</pre></CardBody>
-          </Card>
-          <Card>
-            <CardHeader title="Accuracy (held-out folds)" />
-            <Table head={['Group', 'Answers', 'MAE', '≤10 pts', 'Rank order', 'Red-flag recall', 'Generic ≤45']}>
-              {m.cv.overall && rows({ overall: m.cv.overall })}
-              {rows(m.cv.byGradingMode)}
-              {rows(m.cv.byDomain)}
-            </Table>
-          </Card>
-        </>
-      )}
-      <Card>
-        <CardHeader title="Expert review queue" subtitle="Off by default (settings.reviewEnabled). Resolve via POST /hive-judge/reviews/:id/resolve." />
-        <Table head={['Created', 'Domain', 'Task', 'Suggested', 'Confidence', 'Why']}>
-          {(reviews.data?.reviews ?? []).map((r) => (
-            <tr key={r.id}><Td>{fmtDateTime(r.createdAt)}</Td><Td>{r.domain}</Td><Td className="max-w-md truncate">{r.task}</Td><Td>{r.suggestedTotal}</Td><Td><Badge>{v(r.confidence)}</Badge></Td><Td className="text-xs">{r.reasons.join(', ')}</Td></tr>
-          ))}
-        </Table>
-      </Card>
+    <div className="space-y-5">
+      <PageHeader eyebrow={<><Scale className="h-3.5 w-3.5" aria-hidden />Evaluation</>} title="Hue Judge"
+        description="The local, CPU-only grader behind Hue Evaluation and every training post-test: deterministic checks, a calibrated rubric scorer, an optional local model, then optional expert review."
+        meta={m ? <><Status value="active" label={`Model v${m.version}`} live={false} /><span className="text-fg-subtle">trained <When at={m.trainedAt} /></span></> : undefined}
+        actions={<Button variant="primary" icon={<RefreshCw className="h-4 w-4" />} loading={busy} onClick={train}>Retrain now</Button>} />
+
+      {m && <Alert tone="warning" title={m.label}>Accuracy is cross-validated on held-out calibration answers and describes only that data.</Alert>}
+
+      <KpiGrid cols={5}>
+        <KpiCard label="Mean abs. error" value={o?.mae ?? null} unit="pts" icon={<Crosshair className="h-4 w-4" />} tone="electric" loading={metrics.isLoading} hint="Lower is better" />
+        <KpiCard label="Within 10 points" value={o?.within10 ?? null} unit="%" icon={<Target className="h-4 w-4" />} tone="success" loading={metrics.isLoading} />
+        <KpiCard label="Rank order" value={o?.rankOrderAccuracy ?? null} unit="%" icon={<ListOrdered className="h-4 w-4" />} tone="cyan" loading={metrics.isLoading} hint="Better answer scored higher" />
+        <KpiCard label="Red-flag recall" value={o?.redFlagRecall ?? null} unit="%" icon={<ShieldAlert className="h-4 w-4" />} tone="warning" loading={metrics.isLoading} />
+        <KpiCard label="Calibration answers" value={o?.answers ?? null} icon={<Gauge className="h-4 w-4" />} tone="violet" loading={metrics.isLoading} exact hint={m?.cv.method ?? m?.cv.note} />
+      </KpiGrid>
+
+      <Panel title="Accuracy by group" subtitle="Held-out folds" icon={<Target className="h-4 w-4" />} iconTone="success" padded={false}>
+        <div className="p-2 sm:p-3">
+          <DataTable<GroupRow> rows={rows} loading={metrics.isLoading} rowKey={(r) => `${r.kind}:${r.group}`} cardsBelow="lg" dense
+            empty={<p className="py-8 text-center text-sm text-fg-subtle">{metrics.error ? errorMessage(metrics.error) : 'No metrics yet.'}</p>}
+            columns={[
+              { key: 'g', header: 'Group', primary: true, cell: (r) => <Primary title={<span className="capitalize">{r.group}</span>} sub={r.kind === 'overall' ? 'All answers' : r.kind === 'mode' ? 'Grading mode' : 'Domain'} /> },
+              { key: 'n', header: 'Answers', align: 'right', sort: (r) => r.answers, cell: (r) => <span className="tabular-nums">{r.answers}</span> },
+              { key: 'mae', header: 'MAE', align: 'right', sort: (r) => r.mae ?? 999, cell: (r) => <span className="tabular-nums">{r.mae ?? '—'}</span> },
+              { key: 'w', header: '≤10 pts', align: 'right', sort: (r) => r.within10 ?? -1, cell: (r) => <span className="tabular-nums">{pct(r.within10)}</span> },
+              { key: 'ro', header: 'Rank order', align: 'right', hideBelow: 'xl', cell: (r) => <span className="tabular-nums">{pct(r.rankOrderAccuracy)}</span> },
+              { key: 'rf', header: 'Red-flag recall', align: 'right', hideBelow: 'xl', cell: (r) => <span className="tabular-nums">{pct(r.redFlagRecall)}</span> },
+              { key: 'gen', header: 'Generic ≤45', align: 'right', hideBelow: 'xl', cell: (r) => <span className="tabular-nums">{pct(r.genericAtMost45)}</span> },
+            ]} />
+        </div>
+      </Panel>
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Panel className="xl:col-span-2" title="Expert review queue" subtitle="Off by default (settings.reviewEnabled); low-confidence grades land here" icon={<Scale className="h-4 w-4" />} iconTone="gold" padded={false}>
+          <div className="p-2 sm:p-3">
+            <DataTable<Review> rows={reviews.data?.reviews} loading={reviews.isLoading} rowKey={(r) => r.id} onRowClick={(r) => setOpen(r.id)} cardsBelow="lg"
+              empty={<p className="py-8 text-center text-sm text-fg-subtle">No open reviews.</p>}
+              columns={[
+                { key: 't', header: 'Task', primary: true, cell: (r) => <Primary title={r.domain} sub={r.task} /> },
+                { key: 's', header: 'Suggested', align: 'right', cell: (r) => <span className="t-num">{r.suggestedTotal}</span> },
+                { key: 'c', header: 'Confidence', align: 'right', hideBelow: 'lg', cell: (r) => <span className="tabular-nums text-xs">{r.confidence != null ? r.confidence : '—'}</span> },
+                { key: 'w', header: 'Why', hideBelow: 'xl', cell: (r) => <span className="line-clamp-2 text-xs text-fg-muted">{r.reasons.join(', ')}</span> },
+                { key: 'd', header: 'Created', align: 'right', cell: (r) => <When at={r.createdAt} /> },
+              ]} />
+          </div>
+        </Panel>
+        <Panel title="Calibration data" subtitle="What the current model was trained on" icon={<Gauge className="h-4 w-4" />} iconTone="violet">
+          {!m ? <Skeleton className="h-40" /> : <JsonBlock value={m.data} maxHeight={360} />}
+        </Panel>
+      </div>
+
+      <ReviewDrawer id={open} onClose={() => setOpen(null)} />
     </div>
+  );
+}
+
+function ReviewDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const q = useApi<Row>(id ? `/hive-judge/reviews/${id}` : null);
+  const r = q.data;
+  return (
+    <Drawer open={!!id} onClose={onClose} width="xl" title="Review item" description={r ? `${r.domain ?? ''} · ${r.status ?? ''}` : undefined}>
+      {!r ? <Skeleton className="h-64" /> : (
+        <div className="space-y-5">
+          {r.input?.task && <Section title="Task"><p className="whitespace-pre-wrap break-words text-sm">{r.input.task}</p></Section>}
+          {r.input?.answer && <Section title="Answer"><p className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-hue-md border border-line bg-ink-950/50 p-3 text-sm text-fg-muted">{r.input.answer}</p></Section>}
+          <Section title="Suggested grade"><JsonBlock value={r.suggested} /></Section>
+          <p className="text-xs text-fg-subtle">Resolve with per-criterion scores via POST /hive-judge/reviews/:id/resolve; resolutions feed the next retrain.</p>
+        </div>
+      )}
+    </Drawer>
   );
 }

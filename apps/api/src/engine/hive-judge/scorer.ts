@@ -1,5 +1,5 @@
 /**
- * Hive Judge tier 2 — the local rubric scorer (always on, CPU-only, a few ms per answer).
+ * Hue Judge tier 2 — the local rubric scorer (always on, CPU-only, a few ms per answer).
  *
  * Per checkpoint fraction = isotonic( ½·logistic(features) + ½·kNN(features) ), calibrated per task type when the
  * task type has enough calibration rows. When the question has its own calibration answers (synthetic or

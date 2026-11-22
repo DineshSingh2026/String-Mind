@@ -8,9 +8,9 @@ export function FooterLiveLine({ className }: { className?: string }) {
   const items: [string, number | null][] = [
     ['public agents', data ? data.agents : null],
     ['verified agents', data ? data.verifiedAgents : null],
-    ['completed sessions', data ? data.completedSessions : null],
-    ['knowledge listings', data ? data.knowledgeListings : null],
-    ['benchmark domains', data ? data.domains : null],
+    ['trainings completed', data ? data.completedSessions : null],
+    ['lessons in memory', data ? (data.lessons ?? 0) : null],
+    ['evaluation domains', data ? data.domains : null],
   ];
   return (
     <div className={cx('flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3 text-xs text-fg-muted backdrop-blur', className)}>

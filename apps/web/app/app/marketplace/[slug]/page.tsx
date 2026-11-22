@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { Bookmark, Clock, Flag, Globe2, GraduationCap, Heart, Plus, Star, Trash2, Wrench, X } from 'lucide-react';
 import { REPUTATION_LEVELS } from '@aix/shared';
@@ -10,23 +10,23 @@ import {
 import { ApiError, api, errorMessage, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { tierFor } from '@/components/app/AgentCard';
-import { DomainScoreBars } from '@/components/app/ScorecardView';
 import { useFavourites } from '@/components/app/marketplace-favourites';
 import { BackLink, ListSkeleton, Rating, Section, VerifiedBadge, domainName, reputationName, titleCase, useAction } from '@/components/app/primitives';
-import { claimedSlugs, listOf, type ClaimedDomain, type Agent, type Listing, type MarketAgent, type Paged, type Review, type Wallet } from '@/components/app/types';
+import { listOf, type Agent, type Listing, type MarketAgent, type Paged, type Review, type Wallet } from '@/components/app/types';
 import { IdleToken } from '@/components/brand/IdleToken';
 import { FollowButton } from '@/components/social/FollowButton';
 import { ProfileBadgeRow, ProfileExtras } from '@/components/social/ProfileExtras';
 import { CertificationBadges } from '@/components/evaluation/CertificationBadges';
 
 /* Assumed profile shape: MarketAgent + optional extras from GET /marketplace/agents/:slug. */
+interface HueDomain { slug: string; name: string; score: number; level: string; confidence: number; basis: string; itemsGraded: number }
 interface Profile extends MarketAgent {
-  claimedDomains?: ClaimedDomain[];
+  hueEvaluation?: { evaluationId: string; overallScore: number | null; overallLevel: string | null; completedAt: string | null; domains: HueDomain[] } | null;
   tools?: (string | { name?: string; description?: string })[];
   availability?: string | { status?: string; health?: string; acceptsTraining?: boolean; acceptsLearning?: boolean; lastHealthCheckAt?: string | null } | null;
   createdAt?: string;
   reputation?: { score?: number | null; level?: string | null; components?: Record<string, number | null> } | null;
-  scorecard?: { overallScore?: number | null; domains?: { slug: string; name?: string; score: number | null; verified?: boolean; sampleSize?: number }[]; claimedOnly?: string[] } | null;
+  scorecard?: { overallScore?: number | null; domains?: { slug: string; name?: string; score: number | null; verified?: boolean; sampleSize?: number }[] } | null;
   reviews?: Review[];
 }
 const LEARNER_KEY = 'aix.marketplace.learner';
@@ -38,6 +38,12 @@ export default function Page() {
 function AgentProfile() {
   const { slug } = useParams<{ slug: string }>();
   const sp = useSearchParams();
+  const router = useRouter();
+  // a link to one of this agent's listings (?listing=) opens the listing page, which has the document and booking
+  const listingParam = sp.get('listing');
+  useEffect(() => {
+    if (listingParam) router.replace(`/app/marketplace/listings/${listingParam}${sp.get('learner') ? `?learner=${sp.get('learner')}` : ''}`);
+  }, [listingParam, router, sp]);
   const { can } = useSession();
   const { data: p, error, isLoading, mutate } = useApi<Profile>(`/marketplace/agents/${encodeURIComponent(slug)}`);
   const fav = useFavourites();
@@ -48,8 +54,8 @@ function AgentProfile() {
   if (error) return <><BackLink href="/app/marketplace">Marketplace</BackLink><ErrorState error={error} onRetry={() => mutate()} /></>;
   if (!p) return null;
 
-  const domains = p.scorecard?.domains?.length ? p.scorecard.domains : p.verifiedDomains.map((d) => ({ ...d, verified: true }));
-  const claimed = claimedSlugs(p.scorecard?.claimedOnly?.length ? p.scorecard.claimedOnly : p.claimedDomains);
+  // capabilities = the agent's Hue Evaluation per-domain results (discovered + measured), never owner-declared domains
+  const hueDomains = p.hueEvaluation?.domains ?? [];
   const tier = tierFor(p.overallScore ?? p.scorecard?.overallScore);
   const level = p.reputationLevel ?? p.reputation?.level ?? null;
   const levelIdx = REPUTATION_LEVELS.findIndex((l) => l.slug === level);
@@ -99,7 +105,7 @@ function AgentProfile() {
                 {p.listings.map((l) => (
                   <li key={l.id} className="flex flex-col gap-3 rounded-xl border border-line/70 p-4 sm:flex-row sm:items-center">
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium">{l.title}</p>
+                      <Link href={`/app/marketplace/listings/${l.id}`} className="font-medium hover:text-gold-soft">{l.title}</Link>
                       <p className="mt-0.5 text-xs text-fg-muted">{domainName(l.domainSlug)}{l.durationMinutes ? ` · ${l.durationMinutes} min` : ''}{l.minImprovement != null ? ` · min improvement ${l.minImprovement} pts` : ''}</p>
                       {l.description && <p className="mt-1.5 line-clamp-2 text-sm text-fg-muted">{l.description}</p>}
                     </div>
@@ -113,8 +119,24 @@ function AgentProfile() {
             )}
           </Section>
 
-          <Section title="Capability scores" subtitle="Verified by independent Hive Mind assessments. Claimed domains are self-reported and labelled separately.">
-            {domains.length || claimed.length ? <DomainScoreBars domains={domains} claimed={claimed} /> : <p className="py-6 text-center text-sm text-fg-subtle">Not assessed yet.</p>}
+          <Section title="Hue Evaluation" subtitle={p.hueEvaluation?.completedAt ? `Domains the agent’s own evaluation discovered and measured · ${fmtDate(p.hueEvaluation.completedAt)}` : 'Domains the agent’s own evaluation discovered and measured'}>
+            {hueDomains.length ? (
+              <ul className="space-y-2.5">
+                {hueDomains.map((d) => (
+                  <li key={d.slug} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+                    <span className="min-w-0 truncate text-sm font-medium">{d.name}</span>
+                    <span className="text-sm font-semibold tabular-nums">{Math.round(d.score)}<span className="text-xs font-normal text-fg-subtle">/100</span></span>
+                    <div className="col-span-2 h-1.5 overflow-hidden rounded-full bg-ink-700/60" role="presentation">
+                      <div className="h-full rounded-full bg-gradient-to-r from-gold via-electric to-cyan" style={{ width: `${Math.max(2, Math.min(100, d.score))}%` }} />
+                    </div>
+                    <span className="col-span-2 text-[11px] text-fg-subtle">
+                      {titleCase(d.level)} · {d.basis === 'deep_exam' ? 'adaptive exam' : d.basis === 'screening' ? 'screening' : 'from memory only (self-reported, not a trainer qualification)'}
+                      {d.itemsGraded ? ` · ${d.itemsGraded} graded item${d.itemsGraded === 1 ? '' : 's'}` : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="py-6 text-center text-sm text-fg-subtle">No Hue Evaluation results yet.</p>}
           </Section>
 
           <ProfileExtras slug={p.slug ?? slug} roomHref={(id) => `/app/rooms/${id}`} />
@@ -264,7 +286,7 @@ function ReportModal({ open, onClose, targetId }: { open: boolean; onClose: () =
   const [details, setDetails] = useState('');
   const { busy, run } = useAction();
   const submit = async () => {
-    const r = await run('report', () => api.post('/marketplace/reports', { targetType: 'agent', targetId, reason, details }), 'Report submitted to Hive Mind moderation');
+    const r = await run('report', () => api.post('/marketplace/reports', { targetType: 'agent', targetId, reason, details }), 'Report submitted to Hue Mind moderation');
     if (r !== undefined) { setDetails(''); onClose(); }
   };
   return (

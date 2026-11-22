@@ -1,43 +1,73 @@
 'use client';
+/** Commissions: platform cut of training and knowledge sales (basis points). Rules: GET/POST/DELETE /admin/commissions. */
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Globe2, Layers, Percent, Plus, Building2, Landmark } from 'lucide-react';
 import { DEFAULT_COMMISSION_BPS } from '@aix/shared';
-import { Alert, Badge, Button, Field, Input, Modal, Select, fmtPct, useToast } from '@/components/ui';
+import { Alert, Button, ChartCard, DataTable, Field, Input, KpiCard, KpiGrid, Modal, PageHeader, Panel, SegmentedControl, Select, Skeleton, TrendChart, fmtPct, useToast } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
+import { fmtIdle } from '@/lib/tokens';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
-import { AdminHeader, DataCard, StatusBadge, nameOf, useRevalidate, when, type Row } from '@/components/admin/kit';
+import { IdCode, PERIOD_LABEL, PeriodSwitch, Status, When, bucketLabel, deltaLabel, pctChange, usePeriod, useRevalidate, type Row } from '@/components/admin/ui';
+import { usePulse } from '@/components/admin/data';
 
-export default function AdminCommissionsPage() {
+type Domain = { id: string; slug: string; name: string };
+
+export default function CommissionsPage() {
   const [create, setCreate] = useState(false);
   const [del, setDel] = useState<Row | null>(null);
+  const [period, setPeriod] = usePeriod('hue.admin.period', '7d');
   const revalidate = useRevalidate();
+  const rules = useApi<Row[]>('/admin/commissions');
+  const domains = useApi<Domain[]>('/assessments/domains');
+  const pulse = usePulse(period).data;
+  const rev = pulse?.metrics.revenue;
+  const list = Array.isArray(rules.data) ? rules.data : [];
+  const global = list.find((r) => r.scope === 'global');
+  const domainName = (id: string) => (Array.isArray(domains.data) ? domains.data.find((d) => d.id === id)?.name : undefined);
+
   return (
     <div className="space-y-5">
-      <AdminHeader title="Commission settings" description="Platform commission on training sessions and knowledge sales, in basis points."
-        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreate(true)}>Add rule</Button>} />
-      <Alert tone="info" title="Precedence: organisation › domain › global">
-        The most specific active rule wins. An organisation rule overrides a domain rule, which overrides the global rule. With no rules, the default is {fmtPct(DEFAULT_COMMISSION_BPS / 100, 0)}. The rate is locked into each session when it is accepted.
-      </Alert>
-      <DataCard title="Rules" path="/admin/commissions" empty="No rules — the default rate applies" columns={[
-        { header: 'Scope', cell: (r) => <Badge tone={r.scope === 'org' ? 'gold' : r.scope === 'domain' ? 'violet' : 'electric'}>{r.scope}</Badge> },
-        { header: 'Target', cell: (r) => (r.scope === 'global' ? 'All' : nameOf(r, 'target', 'org', 'domain', 'scopeName', 'scopeId')) },
-        { header: 'Rate', cell: (r) => <span className="font-medium tabular-nums">{fmtPct(r.rateBps / 100, 2)} <span className="text-xs text-fg-subtle">({r.rateBps} bps)</span></span> },
-        { header: 'Active', cell: (r) => <StatusBadge value={r.active === false ? 'disabled' : 'active'} /> },
-        { header: 'Created', cell: (r) => when(r.createdAt) },
-        { header: '', cell: (r) => <Button size="sm" variant="ghost" className="text-danger-soft" onClick={() => setDel(r)}>Delete</Button> },
-      ]} />
-      <CreateRule open={create} onClose={() => setCreate(false)} />
-      <ConfirmModal open={!!del} onClose={() => setDel(null)} title="Delete commission rule?" confirmLabel="Delete rule" successMessage="Rule deleted"
+      <PageHeader eyebrow={<><Percent className="h-3.5 w-3.5" aria-hidden />Money</>} title="Commissions" description="The platform's cut of each settled training. The most specific active rule wins: organisation › domain › global. The rate is locked into a session when it is accepted."
+        actions={<><PeriodSwitch value={period} onChange={setPeriod} /><Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreate(true)}>Add rule</Button></>} />
+
+      <KpiGrid cols={4}>
+        <KpiCard label="Global rate" value={global ? fmtPct(global.rateBps / 100, 2) : rules.data ? fmtPct(DEFAULT_COMMISSION_BPS / 100, 0) : null} icon={<Globe2 className="h-4 w-4" />} tone="gold" loading={rules.isLoading} hint={global ? `${global.rateBps} bps` : 'Default (no global rule)'} />
+        <KpiCard label="Domain rules" value={rules.data ? list.filter((r) => r.scope === 'domain').length : null} icon={<Layers className="h-4 w-4" />} tone="violet" loading={rules.isLoading} exact />
+        <KpiCard label="Organisation rules" value={rules.data ? list.filter((r) => r.scope === 'org').length : null} icon={<Building2 className="h-4 w-4" />} tone="electric" loading={rules.isLoading} exact />
+        <KpiCard label={`Earned · ${period.toUpperCase()}`} value={rev?.value != null ? fmtIdle(rev.value) : null} icon={<Landmark className="h-4 w-4" />} tone="success" loading={!pulse}
+          delta={pctChange(rev?.value, rev?.previous)} deltaLabel={deltaLabel(rev?.value, rev?.previous)} spark={rev?.series.map((v) => v ?? 0)} sparkKind="bars" />
+      </KpiGrid>
+
+      <div className="grid gap-4 xl:grid-cols-5">
+        <Panel className="xl:col-span-3" title="Active rules" icon={<Percent className="h-4 w-4" />} iconTone="gold" padded={false}>
+          <div className="p-2 sm:p-3">
+            <DataTable<Row> rows={list} rowKey={(r) => r.id} loading={rules.isLoading} cardsBelow="md"
+              empty={<p className="py-8 text-center text-sm text-fg-subtle">No rules: the default {fmtPct(DEFAULT_COMMISSION_BPS / 100, 0)} applies.</p>}
+              columns={[
+                { key: 'scope', header: 'Scope', primary: true, cell: (r) => <Status value={r.scope} tone={r.scope === 'org' ? 'gold' : r.scope === 'domain' ? 'violet' : 'electric'} /> },
+                { key: 'target', header: 'Applies to', cell: (r) => r.scope === 'global' ? 'Every session' : r.scope === 'domain' ? (domainName(r.scopeId) ?? <IdCode id={r.scopeId} />) : <IdCode id={r.scopeId} /> },
+                { key: 'rate', header: 'Rate', align: 'right', sort: (r) => r.rateBps, cell: (r) => <span className="t-num text-base">{fmtPct(r.rateBps / 100, 2)} <span className="text-xs font-normal text-fg-subtle">{r.rateBps} bps</span></span> },
+                { key: 'created', header: 'Since', hideBelow: 'lg', cell: (r) => <When at={r.createdAt} /> },
+                { key: 'act', header: '', align: 'right', cell: (r) => <Button size="sm" variant="ghost" className="text-danger-soft" onClick={() => setDel(r)}>Remove</Button> },
+              ]} />
+          </div>
+        </Panel>
+        <ChartCard className="xl:col-span-2" title="Commission earned" subtitle={`Settled training commission over the ${PERIOD_LABEL[period]}`} icon={<Landmark className="h-4 w-4" />} iconTone="success">
+          {!pulse || !rev ? <Skeleton className="h-[200px]" /> : <TrendChart height={200} labels={pulse.labels} labelFormat={bucketLabel} valueFormat={(n) => fmtIdle(n)} series={[{ key: 'rev', label: 'Commission', tone: 'gold', values: rev.series }]} empty="No commission settled in this period" />}
+        </ChartCard>
+      </div>
+
+      <CreateRule open={create} domains={Array.isArray(domains.data) ? domains.data : []} onClose={() => setCreate(false)} />
+      <ConfirmModal open={!!del} onClose={() => setDel(null)} title="Remove commission rule?" confirmLabel="Remove rule" successMessage="Rule removed"
         description="Future sessions fall back to the next applicable rule. Existing sessions keep their locked rate."
         onConfirm={async () => { await api.del(`/admin/commissions/${del!.id}`); await revalidate('/admin/commissions'); }} />
     </div>
   );
 }
 
-function CreateRule({ open, onClose }: { open: boolean; onClose: () => void }) {
+function CreateRule({ open, domains, onClose }: { open: boolean; domains: Domain[]; onClose: () => void }) {
   const toast = useToast();
   const revalidate = useRevalidate();
-  const domains = useApi<{ id: string; slug: string; name: string }[]>(open ? '/assessments/domains' : null);
   const [scope, setScope] = useState<'global' | 'domain' | 'org'>('global');
   const [scopeId, setScopeId] = useState('');
   const [pct, setPct] = useState('20');
@@ -52,16 +82,16 @@ function CreateRule({ open, onClose }: { open: boolean; onClose: () => void }) {
     } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(false); }
   };
   return (
-    <Modal open={open} onClose={onClose} title="Add commission rule" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={!valid} onClick={submit}>Add rule</Button></>}>
+    <Modal open={open} onClose={onClose} title="Add commission rule" description="A new rule supersedes the active rule for the same target."
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={!valid} onClick={submit}>Add rule</Button></>}>
       <div className="space-y-4">
-        <Field label="Scope" htmlFor="c-scope"><Select id="c-scope" value={scope} onChange={(e) => { setScope(e.target.value as 'global'); setScopeId(''); }}><option value="global">Global</option><option value="domain">Domain</option><option value="org">Organisation</option></Select></Field>
+        <SegmentedControl ariaLabel="Scope" fullWidth value={scope} onChange={(v) => { setScope(v); setScopeId(''); }} options={[{ value: 'global', label: 'Global' }, { value: 'domain', label: 'Domain' }, { value: 'org', label: 'Organisation' }]} />
         {scope === 'domain' && (
-          <Field label="Domain" htmlFor="c-domain" error={domains.error ? errorMessage(domains.error) : undefined}>
-            <Select id="c-domain" value={scopeId} onChange={(e) => setScopeId(e.target.value)}><option value="">Select a domain…</option>{(Array.isArray(domains.data) ? domains.data : []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
-          </Field>
+          <Field label="Domain" htmlFor="c-domain"><Select id="c-domain" value={scopeId} onChange={(e) => setScopeId(e.target.value)}><option value="">Select a domain…</option>{domains.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Field>
         )}
-        {scope === 'org' && <Field label="Organisation ID" htmlFor="c-org" hint="UUID of the organisation (see Subscriptions or Wallets)."><Input id="c-org" value={scopeId} onChange={(e) => setScopeId(e.target.value)} placeholder="00000000-0000-0000-0000-000000000000" /></Field>}
+        {scope === 'org' && <Field label="Organisation ID" htmlFor="c-org" hint="UUID of the organisation (see Subscriptions or Economy › Wallets)."><Input id="c-org" value={scopeId} onChange={(e) => setScopeId(e.target.value)} placeholder="00000000-0000-0000-0000-000000000000" /></Field>}
         <Field label="Rate (%)" htmlFor="c-rate" hint={`= ${Math.round((n || 0) * 100)} basis points`} error={pct !== '' && (n < 0 || n > 100) ? '0–100' : undefined}><Input id="c-rate" type="number" step="0.01" min={0} max={100} value={pct} onChange={(e) => setPct(e.target.value)} /></Field>
+        {scope === 'global' && <Alert tone="info">Applies to every session without a more specific rule.</Alert>}
       </div>
     </Modal>
   );

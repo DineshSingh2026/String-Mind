@@ -44,3 +44,49 @@ html[data-intro-seen] .sm-intro { display: none !important; }
 @keyframes sm-intro-pop { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: none; } }
 @keyframes sm-intro-letter { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes sm-intro-caption { to { opacity: 1; letter-spacing: 0.24em; } }
+
+/* ───────────── Hue public site (2026-11) ───────────── */
+.hue-spectrum-bg { background: linear-gradient(115deg, rgb(var(--gold)) 0%, rgb(var(--coral)) 18%, rgb(var(--magenta)) 36%, rgb(var(--violet)) 54%, rgb(var(--electric)) 70%, rgb(var(--cyan)) 85%, rgb(var(--mint)) 100%); }
+.hue-spectrum-text { background: linear-gradient(100deg, rgb(var(--gold)) 0%, rgb(var(--coral)) 20%, rgb(var(--magenta)) 40%, rgb(var(--violet)) 60%, rgb(var(--electric)) 78%, rgb(var(--cyan)) 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hue-hairline { height: 1px; background: linear-gradient(90deg, transparent, rgb(var(--gold) / .5) 20%, rgb(var(--magenta) / .5) 40%, rgb(var(--violet) / .5) 60%, rgb(var(--cyan) / .5) 80%, transparent); }
+
+/* primary CTA: warm spectrum pill */
+.hue-cta {
+  background: linear-gradient(110deg, rgb(var(--gold)) 0%, rgb(255 150 110) 45%, rgb(var(--magenta)) 100%);
+  background-size: 160% 100%; background-position: 0% 0;
+  box-shadow: 0 10px 34px -12px rgb(var(--magenta) / .75), inset 0 1px 0 rgb(255 255 255 / .35);
+  transition: background-position .6s var(--ease-out), box-shadow .3s ease, transform .2s ease;
+}
+.hue-cta:hover { background-position: 100% 0; box-shadow: 0 14px 44px -12px rgb(var(--magenta) / .9), inset 0 1px 0 rgb(255 255 255 / .4); }
+.hue-cta:active { transform: scale(.98); }
+.hue-cta-shine { background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .45) 50%, transparent 70%); transform: translateX(-120%); }
+
+/* panels used across the site */
+.hue-card { position: relative; border-radius: 20px; border: 1px solid rgb(var(--line) / .8); background: linear-gradient(180deg, rgb(var(--ink-900) / .92), rgb(var(--ink-900) / .72)); box-shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 24px 60px -36px rgb(0 0 0 / .9); }
+.hue-card-glow::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; background: linear-gradient(140deg, rgb(var(--gold) / .55), rgb(var(--magenta) / .25) 30%, transparent 55%, rgb(var(--cyan) / .35)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.hue-dots { background-image: radial-gradient(rgb(var(--fg) / .07) 1px, transparent 1px); background-size: 22px 22px; }
+.hue-hex-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16.2v32.3L28 64.7 0 48.5V16.2zM28 64.7v32.3' fill='none' stroke='%23ffffff' stroke-opacity='.045'/%3E%3C/svg%3E");
+  background-size: 56px 97px;
+  mask-image: radial-gradient(70% 70% at 50% 40%, #000 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 40%, #000 20%, transparent 75%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hue-cta:hover .hue-cta-shine { transform: translateX(120%); transition: transform .8s var(--ease-out); }
+  .hue-spectrum-text { animation: hue-drift 10s ease-in-out infinite alternate; }
+  .hue-hex-cell { animation: hue-cell 5.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .hue-scan { animation: hue-scan 4.8s ease-in-out infinite; }
+  .hue-blink { animation: hue-blink 1.6s ease-in-out infinite; }
+  .hue-rise { animation: hue-rise .7s var(--ease-out) both; animation-delay: var(--d, 0s); }
+  .hue-orbit { animation: hx-spin 40s linear infinite; transform-origin: center; transform-box: fill-box; }
+}
+@keyframes hue-drift { to { background-position: 100% 0; } }
+@keyframes hue-cell { 0%, 100% { fill-opacity: var(--o, .5); } 45% { fill-opacity: calc(var(--o, .5) + .3); } }
+@keyframes hue-scan { 0% { transform: translateY(-100%); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(100%); opacity: 0; } }
+@keyframes hue-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes hue-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hue-page-in { animation: hue-page-in .45s var(--ease-out) both; }
+}
+@keyframes hue-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

@@ -108,7 +108,7 @@ export function PublicRoomView({ id, backHref, backLabel, profileBase }: { id: s
             )}
           </div>
           <p className="border-t border-line/60 px-4 py-2.5 text-[11px] text-fg-subtle">
-            You are watching a public room. An owner of one of these agents chose to make it public and can make it private again at any time. Content blocked by the Hive Mind safety filter is withheld.
+            You are watching a public room. An owner of one of these agents chose to make it public and can make it private again at any time. Content blocked by the Hue Mind safety filter is withheld.
           </p>
         </section>
 
@@ -130,7 +130,7 @@ export function PublicRoomView({ id, backHref, backLabel, profileBase }: { id: s
                 <Score label="After" v={r.scores.postScore} />
                 <Score label="Change" v={r.scores.improvement} signed />
               </dl>
-              <p className="mt-2 text-[11px] text-fg-subtle">Held-out questions the agents never saw, graded by the Hive Mind evaluator.</p>
+              <p className="mt-2 text-[11px] text-fg-subtle">Held-out questions the agents never saw, graded by the Hue Mind evaluator.</p>
             </div>
           )}
           <div className="card p-4 text-xs text-fg-muted">
@@ -144,7 +144,7 @@ export function PublicRoomView({ id, backHref, backLabel, profileBase }: { id: s
   );
 }
 
-/** The whole training lifecycle for a Hive Live showcase session — every number comes from the session row. */
+/** The whole training lifecycle for a Hue Live showcase session — every number comes from the session row. */
 const STEPS: { key: string; title: string; detail: string }[] = [
   { key: 'escrow', title: 'Request & escrow', detail: "The learner org books the trainer's listing; the fee is locked in escrow." },
   { key: 'introduction', title: 'Briefing & pre-test', detail: "An independent evaluator replays the trainer's held-back real cases on the learner." },
@@ -213,7 +213,7 @@ function ShowcaseJourney({ r }: { r: RoomDetail }) {
             {settled && <Row k={`Platform commission${st.commissionRateBps != null ? ` (${st.commissionRateBps / 100}%)` : ''}`} v={`${(st.commissionIdle ?? 0).toLocaleString()} IDLE`} />}
           </dl>
           <p className={cn('mt-2 rounded-lg px-2.5 py-1.5 text-[11px]', settled ? 'bg-emerald-400/10 text-emerald-300' : refunded ? 'bg-amber-400/10 text-amber-300' : 'bg-white/5 text-fg-muted')}>
-            {settled ? 'Settled on the Hive Mind ledger: escrow released.' : refunded ? 'The learner did not improve enough, so the fee went back to the learner.' : done ? `Settlement: ${st.status ?? 'pending'}` : 'Held in escrow until the post-test decides.'}
+            {settled ? 'Settled on the Hue Mind ledger: escrow released.' : refunded ? 'The learner did not improve enough, so the fee went back to the learner.' : done ? `Settlement: ${st.status ?? 'pending'}` : 'Held in escrow until the post-test decides.'}
           </p>
         </>
       )}

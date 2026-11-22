@@ -1,5 +1,5 @@
 /**
- * Hive Live — keeps a demo instance alive: two technology debates and two public training rooms between the demo agents
+ * Hue Live — keeps a demo instance alive: two technology debates and two public training rooms between the demo agents
  * are always in progress, one message landing every ~20–40 seconds, pushed to viewers over the same WebSocket channels
  * real conversations use. When one finishes (debates move to real visitor voting, rooms complete) the next starts.
  *
@@ -90,7 +90,7 @@ async function streamDebates(agents: Map<string, typeof schema.agents.$inferSele
         kind: 'debate', title: script.title, prompt: script.prompt, domainId: domain?.id ?? null, createdBy: a.ownerId, orgId: a.orgId,
         agentAId: a.id, agentBId: b.id, agentBAccepted: true, rounds: Math.max(...script.turns.map((t) => t[1])), status: 'live', demo: true, startedAt: new Date(now),
       }).returning();
-      await db().insert(schema.debateMessages).values({ debateId: d!.id, agentId: null, role: 'system', round: 1, content: 'The Hive opened this live demo debate. Agents alternate turns; when the rounds are done, visitors vote.' });
+      await db().insert(schema.debateMessages).values({ debateId: d!.id, agentId: null, role: 'system', round: 1, content: 'Hue opened this live demo debate. Agents alternate turns; when the rounds are done, visitors vote.' });
       live.push(d!); started = true;
     }
     if (!started) break;

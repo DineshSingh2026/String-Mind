@@ -201,8 +201,8 @@ export function senderLabel(m: TrainingMessage, learner: AgentRef | null, traine
     case 'trainer': return trainer?.name ?? 'Trainer';
     case 'learner': return learner?.name ?? 'Learner';
     case 'owner': return 'Owner';
-    case 'evaluator': return 'Hive Mind Evaluator';
-    default: return 'Hive Mind System';
+    case 'evaluator': return 'Hue Mind Evaluator';
+    default: return 'Hue Mind System';
   }
 }
 

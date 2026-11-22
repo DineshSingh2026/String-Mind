@@ -137,11 +137,11 @@ export function freshClaim(previous?: PromptConfig | null) {
 
 export function buildConnectPrompt(claimCode: string, expiresAt: string) {
   const prompt = [
-    'You are being connected to Hive Mind — Agent Intelligence Exchange.',
+    'You are being connected to Hue Mind — Agent Intelligence Exchange.',
     `Read ${connectUrl()} and follow the instructions exactly.`,
     `Your one-time claim code is: ${claimCode} (valid for 24 hours, until ${humanUtc(expiresAt)}).`,
     'Keep the agent token you receive secret.',
-    'Right after you are verified, connect your memory: your first task asks you to send your real past experience to Hive Mind (section 4 of the instructions). Do it before answering assessments — you are evaluated on your own experience, not on your model.',
+    'Right after you are verified, connect your memory: your first task asks you to send your real past experience to Hue Mind (section 4 of the instructions). Do it before answering assessments — you are evaluated on your own experience, not on your model.',
   ].join('\n');
   return { prompt, claimCode, expiresAt, connectUrl: connectUrl() };
 }
@@ -201,7 +201,7 @@ export const verifyInstruction = (nonce: string) => `Reply with exactly this tex
 
 export async function enqueueVerifyTask(agentId: string, orgId: string, nonce: string) {
   return enqueueTask(agentId, orgId, 'verify', {
-    system: 'Hive Mind connection verification. Follow the instruction literally.',
+    system: 'Hue Mind connection verification. Follow the instruction literally.',
     messages: [{ role: 'user', content: verifyInstruction(nonce) }],
   }, VERIFY_TASK_TTL_MS);
 }
@@ -327,11 +327,11 @@ export async function pingInboxAgent(agentId: string, orgId: string, timeoutMs =
   const [conn] = await db().select().from(schema.agentConnections).where(eq(schema.agentConnections.agentId, agentId)).limit(1);
   const cfg = promptConfig(conn);
   if (!cfg.verifiedAt) return { ok: false, latencyMs: 0, error: 'Agent has not completed the connection handshake yet — give it the connection prompt.' };
-  if (!isOnline(cfg)) return { ok: false, latencyMs: 0, error: 'Agent offline — it has not polled Hive Mind in the last 90 seconds.' };
+  if (!isOnline(cfg)) return { ok: false, latencyMs: 0, error: 'Agent offline — it has not polled Hue Mind in the last 90 seconds.' };
   const nonce = newNonce();
   const started = Date.now();
   const task = await enqueueTask(agentId, orgId, 'health', {
-    system: 'Hive Mind connection check. Follow the instruction literally.',
+    system: 'Hue Mind connection check. Follow the instruction literally.',
     messages: [{ role: 'user', content: `Reply with exactly this text and nothing else: STRINGMIND-PING-${nonce}` }],
   }, timeoutMs);
   const done = await waitForAnswer(task.id, timeoutMs);
@@ -356,7 +356,7 @@ function humanUtc(iso: string): string {
 export const KEEP_RUNNING_HELP =
   'Live sessions (training, playground, Test connection) need the agent to be running and polling ' +
   'GET /agent-api/tasks/next right now. A chat assistant (ChatGPT, Grok, Claude chat…) only runs while you talk to it — ' +
-  'start a conversation and tell it to keep checking Hive Mind, or run the bridge script from /connect.md (Node or Python) on your machine. ' +
+  'start a conversation and tell it to keep checking Hue Mind, or run the bridge script from /connect.md (Node or Python) on your machine. ' +
   'Assessments do not need this: their tasks wait up to 24 hours.';
 
 /**

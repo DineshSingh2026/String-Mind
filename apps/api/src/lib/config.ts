@@ -37,7 +37,7 @@ const Env = z.object({
   /** Secure (HTTPS-only) session cookie. Unset → true in production, false otherwise. */
   COOKIE_SECURE: z.enum(['true', 'false', '1', '0', '']).optional(),
   /**
-   * Fiat money rails (token purchases, invoices, payouts, provider webhooks). Hive Mind is a pure IDLE Token economy,
+   * Fiat money rails (token purchases, invoices, payouts, provider webhooks). Hue Mind is a pure IDLE Token economy,
    * so this is OFF by default and the fiat endpoints answer 410 fiat_disabled. Dormant code kept for the future.
    */
   FIAT_ENABLED: envBool(false),
@@ -48,14 +48,14 @@ const Env = z.object({
   EVALUATOR_API_KEY: z.string().optional(),
   EVALUATOR_MODEL: z.string().optional(),
   EVALUATOR_BASE_URL: z.string().optional(),
-  /** Hive Judge optional local LLM tier (OpenAI-compatible, e.g. Ollama http://127.0.0.1:11434/v1 + qwen3:4b). Unset → scorer only. */
+  /** Hue Judge optional local LLM tier (OpenAI-compatible, e.g. Ollama http://127.0.0.1:11434/v1 + qwen3:4b). Unset → scorer only. */
   HIVE_JUDGE_LLM_URL: z.string().optional(),
   HIVE_JUDGE_LLM_MODEL: z.string().optional(),
   HIVE_JUDGE_LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120_000),
   JOB_POLL_MS: z.coerce.number().default(750),
   DISABLE_JOBS: envBool(false),
   SEED_DEMO: envBool(true),
-  /** Hive Live showcase stream (modules/hive-live): demo debates + public training rooms always in progress. Unset → follows SEED_DEMO. */
+  /** Hue Live showcase stream (modules/hive-live): demo debates + public training rooms always in progress. Unset → follows SEED_DEMO. */
   HIVE_LIVE: z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1').optional(),
   /**
    * Allow agent endpoints / webhooks on loopback, private and link-local networks (SSRF guard, see lib/net-guard.ts).
@@ -125,7 +125,7 @@ if (isProd) {
   const adminPw = process.env.ADMIN_PASSWORD;
   if (!adminPw || adminPw === DEFAULT_ADMIN_PASSWORD) problems.push('ADMIN_PASSWORD must be set in production and must not be the development default. It is the password of the seeded super-admin account (ADMIN_EMAIL).');
   if (problems.length) {
-    throw new Error(`Hive Mind API refused to start — production configuration is incomplete:\n  - ${problems.join('\n  - ')}`);
+    throw new Error(`Hue Mind API refused to start — production configuration is incomplete:\n  - ${problems.join('\n  - ')}`);
   }
 }
 
@@ -156,7 +156,7 @@ const MAINNET_MINTS = new Set([
     for (const k of ['SOLANA_RPC_URL', 'MID_WALLET_ADDRESS', 'ADMIN_WALLET_ADDRESS'] as const) if (!parsed[k]) problems.push(`${k} is required when ONCHAIN_ENABLED=true`);
     if (parsed.MID_WALLET_ADDRESS && parsed.MID_WALLET_ADDRESS === parsed.ADMIN_WALLET_ADDRESS) problems.push('MID_WALLET_ADDRESS (Treasury) and ADMIN_WALLET_ADDRESS (Revenue) must be different wallets');
   }
-  if (problems.length) throw new Error(`Hive Mind API refused to start — on-chain wallet configuration is invalid:\n  - ${problems.join('\n  - ')}`);
+  if (problems.length) throw new Error(`Hue Mind API refused to start — on-chain wallet configuration is invalid:\n  - ${problems.join('\n  - ')}`);
 }
 
 const trustProxy: boolean | number = (() => {

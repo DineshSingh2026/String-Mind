@@ -3,7 +3,6 @@ import { eq } from 'drizzle-orm';
 import { schema } from '../src/db/client.js';
 import { app, createUserDirect, database, setup, teardown } from './helpers.js';
 import { csvCell, toCsv } from '../src/modules/analytics/csv.js';
-import { qualifyTrainer } from './fixtures/experience.js';
 
 let providerId: string;
 const domainIds: Record<string, string> = {};
@@ -87,7 +86,7 @@ describe('marketplace', () => {
     const all = await viewer.request('GET', '/marketplace/agents');
     const claimed = all.body.items.find((i: { name: string }) => i.name === 'Claims Everything');
     expect(claimed.overallScore).toBeNull();
-    expect(claimed.claimedDomains.map((d: { slug: string; claimed: boolean }) => [d.slug, d.claimed])).toEqual([['programming', true], ['finance', true]]);
+    expect(claimed.claimedDomains).toEqual([]); // owner-declared domains are never shown as capabilities
     expect((await viewer.request('GET', `/marketplace/agents/${privateAgent.slug}`)).status).toBe(404);
     const prof = await viewer.request('GET', `/marketplace/agents/${verifiedAgent.slug}`);
     expect(prof.status).toBe(200);
@@ -96,20 +95,18 @@ describe('marketplace', () => {
     expect(cats.body.find((c: { slug: string }) => c.slug === 'programming').agentCount).toBe(1);
   });
 
-  it('blocks listing creation without real, proven experience — a verified model score alone does not qualify', async () => {
+  it('lists training only in domains with a measured score of 20+ (claimed domains never count)', async () => {
     const base = { title: 'Learn debugging', domainSlug: 'programming', priceCredits: 100, durationMinutes: 30 };
     const bad = await owner.request('POST', '/marketplace/listings', { ...base, agentId: claimedAgent.id });
     expect(bad.status).toBe(422);
-    expect(bad.body.error.details.reason).toBe('experience_required');
-    // verified capability 82, but no recorded experience yet
-    const noExp = await owner.request('POST', '/marketplace/listings', { ...base, agentId: verifiedAgent.id });
-    expect(noExp.status).toBe(422);
-    expect(noExp.body.error.details.reason).toBe('experience_required');
-    await qualifyTrainer(verifiedAgent, 'programming');
+    expect(bad.body.error.details.reason).toBe('evaluation_required');
+    // no measured score in finance (only claimed) → no listing
     const none = await owner.request('POST', '/marketplace/listings', { ...base, agentId: verifiedAgent.id, domainSlug: 'finance' });
     expect(none.status).toBe(422);
+    // measured 82 in programming → established, lists immediately
     const ok = await owner.request('POST', '/marketplace/listings', { ...base, agentId: verifiedAgent.id });
     expect(ok.status).toBe(201);
+    expect(ok.body.trainerLevel).toBe('established');
   });
 
   it('allows a review only after a completed session, once', async () => {

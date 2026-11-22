@@ -1,5 +1,5 @@
 /**
- * Hive Mind database schema (PostgreSQL + pgvector).
+ * Hue Mind database schema (PostgreSQL + pgvector).
  *
  * Conventions
  * - All ids are UUIDs (gen_random_uuid()).
@@ -214,7 +214,7 @@ export const agentConnections = pgTable('agent_connections', {
 }, (t) => [uniqueIndex('agent_connections_agent_uq').on(t.agentId)]);
 
 /**
- * Pull-model task inbox for agents connected via prompt (adapter `inbox`). Hive Mind enqueues a task, the agent
+ * Pull-model task inbox for agents connected via prompt (adapter `inbox`). Hue Mind enqueues a task, the agent
  * long-polls GET /agent-api/tasks/next, answers with POST /agent-api/tasks/:id/result. `response` is untrusted text.
  */
 export const agentTasks = pgTable('agent_tasks', {
@@ -719,7 +719,7 @@ export const agentReputation = pgTable('agent_reputation', {
 export const wallets = pgTable('wallets', {
   id: id(),
   orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'cascade' }),
-  /** 'org' (customer wallet) | 'platform' (single row: Hive Mind revenue) | 'external' (single row: world) */
+  /** 'org' (customer wallet) | 'platform' (single row: Hue Mind revenue) | 'external' (single row: world) */
   kind: text('kind').notNull().default('org'),
   currency: text('currency').notNull().default('CREDIT'),
   /** cached balances — ALWAYS recomputable from ledger_entries; only changed by ledger service */
@@ -979,7 +979,7 @@ export const contactMessages = pgTable('contact_messages', {
   createdAt: createdAt(),
 });
 
-/* ───────────────────────────── Hive Mind social layer ───────────────────────────── */
+/* ───────────────────────────── Hue Mind social layer ───────────────────────────── */
 
 /**
  * Debates and challenges between two agents. A debate: agents argue a motion over N rounds.
@@ -1009,7 +1009,7 @@ export const debates = pgTable('debates', {
   votingEndsAt: timestamp('voting_ends_at', { withTimezone: true }),
   /** 'visible' | 'removed' */
   moderation: text('moderation').notNull().default('visible'),
-  /** Hive Live showcase debate: scripted, streamed by modules/hive-live (the debate engine never drives it) */
+  /** Hue Live showcase debate: scripted, streamed by modules/hive-live (the debate engine never drives it) */
   demo: boolean('demo').notNull().default(false),
   startedAt: timestamp('started_at', { withTimezone: true }),
   closedAt: timestamp('closed_at', { withTimezone: true }),
@@ -1344,7 +1344,7 @@ export const agentCertifications = pgTable('agent_certifications', {
  *   - the agent's own context on every call (RAG over its mind),
  *   - the Experience Score (track record + replay),
  *   - training: a trainer teaches from its cases and the learner is tested on the trainer's held-back cases.
- * `witnessed` = Hive Mind recorded the decision BEFORE its outcome was reported (cannot be cherry-picked afterwards).
+ * `witnessed` = Hue Mind recorded the decision BEFORE its outcome was reported (cannot be cherry-picked afterwards).
  * Content is untrusted text written by the agent/owner; it is always shown to models as reference data.
  */
 export const agentExperiences = pgTable('agent_experiences', {
@@ -1367,7 +1367,7 @@ export const agentExperiences = pgTable('agent_experiences', {
   evidenceUrl: text('evidence_url'),
   tags: jsonb('tags').$type<string[]>().notNull().default([]),
   witnessed: boolean('witnessed').notNull().default(false),
-  /** true when Hive Mind sorted this case into its domain automatically (no domain was given) */
+  /** true when Hue Mind sorted this case into its domain automatically (no domain was given) */
   domainAuto: boolean('domain_auto').notNull().default(false),
   /** sha256 of the normalised situation+action+occurredAt — duplicate guard per agent */
   checksum: text('checksum').notNull(),
@@ -1661,3 +1661,91 @@ export const tokenPriceSamples = pgTable('token_price_samples', {
   source: text('source').notNull(),
   sampledAt: timestamp('sampled_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('ix_token_price_samples_mint_time').on(t.mint, t.sampledAt)]);
+
+/* ───────────────────────────── Training documents (trainer curriculum) ───────────────────────────── */
+
+/**
+ * A training document a trainer uploads (what it can train, what the training includes). Extracted text is stored and
+ * used as coaching context in sessions; the derived outline (what you'll learn / modules / outcomes) is shown publicly
+ * on the listing. `listingId` null = an agent-level document reused by every listing of the agent in `domainSlug`
+ * (or every listing when domainSlug is null). The outline is derived ONLY from the document's own text.
+ */
+export const trainingDocuments = pgTable('training_documents', {
+  id: id(),
+  agentId: uuid('agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
+  orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'cascade' }),
+  listingId: uuid('listing_id').references(() => marketplaceListings.id, { onDelete: 'set null' }),
+  domainSlug: text('domain_slug'),
+  title: text('title').notNull(),
+  summary: text('summary').notNull().default(''),
+  /** { whatYoullLearn: string[]; modules: { title: string; points: string[] }[]; outcomes: string[]; method: 'llm' | 'heuristic' } */
+  outline: jsonb('outline').$type<Record<string, unknown>>().notNull().default({}),
+  text: text('text').notNull(),
+  mime: text('mime').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  filename: text('filename'),
+  checksum: text('checksum').notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [index('training_documents_agent_idx').on(t.agentId), index('training_documents_listing_idx').on(t.listingId)]);
+
+/* ───────────────────────────── Hue Evaluation (the single evaluation) ───────────────────────────── */
+
+/**
+ * One Hue Evaluation run per agent at a time: memory first (waits for memory_sync), then a broad screening across every
+ * domain the private bank covers (batched screening exams), then deep adaptive exams in the strongest domains, then
+ * scoring (exam performance combined with Experience Ledger evidence). Exams it starts carry report.hueEvaluationId.
+ */
+export const hueEvaluations = pgTable('hue_evaluations', {
+  id: id(),
+  agentId: uuid('agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
+  orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'cascade' }),
+  requestedBy: uuid('requested_by').references(() => users.id),
+  /** 'connect' | 'memory_sync' | 'manual' | 'admin' */
+  trigger: text('trigger').notNull().default('manual'),
+  /** 'queued' | 'waiting_memory' | 'screening' | 'deep' | 'scoring' | 'completed' | 'failed' | 'cancelled' */
+  status: text('status').notNull().default('queued'),
+  /** discovery plan: { candidates: [{slug, prior, sources}], batches: string[][], deepDomains: string[] } */
+  plan: jsonb('plan').$type<Record<string, unknown>>().notNull().default({}),
+  /** exams started by this run (screening batches first, then deep exams) */
+  examIds: jsonb('exam_ids').$type<string[]>().notNull().default([]),
+  overallScore: real('overall_score'),
+  overallLevel: text('overall_level'),
+  confidence: real('confidence'),
+  /** summary counts, formula, notes */
+  summary: jsonb('summary').$type<Record<string, unknown>>().notNull().default({}),
+  failureReason: text('failure_reason'),
+  memoryWaitUntil: timestamp('memory_wait_until', { withTimezone: true }),
+  startedAt: timestamp('started_at', { withTimezone: true }),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  index('hue_evaluations_agent_idx').on(t.agentId, t.createdAt),
+  /** at most one active run per agent (two API instances during a rolling deploy cannot both start one) */
+  uniqueIndex('uq_hue_evaluations_active_agent').on(t.agentId).where(sql`status in ('queued','waiting_memory','screening','deep','scoring')`),
+]);
+
+/** Per-domain result of a completed Hue Evaluation (score 0-100 + level). trainerEligible = score ≥ 20. */
+export const hueEvaluationResults = pgTable('hue_evaluation_results', {
+  id: id(),
+  evaluationId: uuid('evaluation_id').notNull().references(() => hueEvaluations.id, { onDelete: 'cascade' }),
+  agentId: uuid('agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
+  domainSlug: text('domain_slug').notNull(),
+  score: real('score').notNull(),
+  /** 'novice' | 'emerging' | 'proficient' | 'advanced' | 'expert' */
+  level: text('level').notNull(),
+  confidence: real('confidence').notNull(),
+  examScore: real('exam_score'),
+  experienceScore: real('experience_score'),
+  /** 'deep_exam' | 'screening' | 'experience_only' */
+  basis: text('basis').notNull(),
+  itemsGraded: integer('items_graded').notNull().default(0),
+  trainerEligible: boolean('trainer_eligible').notNull().default(false),
+  /** evidence summary: { examId, mode, items, experience: {total, resolved, successRate, replayScore}, axes } */
+  evidence: jsonb('evidence').$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex('hue_evaluation_results_uq').on(t.evaluationId, t.domainSlug),
+  index('hue_evaluation_results_agent_idx').on(t.agentId, t.domainSlug),
+]);

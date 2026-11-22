@@ -1,31 +1,52 @@
 'use client';
+/** Subscriptions: organisation plans (free / pro / enterprise). Plan mix from GET /admin/subscriptions/stats. */
 import { useState } from 'react';
-import { Select } from '@/components/ui';
-import { api } from '@/lib/api';
+import { Building2, CreditCard, Crown, Sparkles } from 'lucide-react';
+import { Drawer, KpiCard, KpiGrid, PageHeader, SegmentedControl } from '@/components/ui';
+import { api, useApi } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
-import { AdminHeader, DataCard, StatusBadge, mono, nameOf, useRevalidate, when, type Row } from '@/components/admin/kit';
+import { AdminTable, DetailList, IdCode, Primary, Status, When, humanize, useRevalidate, type Row } from '@/components/admin/ui';
 
-export default function AdminSubscriptionsPage() {
+export default function SubscriptionsPage() {
+  const [open, setOpen] = useState<Row | null>(null);
   const [act, setAct] = useState<{ s: Row; plan: string } | null>(null);
   const revalidate = useRevalidate();
+  const stats = useApi<{ plans: Record<string, number>; subscriptions: Record<string, number> }>('/admin/subscriptions/stats').data;
+  const p = stats?.plans;
+  const total = p ? Object.values(p).reduce((a, b) => a + b, 0) : null;
   return (
-    <div>
-      <AdminHeader title="Subscriptions & plans" description="Organisation plans (free / pro / enterprise). Changing a plan takes effect immediately and is audited." />
-      <DataCard title="Subscriptions" path="/admin/subscriptions" columns={[
-        { header: 'Organisation', cell: (s) => <div><p className="font-medium">{nameOf(s, 'org', 'orgName')}</p>{mono(s.orgId)}</div> },
-        { header: 'Plan', cell: (s) => <StatusBadge value={s.plan} /> },
-        { header: 'Status', cell: (s) => <StatusBadge value={s.status} /> },
-        { header: 'Period end', cell: (s) => when(s.currentPeriodEnd) },
-        { header: 'Since', cell: (s) => when(s.createdAt) },
-        {
-          header: 'Change plan', cell: (s) => (
-            <Select aria-label="Change plan" className="h-8 w-32 text-xs" value={s.plan} onChange={(e) => setAct({ s, plan: e.target.value })}>
-              <option value="free">free</option><option value="pro">pro</option><option value="enterprise">enterprise</option>
-            </Select>),
-        },
-      ]} />
-      <ConfirmModal open={!!act} onClose={() => setAct(null)} tone="primary" title={`Move ${nameOf(act?.s, 'org', 'orgName')} to “${act?.plan ?? ''}”?`} confirmLabel="Change plan" successMessage="Plan updated"
-        onConfirm={async () => { await api.patch(`/admin/orgs/${act!.s.orgId ?? act!.s.org?.id}/plan`, { plan: act!.plan }); await revalidate('/admin/subscriptions'); }} />
+    <div className="space-y-5">
+      <PageHeader eyebrow={<><CreditCard className="h-3.5 w-3.5" aria-hidden />Money</>} title="Subscriptions" description="Organisation plans. Changing a plan takes effect immediately and is audited." />
+      <KpiGrid cols={4}>
+        <KpiCard label="Organisations" value={total} icon={<Building2 className="h-4 w-4" />} tone="electric" loading={!stats} exact />
+        <KpiCard label="Free" value={p ? p.free ?? 0 : null} icon={<Sparkles className="h-4 w-4" />} tone="neutral" loading={!stats} exact />
+        <KpiCard label="Pro" value={p ? p.pro ?? 0 : null} icon={<CreditCard className="h-4 w-4" />} tone="violet" loading={!stats} exact />
+        <KpiCard label="Enterprise" value={p ? p.enterprise ?? 0 : null} icon={<Crown className="h-4 w-4" />} tone="gold" loading={!stats} exact />
+      </KpiGrid>
+      <AdminTable title="Organisations" path="/admin/subscriptions" onRowClick={setOpen} rowKey={(s: Row) => s.orgId} empty="No organisations yet"
+        columns={[
+          { key: 'org', header: 'Organisation', primary: true, cell: (s) => <Primary title={s.orgName} sub={humanize(s.type)} /> },
+          { key: 'plan', header: 'Plan', cell: (s) => <Status value={s.plan} live={false} /> },
+          { key: 'status', header: 'Subscription', cell: (s) => <Status value={s.subscription?.status ?? 'none'} tone={s.subscription ? undefined : 'neutral'} /> },
+          { key: 'end', header: 'Period end', hideBelow: 'lg', cell: (s) => <When at={s.subscription?.currentPeriodEnd} relative={false} /> },
+        ]} />
+      <Drawer open={!!open} onClose={() => setOpen(null)} title={open?.orgName} description={open ? humanize(open.type) : undefined}>
+        {open && (
+          <div className="space-y-5">
+            <div>
+              <p className="t-eyebrow mb-2">Plan</p>
+              <SegmentedControl ariaLabel="Plan" fullWidth value={open.plan} onChange={(plan) => plan !== open.plan && setAct({ s: open, plan })} options={[{ value: 'free', label: 'Free' }, { value: 'pro', label: 'Pro' }, { value: 'enterprise', label: 'Enterprise' }]} />
+            </div>
+            <DetailList items={[
+              ['Organisation ID', <IdCode key="i" id={open.orgId} chars={13} />], ['Subscription', open.subscription ? humanize(open.subscription.status) : 'None'],
+              ['Period end', <When key="e" at={open.subscription?.currentPeriodEnd} relative={false} />], ['Since', <When key="s" at={open.subscription?.createdAt} relative={false} />],
+            ]} />
+            <p className="text-xs text-fg-subtle">Plans gate features only; IDLE is never bought with fiat.</p>
+          </div>
+        )}
+      </Drawer>
+      <ConfirmModal open={!!act} onClose={() => setAct(null)} tone="primary" title={`Move ${act?.s.orgName ?? ''} to ${act?.plan ?? ''}?`} confirmLabel="Change plan" successMessage="Plan updated"
+        onConfirm={async () => { await api.patch(`/admin/orgs/${act!.s.orgId}/plan`, { plan: act!.plan }); setOpen((o) => (o ? { ...o, plan: act!.plan } : o)); await revalidate('/admin/subscriptions'); }} />
     </div>
   );
 }

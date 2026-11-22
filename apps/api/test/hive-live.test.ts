@@ -1,4 +1,4 @@
-/** Hive Live: showcase debates stream, and REAL training sessions run end to end between demo agents. */
+/** Hue Live: showcase debates stream, and REAL training sessions run end to end between demo agents. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { app, database, setup, teardown } from './helpers.js';
@@ -22,7 +22,7 @@ async function waitFor(fn: () => Promise<boolean>, ms = 90_000) {
   throw new Error('timed out');
 }
 
-describe('Hive Live', () => {
+describe('Hue Live', () => {
   it('streams showcase debates and rolls on when they finish (the debate engine never drives them)', async () => {
     let now = Date.now();
     await hiveLiveTick(now);

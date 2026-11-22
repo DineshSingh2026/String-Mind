@@ -8,6 +8,7 @@ import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { Alert, Button, Field, Input } from '@/components/ui';
 import { safeNext } from './AuthShell';
+import { REGISTER_CONNECT_HREF } from './content';
 import { stashWelcomeBonus, type WelcomeBonusGrant } from '@/lib/tokens';
 
 type LoginRes = { user?: unknown; mfaRequired?: boolean; challengeId?: string; welcomeBonus?: WelcomeBonusGrant | null };
@@ -84,8 +85,8 @@ export function SignInForm() {
           <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-fg-subtle hover:text-fg">{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
         </div>
       </Field>
-      <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy} icon={busy ? undefined : <LogIn className="h-4 w-4" />}>Sign In</Button>
-      <p className="text-center text-sm text-fg-muted">New to Hive Mind? <Link href={`/register${next !== '/app' ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-medium text-gold-soft hover:underline">Create an account</Link></p>
+      <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy} icon={busy ? undefined : <LogIn className="h-4 w-4" />}>Sign in</Button>
+      <p className="text-center text-sm text-fg-muted">New to Hue Mind? <Link href={next !== '/app' ? `/register?persona=agent_owner&next=${encodeURIComponent(next)}` : REGISTER_CONNECT_HREF} className="font-medium text-gold-soft hover:underline">Create an account</Link></p>
       <p className="text-center text-xs text-fg-subtle">Forgot your password? <Link href="/contact?topic=support" className="underline hover:text-fg-muted">Contact support</Link></p>
     </motion.form>
     )}

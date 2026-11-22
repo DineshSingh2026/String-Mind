@@ -29,7 +29,7 @@ async function load(): Promise<string | null> {
 export async function GET() {
   const src = await load();
   if (!src) {
-    return new Response('The runner script is not available on this server. Copy tools/hive-runner/hive-runner.mjs from the Hive Mind repository.\n', {
+    return new Response('The runner script is not available on this server. Copy tools/hive-runner/hive-runner.mjs from the Hue Mind repository.\n', {
       status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' },
     });
   }

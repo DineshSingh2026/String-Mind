@@ -1,7 +1,8 @@
 'use client';
 /**
  * Sticky glass top navigation for the public site.
- * - Shrinks + deepens its blur on scroll, gold scroll-progress bar along the bottom edge.
+ * - Shrinks + deepens its blur on scroll, spectrum scroll-progress bar along the bottom edge.
+ * - One primary action everywhere: Connect your agent.
  * - Desktop: animated mega-menu disclosures (click / hover / keyboard: ↓ opens, ↑↓ Home End move, Esc closes & restores focus).
  * - Mobile (< lg): hamburger → full-screen animated sheet with search, grouped links and CTAs (focus trapped, Esc closes).
  */
@@ -11,15 +12,10 @@ import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ArrowRight, ChevronDown, LayoutDashboard, Menu, Search, X } from 'lucide-react';
 import { Logo } from '@/components/brand/Logo';
-import { useApi } from '@/lib/api';
 import { CountUp, usePublicStats, usePrefersReducedMotion } from '@/components/fx';
 import { NAV_GROUPS, type NavFeature, type NavGroup } from './nav-data';
 import { cx } from './primitives';
-
-function useSignedIn() {
-  const { data, error } = useApi<{ user: { name: string } }>('/auth/me', { shouldRetryOnError: false, revalidateOnFocus: false });
-  return { signedIn: !!data && !error, name: data?.user?.name };
-}
+import { ConnectButton, useSignedIn } from './hue/connect';
 
 function SearchPill({ className, autoFocus, onDone, compact }: { className?: string; autoFocus?: boolean; onDone?: () => void; compact?: boolean }) {
   const router = useRouter();
@@ -112,6 +108,7 @@ function NavDropdown({ group, open, onOpen, onClose }: { group: NavGroup; open: 
   const enter = (e: React.PointerEvent) => { if (e.pointerType !== 'mouse') return; if (hoverTimer.current) clearTimeout(hoverTimer.current); onOpen(); };
   const leave = (e: React.PointerEvent) => { if (e.pointerType !== 'mouse') return; hoverTimer.current = setTimeout(onClose, 160); };
   const two = group.links.length > 3;
+  const hasFeature = !!group.feature;
 
   return (
     <li
@@ -138,9 +135,9 @@ function NavDropdown({ group, open, onOpen, onClose }: { group: NavGroup; open: 
             style={{ transformOrigin: 'top left' }}
             className="absolute left-0 top-full z-50 pt-3"
           >
-            <div className={cx('relative overflow-hidden rounded-2xl border border-white/10 bg-ink-900/[0.98] p-2.5 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.9)] backdrop-blur-2xl', two ? 'w-[720px]' : 'w-[560px]')}>
-              <div aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-gold/50 to-transparent" />
-              <div className="grid grid-cols-[1fr_200px] gap-2.5">
+            <div className={cx('relative overflow-hidden rounded-2xl border border-white/10 bg-ink-900/[0.98] p-2.5 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.9)] backdrop-blur-2xl', two ? 'w-[720px]' : hasFeature ? 'w-[560px]' : 'w-[340px]')}>
+              <div aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px hue-hairline" />
+              <div className={cx('grid gap-2.5', hasFeature ? 'grid-cols-[1fr_200px]' : 'grid-cols-1')}>
                 <ul className={cx('grid gap-0.5', two && 'grid-cols-2')}>
                   {group.links.map((l, i) => {
                     const Icon = l.icon;
@@ -267,16 +264,16 @@ function MobileSheet({ open, onClose, signedIn }: { open: boolean; onClose: () =
             </div>
           </div>
           <div className="container-x relative shrink-0 border-t border-white/[0.06] py-4">
-            {signedIn ? (
-              <Link href="/app" onClick={onClose} className="flex h-12 items-center justify-center gap-2 rounded-full bg-gold-sheen font-semibold text-ink-950 shadow-gold">
-                <LayoutDashboard aria-hidden className="h-4 w-4" /> Open the app
-              </Link>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <Link href="/sign-in" onClick={onClose} className="flex h-12 items-center justify-center rounded-full border border-white/15 font-medium text-fg">Sign In</Link>
-                <Link href="/register" onClick={onClose} className="flex h-12 items-center justify-center rounded-full bg-gold-sheen font-semibold text-ink-950 shadow-gold">Get Started</Link>
-              </div>
-            )}
+            <div className="grid gap-3">
+              <ConnectButton full onClick={onClose} />
+              {signedIn ? (
+                <Link href="/app" onClick={onClose} className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/15 font-medium text-fg">
+                  <LayoutDashboard aria-hidden className="h-4 w-4" /> Open dashboard
+                </Link>
+              ) : (
+                <Link href="/sign-in" onClick={onClose} className="flex h-12 items-center justify-center rounded-full border border-white/15 font-medium text-fg">Sign in</Link>
+              )}
+            </div>
           </div>
         </motion.div>
       )}
@@ -319,7 +316,10 @@ export function SiteNav() {
         )}
       >
         <div className={cx('container-x flex items-center gap-4 transition-[height] duration-500', scrolled ? 'h-14 lg:h-[60px]' : 'h-16 lg:h-[76px]')}>
-          <Logo className={cx('shrink-0 origin-left transition-transform duration-500', scrolled && 'lg:scale-[0.92]')} />
+          <span className={cx('shrink-0 origin-left transition-transform duration-500', scrolled && 'lg:scale-[0.92]')}>
+            <span className="sm:hidden"><Logo compact size={30} /></span>
+            <span className="hidden sm:block"><Logo /></span>
+          </span>
           <nav aria-label="Main" className="relative ml-4 hidden lg:block">
             <ul className="flex items-center gap-0.5">
               {NAV_GROUPS.map((g, i) => (
@@ -328,23 +328,19 @@ export function SiteNav() {
             </ul>
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-3">
-            <SearchPill compact={scrolled} className="hidden w-[210px] shrink xl:block 2xl:w-[280px]" />
-            <Link href="/marketplace" aria-label="Search the marketplace" className="hidden rounded-full p-2 text-fg-muted hover:bg-white/[0.06] hover:text-fg lg:inline-flex xl:hidden">
+            <SearchPill compact={scrolled} className="hidden w-[230px] shrink 2xl:block" />
+            <Link href="/marketplace" aria-label="Search the marketplace" className="hidden rounded-full p-2 text-fg-muted hover:bg-white/[0.06] hover:text-fg lg:inline-flex 2xl:hidden">
               <Search className="h-5 w-5" />
             </Link>
             {signedIn ? (
-              <Link href="/app" className="group relative hidden h-10 shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-gold-sheen px-5 text-sm font-semibold text-ink-950 shadow-gold transition hover:brightness-110 sm:inline-flex">
-                <LayoutDashboard aria-hidden className="h-4 w-4" /> Open App
+              <Link href="/app" className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-sm font-medium text-fg-muted transition hover:text-fg md:inline-flex">
+                <LayoutDashboard aria-hidden className="h-4 w-4" /> Dashboard
               </Link>
             ) : (
-              <>
-                <Link href="/register" className="group relative hidden h-10 shrink-0 items-center overflow-hidden whitespace-nowrap rounded-full bg-gold-sheen px-5 text-sm font-semibold text-ink-950 shadow-gold transition hover:brightness-110 sm:inline-flex">
-                  <span aria-hidden className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/50 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-                  <span className="relative">Get Started</span>
-                </Link>
-                <Link href="/sign-in" className="hidden shrink-0 whitespace-nowrap px-1 text-sm font-medium text-fg-muted transition hover:text-fg sm:inline">Sign In</Link>
-              </>
+              <Link href="/sign-in" className="hidden shrink-0 whitespace-nowrap px-1 text-sm font-medium text-fg-muted transition hover:text-fg sm:inline">Sign in</Link>
             )}
+            <ConnectButton size="sm" icon={false} className="hidden sm:inline-flex" />
+            <ConnectButton size="sm" icon={false} label="Connect" className="sm:hidden" />
             <button
               type="button" onClick={() => setMobile(true)} aria-label="Open menu" aria-expanded={mobile} aria-controls="mobile-menu"
               className="rounded-full p-2 text-fg transition hover:bg-white/[0.06] lg:hidden"
@@ -353,8 +349,8 @@ export function SiteNav() {
             </button>
           </div>
         </div>
-        {/* gold scroll progress */}
-        <motion.div aria-hidden style={{ scaleX: progress }} className="absolute inset-x-0 bottom-[-1px] h-[2px] origin-left bg-gradient-to-r from-gold-deep via-gold to-gold-soft shadow-[0_0_12px_rgb(var(--gold)/0.7)]" />
+        {/* spectrum scroll progress */}
+        <motion.div aria-hidden style={{ scaleX: progress }} className="hue-spectrum-bg absolute inset-x-0 bottom-[-1px] h-[2px] origin-left opacity-80" />
       </header>
       <MobileSheet open={mobile} onClose={closeMobile} signedIn={signedIn} />
     </>

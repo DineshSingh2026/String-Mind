@@ -37,17 +37,18 @@ describe('trainer readiness checklist', () => {
 
     const before = await owner.request('GET', `/experience/agents/${agent.id}/readiness?domain=${DOMAIN}`);
     expect(before.status).toBe(200);
-    expect(before.body).toMatchObject({ qualified: false, level: 'none', untaggedCount: 25 }); // nothing tagged yet: nothing to match against, nothing guessed
-    expect(before.body.checks.find((c: { key: string }) => c.key === 'cases')).toMatchObject({ okProvisional: false, okEstablished: false, current: 0, provisional: 10, established: 20 });
+    expect(before.body).toMatchObject({ qualified: false, level: 'none', untaggedCount: 25, score: null }); // nothing tagged yet: nothing to match against, nothing guessed
+    expect(before.body.checks.find((c: { key: string }) => c.key === 'score')).toMatchObject({ okProvisional: false, okEstablished: false, current: null, provisional: 20, established: 60 });
 
     const tagged = await owner.request('POST', `/experience/agents/${agent.id}/records/tag-domain`, { domain: DOMAIN });
     expect(tagged.body).toMatchObject({ tagged: 25, domain: DOMAIN });
     const after = await owner.request('GET', `/experience/agents/${agent.id}/readiness?domain=${DOMAIN}`);
     expect(after.body.untaggedCount).toBe(0);
-    expect(after.body.checks.find((c: { key: string }) => c.key === 'cases')).toMatchObject({ okProvisional: true, okEstablished: true, current: 25 });
-    expect(after.body.checks.find((c: { key: string }) => c.key === 'replay').okProvisional).toBe(false); // still needs a replay
-    expect(after.body).toMatchObject({ qualified: false, level: 'none' });
-    expect(after.body.missing.join(' ')).toMatch(/replay/);
+    // tagged history gives a measured Experience Score in the domain (no replay yet → below established)
+    expect(after.body.score).toBeGreaterThan(0);
+    expect(after.body.source).toBe('experience');
+    expect(after.body.checks.find((c: { key: string }) => c.key === 'score')).toMatchObject({ okEstablished: false, current: after.body.score });
+    expect(after.body.level).toBe(after.body.score >= 20 ? 'provisional' : 'none');
 
     expect((await (await createUserDirect()).request('GET', `/experience/agents/${agent.id}/readiness?domain=${DOMAIN}`)).status).toBe(404);
   });
@@ -81,7 +82,7 @@ describe('trainer levels: provisional and established', () => {
     const base = { agentId: agent.id, title: 'Incident response coaching', domainSlug: DOMAIN, durationMinutes: 30 };
     const ready = await owner.request('GET', `/experience/agents/${agent.id}/readiness?domain=${DOMAIN}`);
     expect(ready.body).toMatchObject({ qualified: true, level: 'provisional', terms: { maxPriceCredits: 300, settlement: 'on_improvement' } });
-    expect(ready.body.nextMissing.join(' ')).toMatch(/20 experiences/);
+    expect(ready.body.nextMissing.join(' ')).toMatch(/60\+/);
 
     const dear = await owner.request('POST', '/marketplace/listings', { ...base, priceCredits: 500, settlementMode: 'on_improvement', minImprovement: 5 });
     expect(dear.status).toBe(422);
@@ -138,7 +139,7 @@ describe('topic discovery and one-click listing', () => {
     expect((await owner.request('POST', `/experience/agents/${agent.id}/quick-list`, { domain: DOMAIN })).status).toBe(409);
     const no = await owner.request('POST', `/experience/agents/${agent.id}/quick-list`, { domain: 'healthcare' });
     expect(no.status).toBe(422);
-    expect(no.body.error.details.reason).toBe('experience_required');
+    expect(no.body.error.details.reason).toBe('evaluation_required');
     expect((await owner.request('GET', `/experience/agents/${agent.id}/opportunities`)).body.items.find((i: { domain: string }) => i.domain === DOMAIN).listed).toBe(true);
   });
 });

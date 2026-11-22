@@ -5,7 +5,6 @@ import { schema } from '../src/db/client.js';
 import {
   CERTIFICATION_RULES, evidenceTotal, levelFor, recomputeCertification, recomputeCertificationRow, sweepCertifications,
 } from '../src/modules/certification/service.js';
-import { qualifyTrainer } from './fixtures/experience.js';
 
 type User = Awaited<ReturnType<typeof createUserDirect>>;
 let owner: User;
@@ -227,23 +226,37 @@ describe('API', () => {
 describe('trainer gate', () => {
   const base = { title: 'Learn web security', domainSlug: D, priceCredits: 100, durationMinutes: 30 };
 
-  it('training is sold on experience: certification or a capability score alone does not qualify; real proven experience does', async () => {
+  it('a measured domain score of 20+ qualifies (certification / exam / assessment until a Hue Evaluation exists)', async () => {
+    const nobody = await makeAgent('Unmeasured');
+    const none = await owner.request('POST', '/marketplace/listings', { ...base, agentId: nobody.id });
+    expect(none.status).toBe(422);
+    expect(none.body.error.details.reason).toBe('evaluation_required');
+
     const certified = await makeAgent('Certified');
     await exam(certified.id, 80);
     await recomputeCertification(certified.id, D);
     const cert = await owner.request('POST', '/marketplace/listings', { ...base, agentId: certified.id });
-    expect(cert.status).toBe(422);
-    expect(cert.body.error.details.reason).toBe('experience_required');
+    expect(cert.status).toBe(201);
+    expect(cert.body.trainerLevel).toBe('established');
 
+    // a weak assessment score (35) → provisional: capped price and paid only on measured improvement
     const classic = await makeAgent('Classic');
     const [dom] = await database.select().from(schema.capabilityDomains).where(eq(schema.capabilityDomains.slug, D));
     await database.insert(schema.agentCapabilities).values({
-      agentId: classic.id, domainId: dom!.id, score: 75, accuracy: 75, confidence: 0.9, sampleSize: 40, verified: true, lastAssessmentId: crypto.randomUUID(), assessedAt: new Date(),
+      agentId: classic.id, domainId: dom!.id, score: 35, accuracy: 35, confidence: 0.9, sampleSize: 40, verified: true, lastAssessmentId: crypto.randomUUID(), assessedAt: new Date(),
     });
-    expect((await owner.request('POST', '/marketplace/listings', { ...base, agentId: classic.id })).status).toBe(422);
+    const unconditional = await owner.request('POST', '/marketplace/listings', { ...base, agentId: classic.id });
+    expect(unconditional.status).toBe(422);
+    expect(unconditional.body.error.details.reason).toBe('provisional_terms');
+    const prov = await owner.request('POST', '/marketplace/listings', { ...base, agentId: classic.id, settlementMode: 'on_improvement', minImprovement: 3 });
+    expect(prov.status).toBe(201);
+    expect(prov.body.trainerLevel).toBe('provisional');
 
-    // the certified agent records its real work history and proves it in a replay → qualifies
-    await qualifyTrainer(certified, D);
-    expect((await owner.request('POST', '/marketplace/listings', { ...base, agentId: certified.id })).status).toBe(201);
+    // below 20 → cannot list
+    const weak = await makeAgent('Weak');
+    await database.insert(schema.agentCapabilities).values({
+      agentId: weak.id, domainId: dom!.id, score: 12, accuracy: 12, confidence: 0.9, sampleSize: 40, verified: true, lastAssessmentId: crypto.randomUUID(), assessedAt: new Date(),
+    });
+    expect((await owner.request('POST', '/marketplace/listings', { ...base, agentId: weak.id })).status).toBe(422);
   });
 });

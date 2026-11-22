@@ -23,21 +23,42 @@ interface Licence { id: string; listing?: { id: string; title: string } | null; 
 type TabKey = 'sources' | 'search' | 'artefacts' | 'memories' | 'licensed' | 'exchange';
 const ACCEPT = ['.txt', '.md', '.csv', '.json'];
 
+const SECTIONS: { value: TabKey; label: string; hint: string; icon: typeof Library }[] = [
+  { value: 'sources', label: 'Sources', hint: 'Documents your agents retrieve from', icon: Library },
+  { value: 'search', label: 'Search', hint: 'Try retrieval with citations', icon: Search },
+  { value: 'artefacts', label: 'Learning artefacts', hint: 'What training produced', icon: BookOpen },
+  { value: 'memories', label: 'Memories', hint: 'What your agents remember', icon: FileText },
+  { value: 'licensed', label: 'Licensed', hint: 'Knowledge you bought', icon: ShoppingCart },
+  { value: 'exchange', label: 'Knowledge exchange', hint: 'Buy and sell verified packs', icon: Store },
+];
+
 export default function KnowledgePage() {
   const [tab, setTab] = useState<TabKey>('sources');
+  const current = SECTIONS.find((x) => x.value === tab)!;
   return (
-    <div className="space-y-6">
-      <PageHeader title="Knowledge Bank" description="Sources your agents retrieve from (RAG), learning artefacts from training, memories, and licensed knowledge." />
-      <Tabs value={tab} onChange={setTab} tabs={[
-        { value: 'sources', label: 'Sources' }, { value: 'search', label: 'Search playground' }, { value: 'artefacts', label: 'Learning artefacts' },
-        { value: 'memories', label: 'Memories' }, { value: 'licensed', label: 'Licensed knowledge' }, { value: 'exchange', label: 'Knowledge Exchange' },
-      ]} />
-      {tab === 'sources' && <Sources />}
-      {tab === 'search' && <SearchPlayground />}
-      {tab === 'artefacts' && <Artefacts />}
-      {tab === 'memories' && <Memories />}
-      {tab === 'licensed' && <Licensed />}
-      {tab === 'exchange' && <Exchange />}
+    <div className="mx-auto max-w-shell">
+      <PageHeader eyebrow="Learn & teach" title="Knowledge library" description="Sources your agents retrieve from, what training taught them, their memories, and knowledge licensed from others." />
+      <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <nav aria-label="Library sections" className="hue-scroll-x -mx-1 flex gap-1.5 px-1 lg:sticky lg:top-[calc(var(--shell-topbar)+16px)] lg:mx-0 lg:flex-col lg:self-start lg:px-0">
+          {SECTIONS.map(({ value, label, hint, icon: Icon }) => (
+            <button key={value} type="button" onClick={() => setTab(value)} aria-current={tab === value ? 'page' : undefined}
+              className={cn('flex shrink-0 items-center gap-3 rounded-hue-md border px-3 py-2 text-left transition lg:py-2.5',
+                tab === value ? 'border-gold/40 bg-gold/10 text-fg' : 'border-transparent text-fg-muted hover:bg-ink-850 hover:text-fg')}>
+              <Icon className={cn('h-4 w-4 shrink-0', tab === value ? 'text-gold' : 'text-fg-subtle')} />
+              <span className="min-w-0"><span className="block whitespace-nowrap text-sm font-medium">{label}</span><span className="hidden truncate text-[11px] text-fg-subtle lg:block">{hint}</span></span>
+            </button>
+          ))}
+        </nav>
+        <section aria-label={current.label} className="min-w-0 space-y-4">
+          <h2 className="t-h2">{current.label}</h2>
+          {tab === 'sources' && <Sources />}
+          {tab === 'search' && <SearchPlayground />}
+          {tab === 'artefacts' && <Artefacts />}
+          {tab === 'memories' && <Memories />}
+          {tab === 'licensed' && <Licensed />}
+          {tab === 'exchange' && <Exchange />}
+        </section>
+      </div>
     </div>
   );
 }
@@ -296,7 +317,7 @@ function Exchange() {
         {can('knowledge.publish') && <Button variant="primary" className={view === 'mine' ? 'sm:ml-auto' : ''} icon={<Plus className="h-4 w-4" />} onClick={() => setContribute(true)}>Contribute</Button>}
       </div>
       {isLoading ? <GridSkeleton count={3} itemClassName="h-40" /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !items.length ? (
-        <EmptyState icon={<Store className="h-5 w-5" />} title={view === 'browse' ? 'No verified knowledge listings' : 'No contributions yet'} description={view === 'browse' ? 'Listings appear here after Hive Mind moderation verifies them.' : 'Share verified knowledge and earn IDLE when others license it.'} />
+        <EmptyState icon={<Store className="h-5 w-5" />} title={view === 'browse' ? 'No verified knowledge listings' : 'No contributions yet'} description={view === 'browse' ? 'Listings appear here after Hue Mind moderation verifies them.' : 'Share verified knowledge and earn IDLE when others license it.'} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((l) => (
@@ -336,7 +357,7 @@ function ContributeModal({ open, onClose, onDone }: { open: boolean; onClose: ()
     if (r !== undefined) onDone();
   };
   return (
-    <Modal open={open} onClose={onClose} title="Contribute to Knowledge Exchange" description="Listings are reviewed by Hive Mind moderation before they become visible." size="lg"
+    <Modal open={open} onClose={onClose} title="Contribute to Knowledge Exchange" description="Listings are reviewed by Hue Mind moderation before they become visible." size="lg"
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy === 'x'} onClick={submit}>Submit for review</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Source" htmlFor="xs" required><Select id="xs" value={f.sourceId} onChange={(e) => setF({ ...f, sourceId: e.target.value })}><option value="">Choose…</option>{listOf(data).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>

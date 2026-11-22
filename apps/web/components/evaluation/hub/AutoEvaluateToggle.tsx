@@ -17,7 +17,7 @@ export function AutoEvaluateToggle({ agentId, canUpdate }: { agentId: string; ca
   if (!perms || !('autoEvaluate' in perms)) return null;
   const on = perms.autoEvaluate === true;
   return (
-    <div className="flex items-center gap-2" title="Screen across domains when the agent connects, then run a full professional exam in its best domains.">
+    <div className="flex items-center gap-2" title="Run Hue Evaluation automatically when the agent connects: it discovers its domains and scores each one 0-100.">
       <Toggle label="Auto-evaluate on connect" checked={on} disabled={!canUpdate || busy === 'auto'}
         onChange={(v) => void run('auto', () => api.put(`/agents/${agentId}/permissions`, { ...perms, autoEvaluate: v }), v ? 'Auto-evaluation on' : 'Auto-evaluation off').then(() => mutate())} />
     </div>

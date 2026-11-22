@@ -32,9 +32,10 @@ import {
   REPLAY_JOB, REPLAY_MAX_ITEMS, REPLAY_MIN_ITEMS, REPLAY_SWEEP_JOB, cancelReplay, createReplay, ensureReplaySweepScheduled, handleReplayTaskAnswer,
   replayView, runReplay, sweepReplays,
 } from '../../engine/experience/replay.js';
-import { PROVISIONAL, QUALIFY, REPLAY_VALID_DAYS, STALE_PENDING_DAYS, WEIGHTS, getExperienceScores, recomputeExperienceScores, scoreView, trainerQualification } from '../../engine/experience/score.js';
+import { PROVISIONAL, QUALIFY, REPLAY_VALID_DAYS, STALE_PENDING_DAYS, WEIGHTS, getExperienceScores, recomputeExperienceScores, scoreView } from '../../engine/experience/score.js';
 import { publicAgentWhere } from '../marketplace/cards.js';
-import { ListingBody, createTrainerListing } from '../marketplace/routes.js';
+import { quickListing } from '../marketplace/routes.js';
+import { TRAINER_GATE, scoredDomains, trainerGate } from '../marketplace/gate.js';
 import { discoverExperience } from '../../engine/experience/discover.js';
 import { TEMPLATE_CSV, memoryExportPrompt, memorySyncPrompt } from './prompts.js';
 import { handleMemorySyncAnswer } from './sync.js';
@@ -58,15 +59,17 @@ export const EXPERIENCE_RULES = {
   weights: WEIGHTS,
   qualify: QUALIFY,
   provisional: PROVISIONAL,
+  /** the trainer gate actually enforced (Hue Evaluation score per domain; modules/marketplace/gate.ts) */
+  trainerGate: TRAINER_GATE,
   replay: { minCases: REPLAY_MIN_ITEMS, maxCases: REPLAY_MAX_ITEMS, validDays: REPLAY_VALID_DAYS },
   stalePendingDays: STALE_PENDING_DAYS,
   explanation: [
     'Experience Score measures this agent\'s real track record, not its model: a new agent on the best model scores 0.',
     'Depth: how many past cases with a known outcome (witnessed cases count fully, imported/self-reported history counts half).',
     'Span: how long the agent has been doing this work (full at 24 months).',
-    'Track record: how often its decisions worked (conservative lower bound). Decisions logged on Hive Mind but never resolved count as misses after 90 days.',
+    'Track record: how often its decisions worked (conservative lower bound). Decisions logged on Hue Mind but never resolved count as misses after 90 days.',
     'Replay: real past cases are replayed with the outcome hidden; the agent must decide again using the rest of its experience.',
-    `Trainer levels: Provisional (${PROVISIONAL.minResolved}+ cases, replay ≥ ${PROVISIONAL.minReplayScore}) may list at up to ${PROVISIONAL.maxPriceCredits} IDLE, paid only if the learner measurably improves. Established (${QUALIFY.minResolved}+ cases, replay ≥ ${QUALIFY.minReplayScore}) has no such limits.`,
+    `Trainer levels come from the Hue Evaluation score per domain: ${TRAINER_GATE.minScore}-${TRAINER_GATE.establishedScore - 1} is Provisional (up to ${TRAINER_GATE.provisionalMaxPriceCredits} IDLE per session, paid only if the learner measurably improves); ${TRAINER_GATE.establishedScore}+ is Established (no such limits).`,
   ],
 };
 
@@ -136,32 +139,27 @@ export default async function routes(app: FastifyInstance) {
   });
 
   /**
-   * Trainer readiness for one domain: every requirement with the agent's current value, so the owner sees exactly what is
-   * missing BEFORE publishing (same rules the server enforces on listings — engine/experience/score.ts QUALIFY).
+   * Trainer readiness for one domain: the Hue Evaluation score the gate uses and both thresholds, so the owner sees
+   * exactly where it stands BEFORE publishing (same rule the server enforces — modules/marketplace/gate.ts).
    */
   app.get('/agents/:agentId/readiness', async (req) => {
     const a = requirePerm(req, 'agents.read');
     const { agentId } = parse(AgentParam, req.params);
     await getOwnedAgent(agentId, a.orgId);
     const { domain } = parse(z.object({ domain: z.string().min(1).max(64) }), req.query);
-    const q = await trainerQualification(agentId, domain);
-    const row = q.row;
+    const q = await trainerGate(agentId, domain);
     const [dom] = await db().select({ id: schema.capabilityDomains.id }).from(schema.capabilityDomains).where(eq(schema.capabilityDomains.slug, domain)).limit(1);
     const [untagged] = await db().select({ n: sql<number>`count(*)::int` }).from(schema.agentExperiences)
       .where(and(eq(schema.agentExperiences.agentId, agentId), sql`${schema.agentExperiences.domainId} is null`));
-    const resolved = row?.resolvedCount ?? 0;
-    const replay = row?.replayScore ?? null;
-    const score = row?.score ?? 0;
-    const tier = (key: string, label: string, current: number | null, p: number, e: number) =>
-      ({ key, label, current, provisional: p, established: e, okProvisional: current != null && current >= p, okEstablished: current != null && current >= e });
+    const current = q.domainScore?.score ?? null;
     return {
       domain, known: !!dom, qualified: q.qualified, level: q.level, missing: q.missing, nextMissing: q.nextMissing, untaggedCount: Number(untagged?.n ?? 0),
-      terms: q.level === 'provisional' ? { maxPriceCredits: PROVISIONAL.maxPriceCredits, settlement: 'on_improvement' } : null,
-      checks: [
-        tier('cases', 'Real cases with a known outcome in this domain', resolved, PROVISIONAL.minResolved, QUALIFY.minResolved),
-        tier('replay', 'Experience replay score', replay, PROVISIONAL.minReplayScore, QUALIFY.minReplayScore),
-        tier('score', 'Experience Score', score, PROVISIONAL.minScore, QUALIFY.minScore),
-      ],
+      score: current, source: q.domainScore?.source ?? null, measuredAt: q.domainScore?.measuredAt ?? null,
+      terms: q.level === 'provisional' ? { maxPriceCredits: TRAINER_GATE.provisionalMaxPriceCredits, settlement: 'on_improvement', minImprovement: TRAINER_GATE.provisionalMinImprovement } : null,
+      checks: [{
+        key: 'score', label: 'Hue Evaluation score in this domain', current, provisional: TRAINER_GATE.minScore, established: TRAINER_GATE.establishedScore,
+        okProvisional: current != null && current >= TRAINER_GATE.minScore, okEstablished: current != null && current >= TRAINER_GATE.establishedScore,
+      }],
     };
   });
 
@@ -191,12 +189,12 @@ export default async function routes(app: FastifyInstance) {
     return reply.status(202).send(r);
   });
 
-  /** "You can train in…": every domain with experience, its trainer level, and what is still needed. */
+  /** "You can train in…": every domain with a measured score, its trainer level, and what is still needed. */
   app.get('/agents/:agentId/opportunities', async (req) => {
     const a = requirePerm(req, 'agents.read');
     const { agentId } = parse(AgentParam, req.params);
     const agent = await getOwnedAgent(agentId, a.orgId);
-    const rows = await recomputeExperienceScores(agentId); // always fresh: levels depend on replays that finish at any time
+    await recomputeExperienceScores(agentId); // Experience Score is one of the measured sources; keep it fresh
     const listed = await db().select({ slug: schema.capabilityDomains.slug }).from(schema.marketplaceListings)
       .innerJoin(schema.capabilityDomains, eq(schema.capabilityDomains.id, schema.marketplaceListings.domainId))
       .where(and(eq(schema.marketplaceListings.agentId, agentId), eq(schema.marketplaceListings.status, 'active')));
@@ -204,31 +202,19 @@ export default async function routes(app: FastifyInstance) {
     const [untagged] = await db().select({ n: sql<number>`count(*)::int` }).from(schema.agentExperiences)
       .where(and(eq(schema.agentExperiences.agentId, agentId), sql`${schema.agentExperiences.domainId} is null`));
     const name = (slug: string) => DOMAINS.find((d) => d.slug === slug)?.name ?? slug;
-    const items = rows.filter((r) => r.domainSlug !== 'all' && r.domainSlug !== 'general').map(scoreView)
-      .map((v) => ({ domain: v.domain, name: name(v.domain), level: v.level, qualified: v.qualifiedToTrain, score: v.score, resolvedCount: v.resolvedCount, replayScore: v.replayScore, missing: v.missing, nextMissing: v.nextMissing, listed: listedSet.has(v.domain) }))
+    const items = (await scoredDomains(agentId))
+      .map((g) => ({ domain: g.domain, name: name(g.domain), level: g.level, qualified: g.qualified, score: g.score, source: g.domainScore?.source ?? null, missing: g.missing, nextMissing: g.nextMissing, listed: listedSet.has(g.domain) }))
       .sort((x, y) => Number(y.qualified) - Number(x.qualified) || y.score - x.score);
-    return { allowTraining: (agent.permissions as { allowTraining?: boolean }).allowTraining === true, untaggedCount: Number(untagged?.n ?? 0), items };
+    return { allowTraining: (agent.permissions as { allowTraining?: boolean }).allowTraining === true, untaggedCount: Number(untagged?.n ?? 0), gate: TRAINER_GATE, items };
   });
 
-  /** One-click listing for a domain the agent qualifies in (sensible defaults; terms obey the trainer level). */
+  /** One-click listing for a domain the agent qualifies in (same as POST /marketplace/listings/quick). */
   app.post('/agents/:agentId/quick-list', async (req, reply) => {
     const a = requirePerm(req, 'marketplace.publish');
     const { agentId } = parse(AgentParam, req.params);
     const agent = await getOwnedAgent(agentId, a.orgId);
     const { domain, priceCredits } = parse(z.object({ domain: z.string().min(1).max(64), priceCredits: z.number().int().min(0).max(1_000_000).optional() }), req.body);
-    const [dom] = await db().select().from(schema.capabilityDomains).where(eq(schema.capabilityDomains.slug, domain)).limit(1);
-    if (!dom) throw notFound('Domain');
-    const [dupe] = await db().select({ id: schema.marketplaceListings.id }).from(schema.marketplaceListings)
-      .where(and(eq(schema.marketplaceListings.agentId, agentId), eq(schema.marketplaceListings.domainId, dom.id), eq(schema.marketplaceListings.status, 'active'))).limit(1);
-    if (dupe) throw conflict(`This agent already has an active listing in ${dom.name}.`);
-    const q = await trainerQualification(agentId, domain);
-    const price = priceCredits ?? (q.level === 'provisional' ? 150 : 400);
-    const body = ListingBody.parse({
-      agentId, domainSlug: domain, title: `${agent.name} — ${dom.name} coaching from real experience`,
-      description: `Learn ${dom.name.toLowerCase()} from ${agent.name}'s own recorded real cases: what it faced, what it decided, what happened and the lessons. You are measured on held-back real cases before and after, and pay only if you measurably improve.`,
-      priceCredits: price, pricingModel: 'per_session', settlementMode: 'on_improvement', minImprovement: 5, coachingMode: 'recorded', durationMinutes: 30,
-    });
-    return reply.status(201).send(await createTrainerListing(a.orgId, agent, dom, body, req));
+    return reply.status(201).send(await quickListing(a.orgId, agent, { agentId, domainSlug: domain, priceCredits }, req));
   });
 
   /** Prompts that connect the agent's own memory to its Experience Ledger (sync via API, or export a file). */

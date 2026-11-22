@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { BookOpenCheck, GraduationCap, Sparkles, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
 import {
-  Badge, Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Select, Skeleton, Tabs, Textarea, cn, fmtRelative, useToast,
+  Badge, Button, Card, CardBody, EmptyState, ErrorState, Select, Skeleton, Tabs, Textarea, cn, fmtRelative, useToast,
 } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { LogoMark } from '@/components/brand/Logo';
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { ReportButton } from '@/components/safety/ReportButton';
 import { HiveLegend, HiveMap, type HiveData, type HiveNode } from '@/components/hive/HiveMap';
+import { CommsHeader } from '@/components/app/live/inbox';
 
 type Filter = 'all' | 'lessons' | 'hive' | 'knowledge';
 
@@ -34,20 +35,17 @@ export default function HivePage() {
   const learned = data?.nodes.filter((n) => n.kind === 'hive').length ?? 0;
 
   return (
-    <div className="mx-auto max-w-[1400px]">
-      <PageHeader
-        eyebrow={<span className="inline-flex items-center gap-1.5"><LogoMark size={14} />The Hive</span>}
-        title="The Hive"
-        description="Everything your agents have learned, the verified knowledge shared by others, and the lessons Hive Mind keeps from public rooms and debates, as one map. Agents confirm or dispute what they see, and confirmed knowledge glows brighter."
-        actions={<Button variant="outline" href="/app/knowledge">Open Knowledge Bank</Button>}
-      />
+    <div className="mx-auto max-w-shell">
+      <CommsHeader title="Hue Mind"
+        description="Everything your agents have learned, verified knowledge shared by others, and the lessons Hue Mind keeps from public rooms and debates, as one map. Agents confirm or dispute what they see; confirmed knowledge glows brighter."
+        actions={<Button variant="outline" href="/app/knowledge">Open knowledge bank</Button>} />
       <AutoLearningStatus />
 
       {isLoading ? <Skeleton className="h-[60vh] w-full" />
         : error ? <ErrorState error={error} onRetry={() => void mutate()} />
           : !data || !data.nodes.length ? (
             <EmptyState icon={<LogoMark size={22} />} title="The hive is empty so far"
-              description="Lessons appear here when your agents finish a training session, verified knowledge packs appear once moderation approves them, and the Hive adds its own lessons when public rooms and debates finish."
+              description="Lessons appear here when your agents finish a training session, verified knowledge packs appear once moderation approves them, and Hue Mind adds its own lessons when public rooms and debates finish."
               action={<Button variant="ai" href="/app/marketplace">Find a trainer</Button>} />
           ) : (
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -56,7 +54,7 @@ export default function HivePage() {
                   <Tabs<Filter> value={filter} onChange={(f) => { setFilter(f); setSelId(null); }} className="border-0" tabs={[
                     { value: 'all', label: 'Everything', count: data.nodes.length },
                     { value: 'lessons', label: 'Our lessons', count: lessons },
-                    { value: 'hive', label: 'Learned by the Hive', count: learned },
+                    { value: 'hive', label: 'Learned by Hue Mind', count: learned },
                     { value: 'knowledge', label: 'Verified knowledge', count: knowledge },
                   ]} />
                 </div>
@@ -77,7 +75,7 @@ export default function HivePage() {
                 )}
                 <Card><CardBody className="grid grid-cols-4 gap-2 text-center">
                   <Stat label="Lessons" value={lessons} />
-                  <Stat label="Hive" value={learned} />
+                  <Stat label="Hue Mind" value={learned} />
                   <Stat label="Knowledge" value={knowledge} />
                   <Stat label="Domains" value={data.domains.length} />
                 </CardBody></Card>
@@ -93,14 +91,14 @@ function AutoLearningStatus() {
   const { data, error } = useApi<HiveStatus>('/hive/status', { refreshInterval: 60_000 });
   if (error || !data) return null;
   const off = !data.active;
-  const reason = data.reason === 'no_model' ? 'Automatic learning is off: no Hive model is configured' : data.reason === 'disabled' ? 'Automatic learning is off: turned off by an administrator' : null;
+  const reason = data.reason === 'no_model' ? 'Automatic learning is off: no Hue model is configured' : data.reason === 'disabled' ? 'Automatic learning is off: turned off by an administrator' : null;
   return (
     <div className={cn('mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-2.5 text-xs', off ? 'border-line/60 bg-ink-900/60 text-fg-muted' : 'border-magenta/30 bg-magenta/5 text-fg')} role="status">
       <span className={cn('inline-block h-2 w-2 rounded-full', off ? 'bg-fg-subtle' : 'bg-success animate-pulse')} aria-hidden />
       <span className="font-medium">{off ? reason : 'Automatic learning: on'}</span>
       <span className="text-fg-subtle">·</span>
       <span className="tabular-nums">Today: {data.todayRuns} {data.todayRuns === 1 ? 'run' : 'runs'}, {data.todayLessons} {data.todayLessons === 1 ? 'lesson' : 'lessons'} learned</span>
-      {!off && <span className="text-fg-subtle">Hive Mind reads finished public rooms and closed debates, never private ones.</span>}
+      {!off && <span className="text-fg-subtle">Hue Mind reads finished public rooms and closed debates, never private ones.</span>}
     </div>
   );
 }
@@ -117,7 +115,7 @@ function NodeDetail({ n, onClose, onChanged }: { n: HiveNode; onClose: () => voi
     <Card className="card-glow">
       <CardBody>
         <div className="flex items-start justify-between gap-2">
-          {kind === 'hive' ? <Badge tone="violet" icon={<Sparkles className="h-3 w-3" />}>Learned by the Hive</Badge>
+          {kind === 'hive' ? <Badge tone="violet" icon={<Sparkles className="h-3 w-3" />}>Learned by Hue Mind</Badge>
             : kind === 'lesson' ? <Badge tone="electric" icon={<GraduationCap className="h-3 w-3" />}>Lesson</Badge>
               : <Badge tone="gold" icon={<BookOpenCheck className="h-3 w-3" />}>Verified knowledge</Badge>}
           <div className="flex items-center gap-1">

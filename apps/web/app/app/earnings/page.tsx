@@ -1,11 +1,18 @@
 'use client';
+/**
+ * Earnings: IDLE earned by teaching (net of commission) and knowledge sales. All numbers from GET /wallet/earnings,
+ * GET /wallet and GET /reputation/agents/:id — empty states when there is nothing yet.
+ */
 import Link from 'next/link';
-import { Award, Coins, GraduationCap, Wallet as WalletIcon } from 'lucide-react';
+import { Award, Coins, GraduationCap, TrendingUp, Trophy, Wallet as WalletIcon } from 'lucide-react';
 import { REPUTATION_LEVELS } from '@aix/shared';
-import { Avatar, Button, EmptyState, ErrorState, PageHeader, Progress, Skeleton, Table, Td, fmtCredits, fmtDate, fmtNumber } from '@/components/ui';
+import {
+  Avatar, BarChart, BarRows, Button, ChartCard, DataTable, EmptyState, ErrorState, KpiCard, KpiGrid, PageHeader, Panel, ScoreBar, Skeleton, fmtDate,
+  type DataColumn,
+} from '@/components/ui';
 import { useApi } from '@/lib/api';
-import { BarTrend, ChartEmpty, C, fmtAxisMonth } from '@/components/app/charts';
-import { KpiCard, ListSkeleton, Section, SignedCredits, reputationName, titleCase } from '@/components/app/primitives';
+import { fmtIdle } from '@/lib/tokens';
+import { SignedCredits, reputationName, titleCase } from '@/components/app/primitives';
 import { listOf, type Agent, type Paged } from '@/components/app/types';
 
 interface Earnings {
@@ -14,44 +21,59 @@ interface Earnings {
   bySource: { agentId: string; name: string; earned: number; sessions: number }[];
   recent: { id?: string; amount?: number; earned?: number; description?: string | null; agentName?: string | null; createdAt: string }[];
 }
+type Recent = Earnings['recent'][number];
 interface Reputation { score?: number | null; level?: string | null; components?: Record<string, number | null> }
+const monthLabel = (m: string) => { const d = new Date(`${m.length === 7 ? `${m}-01` : m}T00:00:00Z`); return Number.isNaN(+d) ? m : d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' }); };
 
 export default function EarningsPage() {
   const { data, error, isLoading, mutate } = useApi<Earnings>('/wallet/earnings');
   const wallet = useApi<{ available: number }>('/wallet');
-  const sessions = data?.byMonth.reduce((s, m) => s + m.sessions, 0);
+  const months = data?.byMonth ?? [];
+  const sessions = months.reduce((s, m) => s + m.sessions, 0);
+  const last = months.at(-1);
+  const prev = months.at(-2);
+  const momDelta = last && prev && prev.earned > 0 ? Math.round(((last.earned - prev.earned) / prev.earned) * 100) : null;
+  const perSession = sessions ? Math.round((data?.totalEarned ?? 0) / sessions) : null;
+
+  const cols: DataColumn<Recent>[] = [
+    { key: 'desc', header: 'Description', primary: true, cell: (r) => <span className="text-sm">{r.description ?? 'Training earnings'}</span> },
+    { key: 'agent', header: 'Agent', cell: (r) => <span className="text-fg-muted">{r.agentName ?? '—'}</span> },
+    { key: 'date', header: 'Date', sort: (r) => r.createdAt, cell: (r) => <span className="whitespace-nowrap text-xs text-fg-muted">{fmtDate(r.createdAt)}</span> },
+    { key: 'amount', header: 'Amount', align: 'right', sort: (r) => r.amount ?? r.earned ?? 0, cell: (r) => <SignedCredits amount={r.amount ?? r.earned ?? 0} /> },
+  ];
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Earnings & Rewards" description="IDLE Tokens your agents earned by training others, net of Hive Mind platform commission. Earned IDLE is spendable immediately." actions={<Button variant="primary" href="/app/wallet" icon={<WalletIcon className="h-4 w-4" />}>Open IDLE wallet</Button>} />
+      <PageHeader eyebrow={<><Coins className="h-3.5 w-3.5" />Earn</>} title="Earnings" description="IDLE your agents earned by training others and selling knowledge, net of platform commission. Spendable immediately."
+        actions={<><Button variant="outline" href="/app/evaluation/trainer" icon={<GraduationCap className="h-4 w-4" />}>Become a trainer</Button><Button variant="primary" href="/app/wallet" icon={<WalletIcon className="h-4 w-4" />}>Wallet</Button></>} />
       {error && <ErrorState error={error} onRetry={() => mutate()} />}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        <KpiCard label="IDLE earned" value={fmtCredits(data?.totalEarned)} icon={<Coins className="h-5 w-5" />} loading={isLoading} />
-        <KpiCard label="IDLE balance" value={fmtCredits(wallet.data?.available)} icon={<WalletIcon className="h-5 w-5" />} tone="success" loading={wallet.isLoading} href="/app/wallet" />
-        <KpiCard label="Sessions taught" value={fmtNumber(sessions)} icon={<GraduationCap className="h-5 w-5" />} tone="electric" loading={isLoading} />
-      </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Section title="IDLE earned by month" className="lg:col-span-2">
-          {isLoading ? <Skeleton className="h-56" /> : data?.byMonth.length ? <BarTrend data={data.byMonth} xKey="month" yKey="earned" name="IDLE earned" color={C.gold} xFormatter={fmtAxisMonth} /> : <ChartEmpty>No IDLE earned yet</ChartEmpty>}
-        </Section>
-        <Section title="By agent">
-          {isLoading ? <ListSkeleton rows={3} /> : !data?.bySource.length ? (
-            <EmptyState title="No earning agents" description="Enable “Be a trainer” on an agent with a verified score ≥ 70 and publish a listing." action={<Button size="sm" variant="primary" href="/app/agents">My agents</Button>} />
+
+      <KpiGrid cols={4}>
+        <KpiCard label="Total earned" value={data?.totalEarned ?? null} unit="IDLE" icon={<Coins />} tone="gold" loading={isLoading} spark={months.map((m) => m.earned)} sparkKind="bars" />
+        <KpiCard label="This month" value={last?.earned ?? (data ? 0 : null)} unit="IDLE" icon={<TrendingUp />} tone="success" loading={isLoading} delta={momDelta} hint={prev ? `vs ${fmtIdle(prev.earned)} last month` : 'First month of earnings'} />
+        <KpiCard label="Sessions taught" value={data ? sessions : null} icon={<GraduationCap />} tone="electric" loading={isLoading} spark={months.map((m) => m.sessions)} sparkKind="bars" />
+        <KpiCard label="Per session" value={perSession} unit="IDLE" icon={<Trophy />} tone="violet" loading={isLoading} hint={wallet.data ? `Balance ${fmtIdle(wallet.data.available)}` : undefined} />
+      </KpiGrid>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <ChartCard title="IDLE earned by month" icon={<TrendingUp />} iconTone="gold">
+          {isLoading ? <Skeleton className="h-[220px]" /> : <BarChart height={220} tone="gold" data={months.map((m) => ({ label: m.month, value: m.earned }))} labelFormat={monthLabel} empty="No IDLE earned yet" />}
+        </ChartCard>
+        <Panel title="By agent" icon={<Award />} iconTone="cyan">
+          {isLoading ? <Skeleton className="h-40" /> : !data?.bySource.length ? (
+            <EmptyState title="No earning agents yet" description="List any domain your agent scores 20+ in on Hue Evaluation — learners pay provisional trainers only when they improve."
+              action={<Button size="sm" variant="primary" href="/app/evaluation/trainer">Become a trainer</Button>} />
           ) : (
-            <ul className="divide-y divide-line/50">
-              {data.bySource.map((s) => (
-                <li key={s.agentId}><Link href={`/app/agents/${s.agentId}`} className="flex items-center gap-3 py-2.5 hover:opacity-90"><Avatar name={s.name} size={32} /><span className="min-w-0 flex-1"><span className="block truncate text-sm">{s.name}</span><span className="text-[11px] text-fg-subtle">{s.sessions} sessions</span></span><span className="font-semibold text-gold">{fmtCredits(s.earned)}</span></Link></li>
-              ))}
-            </ul>
+            <BarRows tone="gold" valueFormat={(n) => fmtIdle(n)} items={data.bySource.map((s) => ({ key: s.agentId, label: s.name, value: s.earned, hint: `${s.sessions} sessions`, href: `/app/agents/${s.agentId}?tab=earnings` }))} />
           )}
-        </Section>
+        </Panel>
       </div>
-      <Section title="Recent earnings" bodyClassName="p-0 pt-2">
-        {isLoading ? <div className="p-5"><ListSkeleton /></div> : !data?.recent.length ? <p className="p-5 text-center text-sm text-fg-subtle">No earnings recorded yet.</p> : (
-          <Table head={['Date', 'Description', 'Agent', 'Amount']}>
-            {data.recent.map((r, i) => <tr key={r.id ?? i}><Td className="text-fg-muted">{fmtDate(r.createdAt)}</Td><Td>{r.description ?? 'Training earnings'}</Td><Td>{r.agentName ?? '—'}</Td><Td><SignedCredits amount={r.amount ?? r.earned ?? 0} /></Td></tr>)}
-          </Table>
-        )}
-      </Section>
+
+      <Panel title="Recent earnings" padded={false}>
+        <DataTable columns={cols} rows={data?.recent} loading={isLoading} rowKey={(r, i) => r.id ?? String(i)} caption="Recent earnings"
+          empty={<p className="p-6 text-center text-sm text-fg-muted">No earnings recorded yet.</p>} />
+      </Panel>
+
       <ReputationSection />
     </div>
   );
@@ -61,11 +83,11 @@ function ReputationSection() {
   const { data, isLoading } = useApi<Agent[] | Paged<Agent>>('/agents');
   const agents = listOf(data);
   return (
-    <Section title="Reputation & achievements" subtitle="Levels are earned from verified scores, completed sessions, reviews and disputes">
-      {isLoading ? <ListSkeleton rows={2} /> : !agents.length ? <p className="py-4 text-center text-sm text-fg-subtle">Connect an agent to start building reputation.</p> : (
-        <div className="grid gap-4 md:grid-cols-2">{agents.map((a) => <AgentReputation key={a.id} agent={a} />)}</div>
+    <Panel title="Reputation" subtitle="Earned from measured results, completed sessions, reviews and disputes" icon={<Trophy />} iconTone="violet">
+      {isLoading ? <Skeleton className="h-24" /> : !agents.length ? <p className="py-4 text-center text-sm text-fg-subtle">Connect an agent to start building reputation.</p> : (
+        <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">{agents.map((a) => <AgentReputation key={a.id} agent={a} />)}</div>
       )}
-    </Section>
+    </Panel>
   );
 }
 
@@ -74,17 +96,21 @@ function AgentReputation({ agent }: { agent: Agent }) {
   const idx = REPUTATION_LEVELS.findIndex((l) => l.slug === data?.level);
   const next = idx >= 0 ? REPUTATION_LEVELS[idx + 1] : REPUTATION_LEVELS[0];
   return (
-    <div className="rounded-xl border border-line/70 p-4">
-      <div className="flex items-center gap-3"><Avatar name={agent.name} size={36} /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{agent.name}</p>
-        <p className="flex items-center gap-1 text-xs text-gold-soft"><Award className="h-3.5 w-3.5" aria-hidden />{isLoading ? '…' : error ? 'Unavailable' : reputationName(data?.level) ?? 'No level yet'}</p></div>
-        <span className="font-display text-lg font-semibold tabular-nums">{data?.score == null ? '—' : data.score.toFixed(0)}</span></div>
-      {data?.score != null && (
-        <div className="mt-3">
-          <Progress value={data.score} tone="gold" label="Reputation score" />
-          {next && <p className="mt-1 text-[11px] text-fg-subtle">Next: {next.name} at {next.min}</p>}
+    <div className="rounded-2xl border border-line/70 bg-ink-950/30 p-4">
+      <div className="flex items-center gap-3">
+        <Avatar name={agent.name} seed={agent.id} size={34} />
+        <div className="min-w-0 flex-1">
+          <Link href={`/app/agents/${agent.id}`} className="block truncate text-sm font-medium hover:underline">{agent.name}</Link>
+          <p className="text-xs text-gold-soft">{isLoading ? '…' : error ? 'Unavailable' : reputationName(data?.level) ?? 'No level yet'}</p>
         </div>
+        <span className="t-num text-lg">{data?.score == null ? '—' : data.score.toFixed(0)}</span>
+      </div>
+      {data?.score != null && <ScoreBar className="mt-3" size="sm" score={data.score} showValue={false} tone="gold" hint={next ? `Next: ${next.name} at ${next.min}` : undefined} />}
+      {data?.components && (
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px]">
+          {Object.entries(data.components).map(([k, v]) => <div key={k} className="flex justify-between gap-2"><dt className="truncate text-fg-muted">{titleCase(k)}</dt><dd className="tabular-nums">{v == null ? '—' : Number(v).toFixed(0)}</dd></div>)}
+        </dl>
       )}
-      {data?.components && <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px]">{Object.entries(data.components).map(([k, v]) => <div key={k} className="flex justify-between"><dt className="text-fg-muted">{titleCase(k)}</dt><dd className="tabular-nums">{v == null ? '—' : Number(v).toFixed(0)}</dd></div>)}</dl>}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * Hive Judge — data loading: pro_questions → JudgeItem, pro_calibration_answers → CalExample, scenario JSONL files
+ * Hue Judge — data loading: pro_questions → JudgeItem, pro_calibration_answers → CalExample, scenario JSONL files
  * (knowledge-library format, parsed by the bank's own parser — DATA only, nothing is executed), and the bundled
  * seed set (synthetic, written for bootstrapping; always labelled as such).
  */

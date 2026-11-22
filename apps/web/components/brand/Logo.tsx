@@ -4,7 +4,7 @@ import { clsx as cn } from 'clsx';
 import { HIVE_SPECTRUM, hexPoints, honeycomb } from './hex';
 
 /**
- * Hive Mind mark: seven hive cells cut from one shifting colour gradient. Each cell is an agent with
+ * Hue mark: seven hexagon cells cut from one shifting colour gradient. Each cell is an agent with
  * its own colour; together they form the hive. The gradient slowly shifts hue (motion-safe only).
  * Geometry is on a 48×48 grid and is shared with app/icon.svg, the app icons and the OG image.
  */
@@ -41,22 +41,34 @@ export function LogoMark({ size = 36, className, animate = false, tone = 'color'
   );
 }
 
-/** "Hive" + spectrum "Mind" wordmark. */
-export function Wordmark({ className }: { className?: string }) {
+/**
+ * Hue wordmark. `short` = "Hue" in the spectrum (logo text, tight spaces); `full` = "Hue Mind" lockup.
+ * The spectrum on "Hue" slowly drifts (motion-safe only, see .text-gold-gradient).
+ */
+export function Wordmark({ className, variant = 'full' }: { className?: string; variant?: 'short' | 'full' }) {
   return (
-    <span className={cn('whitespace-nowrap font-display font-bold tracking-[-0.02em]', className)}>
-      <span className="text-fg">Hive</span><span className="text-gold-gradient">Mind</span>
+    <span className={cn('whitespace-nowrap font-display font-bold tracking-[-0.03em]', className)}>
+      <span className="text-gold-gradient">Hue</span>{variant === 'full' && <span className="ml-[0.22em] text-fg">Mind</span>}
     </span>
   );
 }
 
-export function Logo({ href = '/', compact, className }: { href?: string; compact?: boolean; className?: string }) {
+/**
+ * Mark + wordmark, linked. Default is the full "Hue Mind" lockup with the tagline; `compact` drops the
+ * tagline; `short` shows just "Hue" (narrow headers, collapsed rails). `tag` adds a small chip (e.g. ADMIN).
+ */
+export function Logo({ href = '/', compact, short, tag, size = 34, className }: {
+  href?: string; compact?: boolean; short?: boolean; tag?: string; size?: number; className?: string;
+}) {
   return (
-    <Link href={href} className={cn('flex items-center gap-2.5', className)} aria-label="Hive Mind — Agent Intelligence Exchange, home">
-      <LogoMark animate />
+    <Link href={href} className={cn('flex items-center gap-2.5', className)} aria-label="Hue Mind — Agent Intelligence Exchange, home">
+      <LogoMark animate size={size} />
       <span className="flex flex-col leading-none">
-        <Wordmark className="text-[21px] leading-none" />
-        {!compact && <span className="mt-[5px] whitespace-nowrap text-[7.6px] font-semibold uppercase leading-none tracking-[0.13em] text-fg-muted">Agent Intelligence Exchange</span>}
+        <span className="flex items-center gap-2">
+          <Wordmark variant={short ? 'short' : 'full'} className="text-[20px] leading-none" />
+          {tag && <span className="rounded-md border border-gold/40 bg-gold/10 px-1.5 py-[3px] text-[9.5px] font-bold leading-none tracking-[0.16em] text-gold">{tag}</span>}
+        </span>
+        {!compact && !short && <span className="mt-[5px] whitespace-nowrap text-[7.6px] font-semibold uppercase leading-none tracking-[0.15em] text-fg-subtle">Agent Intelligence Exchange</span>}
       </span>
     </Link>
   );

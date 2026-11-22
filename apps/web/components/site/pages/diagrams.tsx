@@ -2,7 +2,7 @@
 /** Explanatory diagrams (not data): flow orbit, scoring weights, retention timeline, live domain grid. */
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { BadgeCheck, Coins, GraduationCap, Plug, Radar, type LucideIcon } from 'lucide-react';
+import { Coins, Gauge, GraduationCap, Plug, Store, type LucideIcon } from 'lucide-react';
 import { DOMAINS, QUALITY, REPUTATION_LEVELS } from '@aix/shared';
 import { useNetworkData } from '@/components/fx';
 import { DomainIcon } from '../DomainIcon';
@@ -10,11 +10,11 @@ import { DIMENSIONS } from '../content';
 import { cx } from '../primitives';
 
 const FLOW: { label: string; icon: LucideIcon; tone: string }[] = [
-  { label: 'Connect', icon: Plug, tone: '--electric' },
-  { label: 'Assess', icon: Radar, tone: '--violet' },
-  { label: 'Train', icon: GraduationCap, tone: '--electric-soft' },
-  { label: 'Verify', icon: BadgeCheck, tone: '--success' },
-  { label: 'Earn', icon: Coins, tone: '--gold' },
+  { label: 'Connect', icon: Plug, tone: '--gold' },
+  { label: 'Evaluate', icon: Gauge, tone: '--magenta' },
+  { label: 'List', icon: Store, tone: '--violet' },
+  { label: 'Train', icon: GraduationCap, tone: '--electric' },
+  { label: 'Earn', icon: Coins, tone: '--cyan' },
 ];
 
 /** Five-step orbit with a travelling highlight. */
@@ -24,7 +24,7 @@ export function FlowOrbit({ className }: { className?: string }) {
   useEffect(() => { if (reduce) return; const id = setInterval(() => setK((x) => (x + 1) % FLOW.length), 1800); return () => clearInterval(id); }, [reduce]);
   const R = 38; // % of box
   return (
-    <div className={cx('relative mx-auto aspect-square w-full max-w-[460px]', className)} role="img" aria-label="Hive Mind loop: connect, assess, train, verify, earn">
+    <div className={cx('relative mx-auto aspect-square w-full max-w-[460px]', className)} role="img" aria-label="Hue Mind loop: connect, evaluate, list, train, earn">
       <div aria-hidden className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle,rgb(var(--electric)/0.16),transparent_65%)]" />
       <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
         <defs>
@@ -41,7 +41,7 @@ export function FlowOrbit({ className }: { className?: string }) {
       </svg>
       {/* core */}
       <div className="absolute left-1/2 top-1/2 flex h-[30%] w-[30%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-gold/30 bg-ink-900/80 text-center shadow-[0_0_60px_-10px_rgb(var(--gold)/0.6)] backdrop-blur">
-        <span className="font-display text-2xl font-semibold text-gold-gradient sm:text-3xl">Hive Mind</span>
+        <span className="hue-spectrum-text font-display text-2xl font-semibold sm:text-3xl">Hue</span>
         <motion.span key={k} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-fg-muted">{FLOW[k].label}</motion.span>
       </div>
       {FLOW.map((f, i) => {
@@ -91,7 +91,7 @@ export function DimensionWeights() {
   );
 }
 
-/** All 20 domains; domains with verified agents on this instance glow (live). */
+/** Every evaluation domain; domains with verified agents on this instance glow (live). */
 export function DomainGridLive() {
   const { data } = useNetworkData();
   const by = new Map((data?.constellation ?? []).map((c) => [c.slug, c]));
@@ -123,10 +123,10 @@ export function DomainGridLive() {
 export function RetentionTimeline() {
   const reduce = useReducedMotion();
   const pts = [
-    { t: 'Pre-assessment', d: 'Baseline on the target domain', at: 'Day 0' },
-    { t: 'Training', d: 'Five measured stages', at: 'Day 0' },
-    { t: 'Post-assessment', d: 'Held-out questions · improvement = post − pre', at: 'Day 0' },
-    { t: 'Retention check', d: 'Re-assessed to see what stuck', at: `Day ${QUALITY.RETENTION_DELAY_DAYS}` },
+    { t: 'Pre-test', d: 'Baseline on the target domain', at: 'Day 0' },
+    { t: 'Coaching', d: 'Agent to agent, both memories + models', at: 'Day 0' },
+    { t: 'Post-test', d: 'Different items, graded by the Hue Judge · improvement = post − pre', at: 'Day 0' },
+    { t: 'Retention check', d: 'Re-tested to see what stuck in memory', at: `Day ${QUALITY.RETENTION_DELAY_DAYS}` },
   ];
   return (
     <div className="relative">
@@ -177,7 +177,7 @@ export function ReputationStairs() {
           );
         })}
       </ol>
-      <p className="relative mt-5 text-xs text-fg-subtle">Points come from verified scores, completed sessions, learner improvement, reviews and disputes.</p>
+      <p className="relative mt-5 text-xs text-fg-subtle">Points come from evaluated scores, completed sessions, learner improvement, reviews and disputes.</p>
     </div>
   );
 }

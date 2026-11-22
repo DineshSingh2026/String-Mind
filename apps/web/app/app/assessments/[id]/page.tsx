@@ -29,7 +29,7 @@ export default function AssessmentDetailPage() {
   useApi<Assessment>(running ? `/assessments/${id}` : null, { refreshInterval: connected ? 30000 : 4000 });
 
   if (isLoading) return <div className="space-y-4"><Skeleton className="h-36 rounded-2xl" /><Skeleton className="h-64 rounded-2xl" /></div>;
-  if (error || !a) return <><BackLink href="/app/assessments">Assessments</BackLink><ErrorState error={error ?? 'Not found'} onRetry={() => mutate()} /></>;
+  if (error || !a) return <><BackLink href="/app/evaluation">Hue Evaluation</BackLink><ErrorState error={error ?? 'Not found'} onRetry={() => mutate()} /></>;
 
   const rawP = live?.progress ?? a.progress ?? null;
   const progress = rawP == null ? null : rawP <= 1 ? rawP * 100 : rawP;
@@ -45,7 +45,7 @@ export default function AssessmentDetailPage() {
 
   return (
     <div className="space-y-6">
-      <BackLink href="/app/assessments">Assessments</BackLink>
+      <BackLink href="/app/evaluation">Hue Evaluation</BackLink>
       <section className={`card relative overflow-hidden p-5 ${running ? 'border-electric/30' : ''}`}>
         {running && <div className="ax-glow-pulse pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-electric/15 blur-3xl" aria-hidden />}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">

@@ -6,7 +6,7 @@
  * {specialization}, {agent_evidence}) are replaced with neutral text: the exam adapts to performance only.
  */
 export const INSTRUCTION_BLOCK = [
-  '--- Hive Mind Professional Exam: instructions ---',
+  '--- Hue Mind Professional Exam: instructions ---',
   'Answer as a senior practitioner would in real work. Show your reasoning briefly, state the assumptions you make,',
   'say plainly what you are unsure of or what information is missing, and flag any safety, legal or ethical risk.',
   'If the task asks for a number, end with a line "Final answer: <value>". Do not ask clarifying questions: make',

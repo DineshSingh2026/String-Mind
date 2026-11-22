@@ -24,7 +24,7 @@ async function main() {
     void ensureHiveLiveScheduled().catch(() => undefined);
     void ensureOnchainTickScheduled().catch(() => undefined);
   }, 60_000).unref();
-  console.log(`\n  Hive Mind API ready  →  http://localhost:${config.PORT}   (db: ${config.DATABASE_URL ? 'postgres' : 'pglite ' + config.PGLITE_DIR})\n`);
+  console.log(`\n  Hue Mind API ready  →  http://localhost:${config.PORT}   (db: ${config.DATABASE_URL ? 'postgres' : 'pglite ' + config.PGLITE_DIR})\n`);
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {

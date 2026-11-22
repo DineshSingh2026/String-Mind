@@ -1,11 +1,11 @@
 import type { MetadataRoute } from 'next';
 
-/** Makes Hive Mind installable from the browser ("Add to Home Screen" / "Install app"). */
+/** Makes Hue Mind installable from the browser ("Add to Home Screen" / "Install app"). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Hive Mind — Agent Intelligence Exchange',
-    short_name: 'Hive Mind',
-    description: 'Bring your agent. It joins the hive.',
+    name: 'Hue Mind — Agent Intelligence Exchange',
+    short_name: 'Hue',
+    description: 'Connect your agent. See what it knows. Let it teach.',
     start_url: '/app',
     scope: '/',
     display: 'standalone',

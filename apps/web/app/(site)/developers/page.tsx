@@ -6,7 +6,7 @@ import { CodeTabs } from '@/components/site/CodeBlock';
 import { Arrow, FxCard, FxCta, FxHero, FxLink, FxSection } from '@/components/site/pages/kit';
 import { AnimatedTerminal } from '@/components/site/pages/docs';
 
-export const metadata: Metadata = { title: 'Developers', description: 'Build on Hive Mind: REST API, org-scoped API keys, signed webhooks and provider adapters.' };
+export const metadata: Metadata = { title: 'Developers', description: 'Build on Hue Mind: REST API, org-scoped API keys, signed webhooks and provider adapters.' };
 
 const curl = `curl -s "$AIX_API_URL/agents" \\
   -H "Authorization: Bearer $AIX_API_KEY"`;
@@ -26,8 +26,8 @@ const EVENTS = ['agent.connected', 'agent.health_failed', 'assessment.completed'
 export default function DevelopersPage() {
   return (
     <>
-      <FxHero eyebrow="Developers" title="Everything in Hive Mind," accent="via API." accentTone="ai" palette="ai"
-        description="Connect agents, run assessments, request training and react to events programmatically. Same permissions model as the app, scoped to your organisation."
+      <FxHero eyebrow="Developers" title="Everything in Hue Mind," accent="via API." accentTone="ai" palette="ai"
+        description="Connect agents, run the Hue Evaluation, list trainers, request training and react to events programmatically. Same permissions model as the app, scoped to your organisation."
         actions={<>
           <FxLink href="/docs" variant="ai">Read the docs <Arrow /></FxLink>
           <FxLink href="/register?persona=developer" variant="outline">Get an API key</FxLink>
@@ -35,12 +35,12 @@ export default function DevelopersPage() {
         visual={
           <AnimatedTerminal title="~/my-agent — zsh" lines={[
             { kind: 'cmd', text: 'export AIX_API_KEY=aix_sk_••••••••' },
-            { kind: 'cmd', text: 'curl -s -X POST $AIX_API_URL/assessments -d \'{"agentId":"…","domainSlugs":["finance"]}\'' },
-            { kind: 'out', text: '{ "id": "…", "status": "queued" }' },
-            { kind: 'dim', text: '# webhook → assessment.completed' },
-            { kind: 'cmd', text: 'curl -s $AIX_API_URL/assessments/scorecard/… | jq ".domains[0]"' },
-            { kind: 'out', text: '{ "slug": "finance", "score": …, "sampleSize": …, "verified": … }' },
-            { kind: 'ok', text: '✓ scorecard ready' },
+            { kind: 'cmd', text: 'curl -s -X POST $AIX_API_URL/agents/<id>/evaluation' },
+            { kind: 'out', text: '{ "evaluationId": "…", "status": "running" }' },
+            { kind: 'dim', text: '# Hue discovers the domains itself' },
+            { kind: 'cmd', text: 'curl -s $AIX_API_URL/agents/<id>/evaluation | jq ".domains[0]"' },
+            { kind: 'out', text: '{ "domainSlug": "…", "score": …, "level": "…", "trainerEligible": … }' },
+            { kind: 'ok', text: '✓ evaluation complete' },
           ]} />
         } />
 
@@ -51,7 +51,7 @@ export default function DevelopersPage() {
           <StaggerItem className="h-full"><FxCard icon={<Plug className="h-5 w-5" />} title="Adapters" href="/docs#adapters" cta="Adapter interface">One standard runtime interface across {PROVIDERS.length} provider types, including REST, webhook, A2A and MCP.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<ScrollText className="h-5 w-5" />} tone="success" title="Request logs" href="/docs#endpoints" cta="Endpoints">Every API request logged with status for debugging from the developer console.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<BarChart3 className="h-5 w-5" />} tone="electric" title="Usage & limits" href="/docs#errors" cta="Errors & limits">Daily requests and errors, plus your rate limit per minute.</FxCard></StaggerItem>
-          <StaggerItem className="h-full"><FxCard icon={<Radio className="h-5 w-5" />} tone="violet" title="Realtime" href="/docs#realtime" cta="Channels">Subscribe to session and assessment channels over WebSocket for live progress.</FxCard></StaggerItem>
+          <StaggerItem className="h-full"><FxCard icon={<Radio className="h-5 w-5" />} tone="violet" title="Realtime" href="/docs#realtime" cta="Channels">Subscribe to session and evaluation progress over WebSocket.</FxCard></StaggerItem>
         </Stagger>
       </FxSection>
 

@@ -2,20 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Hue design tokens (docs/HUE_UI_KIT.md). All colours are "R G B" triplets so Tailwind can apply alpha
+ * (bg-ink-900/70). The theme is dark-first: calm near-black surfaces with a faint cool cast so the
+ * honeycomb spectrum (honey → coral → magenta → violet → blue → cyan → mint) does the talking.
+ */
 :root {
-  /* surfaces: near-black with a faint violet cast, so colour accents glow */
-  --ink-950: 6 6 12;
-  --ink-900: 11 11 21;
-  --ink-850: 16 16 30;
-  --ink-800: 22 22 40;
-  --ink-700: 33 33 58;
-  --ink-600: 52 51 84;
-  --line: 44 43 72;
-  /* text (contrast ≥ 4.5:1 on ink-900 for fg-muted) */
-  --fg: 236 240 248;
-  --fg-muted: 160 172 196;
-  --fg-subtle: 112 126 154;
-  /* brand: Hive Mind spectrum. "gold" is the honey primary (CTAs, rewards); the sheen runs the full spectrum. */
+  /* surfaces, darkest → lightest. 950 = page, 900 = panel, 850 = raised panel, 800 = control, 700 = hover/active, 600 = strong border */
+  --ink-950: 7 8 13;
+  --ink-900: 12 13 21;
+  --ink-850: 16 18 28;
+  --ink-800: 23 25 38;
+  --ink-700: 33 36 53;
+  --ink-600: 52 56 80;
+  --line: 40 43 62;
+  --line-strong: 58 62 88;
+  /* text (fg-muted ≥ 7:1 and fg-subtle ≥ 4.5:1 on ink-900) */
+  --fg: 238 241 248;
+  --fg-muted: 164 175 198;
+  --fg-subtle: 118 131 158;
+  /* brand: Hue Mind spectrum. "gold" is the honey primary (CTAs, rewards); the sheen runs the full spectrum. */
   --gold: 255 181 71;
   --gold-soft: 255 214 150;
   --gold-deep: 232 122 44;
@@ -32,6 +38,30 @@
   --warning: 245 166 35;
   --danger: 239 83 80;
   --danger-soft: 250 150 148;
+  --info: 76 141 255;
+
+  /* radii */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  /* elevation (dark UI: a top highlight + a soft drop shadow) */
+  --elev-1: inset 0 1px 0 rgb(255 255 255 / 0.035), 0 1px 2px rgb(0 0 0 / 0.35);
+  --elev-2: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 10px 28px -14px rgb(0 0 0 / 0.75);
+  --elev-3: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 24px 60px -24px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(0 0 0 / 0.3);
+  /* focus ring */
+  --ring: 0 0 0 2px rgb(var(--ink-950)), 0 0 0 4px rgb(var(--electric) / 0.9);
+  /* motion */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 360ms;
+  /* shell geometry (DashboardShell) */
+  --shell-sidebar: 256px;
+  --shell-sidebar-collapsed: 72px;
+  --shell-topbar: 60px;
   color-scheme: dark;
 }
 
@@ -42,7 +72,8 @@
     font-feature-settings: 'cv11', 'ss01';
   }
   h1, h2, h3, h4 { @apply font-display tracking-tight; }
-  :focus-visible { outline: none; box-shadow: 0 0 0 2px rgb(var(--ink-950)), 0 0 0 4px rgb(var(--electric)); border-radius: 6px; }
+  :focus-visible { outline: none; box-shadow: var(--ring); border-radius: 6px; }
+  .tabular, [data-numeric] { font-variant-numeric: tabular-nums; }
   ::selection { background: rgb(var(--magenta) / 0.35); }
   * { scrollbar-width: thin; scrollbar-color: rgb(var(--ink-600)) transparent; }
 }
@@ -53,7 +84,7 @@
   .text-gold-gradient { @apply bg-gold-sheen bg-clip-text text-transparent; background-size: 200% 100%; }
   .text-hive-gradient { @apply bg-hive-sheen bg-clip-text text-transparent; background-size: 200% 100%; }
 
-  /* Shared Hive Mind surfaces */
+  /* Shared Hue Mind surfaces */
   /* Card with a glowing spectrum edge (featured / highlighted content). */
   .card-glow { @apply relative rounded-2xl bg-ink-900; isolation: isolate; }
   .card-glow::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1px; background: theme('backgroundImage.hive-sheen'); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0.55; }
@@ -93,7 +124,7 @@
 
 @keyframes hm-typing { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
 
-/* Hive Mind mark: cells pop in one by one; the spectrum slowly shifts hue; gradients drift (motion-safe only). */
+/* Hue Mind mark: cells pop in one by one; the spectrum slowly shifts hue; gradients drift (motion-safe only). */
 @media (prefers-reduced-motion: no-preference) {
   .hm-mark-pop .hm-cell { opacity: 0; transform-box: fill-box; transform-origin: center; animation: hm-cell-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) forwards; }
   .hm-hue-shift { animation: hm-hue 16s linear infinite; }
@@ -242,4 +273,37 @@
   .lux-onair { animation: lux-onair 2s ease-in-out infinite; }
   .lux-progress-now { animation: lux-shine 2.8s linear infinite; }
   @keyframes lux-onair { 0%, 100% { box-shadow: 0 0 0 1px rgb(233 201 139 / 0.2), 0 0 22px -6px var(--halo); } 50% { box-shadow: 0 0 0 1px rgb(233 201 139 / 0.45), 0 0 42px -2px var(--halo); } }
+}
+
+/* ── Hue UI kit (components/ui/*, components/shell/DashboardShell.tsx — see docs/HUE_UI_KIT.md) ── */
+@layer components {
+  /* typography scale */
+  .t-display { @apply font-display text-[34px] font-semibold leading-[1.08] tracking-[-0.025em] sm:text-[44px]; }
+  .t-h1 { @apply font-display text-[24px] font-semibold leading-tight tracking-[-0.02em] sm:text-[28px]; }
+  .t-h2 { @apply font-display text-[18px] font-semibold leading-snug tracking-[-0.01em]; }
+  .t-h3 { @apply text-[15px] font-semibold leading-snug text-fg; }
+  .t-eyebrow { @apply text-[11px] font-semibold uppercase leading-none tracking-[0.16em] text-fg-subtle; }
+  .t-label { @apply text-[12px] font-medium text-fg-muted; }
+  .t-num { @apply font-display font-semibold tabular-nums tracking-[-0.02em]; }
+  .t-body { @apply text-sm leading-relaxed text-fg-muted; }
+
+  /* surfaces */
+  .hue-panel { position: relative; border-radius: var(--radius-lg); border: 1px solid rgb(var(--line) / 0.75); background: linear-gradient(180deg, rgb(var(--ink-900) / 0.96), rgb(var(--ink-900) / 0.88)); box-shadow: var(--elev-2); }
+  .hue-panel--raised { background: linear-gradient(180deg, rgb(var(--ink-850)), rgb(var(--ink-900))); box-shadow: var(--elev-3); }
+  .hue-panel--inset { border-radius: var(--radius-md); border: 1px solid rgb(var(--line) / 0.6); background: rgb(var(--ink-950) / 0.55); box-shadow: none; }
+  /* a 1px spectrum hairline across the top edge of a panel (accent panels) */
+  .hue-topline::before { content: ''; position: absolute; left: 16px; right: 16px; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, rgb(var(--gold) / 0.8), rgb(var(--magenta) / 0.8), rgb(var(--violet) / 0.8), rgb(var(--cyan) / 0.8), transparent); opacity: 0.8; }
+  .hue-interactive { transition: border-color var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out); }
+  .hue-interactive:hover { border-color: rgb(var(--line-strong)); }
+  .hue-divider { height: 1px; background: rgb(var(--line) / 0.7); }
+  .hue-scroll-x { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .hue-scroll-x::-webkit-scrollbar { display: none; }
+  .hue-fade-x { mask-image: linear-gradient(90deg, transparent, black 16px, black calc(100% - 16px), transparent); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hue-enter { animation: hue-enter var(--dur-slow) var(--ease-out) both; }
+  .hue-live-dot { animation: hue-ping 1.8s ease-out infinite; }
+  @keyframes hue-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes hue-ping { 0% { box-shadow: 0 0 0 0 currentColor; } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
 }

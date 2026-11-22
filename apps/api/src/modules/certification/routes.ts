@@ -56,7 +56,7 @@ async function agentOverview(agent: typeof schema.agents.$inferSelect) {
   ]);
   const slugs = new Set<string>([
     ...caps.map((c) => c.slug), ...exams.map((e) => e.domainSlug), ...evidence.map((e) => e.domainSlug),
-    ...lives.map((l) => l.domainSlug), ...certs.map((c) => c.domainSlug), ...((agent.claimedDomains ?? []) as string[]),
+    ...lives.map((l) => l.domainSlug), ...certs.map((c) => c.domainSlug),
   ]);
   const examView = (e: typeof exams[number] | undefined) => e ? {
     id: e.id, status: e.status, mode: e.mode, score: e.score, confidence: e.confidence, completedAt: e.completedAt, createdAt: e.createdAt,

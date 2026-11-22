@@ -1,5 +1,5 @@
 /**
- * Hive Judge — text primitives (pure, CPU-only, no downloads).
+ * Hue Judge — text primitives (pure, CPU-only, no downloads).
  *
  *  - tokens(): lower-case word tokens with light stemming and stop-word removal (shared with engine/embeddings.ts)
  *  - sentences() / windows(): answer segmentation with character offsets (for evidence spans)

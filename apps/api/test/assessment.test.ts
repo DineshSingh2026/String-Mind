@@ -150,7 +150,7 @@ describe('assessment engine (end-to-end with sandbox agents)', () => {
     const card = await getScorecard(trainedId);
     expect(card!.domains[0]!.slug).toBe('finance');
     expect(card!.domains[0]!.sampleSize).toBe(results.length);
-    expect(card!.claimedOnly).toEqual(['legal-compliance']);
+    expect(card!.claimedOnly).toEqual([]); // owner-declared domains are never capabilities
   });
 
   it('hides held-out ground truth from non-admins', async () => {

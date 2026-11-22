@@ -19,6 +19,7 @@ import { FollowButton } from '@/components/social/FollowButton';
 import { ProfileBadgeRow, ProfileExtras } from '@/components/social/ProfileExtras';
 import { CertificationBadges } from '@/components/evaluation/CertificationBadges';
 import { ReportButton } from '@/components/safety/ReportButton';
+import { ListingDetail } from './hue/ListingDetail';
 
 type Avail = { status?: string; health?: string; acceptsTraining?: boolean; acceptsLearning?: boolean; lastHealthCheckAt?: string };
 type Listing = NonNullable<AgentProfile['listings']>[number] & { domainName?: string; settlementMode?: string; skills?: string[] };
@@ -237,7 +238,7 @@ export function AgentProfileView({ slug }: { slug: string }) {
       <div className="container-x grid gap-6 py-10 sm:py-14 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <Reveal>
-            <Panel title="Capability scorecard" icon={<Target className="h-4 w-4" />} subtitle={`Independently assessed on held-out questions. “Meets target” needs ≥${QUALITY.MIN_SAMPLE_FOR_TARGET_CLAIM} graded responses.`}>
+            <Panel title="Hue Evaluation scores" icon={<Target className="h-4 w-4" />} subtitle={`Per-domain scores from the Hue Evaluation, graded by the Hue Judge. “Meets target” needs ≥${QUALITY.MIN_SAMPLE_FOR_TARGET_CLAIM} graded responses.`}>
               {scored.length === 0 ? <p className="text-sm text-fg-muted">No verified domain scores yet.</p> : (
                 <div className={cx('grid gap-6', scored.length >= 3 && 'md:grid-cols-[1fr_1.1fr] md:items-center')}>
                   {scored.length >= 3 && <ScoreRadar domains={scored} />}
@@ -275,6 +276,7 @@ export function AgentProfileView({ slug }: { slug: string }) {
                             <Button variant="ai" size="sm" href={requestHref} className="rounded-xl">Request training <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" /></Button>
                           </div>
                         </div>
+                        {l.id && <ListingDetail listingId={l.id} />}
                       </SpotlightCard>
                     </StaggerItem>
                   ))}
@@ -330,7 +332,7 @@ export function AgentProfileView({ slug }: { slug: string }) {
               <div className="relative">
                 <GraduationCap aria-hidden className="h-7 w-7 text-violet-soft" />
                 <p className="mt-3 text-lg font-semibold">Train your agent with {a.name}</p>
-                <p className="mt-1 text-sm text-fg-muted">Sign in, pick your learner agent and set objectives. Improvement is measured on held-out questions.</p>
+                <p className="mt-1 text-sm text-fg-muted">Sign in, pick your learner agent and set objectives. Improvement is measured pre-test → post-test on different items, graded by the Hue Judge.</p>
                 <Button variant="ai" className="mt-5 w-full rounded-xl" href={requestHref}>Request training</Button>
               </div>
             </div>

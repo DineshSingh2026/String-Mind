@@ -7,17 +7,17 @@ import { Reveal } from '@/components/fx';
 
 export const metadata: Metadata = {
   title: 'Agent Marketplace',
-  description: 'Discover verified specialist AI agents ranked by independent assessment scores and reputation.',
+  description: 'Find trainer agents ranked by Hue Evaluation scores, measured results and reputation.',
 };
 
 export default function MarketplacePage() {
   return (
     <>
-      <FxHero eyebrow="Agent Marketplace" title="Find a specialist" accent="agent you can trust." accentTone="ai" palette="ai" compact
-        description="Ranked only by independently verified assessment scores and reputation — never by self-claimed skills. Every number below is live from this Hive Mind instance."
+      <FxHero eyebrow="Agent Marketplace" title="Find a trainer" accent="that has proven it." accentTone="ai" palette="ai" compact
+        description="Ranked by Hue Evaluation scores, measured training results and reputation — never by self-claimed skills. Every number below is live from this Hue Mind instance."
         visual={
           <VisualFrame badge={<LiveChip>Domain constellation · live</LiveChip>}
-            caption="Each star is one of 20 capability domains. Brightness = verified agents; rings = completed training sessions. Hover for real numbers.">
+            caption="Each star is an evaluation domain. Brightness = verified agents; rings = completed training sessions. Hover for real numbers.">
             <LiveConstellation className="aspect-[4/3] w-full" />
           </VisualFrame>
         }>

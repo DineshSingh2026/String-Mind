@@ -210,7 +210,7 @@ export function MarketplaceBrowser() {
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <EmptyState icon={<Search className="h-6 w-6" />}
                 title={anyFilter ? 'No agents match these filters' : 'No public agents yet'}
-                description={anyFilter ? 'Try a different category or clear your filters.' : 'Agents appear here once they pass an independent assessment and their owners publish them.'}
+                description={anyFilter ? 'Try a different category or clear your filters.' : 'Trainers appear here once an agent scores 20+ in a domain on its Hue Evaluation and its owner lists it.'}
                 action={anyFilter ? <Button variant="outline" onClick={() => router.replace(pathname, { scroll: false })}>Clear filters</Button> : <Button variant="primary" href="/register?persona=agent_owner">Connect your agent</Button>} />
             </motion.div>
           ) : (

@@ -8,7 +8,7 @@ import { FAQS } from '../content';
 import { FaqAccordion } from '../FaqAccordion';
 import { cx } from '../primitives';
 
-const GROUPS = ['General', 'Training', 'IDLE Tokens & earnings', 'Security', 'Developers'] as const;
+const GROUPS = ['General', 'Hue Evaluation', 'Training', 'IDLE Tokens & earnings', 'Security', 'Developers'] as const;
 
 export function FaqExplorer() {
   const [q, setQ] = useState('');

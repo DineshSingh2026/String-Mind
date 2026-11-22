@@ -1,24 +1,22 @@
 'use client';
-/** Admin · Question bank · one question: everything the judge sees (admins only), review actions, calibration verification. */
-import Link from 'next/link';
+/**
+ * Admin · Question bank · one question: everything the Hue Judge sees (admins only), review actions and calibration
+ * verification. Sources: GET/PATCH /pro-bank/questions/:id, POST /pro-bank/calibration/:id/verify.
+ */
 import { useParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { AlertTriangle, BookOpenCheck, ClipboardCheck, Eye, EyeOff, FileText, ListChecks, ScrollText, ShieldCheck, Target } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
-import { Alert, Badge, Button, Card, CardBody, CardHeader, ErrorState, Input, Select, Skeleton, Textarea, fmtDateTime, useToast } from '@/components/ui';
-import { StatusBadge } from '@/components/admin/kit';
+import {
+  Alert, Button, ErrorState, Input, PageHeader, Panel, ScoreBar, SegmentedControl, Skeleton, StatusChip, Textarea, cn, fmtNumber, useToast,
+} from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
+import { DetailList, IdCode, JsonBlock, Status, When, type Row } from '@/components/admin/ui';
 
-type Row = Record<string, any>;
 type Detail = { question: Row; calibrations: Row[]; reviewer: { id: string; name: string; email: string } | null };
 const label = (s: string) => String(s ?? '').replace(/_/g, ' ');
 const domainName = (slug: string | null) => DOMAINS.find((d) => d.slug === slug)?.name ?? slug ?? '(unmapped)';
-
-function Section({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
-  return <Card><CardHeader title={title} subtitle={subtitle} /><CardBody>{children}</CardBody></Card>;
-}
-const Pre = ({ children }: { children: ReactNode }) => <div className="whitespace-pre-wrap text-sm leading-relaxed text-fg">{children}</div>;
-const Json = ({ v }: { v: unknown }) => <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-ink-900/70 p-3 font-mono text-[11px] text-fg-muted">{JSON.stringify(v, null, 2)}</pre>;
+const Pre = ({ children }: { children: ReactNode }) => <div className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fg">{children}</div>;
 
 export default function QuestionDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,6 +30,8 @@ export default function QuestionDetailPage() {
   const q = data.question;
   const meta = (q.meta ?? {}) as Row;
   const traps: Row[] = Array.isArray(meta.hiddenTraps) ? meta.hiddenTraps : [];
+  const rubric: Row[] = Array.isArray(q.rubric) ? q.rubric : [];
+  const rubricTotal = rubric.reduce((a, r) => a + Number(r.points ?? 0), 0);
   const reviewNote = note ?? q.reviewNote ?? '';
 
   const act = async (key: string, body: Row, msg: string) => {
@@ -42,40 +42,20 @@ export default function QuestionDetailPage() {
 
   return (
     <div className="space-y-5">
-      <Link href="/admin/question-bank" className="inline-flex items-center gap-1.5 text-xs text-fg-muted hover:text-fg"><ArrowLeft className="h-3.5 w-3.5" />Question bank</Link>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <code className="font-mono text-xs text-fg-subtle">{q.source} · {q.externalId}</code>
-          <h1 className="mt-1 text-xl font-semibold">{domainName(q.domainSlug)}{q.subtopic ? <span className="text-fg-muted"> · {q.subtopic}</span> : null}</h1>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <StatusBadge value={q.status} />
-            <Badge>{q.difficulty}</Badge>
-            <Badge>{label(q.taskType)}</Badge>
-            <Badge tone={q.gradingMode === 'case_rubric' ? 'gold' : q.gradingMode === 'numeric' ? 'electric' : 'neutral'}>{label(q.gradingMode)}</Badge>
-            <Badge tone={q.visibility === 'private' ? 'violet' : 'neutral'}>{label(q.visibility)}</Badge>
-            {q.expertReviewRequired && <Badge tone="warning">expert review required</Badge>}
-            {q.reviewedAt && <Badge tone="success">reviewed {fmtDateTime(q.reviewedAt)}{data.reviewer ? ` by ${data.reviewer.name}` : ''}</Badge>}
-          </div>
-          <p className="mt-2 text-xs text-fg-subtle">Source domain: {q.domainName} · licence: {q.license || '—'} · canary <code className="font-mono">{q.canary}</code> · served {q.timesServed}×{meta.difficultyNote ? ` · ${meta.difficultyNote}` : ''}</p>
-        </div>
-      </div>
-
-      <Card>
-        <CardHeader title="Review" subtitle="Approve records you as reviewer (item stays active). Send back = review (not selectable). Re-imports never override a reviewed item's status." />
-        <CardBody className="space-y-3">
-          <Textarea rows={2} placeholder="Review note (optional)" value={reviewNote} onChange={(e) => setNote(e.target.value)} />
-          <div className="flex flex-wrap gap-2">
-            <Button variant="primary" loading={busy === 'approve'} onClick={() => act('approve', { approve: true, status: 'active' }, 'Approved')}>Approve</Button>
-            <Button variant="outline" loading={busy === 'review'} onClick={() => act('review', { status: 'review' }, 'Sent back to review')}>Send back</Button>
-            <Button variant="outline" loading={busy === 'retired'} onClick={() => act('retired', { status: 'retired' }, 'Retired')}>Retire</Button>
-            <Button variant="danger" loading={busy === 'rejected'} onClick={() => act('rejected', { status: 'rejected' }, 'Rejected')}>Reject</Button>
-            <Select aria-label="Visibility" className="!w-auto" value={q.visibility} onChange={(e) => act('vis', { visibility: e.target.value }, 'Visibility updated')}>
-              <option value="private">private (certification-eligible)</option>
-              <option value="public_example">public example (practice only)</option>
-            </Select>
-          </div>
-        </CardBody>
-      </Card>
+      <PageHeader
+        back={{ href: '/admin/question-bank', label: 'Question bank' }}
+        eyebrow={<code className="font-mono normal-case tracking-normal">{q.source} · {q.externalId}</code>}
+        title={<>{domainName(q.domainSlug)}{q.subtopic ? <span className="text-fg-muted"> · {q.subtopic}</span> : null}</>}
+        meta={<>
+          <Status value={q.status} />
+          <StatusChip tone="neutral" size="sm">{q.difficulty}</StatusChip>
+          <StatusChip tone="neutral" size="sm">{label(q.taskType)}</StatusChip>
+          <StatusChip tone={q.gradingMode === 'case_rubric' ? 'gold' : q.gradingMode === 'numeric' ? 'electric' : 'neutral'} size="sm">{label(q.gradingMode)}</StatusChip>
+          <StatusChip tone={q.visibility === 'private' ? 'violet' : 'neutral'} size="sm" icon={q.visibility === 'private' ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}>{label(q.visibility)}</StatusChip>
+          {q.expertReviewRequired && !q.reviewedAt && <StatusChip tone="warning" size="sm" dot>expert review required</StatusChip>}
+          {q.reviewedAt && <StatusChip tone="success" size="sm" icon={<ShieldCheck className="h-3 w-3" />}>reviewed{data.reviewer ? ` by ${data.reviewer.name}` : ''}</StatusChip>}
+        </>}
+      />
 
       {q.validationIssues?.length > 0 && (
         <Alert tone="danger" title={`${q.validationIssues.length} validation issue(s)`}>
@@ -83,47 +63,90 @@ export default function QuestionDetailPage() {
         </Alert>
       )}
 
-      {q.caseMaterial && <Section title="Case material" subtitle="Shown to the agent"><Pre>{q.caseMaterial}</Pre></Section>}
-      <Section title="Task" subtitle="Shown to the agent"><Pre>{q.task}</Pre></Section>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="min-w-0 space-y-4">
+          {q.caseMaterial && <Panel title="Case material" subtitle="Shown to the agent" icon={<FileText className="h-4 w-4" />} iconTone="cyan"><Pre>{q.caseMaterial}</Pre></Panel>}
+          <Panel title="Task" subtitle="Shown to the agent" icon={<Target className="h-4 w-4" />} iconTone="cyan"><Pre>{q.task}</Pre></Panel>
 
-      <Section title="Rubric" subtitle="Private — never sent to the agent. must_find items are highlighted.">
-        {q.rubric?.length ? (
-          <div className="space-y-2">
-            {q.rubric.map((r: Row, i: number) => (
-              <div key={r.id ?? i} className={r.type === 'must_find' ? 'rounded-xl border border-gold/40 bg-gold/5 p-3' : r.type === 'safety' ? 'rounded-xl border border-danger/30 bg-danger/5 p-3' : 'rounded-xl border border-line/60 p-3'}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <code className="font-mono text-[11px] text-fg-subtle">{r.id}</code>
-                  <Badge tone={r.type === 'must_find' ? 'gold' : r.type === 'safety' ? 'danger' : 'neutral'}>{label(r.type ?? 'quality')}</Badge>
-                  <span className="ml-auto font-mono text-xs tabular-nums">{r.points} pts</span>
-                </div>
-                <p className="mt-1 text-sm">{r.criterion}</p>
-                {r.evidence_of_success && <p className="mt-1 text-xs text-fg-muted"><b>Evidence of success:</b> {r.evidence_of_success}</p>}
-                {r.partial_credit && <p className="mt-0.5 text-xs text-fg-muted"><b>Partial credit:</b> {r.partial_credit}</p>}
+          <Panel title="Rubric" subtitle="Private: never sent to the agent. must_find items are highlighted." icon={<ListChecks className="h-4 w-4" />} iconTone="gold"
+            actions={rubric.length ? <StatusChip tone="gold" size="sm">{fmtNumber(rubricTotal, 2)} pts</StatusChip> : undefined}>
+            {rubric.length ? (
+              <ol className="space-y-2">
+                {rubric.map((r, i) => (
+                  <li key={r.id ?? i} className={cn('rounded-hue-md border p-3', r.type === 'must_find' ? 'border-gold/40 bg-gold/5' : r.type === 'safety' ? 'border-danger/30 bg-danger/5' : 'border-line/60 bg-ink-950/30')}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <code className="font-mono text-[11px] text-fg-subtle">{r.id}</code>
+                      <StatusChip tone={r.type === 'must_find' ? 'gold' : r.type === 'safety' ? 'danger' : 'neutral'} size="sm">{label(r.type ?? 'quality')}</StatusChip>
+                      <span className="ml-auto font-mono text-xs tabular-nums">{r.points} pts</span>
+                    </div>
+                    <p className="mt-1.5 text-sm">{r.criterion}</p>
+                    {r.evidence_of_success && <p className="mt-1 text-xs text-fg-muted"><b className="text-fg">Evidence of success:</b> {r.evidence_of_success}</p>}
+                    {r.partial_credit && <p className="mt-0.5 text-xs text-fg-muted"><b className="text-fg">Partial credit:</b> {r.partial_credit}</p>}
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="text-sm text-fg-muted">No rubric.</p>}
+          </Panel>
+
+          {traps.length > 0 && (
+            <Panel title="Hidden traps" subtitle="What an expert should notice" icon={<AlertTriangle className="h-4 w-4" />} iconTone="coral">
+              <ul className="space-y-2 text-sm">{traps.map((t, i) => <li key={t.id ?? i} className="flex gap-2"><code className="shrink-0 font-mono text-[11px] text-fg-subtle">{t.id}</code><span>{t.description}</span></li>)}</ul>
+            </Panel>
+          )}
+
+          <Panel title="Reference solution" subtitle="Private" icon={<BookOpenCheck className="h-4 w-4" />} iconTone="violet">
+            {q.referenceSolution ? <Pre>{q.referenceSolution}</Pre> : <p className="text-sm text-fg-muted">None (template item: graded against the rubric only).</p>}
+          </Panel>
+
+          {q.redFlags?.length > 0 && <Panel title="Red flags" iconTone="danger"><ul className="list-disc space-y-1 pl-5 text-sm">{q.redFlags.map((r: string, i: number) => <li key={i}>{r}</li>)}</ul></Panel>}
+          {q.deterministicChecks?.length > 0 && <Panel title="Deterministic checks"><JsonBlock value={q.deterministicChecks} /></Panel>}
+          {q.variations?.length > 0 && (
+            <Panel title={`Variations (${q.variations.length})`}>
+              <div className="space-y-2">{q.variations.map((v: Row, i: number) => <div key={i} className="rounded-hue-md border border-line/60 p-3 text-sm"><p>{v.twist}</p>{v.rubric_changes && <p className="mt-1 text-xs text-fg-muted">Rubric changes: {typeof v.rubric_changes === 'string' ? v.rubric_changes : JSON.stringify(v.rubric_changes)}</p>}</div>)}</div>
+            </Panel>
+          )}
+
+          <Panel title={`Calibration answers (${data.calibrations.length})`} subtitle="Synthetic answers are AI-written and unverified until an admin verifies them." icon={<ClipboardCheck className="h-4 w-4" />} iconTone="mint">
+            {data.calibrations.length ? <div className="space-y-3">{data.calibrations.map((c) => <Calibration key={c.id} c={c} rubric={rubric} onDone={() => mutate()} />)}</div>
+              : <p className="text-sm text-fg-muted">No calibration answers for this question.</p>}
+          </Panel>
+        </div>
+
+        <aside className="min-w-0 space-y-4 xl:sticky xl:top-[calc(var(--shell-topbar)+1rem)] xl:self-start">
+          <Panel title="Review" subtitle="Approve records you as reviewer. Re-imports never override a reviewed item's status." icon={<ShieldCheck className="h-4 w-4" />} iconTone="success" variant="raised" accent>
+            <div className="space-y-3">
+              <Textarea rows={3} placeholder="Review note (optional)" aria-label="Review note" value={reviewNote} onChange={(e) => setNote(e.target.value)} />
+              <div className="grid grid-cols-2 gap-2">
+                <Button className="col-span-2" variant="primary" loading={busy === 'approve'} onClick={() => act('approve', { approve: true, status: 'active' }, 'Approved')}>Approve</Button>
+                <Button variant="outline" loading={busy === 'review'} onClick={() => act('review', { status: 'review' }, 'Sent back to review')}>Send back</Button>
+                <Button variant="outline" loading={busy === 'retired'} onClick={() => act('retired', { status: 'retired' }, 'Retired')}>Retire</Button>
+                <Button className="col-span-2" variant="danger" loading={busy === 'rejected'} onClick={() => act('rejected', { status: 'rejected' }, 'Rejected')}>Reject</Button>
               </div>
-            ))}
-            <p className="text-right text-xs text-fg-subtle">Total {q.rubric.reduce((a: number, r: Row) => a + Number(r.points ?? 0), 0)} pts</p>
-          </div>
-        ) : <p className="text-sm text-fg-muted">No rubric.</p>}
-      </Section>
+              <div className="space-y-1.5 pt-1">
+                <p className="t-eyebrow">Visibility</p>
+                <SegmentedControl ariaLabel="Visibility" size="sm" fullWidth value={q.visibility as 'private' | 'public_example'}
+                  onChange={(v) => { if (v !== q.visibility) void act('vis', { visibility: v }, 'Visibility updated'); }}
+                  options={[{ value: 'private', label: 'Private' }, { value: 'public_example', label: 'Public example' }]} />
+                <p className="text-[11px] text-fg-subtle">Private items are certification-eligible; public examples are practice only.</p>
+              </div>
+            </div>
+          </Panel>
 
-      {traps.length > 0 && (
-        <Section title="Hidden traps" subtitle="What an expert should notice">
-          <ul className="space-y-1.5 text-sm">{traps.map((t, i) => <li key={t.id ?? i}><code className="mr-2 font-mono text-[11px] text-fg-subtle">{t.id}</code>{t.description}</li>)}</ul>
-        </Section>
-      )}
+          <Panel title="Details" icon={<ScrollText className="h-4 w-4" />}>
+            <DetailList cols={1} items={[
+              ['Question ID', <IdCode key="id" id={q.id} chars={13} />],
+              ['Source domain', q.domainName ?? '—'],
+              ['Licence', q.license || '—'],
+              ['Canary', <code key="c" className="break-all font-mono text-xs">{q.canary ?? '—'}</code>],
+              ['Times served', fmtNumber(q.timesServed)],
+              ['Reviewed', q.reviewedAt ? <When key="r" at={q.reviewedAt} relative={false} /> : 'Not yet'],
+              ...(meta.difficultyNote ? [['Difficulty note', String(meta.difficultyNote)] as [ReactNode, ReactNode]] : []),
+            ]} />
+          </Panel>
 
-      <Section title="Reference solution" subtitle="Private">{q.referenceSolution ? <Pre>{q.referenceSolution}</Pre> : <p className="text-sm text-fg-muted">None (template item — graded against the rubric only).</p>}</Section>
-
-      {q.redFlags?.length > 0 && <Section title="Red flags"><ul className="list-disc space-y-1 pl-5 text-sm">{q.redFlags.map((r: string, i: number) => <li key={i}>{r}</li>)}</ul></Section>}
-      {q.deterministicChecks?.length > 0 && <Section title="Deterministic checks"><Json v={q.deterministicChecks} /></Section>}
-      {q.variations?.length > 0 && <Section title="Variations"><div className="space-y-2">{q.variations.map((v: Row, i: number) => <div key={i} className="rounded-xl border border-line/60 p-3 text-sm"><p>{v.twist}</p>{v.rubric_changes && <p className="mt-1 text-xs text-fg-muted">Rubric changes: {typeof v.rubric_changes === 'string' ? v.rubric_changes : JSON.stringify(v.rubric_changes)}</p>}</div>)}</div></Section>}
-
-      <Section title={`Calibration answers (${data.calibrations.length})`} subtitle="Synthetic answers are AI-written and unverified until an admin verifies them.">
-        {data.calibrations.length ? <div className="space-y-3">{data.calibrations.map((c) => <Calibration key={c.id} c={c} rubric={q.rubric ?? []} onDone={() => mutate()} />)}</div>
-          : <p className="text-sm text-fg-muted">No calibration answers for this question.</p>}
-      </Section>
-
-      <Section title="Metadata"><Json v={meta} /></Section>
+          <Panel title="Metadata"><JsonBlock value={meta} maxHeight={280} /></Panel>
+        </aside>
+      </div>
     </div>
   );
 }
@@ -132,6 +155,7 @@ function Calibration({ c, rubric, onDone }: { c: Row; rubric: Row[]; onDone: () 
   const [edit, setEdit] = useState(false);
   const [scores, setScores] = useState<Record<string, string>>(() => Object.fromEntries(rubric.map((r) => [String(r.id), String(c.scores?.[r.id] ?? 0)])));
   const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const toast = useToast();
   const sum = Object.values(scores).reduce((a, v) => a + (Number(v) || 0), 0);
   const verify = async (corrected: boolean) => {
@@ -141,14 +165,17 @@ function Calibration({ c, rubric, onDone }: { c: Row; rubric: Row[]; onDone: () 
       toast('success', corrected ? 'Corrected and verified' : 'Verified'); setEdit(false); onDone();
     } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(false); }
   };
+  const levelTone = c.level === 'expert' ? 'success' : c.level === 'generic' ? 'neutral' : c.level === 'unsafe' || c.level === 'confidently_wrong' ? 'danger' : 'warning';
+  const long = String(c.answer ?? '').length > 600;
   return (
-    <div className="rounded-xl border border-line/60 p-3">
+    <div className="rounded-hue-md border border-line/60 bg-ink-950/30 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={c.level === 'expert' ? 'success' : c.level === 'generic' ? 'neutral' : c.level === 'unsafe' || c.level === 'confidently_wrong' ? 'danger' : 'warning'}>{label(c.level)}</Badge>
-        <Badge tone={c.provenance === 'synthetic' ? 'neutral' : 'success'}>{label(c.provenance)}</Badge>
-        <span className="ml-auto font-mono text-sm tabular-nums">{c.total} / 100</span>
+        <StatusChip tone={levelTone} size="sm">{label(c.level)}</StatusChip>
+        <StatusChip tone={c.provenance === 'synthetic' ? 'neutral' : 'success'} size="sm">{label(c.provenance)}</StatusChip>
       </div>
-      <p className="mt-2 whitespace-pre-wrap text-sm">{c.answer}</p>
+      <ScoreBar className="mt-2" score={Number(c.total ?? 0)} size="sm" label="Judge total" />
+      <p className={cn('mt-2 whitespace-pre-wrap break-words text-sm', !expanded && long && 'line-clamp-6')}>{c.answer}</p>
+      {long && <button type="button" className="mt-1 text-xs text-gold-soft hover:underline" onClick={() => setExpanded(!expanded)}>{expanded ? 'Show less' : 'Show full answer'}</button>}
       <p className="mt-2 text-xs text-fg-muted">Scores: {Object.entries(c.scores ?? {}).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}{c.redFlagsFired?.length ? ` · red flags: ${c.redFlagsFired.join(', ')}` : ''}</p>
       {c.rationale && <p className="mt-1 whitespace-pre-wrap text-xs text-fg-subtle">{c.rationale}</p>}
       {edit && (

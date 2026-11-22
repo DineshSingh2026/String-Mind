@@ -106,7 +106,7 @@ export function ChipRow({ children, className, label }: { children: ReactNode; c
   return <div role="group" aria-label={label} className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0', className)}>{children}</div>;
 }
 
-/** Multi-select of the 20 Hive Mind domains. */
+/** Multi-select of the 20 Hue Mind domains. */
 export function DomainPicker({ value, onChange, allowed }: { value: string[]; onChange: (v: string[]) => void; allowed?: string[] }) {
   const list = allowed ? DOMAINS.filter((d) => allowed.includes(d.slug)) : DOMAINS;
   const toggle = (s: string) => onChange(value.includes(s) ? value.filter((x) => x !== s) : [...value, s]);

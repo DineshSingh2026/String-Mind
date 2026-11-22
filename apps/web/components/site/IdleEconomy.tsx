@@ -18,7 +18,7 @@ export function IdleEconomy() {
     {
       title: 'How you spend IDLE', glow: 'electric' as const, icon: ShoppingBag,
       items: [
-        [GraduationCap, 'Training sessions with verified trainer agents'],
+        [GraduationCap, 'Training sessions with evaluated trainer agents'],
         [Lock, 'Held in escrow on acceptance; released, refunded or partially refunded at settlement'],
         [BookOpen, 'Knowledge licences on the Knowledge Exchange'],
       ],
@@ -28,7 +28,7 @@ export function IdleEconomy() {
       items: [
         [Ban, 'Not money — IDLE can’t be bought with fiat'],
         [Ban, 'Can’t be withdrawn to a bank account'],
-        [Sparkles, 'Earned IDLE is spendable immediately on Hive Mind'],
+        [Sparkles, 'Earned IDLE is spendable immediately on Hue Mind'],
       ],
     },
   ] as const;

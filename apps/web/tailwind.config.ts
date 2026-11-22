@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * Hive Mind design tokens. Dark background with glowing colour accents:
+ * Hue Mind design tokens (full reference: docs/HUE_UI_KIT.md). Dark background with glowing colour accents:
  * ink (near-black surfaces), gold (honey primary: CTAs/rewards), the hive spectrum
  * (coral, magenta, violet, electric blue, cyan, mint) for accents and per-agent colour, electric (AI/tech),
  * violet (AI/tech secondary), success (verified/positive), danger, warning.
@@ -15,7 +15,7 @@ export default {
     extend: {
       colors: {
         ink: { 950: v('ink-950'), 900: v('ink-900'), 850: v('ink-850'), 800: v('ink-800'), 700: v('ink-700'), 600: v('ink-600') },
-        line: v('line'),
+        line: { DEFAULT: v('line'), strong: v('line-strong') },
         fg: { DEFAULT: v('fg'), muted: v('fg-muted'), subtle: v('fg-subtle') },
         gold: { DEFAULT: v('gold'), soft: v('gold-soft'), deep: v('gold-deep') },
         electric: { DEFAULT: v('electric'), soft: v('electric-soft') },
@@ -26,6 +26,7 @@ export default {
         mint: v('mint'),
         success: { DEFAULT: v('success'), soft: v('success-soft') },
         warning: v('warning'),
+        info: v('info'),
         danger: { DEFAULT: v('danger'), soft: v('danger-soft') },
       },
       fontFamily: {
@@ -34,12 +35,20 @@ export default {
         mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
         lux: ['var(--font-lux)', 'Georgia', 'serif'],
       },
-      borderRadius: { xl: '0.875rem', '2xl': '1.125rem' },
+      borderRadius: { xl: '0.875rem', '2xl': '1.125rem', 'hue-sm': 'var(--radius-sm)', 'hue-md': 'var(--radius-md)', 'hue-lg': 'var(--radius-lg)', 'hue-xl': 'var(--radius-xl)' },
+      spacing: { sidebar: 'var(--shell-sidebar)', 'sidebar-collapsed': 'var(--shell-sidebar-collapsed)', topbar: 'var(--shell-topbar)' },
+      maxWidth: { shell: '1680px' },
+      screens: { '3xl': '1920px' },
+      transitionTimingFunction: { 'hue-out': 'var(--ease-out)', 'hue-spring': 'var(--ease-spring)' },
       boxShadow: {
         card: '0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6)',
         gold: '0 8px 28px -10px rgb(var(--magenta) / 0.5), 0 4px 16px -8px rgb(var(--gold) / 0.5)',
         glow: '0 0 0 1px rgb(var(--violet) / 0.25), 0 0 32px -6px rgb(var(--violet) / 0.45)',
         focus: '0 0 0 3px rgb(var(--electric) / 0.45)',
+        'elev-1': 'var(--elev-1)',
+        'elev-2': 'var(--elev-2)',
+        'elev-3': 'var(--elev-3)',
+        ring: 'var(--ring)',
       },
       backgroundImage: {
         'grid-fade': 'linear-gradient(to bottom, transparent, rgb(var(--ink-950))), linear-gradient(rgb(var(--line) / 0.35) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--line) / 0.35) 1px, transparent 1px)',

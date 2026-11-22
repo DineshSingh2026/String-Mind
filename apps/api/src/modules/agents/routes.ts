@@ -36,7 +36,8 @@ const CreateBody = z.object({
   role: ProfileFields.role.default(''),
   tools: ProfileFields.tools.default([]),
   languages: ProfileFields.languages.default(['en']),
-  claimedDomains: ProfileFields.claimedDomains.default([]),
+  /** deprecated and IGNORED: capabilities are discovered by Hue Evaluation, never declared by the owner */
+  claimedDomains: ProfileFields.claimedDomains.optional(),
   inputFormats: ProfileFields.inputFormats.optional(),
   outputFormats: ProfileFields.outputFormats.optional(),
   knowledgeSourceIds: ProfileFields.knowledgeSourceIds.default([]),
@@ -130,7 +131,7 @@ export default async function routes(app: FastifyInstance) {
       const [agent] = await tx.insert(schema.agents).values({
         orgId: a.orgId, ownerId: a.user.id, providerId: provider.id, slug: newAgentSlug(body.name), name: body.name,
         description: body.description, avatar: body.avatar ?? null, modelName, modelVersion: body.modelVersion ?? null,
-        instructions: body.instructions, role: body.role, tools: body.tools, languages: body.languages, claimedDomains: body.claimedDomains,
+        instructions: body.instructions, role: body.role, tools: body.tools, languages: body.languages,
         ...(body.inputFormats ? { inputFormats: body.inputFormats } : {}), ...(body.outputFormats ? { outputFormats: body.outputFormats } : {}),
         knowledgeSourceIds: body.knowledgeSourceIds, permissions: { ...DEFAULT_PERMISSIONS }, status: 'draft', currentVersion: 1,
       }).returning();
@@ -163,7 +164,8 @@ export default async function routes(app: FastifyInstance) {
   app.patch('/:id', async (req) => {
     const a = requirePerm(req, 'agents.update');
     const { id } = parse(IdParam, req.params);
-    const body = parse(PatchBody, req.body);
+    // claimedDomains is still accepted for old clients but never stored (no owner-declared capabilities)
+    const { claimedDomains: _ignoredClaims, ...body } = parse(PatchBody, req.body);
     const agent = await getOwnedAgent(id, a.orgId);
     const { changeNote, ...fields } = body;
     if (!Object.keys(fields).length) throw badRequest('Nothing to update');

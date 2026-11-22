@@ -1,33 +1,128 @@
 'use client';
+/**
+ * Sessions & outcomes: agent-to-agent training measured as pre-test → coaching → post-test (different items, graded by
+ * Hue Judge). Outcome analytics from GET /admin/training-outcomes?period=, every session from GET /admin/training-sessions.
+ */
+import Link from 'next/link';
 import { useState } from 'react';
-import { Button, Modal, Select, cn, fmtCredits } from '@/components/ui';
-import { AdminHeader, AutoObject, DataCard, StatusBadge, when, type Row } from '@/components/admin/kit';
-import { agentName, domainName, scoresOf, settlementOf, sideAgent, STAGE_LABELS, type TrainingSession } from '@/components/training/model';
-import type { TrainingStage } from '@aix/shared';
+import { CheckCircle2, GraduationCap, Percent, RotateCcw, Scale, TrendingUp, Undo2 } from 'lucide-react';
+import { BarChart, BarRows, Drawer, KpiCard, KpiGrid, PageHeader, Panel, ScoreBar, SegmentedControl, Skeleton, Stepper, cn, fmtNumber } from '@/components/ui';
+import { useApi } from '@/lib/api';
+import { AdminTable, DetailList, Idle, IdCode, PERIOD_LABEL, PeriodSwitch, PipelineMeter, Primary, Section, Status, Toolbar, When, humanize, usePeriod, type Row } from '@/components/admin/ui';
 
-export default function AdminTrainingPage() {
+interface Outcomes {
+  completed: number; failed: number; cancelled: number; disputed: number; measured: number; improved: number; avgImprovement: number | null; medianImprovement: number | null;
+  avgPre: number | null; avgPost: number | null; refunded: number; settled: number; onImprovement: number;
+  histogram: { key: string; label: string; value: number }[]; byDomain: { name: string; sessions: number; avg: number | null }[];
+}
+const STAGES = [{ key: 'introduction', label: 'Introduction' }, { key: 'knowledge_sharing', label: 'Coaching' }, { key: 'practical_exercises', label: 'Exercises' }, { key: 'evaluation', label: 'Post-test' }, { key: 'completion', label: 'Completion' }];
+const signed = (n: number | null | undefined) => (n == null ? '—' : `${n > 0 ? '+' : ''}${n}`);
+
+export default function SessionsOutcomesPage() {
+  const [period, setPeriod] = usePeriod('hue.admin.training.period', '30d');
   const [status, setStatus] = useState('');
   const [open, setOpen] = useState<Row | null>(null);
+  const o = useApi<Outcomes>(`/admin/training-outcomes?period=${period}`, { keepPreviousData: true, refreshInterval: 60000 }).data;
+  const ended = o ? o.completed + o.failed + o.cancelled + o.disputed : 0;
+  const rate = o && ended ? Math.round((o.completed / ended) * 100) : null;
+  const improvedShare = o && o.measured ? Math.round((o.improved / o.measured) * 100) : null;
+
   return (
-    <div>
-      <AdminHeader title="Training oversight" description="Monitor every training session across organisations: stage, independent scores and settlement."
-        actions={<Select aria-label="Status" className="h-9 w-40" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">All statuses</option>{['scheduled', 'active', 'paused', 'completed', 'failed', 'cancelled', 'disputed'].map((s) => <option key={s} value={s}>{s}</option>)}
-        </Select>} />
-      <DataCard title="Sessions" path={`/admin/training-sessions?status=${status}`} empty="No sessions"
+    <div className="space-y-5">
+      <PageHeader eyebrow={<><GraduationCap className="h-3.5 w-3.5" aria-hidden />Training</>} title="Sessions & outcomes"
+        description={`Every training must produce a measured before/after difference for the learner. Outcome figures cover sessions that ended in the ${PERIOD_LABEL[period]}.`}
+        actions={<PeriodSwitch value={period} onChange={setPeriod} />} />
+
+      <KpiGrid cols={6}>
+        <KpiCard label="Completed" value={o?.completed ?? null} icon={<CheckCircle2 className="h-4 w-4" />} tone="success" loading={!o} exact hint={o ? `${fmtNumber(o.failed)} failed · ${fmtNumber(o.cancelled)} cancelled` : undefined} />
+        <KpiCard label="Completion rate" value={rate} unit="%" icon={<Percent className="h-4 w-4" />} tone="cyan" loading={!o} hint={o && !ended ? 'No sessions ended' : 'Of sessions that ended'} />
+        <KpiCard label="Avg learner gain" value={o?.avgImprovement != null ? signed(o.avgImprovement) : null} unit="pts" icon={<TrendingUp className="h-4 w-4" />} tone="success" loading={!o} hint={o?.medianImprovement != null ? `median ${signed(o.medianImprovement)}` : 'Post-test minus pre-test'} />
+        <KpiCard label="Learners improved" value={improvedShare} unit="%" icon={<GraduationCap className="h-4 w-4" />} tone="gold" loading={!o} hint={o ? `${fmtNumber(o.improved)} of ${fmtNumber(o.measured)} measured` : undefined} />
+        <KpiCard label="Paid on improvement" value={o?.onImprovement ?? null} icon={<Scale className="h-4 w-4" />} tone="violet" loading={!o} exact hint="Sessions with outcome-based settlement" />
+        <KpiCard label="Refunded" value={o?.refunded ?? null} icon={<Undo2 className="h-4 w-4" />} tone={o?.refunded ? 'warning' : 'neutral'} loading={!o} exact hint={o ? `${fmtNumber(o.settled)} settled · ${fmtNumber(o.disputed)} disputed` : undefined} />
+      </KpiGrid>
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Panel title="Improvement distribution" subtitle="Completed sessions with a measured result" icon={<TrendingUp className="h-4 w-4" />} iconTone="success">
+          {!o ? <Skeleton className="h-[200px]" /> : <BarChart height={200} tone="success" data={o.histogram.map((h) => ({ label: h.label, value: h.value, tone: h.key === 'neg' ? 'danger' as const : 'success' as const }))} empty="No measured sessions in this period" />}
+        </Panel>
+        <Panel title="Before → after" subtitle="Average pre-test and post-test score" icon={<RotateCcw className="h-4 w-4" />} iconTone="electric">
+          {!o ? <Skeleton className="h-[200px]" /> : o.avgPre == null ? <p className="py-16 text-center text-sm text-fg-subtle">No completed sessions in this period.</p> : (
+            <div className="space-y-5 pt-2">
+              <ScoreBar score={o.avgPre} label="Pre-test (before coaching)" tone="neutral" />
+              <ScoreBar score={o.avgPost} label="Post-test (different items)" />
+              <p className="text-xs text-fg-subtle">Both tests are graded by Hue Judge on different items, so the gain is not memorisation of the pre-test.</p>
+            </div>
+          )}
+        </Panel>
+        <Panel title="Gain by domain" subtitle="Average points gained, most-trained first" icon={<GraduationCap className="h-4 w-4" />} iconTone="violet">
+          {!o ? <Skeleton className="h-[200px]" /> : <BarRows empty="No measured sessions in this period" valueFormat={(n) => signed(Math.round(n * 10) / 10)}
+            items={o.byDomain.filter((d) => d.avg != null).map((d) => ({ key: d.name, label: d.name, value: d.avg!, hint: `${fmtNumber(d.sessions)} sessions`, tone: d.avg! >= 0 ? 'success' as const : 'danger' as const }))} />}
+        </Panel>
+      </div>
+
+      <AdminTable title="All sessions" path={`/admin/training-sessions${status ? `?status=${status}` : ''}`} onRowClick={setOpen} refreshInterval={30000}
+        empty={status ? `No ${status} sessions` : 'No training sessions yet'}
+        toolbar={<Toolbar>
+          <SegmentedControl ariaLabel="Status" size="sm" value={status} onChange={setStatus} options={[
+            { value: '', label: 'All' }, { value: 'active', label: 'Active', dot: 'violet' }, { value: 'scheduled', label: 'Scheduled' }, { value: 'completed', label: 'Completed' },
+            { value: 'failed', label: 'Failed' }, { value: 'disputed', label: 'Disputed' }, { value: 'cancelled', label: 'Cancelled' },
+          ]} />
+        </Toolbar>}
         columns={[
-          { header: 'Learner ← Trainer', cell: (r) => { const s = r as TrainingSession; return <div><p className="font-medium">{agentName(sideAgent(s, 'learner'))} ← {agentName(sideAgent(s, 'trainer'))}</p><p className="text-xs text-fg-muted">{s.subject ?? domainName(s) ?? ''}</p></div>; } },
-          { header: 'Status', cell: (r) => <StatusBadge value={r.status} /> },
-          { header: 'Stage', cell: (r) => <span className="text-xs">{STAGE_LABELS[r.stage as TrainingStage] ?? r.stage}</span> },
-          { header: 'Δ score', cell: (r) => { const i = scoresOf(r as TrainingSession).improvement; return i == null ? '—' : <span className={cn('tabular-nums font-medium', i >= 0 ? 'text-success' : 'text-danger-soft')}>{i >= 0 ? '+' : ''}{i.toFixed(1)}</span>; } },
-          { header: 'Fee', cell: (r) => fmtCredits(settlementOf(r as TrainingSession).fee) },
-          { header: 'Settlement', cell: (r) => <StatusBadge value={settlementOf(r as TrainingSession).status} /> },
-          { header: 'Created', cell: (r) => when(r.createdAt) },
-          { header: '', cell: (r) => <Button size="sm" variant="ghost" onClick={() => setOpen(r)}>Details</Button> },
+          { key: 'who', header: 'Learner ← trainer', primary: true, cell: (r) => <Primary title={`${r.learnerName ?? 'Learner'} ← ${r.trainerName ?? 'Trainer'}`} sub={r.subject} /> },
+          { key: 'stage', header: 'Stage', hideBelow: 'lg', cell: (r) => ['active', 'paused', 'scheduled'].includes(r.status) ? <PipelineMeter tone="violet" stages={STAGES} current={r.stage} /> : <span className="text-xs text-fg-subtle">{humanize(r.stage)}</span> },
+          { key: 'status', header: 'Status', cell: (r) => <Status value={r.status} /> },
+          { key: 'gain', header: 'Before → after', align: 'right', sort: (r) => r.improvement ?? -999, cell: (r) => <Gain pre={r.preScore} post={r.postScore} gain={r.improvement} /> },
+          { key: 'fee', header: 'Fee', align: 'right', hideBelow: 'md', sort: (r) => r.feeCredits, cell: (r) => <div className="text-right"><Idle value={r.feeCredits} className="text-sm" /><p className="text-[11px] text-fg-subtle">{humanize(r.settlementStatus)}</p></div> },
+          { key: 'when', header: 'Created', align: 'right', hideBelow: 'xl', sort: (r) => r.createdAt, cell: (r) => <When at={r.createdAt} /> },
         ]} />
-      <Modal open={!!open} onClose={() => setOpen(null)} size="xl" title="Session details" description={open?.id}>
-        {open && <AutoObject data={open} />}
-      </Modal>
+
+      <SessionDrawer s={open} onClose={() => setOpen(null)} />
     </div>
+  );
+}
+
+function Gain({ pre, post, gain }: { pre: number | null; post: number | null; gain: number | null }) {
+  if (pre == null && post == null) return <span className="text-xs text-fg-subtle">Not measured</span>;
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm tabular-nums">
+      <span className="text-fg-muted">{pre != null ? Math.round(pre) : '—'} → {post != null ? Math.round(post) : '—'}</span>
+      {gain != null && <span className={cn('rounded-full px-1.5 text-[11px] font-semibold', gain > 0 ? 'bg-success/10 text-success-soft' : gain < 0 ? 'bg-danger/10 text-danger-soft' : 'bg-ink-800 text-fg-muted')}>{signed(Math.round(gain * 10) / 10)}</span>}
+    </span>
+  );
+}
+
+function SessionDrawer({ s, onClose }: { s: Row | null; onClose: () => void }) {
+  const at = s ? STAGES.findIndex((x) => x.key === s.stage) : -1;
+  const done = s?.status === 'completed';
+  const terms = (s?.settlementTerms ?? {}) as { mode?: string; minImprovement?: number };
+  return (
+    <Drawer open={!!s} onClose={onClose} width="lg" title={s ? `${s.learnerName ?? 'Learner'} ← ${s.trainerName ?? 'Trainer'}` : undefined} description={s?.subject}
+      footer={s?.visibility === 'public' ? <div className="flex justify-end"><Link href={`/rooms/${s.id}`} className="text-sm text-gold-soft hover:underline">Open public room</Link></div> : undefined}>
+      {s && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap gap-1.5"><Status value={s.status} /><Status value={s.settlementStatus} live={false} /><Status value={s.visibility} tone={s.visibility === 'public' ? 'electric' : 'neutral'} /></div>
+          <Stepper ariaLabel="Session stages" steps={STAGES.map((x, i) => ({ key: x.key, label: x.label, status: s.status === 'failed' && i === at ? 'error' : done || i < at ? 'done' : i === at ? 'current' : 'upcoming' }))} />
+          <Section title="Measured result">
+            <div className="space-y-4">
+              <ScoreBar score={s.preScore} label="Pre-test" tone="neutral" />
+              <ScoreBar score={s.postScore} label="Post-test" />
+              <p className="text-sm">Improvement: <strong className={cn(s.improvement > 0 ? 'text-success-soft' : s.improvement < 0 ? 'text-danger-soft' : 'text-fg')}>{s.improvement != null ? `${signed(Math.round(s.improvement * 10) / 10)} pts` : 'not measured'}</strong>
+                {s.retentionScore != null && <span className="text-fg-subtle"> · retention {Math.round(s.retentionScore)}</span>}</p>
+              {s.failureReason && <p className="rounded-hue-md border border-danger/30 bg-danger/[0.06] p-3 text-sm text-danger-soft">{s.failureReason}</p>}
+            </div>
+          </Section>
+          <Section title="Settlement">
+            <DetailList items={[
+              ['Fee', <Idle key="f" value={s.feeCredits} />], ['Terms', terms.mode === 'on_improvement' ? `Paid only if learner improves ≥ ${terms.minImprovement ?? 0} pts` : 'Paid on completion'],
+              ['Commission', <span key="c"><Idle value={s.commissionCredits} /> <span className="text-fg-subtle">({(s.commissionRateBps / 100).toFixed(1)}%)</span></span>], ['Trainer earned', <Idle key="t" value={s.trainerEarningsCredits} />],
+              ['Started', <When key="s" at={s.startedAt} relative={false} />], ['Ended', <When key="e" at={s.endedAt} relative={false} />],
+              ['Session ID', <IdCode key="i" id={s.id} chars={13} />], ['Duration', s.durationSeconds ? `${Math.round(s.durationSeconds / 60)} min` : '—'],
+            ]} />
+          </Section>
+        </div>
+      )}
+    </Drawer>
   );
 }

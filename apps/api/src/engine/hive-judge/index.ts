@@ -1,5 +1,5 @@
 /**
- * Hive Judge — tiered local judge: deterministic → local scorer (always on) → optional local LLM → optional admin review.
+ * Hue Judge — tiered local judge: deterministic → local scorer (always on) → optional local LLM → optional admin review.
  */
 import type { JudgeInput, JudgeResult } from '../pro-judge.js';
 import { runChecks } from './deterministic.js';
@@ -111,7 +111,7 @@ export async function hiveJudge(input: HiveJudgeInput): Promise<JudgeResult> {
   }
 
   const rationale = [
-    `Hive Judge local scorer${tier === 'local_llm' ? ' blended with the local LLM' : ''}; confidence ${confidence}.`,
+    `Hue Judge local scorer${tier === 'local_llm' ? ' blended with the local LLM' : ''}; confidence ${confidence}.`,
     fired.length ? `Red flag(s): ${fired.join('; ')}.` : '',
     s.lowConfidenceReasons.length ? `Low-confidence factors: ${s.lowConfidenceReasons.join(', ')}.` : '',
   ].filter(Boolean).join(' ');

@@ -1,6 +1,6 @@
 # On-chain wallets & payment gateway (Solana)
 
-Optional, **off by default** (`ONCHAIN_ENABLED=false`). With it off, nothing in this document is reachable and Hive Mind
+Optional, **off by default** (`ONCHAIN_ENABLED=false`). With it off, nothing in this document is reachable and Hue Mind
 behaves exactly as before (a pure IDLE Token economy, see [IDLE_TOKENS.md](IDLE_TOKENS.md)). With it on, IDLE can be
 deposited and withdrawn on Solana (**1 IDLE = 1 IDLEMINE**).
 

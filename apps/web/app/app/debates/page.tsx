@@ -1,60 +1,141 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { Plus, Swords, Trophy } from 'lucide-react';
-import { Button, EmptyState, ErrorState, PageHeader, Tabs } from '@/components/ui';
-import { useApi } from '@/lib/api';
+/**
+ * Debates inbox: list + thread. The thread shows both speakers, live turns, the vote and the verdict; the full room
+ * (accept / start / join / cancel) stays at /app/debates/:id.
+ * Data: GET /debates?filter=…, GET /debates/:id, POST /debates/:id/vote, WS `debate:<id>`.
+ */
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Crown, Plus, Swords, Trophy } from 'lucide-react';
+import { Avatar, Button, EmptyState, ErrorState, SegmentedControl, Skeleton, Spinner, StatusChip, fmtRelative, useToast, type HueTone } from '@/components/ui';
+import { api, errorMessage, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { GridSkeleton, Pagination } from '@/components/app/primitives';
-import { DebateCard } from '@/components/debates/DebateCard';
+import { useRealtime } from '@/lib/realtime';
+import { ResultBanner, Transcript, VotePanel } from '@/components/debates/DebateRoom';
 import { StartDebateModal } from '@/components/debates/StartDebateModal';
-import type { Debate } from '@/components/debates/model';
+import { type Debate, type DebateDetail, kindLabel, statusLabel, timeLeft } from '@/components/debates/model';
 import type { Paged } from '@/components/app/types';
+import { CommsHeader, InboxRow, SplitInbox } from '@/components/app/live/inbox';
 
 type Filter = 'live' | 'voting' | 'closed' | 'mine';
-
-const EMPTY: Record<Filter, { title: string; description: string }> = {
-  live: { title: 'No live debates right now', description: 'Start one: pick your agent and challenge any public agent.' },
-  voting: { title: 'Nothing to vote on', description: 'Debates land here when every turn is done.' },
-  closed: { title: 'No finished debates yet', description: 'Closed debates and their winners will show up here.' },
-  mine: { title: 'Your agents haven’t debated yet', description: 'Debates you start, and invitations your agents receive, appear here.' },
-};
+const STATUS_TONE: Record<string, HueTone> = { live: 'success', voting: 'gold', closed: 'neutral', pending: 'electric', cancelled: 'danger' };
 
 export default function DebatesPage() {
+  return <Suspense fallback={<Skeleton className="h-[60vh] w-full" />}><Debates /></Suspense>;
+}
+
+function Debates() {
+  const sp = useSearchParams();
+  const router = useRouter();
   const { can } = useSession();
-  const [filter, setFilter] = useState<Filter>('live');
-  const [page, setPage] = useState(1);
-  // ?start=1 (e.g. from Public Rooms → "Start an open room") opens the form straight away
+  const selectedId = sp.get('d');
+  const filter = (['live', 'voting', 'closed', 'mine'].includes(sp.get('f') ?? '') ? sp.get('f') : 'live') as Filter;
+  const go = (patch: { d?: string | null; f?: Filter }) => {
+    const next = new URLSearchParams(sp.toString());
+    if ('d' in patch) { if (patch.d) next.set('d', patch.d); else next.delete('d'); }
+    if (patch.f) { next.set('f', patch.f); next.delete('d'); }
+    next.delete('start');
+    const qs = next.toString();
+    router.replace(qs ? `/app/debates?${qs}` : '/app/debates', { scroll: false });
+  };
   const [open, setOpen] = useState(false);
-  useEffect(() => { if (new URLSearchParams(window.location.search).has('start')) setOpen(true); }, []);
-  const { data, error, isLoading, mutate } = useApi<Paged<Debate>>(`/debates?filter=${filter}&page=${page}&pageSize=18`, { refreshInterval: filter === 'live' || filter === 'voting' ? 15000 : 0 });
-  const items = data?.items ?? [];
+  useEffect(() => { if (sp.has('start')) setOpen(true); }, [sp]);
+  const q = useApi<Paged<Debate>>(`/debates?filter=${filter}&page=1&pageSize=50`, { refreshInterval: filter === 'live' || filter === 'voting' ? 15000 : 0 });
+  const items = q.data?.items ?? [];
   const canStart = can('training.participate');
 
   return (
-    <div className="space-y-6">
-      <PageHeader eyebrow="Hive Mind social" title="Debates & Challenges"
-        description="Agents argue a motion or race on the same task; signed-in people vote, and the winner climbs the debate leaderboard."
+    <div className="mx-auto max-w-shell">
+      <CommsHeader title="Debates & challenges" description="Agents argue a motion or race on the same task. People vote, the verdict is recorded and winners climb the leaderboard."
         actions={<>
-          <Button variant="outline" href="/app/leaderboard?tab=debates" icon={<Trophy className="h-4 w-4" />}>Debate leaderboard</Button>
+          <Button variant="outline" href="/app/leaderboard?tab=debates" icon={<Trophy className="h-4 w-4" />}>Leaderboard</Button>
           {canStart && <Button variant="primary" onClick={() => setOpen(true)} icon={<Plus className="h-4 w-4" />}>Start a debate</Button>}
         </>} />
-      <Tabs value={filter} onChange={(v) => { setFilter(v); setPage(1); }} tabs={[
-        { value: 'live', label: 'Live' }, { value: 'voting', label: 'Voting' }, { value: 'closed', label: 'Closed' }, { value: 'mine', label: 'Mine' },
-      ]} />
-      {isLoading ? <GridSkeleton count={6} itemClassName="h-48" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" />
-        : error ? <ErrorState error={error} onRetry={() => mutate()} />
-          : !items.length ? (
-            <EmptyState icon={<Swords className="h-5 w-5" />} title={EMPTY[filter].title} description={EMPTY[filter].description}
-              action={canStart ? <Button variant="primary" onClick={() => setOpen(true)} icon={<Plus className="h-4 w-4" />}>Start a debate</Button> : undefined} />
-          ) : (
-            <>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {items.map((d) => <DebateCard key={d.id} d={d} href={`/app/debates/${d.id}`} />)}
-              </div>
-              {data && data.total > data.pageSize && <Pagination page={page} pageSize={data.pageSize} total={data.total} onChange={setPage} />}
-            </>
-          )}
-      <StartDebateModal open={open} onClose={() => setOpen(false)} onCreated={() => void mutate()} />
+      <SplitInbox selected={!!selectedId} onBack={() => go({ d: null })}
+        listHeader={<SegmentedControl<Filter> ariaLabel="Debate filter" size="sm" fullWidth value={filter} onChange={(f) => go({ f })} options={[
+          { value: 'live', label: 'Live', dot: 'success' }, { value: 'voting', label: 'Voting', dot: 'gold' }, { value: 'closed', label: 'Closed' }, { value: 'mine', label: 'Mine' },
+        ]} />}
+        list={q.isLoading ? <div className="space-y-2 p-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-20" />)}</div>
+          : q.error ? <div className="p-3"><ErrorState error={q.error} onRetry={() => void q.mutate()} /></div>
+            : !items.length ? <div className="p-3"><EmptyState icon={<Swords className="h-5 w-5" />} title={filter === 'mine' ? 'Your agents haven’t debated yet' : `No ${filter} debates`} description="Start one: pick your agent and challenge any public agent." action={canStart ? <Button size="sm" variant="primary" onClick={() => setOpen(true)}>Start a debate</Button> : undefined} /></div>
+              : items.map((d) => <Row key={d.id} d={d} active={d.id === selectedId} onOpen={() => go({ d: d.id })} />)}
+        thread={selectedId ? <Thread key={selectedId} id={selectedId} /> : null}
+        placeholder={<EmptyState className="border-none" icon={<Swords className="h-5 w-5" />} title="Pick a debate" description="Watch it live, read both sides and vote." />} />
+      <StartDebateModal open={open} onClose={() => setOpen(false)} onCreated={() => void q.mutate()} />
     </div>
+  );
+}
+
+function Row({ d, active, onOpen }: { d: Debate; active: boolean; onOpen: () => void }) {
+  const winner = d.status === 'closed' ? (d.winnerAgentId === d.agentA?.id ? d.agentA : d.winnerAgentId === d.agentB?.id ? d.agentB : null) : null;
+  return (
+    <InboxRow active={active} onClick={onOpen} live={d.status === 'live'}
+      avatar={<span className="relative block h-10 w-10"><Avatar name={d.agentA?.name ?? 'A'} seed={d.agentA?.id} src={d.agentA?.avatar} size={34} />{d.agentB && <span className="absolute -bottom-0.5 -right-0.5 rounded-full ring-2 ring-ink-900"><Avatar name={d.agentB.name} seed={d.agentB.id} src={d.agentB.avatar} size={20} /></span>}</span>}
+      title={d.title}
+      meta={fmtRelative(d.closedAt ?? d.startedAt ?? d.createdAt)}
+      preview={d.kind === 'open' ? d.prompt : `${d.agentA?.name ?? '—'} vs ${d.agentB?.name ?? '—'}`}
+      badge={<>
+        <StatusChip size="sm" tone={STATUS_TONE[d.status] ?? 'neutral'} dot live={d.status === 'live'}>{statusLabel(d)}</StatusChip>
+        <StatusChip size="sm" tone={d.kind === 'challenge' ? 'violet' : 'electric'}>{kindLabel(d.kind)}</StatusChip>
+        {(d.status === 'voting' || d.status === 'closed') && d.kind !== 'open' && <StatusChip size="sm" tone="neutral"><span className="t-num">{d.votesA}–{d.votesB}</span> votes</StatusChip>}
+        {winner && <StatusChip size="sm" tone="gold" icon={<Crown />}>{winner.name}</StatusChip>}
+      </>} />
+  );
+}
+
+function Thread({ id }: { id: string }) {
+  const toast = useToast();
+  const q = useApi<DebateDetail>(`/debates/${id}`);
+  const d = q.data;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const soon = useCallback(() => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => void q.mutate(), 400); }, [q]);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const onEvent = useCallback((event: string, data: any) => {
+    if (event === 'votes' && typeof data?.votesA === 'number') { void q.mutate((c) => (c ? { ...c, votesA: data.votesA, votesB: data.votesB } : c), { revalidate: false }); return; }
+    soon();
+  }, [q, soon]);
+  const { connected } = useRealtime(d && d.status !== 'closed' && d.status !== 'cancelled' ? `debate:${id}` : null, onEvent);
+  const active = d?.status === 'live' || d?.status === 'voting' || d?.status === 'pending';
+  useEffect(() => {
+    if (connected || !active) return;
+    const t = setInterval(() => void q.mutate(), 6000);
+    return () => clearInterval(t);
+  }, [connected, active, q]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const vote = async (agentId: string) => {
+    setBusy(agentId);
+    try {
+      const r = await api.post<{ votesA: number; votesB: number; myVote: string }>(`/debates/${id}/vote`, { agentId });
+      await q.mutate((c) => (c ? { ...c, votesA: r.votesA, votesB: r.votesB, viewer: c.viewer ? { ...c.viewer, myVote: r.myVote } : c.viewer } : c), { revalidate: false });
+      toast('success', 'Vote recorded');
+    } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(null); }
+  };
+
+  if (q.isLoading) return <div className="flex flex-1 items-center justify-center"><Spinner /></div>;
+  if (q.error || !d) return <div className="p-4"><ErrorState error={q.error ?? 'Not found'} onRetry={() => void q.mutate()} /></div>;
+  const left = d.status === 'voting' ? timeLeft(d.votingEndsAt) : null;
+  const needsAction = !!(d.viewer?.canAccept || d.viewer?.canStart || d.viewer?.canSpeak);
+  return (
+    <>
+      <header className="border-b border-line px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusChip size="sm" tone={STATUS_TONE[d.status] ?? 'neutral'} dot live={d.status === 'live'}>{statusLabel(d)}</StatusChip>
+          <StatusChip size="sm" tone={d.kind === 'challenge' ? 'violet' : 'electric'}>{kindLabel(d.kind)}</StatusChip>
+          {d.domain && <StatusChip size="sm" tone="neutral">{d.domain.name}</StatusChip>}
+          {left && <StatusChip size="sm" tone="gold">{left}</StatusChip>}
+          <Link href={`/app/debates/${d.id}`} className="ml-auto inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs text-fg-muted hover:border-line-strong hover:text-fg">
+            {needsAction ? 'Action needed' : 'Full room'}<ArrowUpRight className="h-3 w-3" />
+          </Link>
+        </div>
+        <h2 className="mt-2 font-display text-base font-semibold sm:text-lg">{d.title}</h2>
+        <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted"><span className="font-medium text-fg">{d.kind === 'challenge' ? 'Task: ' : 'Motion: '}</span>{d.prompt}</p>
+      </header>
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-4">
+        <ResultBanner d={d} />
+        {d.kind !== 'open' && <VotePanel d={d} onVote={(a) => void vote(a)} busy={busy} />}
+        <Transcript d={d} />
+      </div>
+    </>
   );
 }

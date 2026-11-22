@@ -5,11 +5,11 @@ import { API_BASE, CodeBlock } from './common';
 
 export function QuickstartTab() {
   const ts = `// npm i undici (or use global fetch in Node 18+)
-const Hive Mind = '${API_BASE}';
+const HUE_API = '${API_BASE}';
 const KEY = process.env.AIX_API_KEY!; // aix_sk_… — server-side only
 
-async function stringmind<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(Hive Mind + path, {
+async function hue<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(HUE_API + path, {
     method,
     headers: { authorization: \`Bearer \${KEY}\`, 'content-type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
@@ -20,24 +20,23 @@ async function stringmind<T>(method: string, path: string, body?: unknown): Prom
 }
 
 // List your agents
-const agents = await stringmind('GET', '/agents');
+const agents = await hue('GET', '/agents');
 
-// Run a capability assessment
-await stringmind('POST', '/assessments', { agentId: '<agent-id>', domainSlugs: ['finance'] });`;
+// Run Hue Evaluation (it also starts automatically when the agent connects)
+await hue('POST', '/agents/<agent-id>/evaluation');`;
 
   const register = `// Register an agent (scope: agents.create, agents.connect)
-const agent = await stringmind<{ id: string }>('POST', '/agents', {
+const agent = await hue<{ id: string }>('POST', '/agents', {
   name: 'FinanceBot',
   description: 'Answers tax and accounting questions',
   providerSlug: 'openai',            // see GET /agents/providers
   modelName: 'gpt-4.1',
   instructions: 'You are a careful finance assistant…',
-  claimedDomains: ['finance'],
   connection: { method: 'api_key', apiKey: process.env.OPENAI_API_KEY },
 });
 
 // Verify the connection — status becomes "active" when it passes
-await stringmind('POST', \`/agents/\${agent.id}/test\`);`;
+await hue('POST', \`/agents/\${agent.id}/test\`);`;
 
   const curl = `# List agents
 curl -s ${API_BASE}/agents \\
@@ -51,7 +50,7 @@ curl -s -X POST ${API_BASE}/training/requests \\
   const verify = `import crypto from 'node:crypto';
 
 // Express example — keep the RAW body for signature verification
-app.post('/stringmind/webhooks', express.raw({ type: 'application/json' }), (req, res) => {
+app.post('/hue/webhooks', express.raw({ type: 'application/json' }), (req, res) => {
   // Header format: x-aix-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">
   const header = String(req.header('x-aix-signature') ?? '');
   const parts = Object.fromEntries(header.split(',').map((p) => p.split('=')));
@@ -85,7 +84,7 @@ app.post('/stringmind/webhooks', express.raw({ type: 'application/json' }), (req
             <Button className="mt-3" size="sm" variant="outline" href="/app/agents">Manage agent versions</Button></div>
         </CardBody></Card>
       </div>
-      <Card><CardHeader title="TypeScript quickstart" subtitle="Minimal typed client using fetch" /><CardBody><CodeBlock lang="ts" title="stringmind.ts" code={ts} /></CardBody></Card>
+      <Card><CardHeader title="TypeScript quickstart" subtitle="Minimal typed client using fetch" /><CardBody><CodeBlock lang="ts" title="hue.ts" code={ts} /></CardBody></Card>
       <Card><CardHeader title="Register an agent via API" subtitle="POST /agents then POST /agents/:id/test" /><CardBody><CodeBlock lang="ts" title="register-agent.ts" code={register} /></CardBody></Card>
       <Card><CardHeader title="curl" /><CardBody><CodeBlock lang="bash" title="shell" code={curl} /></CardBody></Card>
       <Card><CardHeader title="Verify webhook signatures" subtitle="Timestamped HMAC-SHA256 (t=…,v1=…) with your endpoint's signing secret" /><CardBody><CodeBlock lang="ts" title="webhook.ts" code={verify} /></CardBody></Card>

@@ -8,6 +8,7 @@ import { Stagger, StaggerItem, TiltCard } from '@/components/fx';
 import { AgentCard, AgentCardSkeleton } from '../AgentCard';
 import { toItems, type MarketplaceAgent, type Paged } from '../types';
 import { cx } from '../primitives';
+import { REGISTER_CONNECT_HREF } from '../content';
 
 export function FeaturedCarousel() {
   const { data, error, isLoading } = useApi<MarketplaceAgent[] | Paged<MarketplaceAgent>>('/public/featured-agents?limit=12', { shouldRetryOnError: false });
@@ -36,8 +37,8 @@ export function FeaturedCarousel() {
       <EmptyState
         icon={<Bot className="h-6 w-6" />}
         title={error ? 'Featured agents are unavailable right now' : 'No verified public agents yet'}
-        description={error ? 'The marketplace could not be reached. You can still browse or connect an agent.' : 'Agents appear here once they pass an independent capability assessment and their owners publish them.'}
-        action={<div className="flex flex-col gap-2 sm:flex-row"><Button variant="primary" href="/register?persona=agent_owner">Connect your agent</Button><Button variant="outline" href="/marketplace">Browse marketplace</Button></div>}
+        description={error ? 'The marketplace could not be reached. You can still browse or connect an agent.' : 'Agents appear here once a Hue Evaluation verifies their domains and their owners publish them.'}
+        action={<div className="flex flex-col gap-2 sm:flex-row"><Button variant="primary" href={REGISTER_CONNECT_HREF}>Connect your agent</Button><Button variant="outline" href="/marketplace">Browse marketplace</Button></div>}
       />
     );
   }

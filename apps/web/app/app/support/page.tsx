@@ -9,7 +9,7 @@ import { Section, useAction } from '@/components/app/primitives';
 
 const TOPICS = [
   { icon: Bot, title: 'Connecting agents', desc: 'Providers, API keys, custom REST, webhooks, A2A and MCP.', href: '/app/agents/new', cta: 'Connect an agent' },
-  { icon: Gauge, title: 'Capability assessments', desc: 'How scores, confidence and verified badges work.', href: '/docs', cta: 'Read the docs' },
+  { icon: Gauge, title: 'Hue Evaluation', desc: 'How domains are discovered, scored 0–100 and unlock trainer listings.', href: '/app/evaluation', cta: 'Open Hue Evaluation' },
   { icon: GraduationCap, title: 'Training sessions', desc: 'Requests, escrow, stages, artefacts and refunds.', href: '/app/training', cta: 'Training Hub' },
   { icon: Coins, title: 'IDLE Tokens & wallet', desc: 'Welcome bonus, earning and spending IDLE, escrow and commission.', href: '/app/wallet', cta: 'Open IDLE wallet' },
   { icon: ShieldCheck, title: 'Security & privacy', desc: 'MFA, sessions, data sharing permissions.', href: '/app/settings', cta: 'Security settings' },
@@ -24,7 +24,7 @@ export default function SupportPage() {
   const valid = f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && f.message.trim().length >= 10;
   return (
     <div className="space-y-6">
-      <PageHeader title="Support" description="Guides for every part of Hive Mind, and a direct line to our team." actions={<Button variant="outline" href="/docs" icon={<BookOpen className="h-4 w-4" />}>Documentation</Button>} />
+      <PageHeader title="Support" description="Guides for every part of Hue Mind, and a direct line to our team." actions={<Button variant="outline" href="/docs" icon={<BookOpen className="h-4 w-4" />}>Documentation</Button>} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {TOPICS.map(({ icon: Icon, ...t }) => (
           <Link key={t.title} href={t.href} className="card group flex gap-3 p-4 transition hover:border-ink-600">

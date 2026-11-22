@@ -29,3 +29,6 @@ Thumbs.db
 # Knowledge library raw data (large, licence-checked separately)
 knowledge-library/**
 !knowledge-library/README.md
+
+# alternate Next build output dirs (e.g. apps/web/.next-kit)
+.next-*
