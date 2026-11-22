@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { DeltaChip, IconTile } from './status';
 import { Sparkline } from './charts';
-import { fmtCompact, type HueTone } from './tokens';
+import { fmtCompact, toneColor, type HueTone } from './tokens';
 
 /* ───────── PageHeader ───────── */
 /**
@@ -43,7 +43,7 @@ export function Panel({ title, subtitle, icon, iconTone = 'neutral', actions, fo
 }) {
   const hasHead = title || actions || icon;
   return (
-    <As id={id} className={cn('hue-panel min-w-0', variant === 'raised' && 'hue-panel--raised', variant === 'inset' && 'hue-panel--inset', accent && 'hue-topline', className)}>
+    <As id={id} className={cn('hue-panel min-w-0', !padded && 'hue-flush', variant === 'raised' && 'hue-panel--raised', variant === 'inset' && 'hue-panel--inset', accent && 'hue-topline', className)}>
       {hasHead && (
         <div className={cn('flex items-start justify-between gap-3', padded ? 'px-4 pt-4 sm:px-5' : 'px-4 py-3.5 sm:px-5', !padded && 'border-b border-line/60')}>
           <div className="flex min-w-0 items-center gap-3">
@@ -91,8 +91,12 @@ export function ChartCard({ title, subtitle, controls, value, valueHint, legend,
  * KPI tile: icon + uppercase label, big value (+ unit), a delta chip, a hint line and a sparkline.
  * Numbers render compact (57.9k, 1.6M) unless `exact`. `value=null` renders "—" (never a made-up 0).
  */
-export function KpiCard({ label, value, unit, icon, tone = 'electric', delta, deltaSuffix = '%', deltaLabel, invertDelta, hint, spark, sparkKind = 'area', loading, href, exact, className, footer }: {
-  label: ReactNode; value: number | string | null | undefined; unit?: ReactNode; icon?: ReactNode; tone?: HueTone;
+export function KpiCard({ label, value, unit, icon, tone = 'electric', delta, deltaSuffix = '%', deltaLabel, invertDelta, hint, spark, sparkKind = 'area', loading, href, exact, className, footer, emptyValue, valueTone }: {
+  label: ReactNode; value: number | string | ReactNode | null | undefined; unit?: ReactNode; icon?: ReactNode; tone?: HueTone;
+  /** shown instead of "—" when value is null (e.g. a next step: "Run your first training") */
+  emptyValue?: ReactNode;
+  /** colour the value itself (e.g. level colour for a score) */
+  valueTone?: HueTone;
   /** signed change vs the previous period; omit when unknown */
   delta?: number | null; deltaSuffix?: string;
   /** qualitative chip instead of a number: "new", "flat", "live" */
@@ -101,34 +105,44 @@ export function KpiCard({ label, value, unit, icon, tone = 'electric', delta, de
   className?: string; footer?: ReactNode;
 }) {
   const shown = value == null ? '—' : typeof value === 'number' ? (exact ? value.toLocaleString('en-IN') : fmtCompact(value)) : value;
+  // A sparkline needs a shape: hide all-zero series and single spikes (one non-zero day reads as a glitch).
+  const sparkOn = !!spark && spark.filter((v) => Number.isFinite(v) && v !== 0).length >= 2;
   const body = (
     <>
-      <div className="flex items-center justify-between gap-2">
+      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-70 transition-opacity duration-300 group-hover:opacity-100"
+        style={{ background: `radial-gradient(180px 110px at 100% 0%, color-mix(in srgb, ${toneColor[tone]} 11%, transparent), transparent 70%)` }} />
+      <span aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px opacity-60" style={{ background: `linear-gradient(90deg, transparent, color-mix(in srgb, ${toneColor[tone]} 70%, transparent), transparent)` }} />
+      <div className="relative flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
-          {icon && <IconTile icon={icon} tone={tone} size="sm" />}
-          <p className="t-eyebrow truncate">{label}</p>
+          {icon && <IconTile icon={icon} tone={tone} size="sm" className="hidden min-[400px]:inline-flex" />}
+          <p className="t-eyebrow line-clamp-2 !leading-[1.25] !tracking-[0.08em] sm:!tracking-[0.14em]">{label}</p>
         </div>
-        {loading ? null : <DeltaChip value={delta} suffix={deltaSuffix} label={deltaLabel} invert={invertDelta} />}
+        {loading ? null : <DeltaChip value={delta} suffix={deltaSuffix} label={deltaLabel} invert={invertDelta} className="shrink-0" />}
       </div>
       {loading ? (
-        <div className="mt-4 space-y-2"><div className="ax-shimmer h-8 w-28 rounded-lg bg-ink-800/80" /><div className="ax-shimmer h-3 w-40 rounded bg-ink-800/80" /></div>
+        <div className="relative mt-4 space-y-2"><div className="ax-shimmer h-8 w-28 rounded-lg bg-ink-800/80" /><div className="ax-shimmer h-3 w-40 rounded bg-ink-800/80" /></div>
       ) : (
-        <>
-          <p className="mt-3 flex items-baseline gap-1.5"><span className="t-num text-[30px] leading-none text-fg">{shown}</span>{unit && value != null && <span className="text-xs font-medium text-fg-subtle">{unit}</span>}</p>
-          {hint && <p className="mt-1.5 truncate text-xs text-fg-subtle">{hint}</p>}
-        </>
+        <div className="relative">
+          {value == null && emptyValue ? (
+            <p className="mt-3.5 min-h-[30px] text-[13.5px] font-medium leading-snug text-fg-muted">{emptyValue}</p>
+          ) : (
+            <p className="mt-3.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-1"><span className="t-num text-[28px] leading-none sm:text-[30px]" style={{ color: valueTone ? toneColor[valueTone] : 'rgb(var(--fg))' }}>{shown}</span>{unit && value != null && <span className="text-xs font-medium text-fg-subtle">{unit}</span>}</p>
+          )}
+          {hint && <p className="mt-2 line-clamp-2 text-xs leading-snug text-fg-subtle">{hint}</p>}
+        </div>
       )}
-      {spark && spark.length > 0 && !loading && <Sparkline values={spark} tone={tone} kind={sparkKind} height={34} className="mt-3" />}
-      {footer && <div className="mt-3 border-t border-line/50 pt-3 text-xs text-fg-muted">{footer}</div>}
+      {sparkOn && !loading && <div className="relative mt-auto pt-3"><Sparkline values={spark!} tone={tone} kind={sparkKind} height={30} /></div>}
+      {footer && <div className="relative mt-auto border-t border-line/50 pt-3 text-xs text-fg-muted">{footer}</div>}
       {href && <ArrowUpRight className="absolute right-3 top-3 h-3.5 w-3.5 text-fg-subtle opacity-0 transition group-hover:opacity-100" aria-hidden />}
     </>
   );
-  const cls = cn('hue-panel group relative block min-w-0 p-4 sm:p-5', href && 'hue-interactive hover:-translate-y-0.5', className);
+  const cls = cn('hue-panel group relative flex min-w-0 flex-col overflow-hidden p-4 sm:p-5', href && 'hue-interactive hover:-translate-y-0.5 hover:shadow-elev-3', className);
   return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 /** Responsive KPI grid: 1 → 2 → 3/4 columns. `cols` = max columns at xl. */
 export function KpiGrid({ children, cols = 4, className }: { children: ReactNode; cols?: 2 | 3 | 4 | 5 | 6; className?: string }) {
-  const xl = { 2: 'xl:grid-cols-2', 3: 'xl:grid-cols-3', 4: 'xl:grid-cols-4', 5: 'xl:grid-cols-5', 6: 'xl:grid-cols-6' }[cols];
-  return <div className={cn('grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4', cols >= 3 && 'lg:grid-cols-3', xl, className)}>{children}</div>;
+  // Wide grids only go to full width where each tile still gets ~220px+ (6 → 3 cols until 1920, 5 → 3 until 1536).
+  const xl = { 2: 'xl:grid-cols-2', 3: 'xl:grid-cols-3', 4: 'xl:grid-cols-4', 5: '2xl:grid-cols-5', 6: '3xl:grid-cols-6' }[cols];
+  return <div className={cn('grid grid-cols-2 gap-3 sm:gap-4', cols !== 4 && cols >= 3 && 'md:grid-cols-3', cols === 4 && 'lg:grid-cols-4', xl, className)}>{children}</div>;
 }

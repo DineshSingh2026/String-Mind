@@ -7,9 +7,8 @@ import { useParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { AlertTriangle, BookOpenCheck, ClipboardCheck, Eye, EyeOff, FileText, ListChecks, ScrollText, ShieldCheck, Target } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
-import {
-  Alert, Button, ErrorState, Input, PageHeader, Panel, ScoreBar, SegmentedControl, Skeleton, StatusChip, Textarea, cn, fmtNumber, useToast,
-} from '@/components/ui';
+import { Alert, Button, ErrorState, Input, Panel, ScoreBar, SegmentedControl, Skeleton, StatusChip, Textarea, cn, fmtNumber, useToast } from '@/components/ui';
+import { AdminHeader } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { DetailList, IdCode, JsonBlock, Status, When, type Row } from '@/components/admin/ui';
 
@@ -42,7 +41,7 @@ export default function QuestionDetailPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
+      <AdminHeader
         back={{ href: '/admin/question-bank', label: 'Question bank' }}
         eyebrow={<code className="font-mono normal-case tracking-normal">{q.source} · {q.externalId}</code>}
         title={<>{domainName(q.domainSlug)}{q.subtopic ? <span className="text-fg-muted"> · {q.subtopic}</span> : null}</>}

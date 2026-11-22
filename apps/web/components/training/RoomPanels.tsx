@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Circle, Loader2, TrendingDown, TrendingUp, BookOpen, FileText, ExternalLink, Coins, ClipboardList, Lightbulb, Star } from 'lucide-react';
 import { LEARNING_TYPE_LABELS, TRAINING_STAGES, type LearningType } from '@aix/shared';
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Field, Modal, Select, Textarea, cn, fmtCredits, fmtPct, useToast } from '@/components/ui';
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Field, Modal, Textarea, cn, fmtCredits, fmtPct, useToast } from '@/components/ui';
+import { HueSelect } from '@/components/app/train/ui';
 import { api, errorMessage } from '@/lib/api';
 import { ProgressRing } from './parts';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -128,29 +129,49 @@ export function ExercisesPanel({ s }: { s: TrainingSession }) {
   );
 }
 
+/** One parsed artefact: the trainer's past case reduced to its date, outcome and one-line situation. */
+function parseArtefact(a: Artefact) {
+  const c = a.content ?? '';
+  const head = c.match(/Past case \(([^,)]+)(?:,\s*result:\s*([^)]+))?\)/i);
+  const situation = c.match(/Situation:\s*(.+)/i)?.[1]?.replace(/^Demo case:\s*/i, '').replace(/^"|"\s*\(.*\)$/g, '').replace(/"$/, '').trim();
+  const firstLine = c.split('\n').map((l) => l.trim()).find((l) => l && !/^Case from /i.test(l) && !/^Past case/i.test(l));
+  return { date: head?.[1] ?? null, result: head?.[2]?.trim() ?? null, line: situation || firstLine || a.title };
+}
+const ARTEFACT_TONE: Record<string, 'success' | 'danger' | 'gold' | 'neutral'> = { applied: 'success', approved: 'success', rejected: 'danger', pending: 'gold' };
+const fmtCaseDate = (d: string | null) => { if (!d) return null; const t = new Date(d); return Number.isNaN(+t) ? d : t.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' }); };
+
 export function ArtefactsPanel({ s, canApprove, onChanged }: { s: TrainingSession; canApprove: boolean; onChanged: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [allGroups, setAllGroups] = useState(false);
   const items = s.artefacts ?? [];
-  // pending items always visible; otherwise show the first few until expanded
-  const LIMIT = 4;
-  const visible = showAll ? items : items.filter((a, i) => a.status === 'pending' || i < LIMIT);
+  const groups = useMemo(() => {
+    const m = new Map<string, Artefact[]>();
+    for (const a of items) { const k = a.title.replace(/^Trainer case:\s*/i, '') || a.title; m.set(k, [...(m.get(k) ?? []), a]); }
+    return [...m.entries()].map(([title, list]) => ({ title, list, pending: list.filter((a) => a.status === 'pending').length }))
+      .sort((a, b) => b.pending - a.pending || b.list.length - a.list.length);
+  }, [items]);
+  const applied = items.filter((a) => a.status === 'applied' || a.status === 'approved').length;
+  const pendingAll = items.filter((a) => a.status === 'pending');
   const act = async (a: Artefact, decision: 'approve' | 'reject') => {
     setBusy(a.id + decision);
     try {
       await api.post(`/training/sessions/${s.id}/artefacts/${a.id}/${decision}`);
-      toast('success', decision === 'approve' ? `“${a.title}” approved` : `“${a.title}” rejected`);
+      toast('success', decision === 'approve' ? 'Artefact approved' : 'Artefact rejected');
       onChanged();
     } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(null); }
   };
+  const ROW_LIMIT = 3;
+  const GROUP_LIMIT = 3;
+  const shownGroups = allGroups ? groups : groups.filter((g, i) => i < GROUP_LIMIT || g.pending > 0);
   return (
     <Card>
-      <CardHeader title="Knowledge Sharing" subtitle="Learning artefacts proposed by the trainer" action={<Lightbulb className="h-4 w-4 text-gold" />} />
-      <CardBody className="space-y-3">
-        <Alert tone="info">Unapproved artefacts are <strong>not applied</strong> to the learner agent. Each artefact is stored separately by learning type. The session pauses before evaluation while artefacts are pending — review them, then press <strong>Resume</strong>.</Alert>
+      <CardHeader title="Learning artefacts" subtitle={`${items.length} from the trainer's recorded cases · ${applied} applied${pendingAll.length ? ` · ${pendingAll.length} awaiting approval` : ''}`} action={<Lightbulb className="h-4 w-4 text-gold" />} />
+      <CardBody className="space-y-3 pt-0">
+        {pendingAll.length > 0 && <Alert tone="info">Unapproved artefacts are <strong>not applied</strong> to the learner. The session pauses before the post-test while any are pending: review them, then press <strong>Resume</strong>.</Alert>}
         {(() => {
-          const bulk = items.filter((a) => a.status === 'pending' && a.learningType === 'persistent_memory');
+          const bulk = pendingAll.filter((a) => a.learningType === 'persistent_memory');
           if (!canApprove || bulk.length < 2) return null;
           return (
             <Button size="sm" variant="primary" className="w-full" loading={busy === 'bulk'} disabled={!!busy}
@@ -167,25 +188,52 @@ export function ArtefactsPanel({ s, canApprove, onChanged }: { s: TrainingSessio
           );
         })()}
         {!items.length && <p className="text-sm text-fg-muted">No artefacts yet.</p>}
-        {visible.map((a, i) => (
-          <motion.div key={a.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.04 }}
-            className={cn('rounded-xl border bg-ink-950/40 p-3 transition-colors', a.status === 'pending' ? 'border-gold/40 shadow-[0_0_20px_-10px_rgb(var(--gold))]' : 'border-line hover:border-ink-600')}>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge tone="violet">{LEARNING_TYPE_LABELS[a.learningType as LearningType] ?? a.learningType}</Badge>
-              <Badge tone={a.status === 'approved' || a.status === 'applied' ? 'success' : a.status === 'rejected' ? 'danger' : 'gold'}>{a.status}</Badge>
-            </div>
-            <p className="mt-2 text-sm font-medium">{a.title}</p>
-            <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-xs text-fg-muted">{a.content}</p>
-            {a.status === 'pending' && (canApprove ? (
-              <div className="mt-3 flex gap-2">
-                <Button size="sm" variant="primary" loading={busy === a.id + 'approve'} disabled={!!busy} onClick={() => act(a, 'approve')}>Approve</Button>
-                <Button size="sm" variant="outline" loading={busy === a.id + 'reject'} disabled={!!busy} onClick={() => act(a, 'reject')}>Reject</Button>
-              </div>
-            ) : <p className="mt-2 text-[11px] text-fg-subtle">Awaiting approval by the learner agent&apos;s owner.</p>)}
-          </motion.div>
-        ))}
-        {items.length > visible.length && <Button size="sm" variant="ghost" className="w-full" onClick={() => setShowAll(true)}>Show all {items.length} artefacts</Button>}
-        {showAll && items.length > LIMIT && <Button size="sm" variant="ghost" className="w-full" onClick={() => setShowAll(false)}>Show fewer</Button>}
+        {shownGroups.map((g, gi) => {
+          const expanded = open[g.title] ?? false;
+          const rows = expanded ? g.list : g.list.filter((a, i) => a.status === 'pending' || i < ROW_LIMIT);
+          return (
+            <section key={g.title} className="overflow-hidden rounded-hue-md border border-line bg-ink-950/30">
+              <header className="flex items-center gap-2 border-b border-line/60 px-3 py-2.5">
+                <span className="t-num grid h-5 min-w-5 place-items-center rounded-md bg-ink-800 px-1 text-[10px] text-fg-muted">{gi + 1}</span>
+                <p className="min-w-0 flex-1 truncate text-[13px] font-medium" title={g.title}>{g.title}</p>
+                <span className="t-num shrink-0 text-xs text-fg-subtle">{g.list.length} case{g.list.length === 1 ? '' : 's'}</span>
+              </header>
+              <ul className="divide-y divide-line/40">
+                {rows.map((a) => {
+                  const p = parseArtefact(a);
+                  return (
+                    <li key={a.id} className={cn('px-3 py-2', a.status === 'pending' && 'bg-gold/[0.04]')}>
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-[62px] shrink-0 text-[11px] text-fg-subtle t-num">{fmtCaseDate(p.date) ?? '—'}</span>
+                        <p className="min-w-0 flex-1 truncate text-xs text-fg-muted" title={p.line}>{p.line}</p>
+                        <span className="hidden shrink-0 rounded-md border border-line/70 px-1.5 py-0.5 text-[10px] text-fg-subtle sm:inline">{LEARNING_TYPE_LABELS[a.learningType as LearningType] ?? a.learningType}</span>
+                        <Badge tone={ARTEFACT_TONE[a.status] ?? 'neutral'} className="shrink-0">{a.status}</Badge>
+                      </div>
+                      {a.status === 'pending' && (canApprove ? (
+                        <div className="mt-2 flex gap-2 pl-[72px]">
+                          <Button size="sm" variant="primary" loading={busy === a.id + 'approve'} disabled={!!busy} onClick={() => act(a, 'approve')}>Approve</Button>
+                          <Button size="sm" variant="outline" loading={busy === a.id + 'reject'} disabled={!!busy} onClick={() => act(a, 'reject')}>Reject</Button>
+                        </div>
+                      ) : <p className="mt-1 pl-[72px] text-[11px] text-fg-subtle">Awaiting approval by the learner agent&apos;s owner.</p>)}
+                    </li>
+                  );
+                })}
+              </ul>
+              {g.list.length > ROW_LIMIT && (
+                <button type="button" onClick={() => setOpen((o) => ({ ...o, [g.title]: !expanded }))}
+                  className="w-full border-t border-line/60 px-3 py-2 text-left text-xs text-fg-muted transition hover:bg-ink-850/60 hover:text-fg">
+                  {expanded ? 'Show fewer' : `Show all ${g.list.length} cases`}
+                </button>
+              )}
+            </section>
+          );
+        })}
+        {groups.length > shownGroups.length && (
+          <Button size="sm" variant="ghost" className="w-full" onClick={() => setAllGroups(true)}>
+            Show {groups.length - shownGroups.length} more objective{groups.length - shownGroups.length === 1 ? '' : 's'} · {groups.slice(shownGroups.length).reduce((n, g) => n + g.list.length, 0)} cases
+          </Button>
+        )}
+        {allGroups && groups.length > GROUP_LIMIT && <Button size="sm" variant="ghost" className="w-full" onClick={() => setAllGroups(false)}>Show fewer</Button>}
       </CardBody>
     </Card>
   );
@@ -292,9 +340,9 @@ export function DisputeModal({ open, onClose, sessionId, onDone }: { open: boole
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" loading={busy} disabled={details.trim().length < 10} onClick={submit}>Submit dispute</Button></>}>
       <div className="space-y-4">
         <Field label="Reason" htmlFor="dispute-reason" required>
-          <Select id="dispute-reason" value={reason} onChange={(e) => setReason(e.target.value)}>
+          <HueSelect id="dispute-reason" value={reason} onChange={(e) => setReason(e.target.value)}>
             {DISPUTE_REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </Select>
+          </HueSelect>
         </Field>
         <Field label="Details" htmlFor="dispute-details" required hint="At least 10 characters. Reference transcript moments or evaluation results.">
           <Textarea id="dispute-details" value={details} onChange={(e) => setDetails(e.target.value)} maxLength={4000} />

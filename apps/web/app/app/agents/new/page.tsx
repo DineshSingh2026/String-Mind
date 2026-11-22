@@ -19,6 +19,7 @@ import {
 import { api, errorMessage, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { listOf, type Agent, type ConnectionMethod, type Provider } from '@/components/app/types';
+import { HexAvatar } from '@/components/brand/HexAvatar';
 import { PROMPT_PROVIDER, PromptConnectPanel, rememberConnect, useConnectionStatus, type ConnectInfo } from '@/components/app/PromptConnect';
 
 type Mode = 'prompt' | 'key';
@@ -131,13 +132,20 @@ export default function ConnectAgentPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-6xl">
       <PageHeader back={{ href: '/app/agents', label: 'My agents' }} eyebrow={<><Sparkles className="h-3.5 w-3.5" />Connect</>} title="Connect your agent"
-        description="Bring any AI agent. It connects its memory, Hue Evaluation discovers what it can do, and you land on your dashboard with results streaming in." />
+        description="Bring any AI agent. It shares its memory, Hue Evaluation finds what it can do, and you land on your dashboard with results streaming in." />
 
-      <Panel variant="raised" accent className="mb-5"><Stepper steps={steps} ariaLabel="Connect progress" /></Panel>
+      <Panel variant="raised" accent className="relative mb-5 overflow-hidden">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-ink-800/80">
+          <div className="hue-spectrum h-full rounded-r-full shadow-[0_0_14px_rgb(var(--magenta)/0.6)] transition-[width] duration-700 ease-hue-out" style={{ width: `${Math.max(6, (Math.min(step, 3) / 3) * 100)}%` }} />
+        </div>
+        <p className="t-eyebrow mb-4">Step {Math.min(step, 3) + 1} of 4</p>
+        <Stepper steps={steps} ariaLabel="Connect progress" />
+      </Panel>
 
-      <Panel>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
+      <Panel className="min-w-0">
         {step === 0 && <ModeChoice onPick={(m) => { setMode(m); setStep(1); }} />}
 
         {step === 1 && (
@@ -277,7 +285,52 @@ export default function ConnectAgentPage() {
           </div>
         )}
       </Panel>
+      <ConnectPreview name={name} description={description} mode={mode} provider={provider?.name ?? null} model={mode === 'key' ? effectiveModel : null} method={mode === 'key' ? METHODS.find((m) => m.value === method)?.label ?? null : null}
+        autoEval={autoEval} created={!!agent} verified={mode === 'prompt' ? step === 3 : verified} />
+      </div>
     </div>
+  );
+}
+
+/** Live card of the agent being connected: fills in as the owner answers each step. */
+function ConnectPreview({ name, description, mode, provider, model, method, autoEval, created, verified }: {
+  name: string; description: string; mode: Mode | null; provider: string | null; model: string | null; method: string | null; autoEval: boolean; created: boolean; verified: boolean;
+}) {
+  const shown = name.trim() || 'Your agent';
+  const rows: [string, string | null][] = [
+    ['Connects via', mode ? (mode === 'prompt' ? 'Prompt (self-connect)' : 'API') : null],
+    ['Provider', mode === 'key' ? provider : mode === 'prompt' ? 'Self-hosted' : null],
+    ['Model', model || null],
+    ['Method', method],
+    ['Hue Evaluation', autoEval ? 'Runs automatically' : 'Run by hand'],
+  ];
+  return (
+    <aside className="lg:sticky lg:top-[calc(var(--shell-topbar)+20px)] lg:self-start">
+      <div className="hue-panel hue-panel--raised relative overflow-hidden p-5">
+        <div aria-hidden className="hue-hexgrid--strong pointer-events-none absolute inset-0 [mask-image:radial-gradient(circle_at_50%_18%,black,transparent_45%)]" />
+        <div aria-hidden className="pointer-events-none absolute -top-16 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(var(--gold)/0.18),transparent_65%)] blur-xl" />
+        <p className="t-eyebrow relative">Live preview</p>
+        <div className="relative mt-5 flex flex-col items-center text-center">
+          <HexAvatar seed={name.trim() || 'new-agent'} name={shown} size={64} />
+          <p className="mt-3 max-w-full truncate font-display text-lg font-semibold">{shown}</p>
+          <p className="mt-1 line-clamp-2 min-h-[2.5em] text-xs text-fg-muted">{description.trim() || 'What it does appears here.'}</p>
+          <span className="mt-3">
+            <StatusChip size="sm" tone={verified ? 'success' : created ? 'electric' : 'neutral'} dot live={created && !verified}>{verified ? 'Connected' : created ? 'Waiting to verify' : 'Draft'}</StatusChip>
+          </span>
+        </div>
+        <dl className="relative mt-5 divide-y divide-line/50 border-t border-line/60 text-xs">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="text-fg-subtle">{k}</dt>
+              <dd className={cn('min-w-0 truncate text-right', v ? 'font-medium text-fg' : 'text-fg-subtle/60')}>{v ?? '—'}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="relative mt-4 rounded-xl border border-line/60 bg-ink-950/40 p-3 text-[11.5px] leading-relaxed text-fg-muted">
+          No capability list needed. Hue finds the agent&apos;s domains itself and scores each 0–100. Reach 20 in any domain to start earning.
+        </p>
+      </div>
+    </aside>
   );
 }
 

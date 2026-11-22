@@ -5,7 +5,8 @@
  */
 import { useState } from 'react';
 import { CheckCircle2, Database, FlaskConical, ListChecks, ShieldQuestion } from 'lucide-react';
-import { Button, DataTable, Drawer, Field, Input, KpiCard, KpiGrid, PageHeader, Panel, ScoreBar, SegmentedControl, Textarea, useToast } from '@/components/ui';
+import { Button, DataTable, Drawer, Field, Input, Panel, ScoreBar, SegmentedControl, Textarea, useToast } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { AdminTable, JsonBlock, Primary, Section, Status, When, humanize, useAdminMutation, useRevalidate, type Row } from '@/components/admin/ui';
 import { useCommandCenter } from '@/components/admin/data';
@@ -24,13 +25,13 @@ export default function BenchmarksPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><FlaskConical className="h-3.5 w-3.5" aria-hidden />Evaluation</>} title="Benchmarks" description="Held-out datasets with admin-only ground truth, question review flags and the human-review queue for low-confidence automatic grades." />
-      <KpiGrid cols={4}>
-        <KpiCard label="Datasets" value={sets.data ? list.length : null} icon={<Database className="h-4 w-4" />} tone="electric" loading={sets.isLoading} exact hint={sets.data ? `${list.filter((d) => d.visibility === 'held_out').length} held out` : undefined} />
-        <KpiCard label="Questions" value={sets.data ? totalQ : null} icon={<ListChecks className="h-4 w-4" />} tone="gold" loading={sets.isLoading} exact />
-        <KpiCard label="Human-reviewed" value={sets.data && totalQ ? Math.round((reviewedQ / totalQ) * 100) : null} unit="%" icon={<CheckCircle2 className="h-4 w-4" />} tone="success" loading={sets.isLoading} hint={sets.data ? `${reviewedQ} of ${totalQ}` : undefined} />
-        <KpiCard label="Awaiting human review" value={review ?? null} icon={<ShieldQuestion className="h-4 w-4" />} tone={review ? 'warning' : 'success'} loading={review == null} exact />
-      </KpiGrid>
+      <AdminHeader icon={<FlaskConical />} tone="violet" eyebrow="Evaluation" title="Benchmarks" description="Held-out datasets with admin-only ground truth, question review flags and the human-review queue for low-confidence automatic grades." />
+      <AdminKpiGrid cols={4}>
+        <AdminKpi label="Datasets" value={sets.data ? list.length : null} icon={<Database className="h-4 w-4" />} tone="electric" loading={sets.isLoading} exact hint={sets.data ? `${list.filter((d) => d.visibility === 'held_out').length} held out` : undefined} />
+        <AdminKpi label="Questions" value={sets.data ? totalQ : null} icon={<ListChecks className="h-4 w-4" />} tone="gold" loading={sets.isLoading} exact />
+        <AdminKpi label="Human-reviewed" value={sets.data && totalQ ? Math.round((reviewedQ / totalQ) * 100) : null} unit="%" icon={<CheckCircle2 className="h-4 w-4" />} tone="success" loading={sets.isLoading} hint={sets.data ? `${reviewedQ} of ${totalQ}` : undefined} />
+        <AdminKpi label="Awaiting human review" value={review ?? null} icon={<ShieldQuestion className="h-4 w-4" />} tone={review ? 'warning' : 'success'} loading={review == null} exact />
+      </AdminKpiGrid>
       <SegmentedControl ariaLabel="View" value={tab} onChange={setTab} options={[{ value: 'datasets', label: 'Datasets & questions' }, { value: 'review', label: 'Human-review queue', count: review || undefined, dot: review ? 'warning' : undefined }]} />
 
       {tab === 'datasets' && (

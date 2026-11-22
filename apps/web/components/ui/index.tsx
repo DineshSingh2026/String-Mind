@@ -16,6 +16,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AnimatedNumber } from '@/components/app/motion';
 import { fmtIdle } from '@/lib/tokens';
 import '@/components/shell/app-motion.css';
+import { scoreTone, toneColor } from './tokens';
 
 export const cn = clsx;
 
@@ -27,15 +28,15 @@ export { DataTable, type DataColumn } from './data-table';
 export { SegmentedControl, PillNav, type PillNavItem } from './controls';
 export { Stepper, ProgressRing, ScoreBar, type Step, type StepStatus } from './progress';
 export { Drawer } from './overlay';
-export { SERIES, toneColor, toneChip, scoreTone, fmtCompact, type HueTone } from './tokens';
+export { SERIES, toneColor, toneChip, scoreTone, scoreLevel, fmtScore, fmtCompact, type HueTone } from './tokens';
 
 /* ───────── Button ───────── */
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'ai' | 'outline';
 type Size = 'sm' | 'md' | 'lg';
 const variants: Record<Variant, string> = {
   primary: 'bg-gold-sheen text-ink-950 font-semibold shadow-gold hover:brightness-110',
-  secondary: 'bg-ink-800 text-fg border border-line hover:bg-ink-700',
-  outline: 'border border-line text-fg hover:bg-ink-800',
+  secondary: 'bg-ink-800 text-fg border border-line hover:border-line-strong hover:bg-ink-700',
+  outline: 'border border-line bg-ink-900/40 text-fg hover:border-line-strong hover:bg-ink-800',
   ghost: 'text-fg-muted hover:text-fg hover:bg-ink-800',
   danger: 'bg-danger/90 text-white hover:bg-danger',
   ai: 'bg-ai-sheen text-white font-semibold hover:brightness-110',
@@ -191,13 +192,35 @@ export function EmptyState({ icon, title, description, action, className }: { ic
     </div>
   );
 }
-export function ErrorState({ error, onRetry, className }: { error: unknown; onRetry?: () => void; className?: string }) {
-  const msg = error instanceof Error ? error.message : String(error ?? 'Something went wrong');
+/** Plain-words reason for a failed load. HTTP codes, stack-ish and network wording never reach end users. */
+export function friendlyError(error: unknown): string | null {
+  const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+  if (!raw || /request failed|\(\d{3}\)|\b[45]\d\d\b|fetch|network|timeout|ECONN|internal|unexpected token|json/i.test(raw)) return null;
+  return raw;
+}
+/**
+ * Calm, in-place error for one section: keeps the section's frame, says what is unavailable in plain words and offers
+ * a quiet Retry. `inline` renders a single line ("Couldn't refresh · Retry") for use under content that is still shown.
+ */
+export function ErrorState({ error, onRetry, className, what, inline }: { error: unknown; onRetry?: () => void; className?: string; /** e.g. "Ready to train" */ what?: string; inline?: boolean }) {
+  const msg = friendlyError(error);
+  if (inline) {
+    return (
+      <p role="status" className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle', className)}>
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning/80" aria-hidden />
+        <span>{what ? `Couldn't refresh ${what}` : "Couldn't refresh"}{msg ? ` · ${msg}` : ''}</span>
+        {onRetry && <button type="button" onClick={onRetry} className="font-medium text-fg-muted underline-offset-2 transition hover:text-fg hover:underline">Retry</button>}
+      </p>
+    );
+  }
   return (
-    <div role="alert" className={cn('flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger/5 p-4 text-sm', className)}>
-      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger-soft" />
-      <div className="flex-1"><p className="font-medium text-fg">Couldn&apos;t load this</p><p className="text-fg-muted">{msg}</p></div>
-      {onRetry && <Button size="sm" variant="outline" onClick={onRetry}>Retry</Button>}
+    <div role="status" className={cn('flex items-center gap-3 rounded-2xl border border-line/70 bg-ink-900/40 p-4 text-sm', className)}>
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-warning/25 bg-warning/10 text-warning"><AlertTriangle className="h-4 w-4" aria-hidden /></span>
+      <div className="min-w-0 flex-1">
+        <p className="font-medium text-fg">{what ? `${what} is temporarily unavailable` : 'This is temporarily unavailable'}</p>
+        <p className="text-xs text-fg-subtle">{msg ?? 'Hue is retrying in the background. Nothing on your account has changed.'}</p>
+      </div>
+      {onRetry && <Button size="sm" variant="ghost" onClick={onRetry}>Retry</Button>}
     </div>
   );
 }
@@ -232,7 +255,7 @@ export function ScoreRing({ score, size = 64, label, verified }: { score: number
   const r = size / 2 - sw; const c = 2 * Math.PI * r;
   const has = typeof score === 'number';
   const pct = has ? Math.max(0, Math.min(100, score!)) : 0;
-  const color = !has ? 'rgb(var(--ink-600))' : pct >= 85 ? 'rgb(var(--success))' : pct >= 65 ? 'rgb(var(--gold))' : pct >= 40 ? 'rgb(var(--warning))' : 'rgb(var(--danger))';
+  const color = !has ? 'rgb(var(--ink-600))' : toneColor[scoreTone(pct)];
   const fs = Math.max(10, Math.round(size * (has && Math.round(pct) >= 100 ? 0.26 : 0.3)));
   return (
     <div className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }} role="img" aria-label={has ? `${label ?? 'Score'} ${pct.toFixed(1)} out of 100${verified ? ', verified' : ''}` : 'Not assessed'}>

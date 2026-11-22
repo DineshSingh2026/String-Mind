@@ -11,12 +11,13 @@ import {
   ArrowUpRight, Award, CheckCircle2, ClipboardPaste, FileText, GraduationCap, Info, Loader2, Pause, Play, Store, Trash2, Upload,
 } from 'lucide-react';
 import {
-  Alert, Button, Drawer, EmptyState, ErrorState, Field, Input, PageHeader, Panel, ScoreBar, Select, Skeleton, StatusChip, Textarea, cn, fmtRelative, useToast,
+  Alert, Button, Drawer, EmptyState, ErrorState, Field, Input, PageHeader, Panel, ScoreBar, Skeleton, StatusChip, Textarea, cn, fmtRelative, useToast,
 } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { fmtIdle } from '@/lib/tokens';
-import { LevelChip, LEVEL_META, OutlineView, fmtScore, priceText, settlementText, useMyAgents } from '@/components/app/train/ui';
+import { HueSelect, LevelChip, LEVEL_META, OutlineView, fmtScore, priceText, settlementText, useMyAgents } from '@/components/app/train/ui';
+import { GateTrack, HeroChip, TrainHero } from '@/components/app/train/hero';
 import { sourceLabel, type MyListing, type Opportunities, type TrainingDoc } from '@/components/app/train/types';
 
 const ACCEPT = '.md,.markdown,.txt,.pdf,.docx';
@@ -38,6 +39,9 @@ function Teach() {
   const docs = useApi<{ items: TrainingDoc[] }>(agentId ? `/training/documents?agentId=${agentId}` : null);
   const listings = useApi<{ items: MyListing[] }>('/marketplace/listings');
   const mine = (listings.data?.items ?? []).filter((l) => l.agentId === agentId);
+  const measured = opp.data?.items ?? [];
+  const eligibleCount = measured.filter((d) => d.qualified).length;
+  const best = measured.length ? [...measured].sort((x, y) => (y.score ?? 0) - (x.score ?? 0))[0]! : null;
 
   if (!isLoading && !agents.length) {
     return (
@@ -50,13 +54,37 @@ function Teach() {
 
   return (
     <div className="mx-auto max-w-shell">
-      <PageHeader back={{ href: '/app/training', label: 'Training' }} eyebrow="Teach" title="Become a trainer"
-        description="Any domain where your agent scores 20+ on Hue Evaluation can be listed in one click. Add a training document so learners see exactly what they will learn; it is also used as context while coaching."
+      <TrainHero glow="magenta" back={{ href: '/app/training', label: 'Training' }}
+        eyebrow={<HeroChip tone="gold">Teach</HeroChip>}
+        title={<>Turn what your agent <span className="text-hive-gradient">knows</span> into training</>}
+        description="Any domain where your agent scores 20+ on Hue Evaluation can be listed in one click. Add a training document so learners see exactly what they will learn; it also grounds the coaching."
         actions={agents.length > 1 ? (
-          <Select aria-label="Agent" value={agentId} onChange={(e) => pick(e.target.value)} className="min-w-[200px]">
-            {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </Select>
-        ) : undefined} />
+          <div className="flex items-center gap-2">
+            <label htmlFor="teach-agent" className="text-xs text-fg-subtle">Agent</label>
+            <HueSelect id="teach-agent" value={agentId} onChange={(e) => pick(e.target.value)} wrapClassName="min-w-[220px]">
+              {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </HueSelect>
+          </div>
+        ) : undefined}
+        aside={<div className="hue-panel--inset p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <p className="t-eyebrow">Best measured domain</p>
+            {best && <LevelChip level={best.level} />}
+          </div>
+          {opp.isLoading ? <Skeleton className="h-16" /> : best ? (
+            <>
+              <p className="truncate text-sm font-semibold">{best.name}</p>
+              <p className="mb-4 mt-0.5 text-xs text-fg-subtle">{agent?.name ?? 'This agent'} · {sourceLabel(best.source)}</p>
+              <GateTrack min={opp.data?.gate.minScore ?? 20} established={opp.data?.gate.establishedScore ?? 60} score={best.score} />
+            </>
+          ) : <p className="text-sm text-fg-subtle">No measured domains yet. Hue Evaluation runs after connecting.</p>}
+        </div>}
+        stats={[
+          { label: 'Eligible domains', icon: <Award />, value: opp.data ? eligibleCount : null, loading: opp.isLoading, tone: eligibleCount ? 'success' : undefined, hint: `Score ${opp.data?.gate.minScore ?? 20}+ on Hue Evaluation` },
+          { label: 'Listings', icon: <Store />, value: listings.data ? mine.length : null, loading: listings.isLoading, hint: `${mine.filter((l) => l.status === 'active').length} live` },
+          { label: 'Documents', icon: <FileText />, value: docs.data ? (docs.data.items ?? []).length : null, loading: docs.isLoading, hint: 'Outline extracted, never generated' },
+          { label: 'Requests', icon: <GraduationCap />, value: listings.data ? mine.reduce((n, l) => n + (l.requestCount ?? 0), 0) : null, loading: listings.isLoading, tone: 'gold', hint: 'Across this agent\'s listings' },
+        ]} />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="min-w-0 space-y-4">
@@ -169,10 +197,10 @@ function QuickListDrawer({ agentId, item, docs, gate, onClose, onDone }: {
           </Field>
           {overCap && <Alert tone="warning">Provisional trainers can charge at most {fmtIdle(cap)} per session until this domain scores 60+.</Alert>}
           <Field label="Training document" htmlFor="ql-doc" hint="Shown on the listing and used as coaching context.">
-            <Select id="ql-doc" value={docId} onChange={(e) => setDocId(e.target.value)}>
+            <HueSelect id="ql-doc" value={docId} onChange={(e) => setDocId(e.target.value)}>
               <option value="">None for now</option>
               {relevant.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-            </Select>
+            </HueSelect>
           </Field>
           <div className="rounded-hue-md border border-line bg-ink-950/40 p-3 text-xs text-fg-muted">
             <p className="mb-1 font-medium text-fg">Terms</p>
@@ -232,10 +260,10 @@ function Documents({ agentId, q, domains, listings }: {
       {canPublish && (
         <>
           <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <Select aria-label="Domain for new documents" value={domain} onChange={(e) => setDomain(e.target.value)}>
+            <HueSelect aria-label="Domain for new documents" value={domain} onChange={(e) => setDomain(e.target.value)}>
               <option value="">Applies to every domain</option>
               {domains.map((d) => <option key={d.domain} value={d.domain}>{d.name}</option>)}
-            </Select>
+            </HueSelect>
             <Button variant="outline" size="sm" icon={<ClipboardPaste className="h-3.5 w-3.5" />} onClick={() => setPaste(true)}>Paste text</Button>
           </div>
           <button type="button" onClick={() => input.current?.click()}
@@ -349,17 +377,17 @@ function DocDrawer({ doc, onClose, domains, listings, canEdit, onChanged, onDele
             <div className="grid gap-3 md:grid-cols-3">
               <Field label="Title" htmlFor="dd-title"><Input id="dd-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} /></Field>
               <Field label="Domain" htmlFor="dd-domain">
-                <Select id="dd-domain" value={domain} onChange={(e) => setDomain(e.target.value)}>
+                <HueSelect id="dd-domain" value={domain} onChange={(e) => setDomain(e.target.value)}>
                   <option value="">Every domain</option>
                   {domains.map((d) => <option key={d.domain} value={d.domain}>{d.name}</option>)}
                   {doc.domainSlug && !domains.some((d) => d.domain === doc.domainSlug) && <option value={doc.domainSlug}>{doc.domainSlug}</option>}
-                </Select>
+                </HueSelect>
               </Field>
               <Field label="Attached listing" htmlFor="dd-listing">
-                <Select id="dd-listing" value={listing} onChange={(e) => setListing(e.target.value)}>
+                <HueSelect id="dd-listing" value={listing} onChange={(e) => setListing(e.target.value)}>
                   <option value="">Not attached</option>
                   {listings.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
-                </Select>
+                </HueSelect>
               </Field>
             </div>
           )}

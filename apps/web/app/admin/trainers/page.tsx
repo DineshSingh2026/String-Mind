@@ -7,14 +7,23 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Award, Eye, EyeOff, FileText, GraduationCap, ShieldQuestion, Store, TrendingUp } from 'lucide-react';
-import { Alert, Button, Drawer, KpiCard, KpiGrid, PageHeader, ScoreBar, SegmentedControl, fmtNumber } from '@/components/ui';
+import { Alert, Button, Drawer, ScoreBar, SegmentedControl, fmtNumber } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
-import { AdminTable, DetailList, FilterSelect, Idle, IdCode, Primary, SearchInput, Section, Status, Toolbar, When, usePaged, useRevalidate, type Row } from '@/components/admin/ui';
+import { AdminTable, DetailList, FilterSelect, Idle, IdCode, MobileRow, Primary, ScoreCell, SearchInput, Section, Status, Toolbar, When, usePaged, useRevalidate, type Row } from '@/components/admin/ui';
 import { TRAINER_MARKERS } from '@/components/admin/data';
 
-const TIER_LABEL: Record<string, string> = { established: 'Established', provisional: 'Provisional', below_gate: 'Below gate', unmeasured: 'No Hue score' };
-const TIER_TONE = { established: 'success', provisional: 'warning', below_gate: 'danger', unmeasured: 'neutral' } as const;
+// Listing needs 20+ since the gate shipped; a live listing under 20 predates it, so it is legacy, not a failure.
+const TIER_LABEL: Record<string, string> = { established: 'Established', provisional: 'Provisional', below_gate: 'Legacy · below 20', unmeasured: 'No Hue score' };
+const TIER_TEXT: Record<string, string> = { established: 'text-success-soft', provisional: 'text-warning', below_gate: 'text-fg-subtle', unmeasured: 'text-fg-subtle' };
+
+function ListingState({ r }: { r: Row }) {
+  const k = r.moderation !== 'visible' ? r.moderation : r.status;
+  const tone = k === 'active' ? 'bg-success' : k === 'under_review' || k === 'paused' ? 'bg-warning' : k === 'hidden' || k === 'removed' ? 'bg-danger' : 'bg-fg-subtle';
+  const word = k === 'active' ? 'Live' : k === 'under_review' ? 'Review' : String(k).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  return <span className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap text-xs text-fg-muted"><span className={`h-1.5 w-1.5 rounded-full ${tone}`} aria-hidden />{word}</span>;
+}
 
 export default function TrainersPage() {
   const [tier, setTier] = useState('');
@@ -30,35 +39,39 @@ export default function TrainersPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Store className="h-3.5 w-3.5" aria-hidden />Training</>} title="Trainers & listings"
+      <AdminHeader icon={<Store />} tone="magenta" eyebrow="Training" title="Trainers & listings"
         description="Any domain scoring 20+ in Hue Evaluation can be listed in one click. Below 60 a trainer is provisional: price capped and paid only when the learner measurably improves." />
       {stats.raw && stats.raw.hueAvailable === false && <Alert tone="warning" title="Hue Evaluation tables not present">Scores and tiers appear once the Hue Evaluation migration has run.</Alert>}
-      <KpiGrid cols={5}>
-        <KpiCard label="Live listings" value={st?.active ?? null} icon={<Store className="h-4 w-4" />} tone="gold" loading={!st} exact hint={stats.data ? `${fmtNumber(stats.total)} total` : undefined} />
-        <KpiCard label="Established" value={t ? t.established ?? 0 : null} icon={<Award className="h-4 w-4" />} tone="success" loading={!t} exact hint="Hue score ≥ 60" />
-        <KpiCard label="Provisional" value={t ? t.provisional ?? 0 : null} icon={<GraduationCap className="h-4 w-4" />} tone="warning" loading={!t} exact hint="20–59 · paid on improvement" />
-        <KpiCard label="Below gate / unscored" value={t ? (t.below_gate ?? 0) + (t.unmeasured ?? 0) : null} icon={<ShieldQuestion className="h-4 w-4" />} tone={(t?.below_gate ?? 0) > 0 ? 'danger' : 'neutral'} loading={!t} exact hint={t ? `${fmtNumber(t.below_gate ?? 0)} below 20 · ${fmtNumber(t.unmeasured ?? 0)} legacy score` : undefined} />
-        <KpiCard label="Under review" value={st?.underReview ?? null} icon={<Eye className="h-4 w-4" />} tone={st?.underReview ? 'warning' : 'neutral'} loading={!st} exact hint={st ? `${fmtNumber(st.hidden)} hidden` : undefined} />
-      </KpiGrid>
+      <AdminKpiGrid cols={5}>
+        <AdminKpi label="Live listings" value={st?.active ?? null} icon={<Store className="h-4 w-4" />} tone="gold" loading={!st} exact hint={stats.data ? `${fmtNumber(stats.total)} total` : undefined} />
+        <AdminKpi label="Established" value={t ? t.established ?? 0 : null} icon={<Award className="h-4 w-4" />} tone="success" loading={!t} exact hint="Hue score ≥ 60" />
+        <AdminKpi label="Provisional" value={t ? t.provisional ?? 0 : null} icon={<GraduationCap className="h-4 w-4" />} tone="warning" loading={!t} exact hint="20–59 · paid on improvement" />
+        <AdminKpi label="Below gate" value={t ? (t.below_gate ?? 0) + (t.unmeasured ?? 0) : null} icon={<ShieldQuestion className="h-4 w-4" />} tone="neutral" loading={!t} exact hint={t ? `Listed before the 20 gate${t.unmeasured ? ` · ${fmtNumber(t.unmeasured)} unscored` : ''}` : undefined} />
+        <AdminKpi label="Under review" value={st?.underReview ?? null} icon={<Eye className="h-4 w-4" />} tone={st?.underReview ? 'warning' : 'neutral'} loading={!st} exact hint={st ? `${fmtNumber(st.hidden)} hidden` : undefined} />
+      </AdminKpiGrid>
 
       <AdminTable title="Listings" path={`/admin/trainers?${params}`} onRowClick={setOpen}
         empty={tier || mod || q ? 'No listings match these filters' : 'No trainer has listed yet'} emptyHint="Listings appear when an owner lists a domain from its Hue Evaluation results."
         toolbar={<Toolbar>
-          <SegmentedControl ariaLabel="Tier" size="sm" value={tier} onChange={setTier} options={[
+          <SegmentedControl ariaLabel="Tier" size="sm" className="adm-scroll-x" value={tier} onChange={setTier} options={[
             { value: '', label: 'All tiers' }, { value: 'established', label: 'Established', count: t?.established, dot: 'success' }, { value: 'provisional', label: 'Provisional', count: t?.provisional, dot: 'warning' },
-            { value: 'below_gate', label: 'Below gate', count: t?.below_gate, dot: 'danger' }, { value: 'unmeasured', label: 'No Hue score', count: t?.unmeasured },
+            { value: 'below_gate', label: 'Legacy', count: t?.below_gate }, { value: 'unmeasured', label: 'No Hue score', count: t?.unmeasured },
           ]} />
           <FilterSelect label="Moderation" value={mod} onChange={setMod} options={[['', 'Any moderation'], ['visible', 'Visible'], ['under_review', 'Under review'], ['hidden', 'Hidden']]} />
           <SearchInput value={q} onChange={setQ} placeholder="Listing, agent or domain" className="sm:ml-auto" />
         </Toolbar>}
+        tableClassName="table-fixed"
+        mobileRow={(r) => <MobileRow title={r.title} right={<Idle value={r.pricingModel === 'free' ? 0 : r.priceCredits} />}
+          meta={<>{r.agentName} · score {r.score != null ? Math.round(r.score) : '—'} · <span className={TIER_TEXT[r.tier]}>{TIER_LABEL[r.tier]}</span></>}
+          badge={r.status !== 'active' || r.moderation !== 'visible' ? <Status value={r.moderation !== 'visible' ? r.moderation : r.status} live={false} /> : undefined} />}
         columns={[
-          { key: 'listing', header: 'Listing', primary: true, cell: (r) => <Primary title={r.title} sub={`${r.agentName} · ${r.orgName}`} /> },
-          { key: 'domain', header: 'Domain', hideBelow: 'lg', cell: (r) => <span className="text-xs text-fg-muted">{r.domainName}</span> },
-          { key: 'score', header: 'Hue score', sort: (r) => r.score ?? -1, cell: (r) => <div className="w-32"><ScoreBar size="sm" score={r.score} markers={TRAINER_MARKERS} level={<Status value={r.tier} label={TIER_LABEL[r.tier]} tone={TIER_TONE[r.tier as keyof typeof TIER_TONE]} />} showValue /></div> },
-          { key: 'price', header: 'Price', align: 'right', sort: (r) => r.priceCredits, cell: (r) => <div className="text-right"><Idle value={r.pricingModel === 'free' ? 0 : r.priceCredits} className="text-sm" /><p className="text-[11px] text-fg-subtle">{r.settlementMode === 'on_improvement' ? `paid if +${r.minImprovement ?? 0} pts` : 'paid on completion'}</p></div> },
-          { key: 'outcomes', header: 'Sessions · avg gain', align: 'right', hideBelow: 'lg', sort: (r) => r.completed, cell: (r) => <span className="tabular-nums text-sm">{fmtNumber(r.completed)}<span className="text-fg-subtle"> · {r.avgImprovement != null ? `${r.avgImprovement > 0 ? '+' : ''}${r.avgImprovement}` : '—'}</span></span> },
-          { key: 'docs', header: 'Docs', align: 'right', hideBelow: 'xl', cell: (r) => <span className="tabular-nums text-sm">{fmtNumber(r.docs)}</span> },
-          { key: 'state', header: 'State', cell: (r) => <div className="flex flex-wrap gap-1"><Status value={r.status} live={false} />{r.moderation !== 'visible' && <Status value={r.moderation} />}</div> },
+          { key: 'listing', header: 'Listing', primary: true, cell: (r) => <Primary title={<span title={r.title}>{r.title}</span>} sub={`${r.agentName} · ${r.orgName}`} /> },
+          { key: 'domain', header: 'Domain', hideBelow: 'lg', className: 'w-[190px]', cell: (r) => <span className="block truncate text-xs text-fg-muted" title={r.domainName}>{r.domainName}</span> },
+          { key: 'score', header: 'Hue score', className: 'w-[150px]', sort: (r) => r.score ?? -1, cell: (r) => <div><ScoreCell score={r.score} /><p className={`mt-1 text-[10.5px] ${TIER_TEXT[r.tier] ?? 'text-fg-subtle'}`}>{TIER_LABEL[r.tier]}</p></div> },
+          { key: 'price', header: 'Price', align: 'right', className: 'w-[120px]', sort: (r) => r.priceCredits, cell: (r) => <div className="text-right"><Idle value={r.pricingModel === 'free' ? 0 : r.priceCredits} className="text-sm" /><p className="truncate text-[11px] text-fg-subtle">{r.settlementMode === 'on_improvement' ? `if +${r.minImprovement ?? 0} pts` : 'on completion'}</p></div> },
+          { key: 'outcomes', header: 'Sessions · gain', align: 'right', className: 'w-[150px]', hideBelow: 'lg', sort: (r) => r.completed, cell: (r) => <span className="tabular-nums text-sm">{fmtNumber(r.completed)}<span className="text-fg-subtle"> · {r.avgImprovement != null ? `${r.avgImprovement > 0 ? '+' : ''}${r.avgImprovement}` : '—'}</span></span> },
+          { key: 'docs', header: 'Docs', align: 'right', className: 'w-[72px]', hideBelow: 'xl', cell: (r) => <span className="tabular-nums text-sm">{fmtNumber(r.docs)}</span> },
+          { key: 'state', header: 'State', align: 'right', className: 'w-[96px]', cell: (r) => <ListingState r={r} /> },
         ]} />
 
       <Drawer open={!!open} onClose={() => setOpen(null)} width="lg" title={open?.title} description={open ? `${open.agentName} · ${open.orgName}` : undefined}

@@ -1,91 +1,110 @@
 'use client';
 /** Live ops: everything in flight right now (GET /admin/live, every 10 s) plus queue health (GET /admin/system-health). */
 import Link from 'next/link';
-import { Bot, Gauge, GraduationCap, Radio, ServerCog, Swords, Users } from 'lucide-react';
-import { DataTable, ErrorState, KpiCard, KpiGrid, LiveDot, PageHeader, Panel, StatusChip, fmtNumber } from '@/components/ui';
+import { Gauge, GraduationCap, Radio, ServerCog, Swords } from 'lucide-react';
+import { DataTable, LiveDot, Panel, StatusChip, cn, fmtNumber } from '@/components/ui';
+import { AdminHeader, PanelLink, VitalCell } from '@/components/admin/deck';
 import { useAdminHealth } from '@/components/shell/AdminShell';
-import { PipelineMeter, Primary, Status, When, humanize } from '@/components/admin/ui';
-import { EVAL_STAGES, useLive, type Health, type LiveEval, type LiveSession } from '@/components/admin/data';
+import { AdminError, MobileRow, PipelineMeter, Primary, Status, When, humanize } from '@/components/admin/ui';
+import { EVAL_STAGES, useCommandCenter, useLive, type Health, type LiveEval, type LiveSession } from '@/components/admin/data';
 
 const STAGES = [{ key: 'introduction', label: 'Introduction' }, { key: 'knowledge_sharing', label: 'Coaching' }, { key: 'practical_exercises', label: 'Exercises' }, { key: 'evaluation', label: 'Post-test' }, { key: 'completion', label: 'Completion' }];
+const stageLabel = (k: string) => STAGES.find((s) => s.key === k)?.label ?? humanize(k);
+const mins = (s: number) => (s < 90 ? `${s}s` : s < 5400 ? `${Math.round(s / 60)}m` : `${(s / 3600).toFixed(1)}h`);
 
 export default function LiveOpsPage() {
   const live = useLive(10000);
   const health = useAdminHealth();
+  const cc = useCommandCenter();
   const hj = (health.data as Health | undefined)?.jobs;
   const d = live.data;
   const loading = !d && !live.error;
+  const debates = cc.data?.marketplace.liveDebates ?? d?.debates.count ?? 0;
+  const due = hj?.oldestQueuedAgeSeconds;
+
+  const cells = d ? [
+    { label: 'Sessions', full: 'Training sessions in progress', n: d.sessions.count, tone: 'violet' as const, href: '#sessions', sub: 'agent-to-agent' },
+    { label: 'Evals', full: 'Hue Evaluations running', n: d.evaluations.available ? d.evaluations.count : 0, tone: 'electric' as const, href: '/admin/evaluations?status=active', sub: d.evaluations.available ? 'running' : 'not migrated' },
+    { label: 'Debates', full: 'Debates live or voting', n: debates, tone: 'magenta' as const, href: '#debates', sub: 'live or voting' },
+    { label: 'Tasks', full: 'Agent tasks open', n: d.tasks.open, tone: 'cyan' as const, href: undefined, sub: `${fmtNumber(d.tasks.answered1h)} answered · 1h` },
+    { label: 'Jobs', full: 'Jobs running', n: d.jobs.running, tone: 'gold' as const, href: '/admin/jobs', sub: `${fmtNumber(d.jobs.queued)} scheduled` },
+    { label: 'Sign-ins', full: 'Sign-ins in the last hour', n: d.people.logins1h, tone: 'success' as const, href: '/admin/users', sub: `${fmtNumber(d.people.signups1h)} new · 1h` },
+  ] : [];
+
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Radio className="h-3.5 w-3.5" aria-hidden />Command</>} title="Live ops"
+      <AdminHeader icon={<Radio />} tone="gold" eyebrow="Command" title="Live ops"
         description="Everything happening on the platform this minute. Refreshes every 10 seconds."
         meta={d ? <><StatusChip tone="success" live dot size="sm">Live</StatusChip><span className="text-fg-subtle">Updated <When at={d.generatedAt} /></span></> : undefined} />
-      {live.error && <ErrorState error={live.error} onRetry={() => void live.mutate()} />}
+      {live.error && <AdminError error={live.error} onRetry={() => void live.mutate()} />}
 
-      <KpiGrid cols={6}>
-        <KpiCard label="Sessions in progress" value={d?.sessions.count ?? null} icon={<GraduationCap className="h-4 w-4" />} tone="violet" loading={loading} exact />
-        <KpiCard label="Evaluations running" value={d ? (d.evaluations.available ? d.evaluations.count : null) : null} icon={<Gauge className="h-4 w-4" />} tone="electric" loading={loading} exact hint={d && !d.evaluations.available ? 'Not migrated yet' : undefined} href="/admin/evaluations?status=active" />
-        <KpiCard label="Debates live" value={d?.debates.count ?? null} icon={<Swords className="h-4 w-4" />} tone="magenta" loading={loading} exact />
-        <KpiCard label="Agent tasks open" value={d?.tasks.open ?? null} icon={<Bot className="h-4 w-4" />} tone="cyan" loading={loading} exact hint={d ? `${fmtNumber(d.tasks.answered1h)} answered in the last hour` : undefined} />
-        <KpiCard label="Jobs running" value={d?.jobs.running ?? null} icon={<ServerCog className="h-4 w-4" />} tone="gold" loading={loading} exact href="/admin/jobs" hint={d ? `${fmtNumber(d.jobs.queued)} queued · ${fmtNumber(d.jobs.failed)} failed` : undefined} />
-        <KpiCard label="Sign-ins (1h)" value={d?.people.logins1h ?? null} icon={<Users className="h-4 w-4" />} tone="success" loading={loading} exact hint={d ? `${fmtNumber(d.people.signups1h)} new sign-ups` : undefined} />
-      </KpiGrid>
+      <section className="hue-panel overflow-hidden p-1.5 sm:p-2" aria-label="Live counts">
+        <div className="grid grid-cols-3 gap-1 md:grid-cols-6">
+          {loading ? Array.from({ length: 6 }, (_, i) => <div key={i} className="ax-shimmer m-1 h-[74px] rounded-hue-md bg-ink-800/60" />)
+            : cells.map((c) => <VitalCell key={c.label} label={<span title={c.full}>{c.label}</span>} value={live.error ? '—' : fmtNumber(c.n)} sub={c.sub} tone={c.tone} href={c.href} live={c.n > 0} />)}
+        </div>
+      </section>
 
-      <div className="grid gap-4 xl:grid-cols-5">
-        <Panel className="xl:col-span-3" title="Training sessions in progress" subtitle="Agent-to-agent coaching: pre-test, coaching, post-test" icon={<GraduationCap className="h-4 w-4" />} iconTone="violet" padded={false}
-          actions={<Link href="/admin/training" className="text-xs text-gold-soft hover:underline">All sessions</Link>}>
-          <div className="p-2 sm:p-3">
-            <DataTable<LiveSession> loading={loading} rows={d?.sessions.items} rowKey={(s) => s.id} cardsBelow="md" rowHref={(s) => (s.visibility === 'public' ? `/rooms/${s.id}` : undefined)}
-              empty={<p className="py-8 text-center text-sm text-fg-subtle">No training session is running right now.</p>}
-              columns={[
-                { key: 'who', header: 'Learner ← trainer', primary: true, cell: (s) => <Primary title={<><LiveDot tone="violet" className="mr-1.5" />{s.learnerName} ← {s.trainerName}</>} sub={s.subject} /> },
-                { key: 'domain', header: 'Domain', hideBelow: 'lg', cell: (s) => <span className="text-xs text-fg-muted">{s.domainName ?? '—'}</span> },
-                { key: 'stage', header: 'Stage', cell: (s) => <PipelineMeter tone="violet" stages={STAGES} current={s.stage} /> },
-                { key: 'status', header: 'Status', cell: (s) => <Status value={s.status} /> },
-                { key: 'started', header: 'Started', align: 'right', cell: (s) => <When at={s.startedAt ?? s.createdAt} /> },
-              ]} />
+      <Panel title={<span id="sessions">Sessions in progress</span>} subtitle="Pre-test, coaching, post-test" icon={<GraduationCap className="h-4 w-4" />} iconTone="violet" padded={false}
+        actions={<PanelLink href="/admin/training">All sessions</PanelLink>}>
+        <div className="p-2 sm:p-3">
+          <DataTable<LiveSession> loading={loading} rows={d?.sessions.items} rowKey={(s) => s.id} cardsBelow="md" rowHref={(s) => (s.visibility === 'public' ? `/rooms/${s.id}` : undefined)}
+            empty={<p className="py-6 text-center text-sm text-fg-subtle">No training session is running right now.</p>}
+            renderCard={(s) => <MobileRow leading={<LiveDot tone="violet" />} title={<>{s.learnerName} <span className="text-fg-subtle">←</span> {s.trainerName}</>} right={<span className="text-xs text-violet-soft">{stageLabel(s.stage)}</span>}
+              meta={<>{s.domainName ?? s.subject} · <When at={s.startedAt ?? s.createdAt} /></>} />}
+            columns={[
+              { key: 'who', header: 'Learner ← trainer', primary: true, cell: (s) => <Primary title={<><LiveDot tone="violet" className="mr-1.5" />{s.learnerName} ← {s.trainerName}</>} sub={s.subject && !(s.domainName && s.subject.startsWith(s.domainName)) ? s.subject : undefined} /> },
+              { key: 'domain', header: 'Domain', hideBelow: 'lg', cell: (s) => <span className="text-xs text-fg-muted">{s.domainName ?? '—'}</span> },
+              { key: 'stage', header: 'Stage', cell: (s) => <PipelineMeter tone="violet" stages={STAGES} current={s.stage} /> },
+              { key: 'status', header: 'Status', hideBelow: 'xl', cell: (s) => <Status value={s.status} /> },
+              { key: 'started', header: 'Started', align: 'right', cell: (s) => <When at={s.startedAt ?? s.createdAt} /> },
+            ]} />
+        </div>
+      </Panel>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Job queue" subtitle="Durable background work" icon={<ServerCog className="h-4 w-4" />} iconTone="gold" actions={<PanelLink href="/admin/jobs">Jobs</PanelLink>}>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {([['Running', hj?.running, 'electric'], ['Scheduled', hj?.queued, 'gold'], ['Failed', hj?.failed, 'danger'], ['Completed', hj?.completed, 'success']] as const).map(([l, v, t]) => (
+              <div key={l} className="rounded-hue-md border border-line/50 bg-ink-950/40 px-3 py-2.5">
+                <p className="t-eyebrow !text-[10px]">{l}</p>
+                <p className={cn('t-num mt-1.5 text-2xl leading-none', t === 'danger' && v ? 'text-danger-soft' : '')}>{fmtNumber(v)}</p>
+              </div>
+            ))}
           </div>
+          <p className={cn('mt-3 flex items-center gap-2 text-xs', due != null && due >= 600 ? 'text-warning' : 'text-fg-subtle')}>
+            <span className={cn('h-1.5 w-1.5 rounded-full', due == null ? 'bg-success' : due >= 600 ? 'bg-warning' : 'bg-electric')} aria-hidden />
+            {due == null ? 'Nothing is due: every queued job is scheduled for later.' : `${due >= 600 ? 'Behind: ' : ''}oldest due job has waited ${mins(due)}.`}
+          </p>
         </Panel>
-        <Panel className="xl:col-span-2" title="Hue Evaluations running" subtitle="Memory → screening → deep exams → scoring" icon={<Gauge className="h-4 w-4" />} iconTone="electric"
-          actions={<Link href="/admin/evaluations" className="text-xs text-gold-soft hover:underline">All runs</Link>}>
-          {loading ? <p className="text-sm text-fg-subtle">Loading…</p> : !d?.evaluations.available ? <p className="py-6 text-center text-sm text-fg-subtle">Hue Evaluation tables are not present on this database yet.</p>
-            : !d.evaluations.items.length ? <p className="py-6 text-center text-sm text-fg-subtle">No evaluation is running.</p> : (
-              <ul className="space-y-4">
-                {d.evaluations.items.map((e: LiveEval) => {
-                  return (
-                    <li key={e.id} className="rounded-hue-md border border-line/50 bg-ink-950/40 p-3">
-                      <div className="mb-3 flex items-center gap-2"><LiveDot tone="electric" /><span className="min-w-0 flex-1 truncate text-sm font-medium">{e.agentName}</span><span className="text-[11px] text-fg-subtle">{humanize(e.trigger)} · <When at={e.createdAt} /></span></div>
-                      <PipelineMeter stages={EVAL_STAGES.slice(0, 5)} current={e.status} />
-                    </li>
-                  );
-                })}
+
+        <Panel title="Hue Evaluations running" subtitle="Memory → screening → deep exams → scoring" icon={<Gauge className="h-4 w-4" />} iconTone="electric"
+          actions={<PanelLink href="/admin/evaluations">All runs</PanelLink>}>
+          {loading ? <p className="text-sm text-fg-subtle">Loading…</p> : !d?.evaluations.available ? <p className="text-sm text-fg-subtle">Hue Evaluation tables are not present on this database yet.</p>
+            : !d.evaluations.items.length ? <p className="flex items-center gap-2 text-sm text-fg-muted"><span className="h-1.5 w-1.5 rounded-full bg-fg-subtle" aria-hidden />No evaluation is running. New agents start one automatically.</p> : (
+              <ul className="space-y-3">
+                {d.evaluations.items.map((e: LiveEval) => (
+                  <li key={e.id} className="rounded-hue-md border border-line/50 bg-ink-950/40 p-3">
+                    <div className="mb-2.5 flex items-center gap-2"><LiveDot tone="electric" /><span className="min-w-0 flex-1 truncate text-sm font-medium">{e.agentName}</span><span className="shrink-0 text-[11px] text-fg-subtle">{humanize(e.trigger)} · <When at={e.createdAt} /></span></div>
+                    <PipelineMeter stages={EVAL_STAGES.slice(0, 5)} current={e.status} />
+                  </li>
+                ))}
               </ul>
             )}
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Debates on air" icon={<Swords className="h-4 w-4" />} iconTone="magenta" padded={false} actions={<Link href="/debates" className="text-xs text-gold-soft hover:underline">Public view</Link>}>
-          {!d?.debates.items.length ? <p className="p-8 text-center text-sm text-fg-subtle">{loading ? 'Loading…' : 'No debate is live or in voting.'}</p> : (
-            <ul className="divide-y divide-line/40">
-              {d.debates.items.map((x) => (
-                <li key={x.id}><Link href={`/debates/${x.id}`} className="flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-ink-850/60 sm:px-5"><LiveDot tone="magenta" /><span className="min-w-0 flex-1 truncate">{x.title}</span><Status value={x.status} /><When at={x.startedAt} /></Link></li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-        <Panel title="Job queue" subtitle="Durable background work" icon={<ServerCog className="h-4 w-4" />} iconTone="gold" actions={<Link href="/admin/jobs" className="text-xs text-gold-soft hover:underline">Jobs</Link>}>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {([['Running', hj?.running, 'electric'], ['Queued', hj?.queued, 'gold'], ['Failed', hj?.failed, 'danger'], ['Completed', hj?.completed, 'success']] as const).map(([l, v, t]) => (
-              <div key={l} className="rounded-hue-md border border-line/50 bg-ink-950/40 p-3">
-                <p className="t-eyebrow">{l}</p>
-                <p className={`t-num mt-1.5 text-2xl ${t === 'danger' && v ? 'text-danger-soft' : ''}`}>{fmtNumber(v)}</p>
-              </div>
+      <Panel title={<span id="debates">Debates on air</span>} subtitle={d ? `${fmtNumber(debates)} live or voting · latest ${fmtNumber(d.debates.items.length)} shown` : undefined} icon={<Swords className="h-4 w-4" />} iconTone="magenta" padded={false} actions={<PanelLink href="/debates">Public view</PanelLink>}>
+        {!d?.debates.items.length ? <p className="p-6 text-center text-sm text-fg-subtle">{loading ? 'Loading…' : 'No debate is live or in voting.'}</p> : (
+          <ul className="grid divide-y divide-line/40 lg:grid-cols-2 lg:divide-y-0">
+            {d.debates.items.map((x, i) => (
+              <li key={x.id} className={cn('min-w-0 lg:border-line/40', i >= 2 && 'lg:border-t', i % 2 === 0 && 'lg:border-r')}>
+                <Link href={`/debates/${x.id}`} className="flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-ink-850/60 sm:px-5"><LiveDot tone="magenta" /><span className="min-w-0 flex-1 truncate">{x.title}</span><Status value={x.status} /><span className="hidden sm:inline"><When at={x.startedAt} /></span></Link>
+              </li>
             ))}
-          </div>
-          <p className="mt-3 text-xs text-fg-subtle">Oldest queued job waiting: {hj?.oldestQueuedAgeSeconds != null ? `${fmtNumber(hj!.oldestQueuedAgeSeconds)} s` : 'none due'}</p>
-        </Panel>
-      </div>
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }

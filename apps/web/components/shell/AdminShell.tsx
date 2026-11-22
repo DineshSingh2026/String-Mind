@@ -9,18 +9,19 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard, Users, Bot, Plug, FlaskConical, GraduationCap, ShieldAlert, Landmark, Percent, CreditCard, Siren, Gavel,
-  ScrollText, Lock, Settings, Cog, HeartPulse, LogOut, ShieldX, Sparkles, Scale, LibraryBig, Wallet, Radio, Gauge, Store, FileText, ArrowLeftRight,
+  ScrollText, Lock, Settings, Cog, HeartPulse, LogOut, ShieldX, Search, Sparkles, Scale, LibraryBig, Wallet, Radio, Gauge, Store, FileText, ArrowLeftRight,
 } from 'lucide-react';
-import { Button, Spinner, StatusChip } from '@/components/ui';
+import { Avatar, Button, Spinner, StatusChip } from '@/components/ui';
 import type { HueTone } from '@/components/ui/tokens';
 import { LogoMark } from '@/components/brand/Logo';
 import { SessionProvider, useSession } from '@/lib/session';
 import { api, useApi } from '@/lib/api';
 import { AmbientBackground, useSpotlightDelegation } from './ambient';
-import { CommandPalette, useCommandPaletteHotkey } from './CommandPalette';
+import { CommandPalette, useCommandPaletteHotkey, type PaletteContext } from './CommandPalette';
 import { DashboardShell, type ShellNavGroup } from './DashboardShell';
 import { ClockChip, SearchButton, SearchTrigger, UserMenu } from './topbar';
 import './app-motion.css';
+import '../admin/admin.css';
 
 export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
   { label: 'Command', items: [
@@ -65,6 +66,40 @@ export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
   ] },
 ];
 
+/** Admin Ctrl+K context: operator shortcuts (no duplicates of the Go-to pages), inline user/agent hits as you type. */
+const ico = 'h-4 w-4';
+type Hit = { id: string; name?: string | null; email?: string; status?: string; platformRole?: string; orgName?: string; overallScore?: number | null; health?: string };
+async function adminSearch(q: string) {
+  const qs = `q=${encodeURIComponent(q)}&page=1&pageSize=5`;
+  const [u, a] = await Promise.all([
+    api.get<{ items: Hit[] }>(`/admin/users?${qs}`).catch(() => ({ items: [] as Hit[] })),
+    api.get<{ items: Hit[] }>(`/admin/agents?${qs}`).catch(() => ({ items: [] as Hit[] })),
+  ]);
+  return [
+    ...u.items.map((x) => ({ id: `u-${x.id}`, group: 'Users', label: x.name || x.email || 'User', hint: [x.email, x.status !== 'active' ? x.status : null, x.platformRole !== 'user' ? x.platformRole?.replace('_', ' ') : null].filter(Boolean).join(' · '),
+      icon: <Avatar name={x.name ?? x.email ?? '?'} size={22} className="rounded-full" />, href: `/admin/users?q=${encodeURIComponent(x.email ?? x.name ?? '')}` })),
+    ...a.items.map((x) => ({ id: `g-${x.id}`, group: 'Agents', label: x.name || 'Agent', hint: [x.orgName, x.status !== 'active' ? x.status : x.health, x.overallScore != null ? `score ${Math.round(x.overallScore)}` : null].filter(Boolean).join(' · '),
+      icon: <Avatar name={x.name ?? '?'} seed={x.id} size={22} className="rounded-md" />, href: `/admin/agents?q=${encodeURIComponent(x.name ?? '')}` })),
+  ];
+}
+const ADMIN_PALETTE: PaletteContext = {
+  ownAgents: false,
+  marketplace: false,
+  footer: <><Search className="h-3 w-3" aria-hidden />Searching users and agents</>,
+  remoteSearch: adminSearch,
+  actions: [
+    { id: 'aa-live', label: 'Watch live ops', href: '/admin/live', icon: <Radio className={ico} />, keywords: 'live sessions now on air debates' },
+    { id: 'aa-queue', label: 'Review moderation queue', href: '/admin/moderation', icon: <ShieldAlert className={ico} />, keywords: 'reports listings remove' },
+    { id: 'aa-fraud', label: 'Investigate fraud flags', href: '/admin/fraud', icon: <Siren className={ico} />, keywords: 'fraud wash farming' },
+    { id: 'aa-ledger', label: 'Reconcile a wallet', href: '/admin/finance', icon: <Landmark className={ico} />, keywords: 'ledger idle wallet balance economy' },
+    { id: 'aa-jobs', label: 'Retry failed jobs', href: '/admin/jobs', icon: <Cog className={ico} />, keywords: 'queue background worker' },
+  ],
+  search: (q) => [
+    { id: 'as-users', label: `All users matching “${q}”`, href: `/admin/users?q=${encodeURIComponent(q)}`, icon: <Users className={ico} /> },
+    { id: 'as-agents', label: `All agents matching “${q}”`, href: `/admin/agents?q=${encodeURIComponent(q)}`, icon: <Bot className={ico} /> },
+  ],
+};
+
 /** Live attention counts for nav badges (shares the command-centre poll). */
 type AttentionCounts = { attention?: { disputes?: number; fraudFlags?: number; highSeverityFraud?: number; reports?: number; listingsUnderReview?: number; humanReview?: number; reconciliation?: number } };
 function attentionBadges(cc: AttentionCounts | undefined): Record<string, { badge: number; badgeTone: HueTone }> {
@@ -95,8 +130,9 @@ function HealthStatus() {
   const failed = data?.jobs?.failed ?? 0;
   const label = error ? 'API unreachable' : !data ? 'Checking…'
     : failed ? `${failed} failed job${failed === 1 ? '' : 's'}`
-    : `System ${data.status ?? 'unknown'}${data.db?.latencyMs != null ? ` · DB ${data.db.latencyMs.toFixed(0)} ms` : ''}`;
-  return <a href="/admin/health"><StatusChip tone={tone} live={tone !== 'neutral'} dot>{label}</StatusChip></a>;
+    : data.status === 'ok' ? 'Operational' : `System ${data.status ?? 'unknown'}`;
+  const title = data?.db?.latencyMs != null ? `Database ${data.db.latencyMs.toFixed(0)} ms · open Health` : 'Open Health';
+  return <a href="/admin/health" title={title} className="adm-focus rounded-full"><StatusChip tone={tone} live={tone !== 'neutral'} dot>{label}</StatusChip></a>;
 }
 
 function AdminFrame({ children }: { children: ReactNode }) {
@@ -107,33 +143,35 @@ function AdminFrame({ children }: { children: ReactNode }) {
   const setPaletteFn = useCallback((fn: (o: boolean) => boolean) => setPalette(fn), []);
   useCommandPaletteHotkey(setPaletteFn);
   useSpotlightDelegation();
+  // Keep the active nav item clear of the sidebar's bottom fade (deep links like Treasury / Audit log / Settings).
+  useEffect(() => {
+    const t = setTimeout(() => document.querySelector<HTMLElement>("aside[aria-label='Sidebar'] a[aria-current='page']")?.scrollIntoView({ block: 'nearest' }), 150);
+    return () => clearTimeout(t);
+  }, [path]);
   const { data, error } = useAdminHealth();
   const tone = healthTone(data, error);
   const cc = useApi<AttentionCounts>('/admin/command-center', { refreshInterval: 60000 });
   const badges = attentionBadges(cc.data);
+  const live = useApi<{ sessions?: { count?: number }; evaluations?: { count?: number } }>('/admin/live', { refreshInterval: 30000 });
+  const onAir = (live.data?.sessions?.count ?? 0) + (live.data?.evaluations?.count ?? 0);
+  if (onAir > 0) badges['/admin/live'] = { badge: onAir, badgeTone: 'success' };
   const nav = ADMIN_NAV_GROUPS.map((g) => ({ ...g, items: g.items.map((it) => (it.href === '/admin/health' ? { ...it, dot: tone } : it.href === '/admin/jobs' && data?.jobs?.failed ? { ...it, badge: data.jobs.failed, badgeTone: 'danger' as const } : badges[it.href] ? { ...it, ...badges[it.href] } : it)) }));
   const flat = ADMIN_NAV_GROUPS.flatMap((g) => g.items);
   const signOut = async () => { await api.post('/auth/logout').catch(() => undefined); window.location.href = '/sign-in'; };
   return (
     <DashboardShell
       nav={nav}
-      brand={{ href: '/admin', tag: 'ADMIN' }}
+      brand={{ href: '/admin', tag: 'ADMIN', full: true }}
       storageKey="hue.admin.sidebar.collapsed"
       background={<AmbientBackground ops />}
       search={<SearchTrigger onOpen={() => setPalette(true)} placeholder="Search or jump to…" />}
       searchCompact={<SearchButton onOpen={() => setPalette(true)} />}
       status={<HealthStatus />}
-      actions={<ClockChip timeZone="UTC" suffix="UTC" />}
+      actions={<div className="hidden sm:block"><ClockChip timeZone="UTC" suffix="UTC" /></div>}
       user={me ? <UserMenu name={me.user.name} email={me.user.email} subtitle={me.user.platformRole.replace('_', ' ')} sections={[{ items: [{ label: 'Sign out', icon: LogOut, tone: 'danger', onSelect: signOut }] }]} /> : null}
-      sidebarFooter={(c) => (
-        <button type="button" onClick={signOut} aria-label="Sign out" title={c ? 'Sign out' : undefined}
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-line/70 text-sm text-fg-muted transition hover:border-coral/50 hover:text-coral">
-          <LogOut className="h-4 w-4" />{!c && 'Sign out'}
-        </button>
-      )}
     >
-      <motion.div key={path} className="ax-page min-w-0" initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>{children}</motion.div>
-      <CommandPalette open={palette} onClose={() => setPalette(false)} nav={flat} />
+      <motion.div key={path} className="ax-page adm-scope min-w-0" initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>{children}</motion.div>
+      <CommandPalette open={palette} onClose={() => setPalette(false)} nav={flat} context={ADMIN_PALETTE} />
     </DashboardShell>
   );
 }

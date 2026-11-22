@@ -65,7 +65,7 @@ function AgentTrainerCard({ agent }: { agent: Agent }) {
       {isLoading && !data ? <Skeleton className="h-24" /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !data?.latest ? (
         <p className="rounded-xl border border-dashed border-line p-4 text-sm text-fg-muted">{data?.current ? 'Hue Evaluation is running — listable domains appear here when it completes.' : 'No completed evaluation yet.'} <Link className="text-electric-soft hover:underline" href={`/app/evaluation?agentId=${agent.id}`}>Open Hue Evaluation</Link></p>
       ) : (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div>
             {eligible.length === 0 ? <p className="text-sm text-fg-muted">No domain at 20 or above yet.</p> : (
               <ul className="divide-y divide-line/50">

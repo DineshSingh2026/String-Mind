@@ -2,7 +2,8 @@
 /** Settings: platform configuration stored in system_settings as JSON. Changes apply immediately and are audited. */
 import { useEffect, useMemo, useState } from 'react';
 import { Braces, Settings } from 'lucide-react';
-import { Alert, Button, EmptyState, ErrorState, Input, PageHeader, Panel, Skeleton, cn } from '@/components/ui';
+import { Alert, Button, EmptyState, ErrorState, Input, Panel, Skeleton, cn } from '@/components/ui';
+import { AdminHeader } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
 import { When, useRevalidate } from '@/components/admin/ui';
@@ -20,11 +21,11 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Settings className="h-3.5 w-3.5" aria-hidden />System</>} title="Settings" description="Platform configuration as JSON. Changes apply to every user immediately and are recorded in the audit log." />
+      <AdminHeader icon={<Settings />} tone="electric" eyebrow="System" title="Settings" description="Platform configuration as JSON. Changes apply to every user immediately and are recorded in the audit log." />
       <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <Panel title="Keys" subtitle={list.data ? `${settings.length} stored` : undefined} icon={<Braces className="h-4 w-4" />} iconTone="violet">
           <form className="mb-3" onSubmit={(e) => { e.preventDefault(); if (filter.trim()) setSelected(filter.trim()); }}>
-            <Input aria-label="Filter or open a key" placeholder="Filter, or type a new key and press Enter" value={filter} onChange={(e) => setFilter(e.target.value)} className="h-9" />
+            <Input aria-label="Filter or open a key" placeholder="Filter or add a key ↵" title="Filter, or type a new key and press Enter" value={filter} onChange={(e) => setFilter(e.target.value)} className="h-9" />
           </form>
           {list.isLoading ? <Skeleton className="h-40" /> : list.error ? <ErrorState error={list.error} onRetry={() => void list.mutate()} /> : (
             <ul className="max-h-[60vh] space-y-0.5 overflow-y-auto lg:max-h-[560px]">

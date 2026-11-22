@@ -49,7 +49,7 @@ export default function WalletPage() {
         actions={<Button variant="outline" href="/app/earnings" icon={<TrendingUp className="h-4 w-4" />}>Earnings</Button>} />
 
       {error ? <ErrorState error={error} onRetry={() => mutate()} /> : (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <section aria-label="IDLE balance" className="hue-panel hue-panel--raised hue-topline relative overflow-hidden p-5 sm:p-7">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgb(var(--gold)/0.20),transparent_45%)]" aria-hidden />
             <div className="ax-float pointer-events-none absolute right-6 top-6 hidden drop-shadow-[0_10px_30px_rgb(var(--gold)/0.45)] sm:block"><IdleToken size={112} /></div>

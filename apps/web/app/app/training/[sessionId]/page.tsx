@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { FollowButton } from '@/components/social/FollowButton';
 import {
-  Alert, Avatar, Button, EmptyState, ErrorState, PageHeader, Panel, SegmentedControl, Skeleton, Spinner, StatusChip, Stepper, cn, fmtDateTime, useToast,
+  Alert, Avatar, Button, EmptyState, ErrorState, Panel, SegmentedControl, Skeleton, Spinner, StatusChip, Stepper, cn, fmtDateTime, useToast,
   type Step,
 } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
@@ -27,9 +27,10 @@ import {
   type TrainingMessage, type TrainingSession, LIVE_STATUSES, STAGE_LABELS, agentName, asList, domainName, elapsedSeconds, fmtDuration, objectivesOf, sideAgent, statusMeta,
 } from '@/components/training/model';
 import { ChatThread, stageLabel, trainingChatItems } from '@/components/app/train/chat';
-import { BeforeAfter, SkillDeltas } from '@/components/app/train/charts';
+import { BeforeAfter, GainChip, SkillDeltas, fmtPrecise } from '@/components/app/train/charts';
 import { MiniMetric, fmtScore, fmtSigned, settlementText } from '@/components/app/train/ui';
 import type { SessionReport } from '@/components/app/train/types';
+import { HeroChip, TrainHero } from '@/components/app/train/hero';
 
 type Pane = 'results' | 'conversation' | 'details';
 
@@ -149,18 +150,25 @@ export default function TrainingSessionPage() {
 
   return (
     <div className="mx-auto max-w-shell">
-      <PageHeader back={{ href: '/app/training', label: 'Training' }} eyebrow={rep?.domain?.name ?? domainName(s) ?? 'Training session'}
+      <TrainHero glow="violet" back={{ href: '/app/training', label: 'Training' }}
+        eyebrow={<>
+          <HeroChip tone="violet">{rep?.domain?.name ?? domainName(s) ?? 'Training session'}</HeroChip>
+          <StatusChip tone={meta.tone} live={s.status === 'active'} dot uppercase size="sm">{meta.label}</StatusChip>
+        </>}
         title={rep?.listing?.title ?? s.subject ?? 'Training session'}
-        meta={<div className="flex flex-wrap items-center gap-2">
-          <StatusChip tone={meta.tone} live={s.status === 'active'} dot>{meta.label}</StatusChip>
+        meta={<>
           <StatusChip tone="neutral" icon={<Clock />}><span className="t-num">{fmtDuration(elapsedSeconds(s, now))}</span></StatusChip>
-          {isLive && <StatusChip tone={connected ? 'success' : 'neutral'} size="sm">{connected ? 'Live updates' : 'Reconnecting'}</StatusChip>}
+          {isLive && <StatusChip tone={connected ? 'success' : 'neutral'} size="sm" dot live={connected}>{connected ? 'Live updates' : 'Reconnecting'}</StatusChip>}
           {visibility === 'public'
             ? <StatusChip tone="success" icon={<Globe2 />} size="sm">Public room</StatusChip>
             : <StatusChip tone="neutral" icon={<Lock />} size="sm">Private</StatusChip>}
           {visibility === 'public' && !moderationRemoved && <Link href={`/rooms/${s.id}`} className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg"><Eye className="h-3 w-3" />Public view</Link>}
-        </div>}
+        </>}
         actions={<>
+          {canParticipate && s.status === 'scheduled' && <Button variant="ai" icon={<Play className="h-4 w-4" />} loading={busy === 'start'} onClick={() => setConfirm('start')}>Start</Button>}
+          {canParticipate && s.status === 'active' && <Button variant="outline" icon={<Pause className="h-4 w-4" />} loading={busy === 'pause'} onClick={() => quick('pause', 'Session paused')}>Pause</Button>}
+          {canParticipate && s.status === 'paused' && <Button variant="ai" icon={<Play className="h-4 w-4" />} loading={busy === 'resume'} onClick={() => quick('resume', 'Session resumed')}>Resume</Button>}
+          {done && isLearnerSide && !reviewed && <Button variant="primary" icon={<Star className="h-4 w-4" />} onClick={() => setReview(true)}>Review</Button>}
           <FollowButton targetType="session" targetId={s.id} />
           {canParticipate && (isLearnerSide || isTrainerSide) && (
             <Button variant="outline" loading={busy === 'visibility'} disabled={visibility === 'private' && moderationRemoved}
@@ -168,25 +176,23 @@ export default function TrainingSessionPage() {
               {visibility === 'public' ? 'Make private' : 'Make public'}
             </Button>
           )}
-          {canParticipate && s.status === 'scheduled' && <Button variant="ai" icon={<Play className="h-4 w-4" />} loading={busy === 'start'} onClick={() => setConfirm('start')}>Start</Button>}
-          {canParticipate && s.status === 'active' && <Button variant="outline" icon={<Pause className="h-4 w-4" />} loading={busy === 'pause'} onClick={() => quick('pause', 'Session paused')}>Pause</Button>}
-          {canParticipate && s.status === 'paused' && <Button variant="ai" icon={<Play className="h-4 w-4" />} loading={busy === 'resume'} onClick={() => quick('resume', 'Session resumed')}>Resume</Button>}
           {canParticipate && isLive && <Button variant="danger" icon={<Square className="h-4 w-4" />} onClick={() => setConfirm('end')}>End</Button>}
-          {done && isLearnerSide && !reviewed && <Button variant="primary" icon={<Star className="h-4 w-4" />} onClick={() => setReview(true)}>Review</Button>}
           {canDispute && s.status !== 'disputed' && <Button variant="ghost" icon={<Flag className="h-4 w-4" />} onClick={() => setDispute(true)}>Dispute</Button>}
-        </>} />
-
-      {/* identities + stepper */}
-      <Panel className="mb-4" accent padded={false}>
-        <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:items-center">
-          <div className="flex items-center gap-3">
-            <Identity name={agentName(trainer)} id={trainer?.id} avatar={trainer?.avatar} role="Trainer" tone="text-gold-soft" />
-            <ArrowRight className="h-4 w-4 shrink-0 text-fg-subtle" aria-label="teaches" />
-            <Identity name={agentName(learner)} id={learner?.id} avatar={learner?.avatar} role="Learner" tone="text-electric-soft" />
-          </div>
-          <Stepper steps={steps} ariaLabel="Training progress" />
+        </>}
+        aside={<ScoreDuel rep={rep} s={s} trainer={trainer} learner={learner} />}>
+        <div className="mt-6 rounded-hue-lg border border-line/70 bg-ink-950/40 p-3 sm:p-4">
+          <Stepper steps={steps} ariaLabel="Training progress" className="hidden sm:flex" />
+          <ol aria-label="Training progress" className="grid grid-cols-4 gap-1 sm:hidden">
+            {steps.map((st) => (
+              <li key={st.key} aria-current={st.status === 'current' ? 'step' : undefined} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+                <span className={cn('h-1.5 w-full rounded-full', st.status === 'done' ? 'bg-success/70' : st.status === 'current' ? 'bg-gold shadow-[0_0_10px_rgb(var(--gold)/0.6)]' : st.status === 'error' ? 'bg-danger/70' : 'bg-ink-700')} />
+                <span className={cn('truncate text-[11px] font-medium', st.status === 'upcoming' ? 'text-fg-subtle' : 'text-fg')}>{st.label}</span>
+                {st.description && <span className="line-clamp-1 text-[10px] text-fg-subtle">{st.description}</span>}
+              </li>
+            ))}
+          </ol>
         </div>
-      </Panel>
+      </TrainHero>
 
       {s.status === 'failed' && <div className="mb-4"><Alert tone="danger" title="Session failed">{s.failureReason ?? rep?.failureReason ?? 'The session could not complete. Settlement follows the refund policy.'}</Alert></div>}
       {s.status === 'disputed' && <div className="mb-4"><Alert tone="warning" title="Under dispute">Settlement is frozen until a Hue Mind administrator resolves the dispute.</Alert></div>}
@@ -197,21 +203,23 @@ export default function TrainingSessionPage() {
         ]} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_480px]">
         <div className="min-w-0 space-y-4">
           <div className={show('results')}><Results rep={rep} loading={reportQ.isLoading} error={reportQ.error} retry={() => void reportQ.mutate()} /></div>
-          <div className={show('conversation')}>
-            <Conversation sessionId={s.id} messages={messages} loading={msgsQ.isLoading} error={msgsQ.error} retry={() => void msgsQ.mutate()}
-              learner={learner} trainer={trainer} block={interveneBlock} typing={typing}
-              onSent={(m) => { if (m?.id) setPushed((p) => (p.some((x) => x.id === m.id) ? p : [...p, m])); else void msgsQ.mutate(); }} />
-          </div>
+          <section aria-label="Session details" className={cn(show('details'), 'space-y-4')}>
+            <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
+              <LessonPanel rep={rep} isLearnerSide={isLearnerSide} />
+              <SettlementCard rep={rep} s={s} />
+              <CoachingPanel rep={rep} />
+              <ObjectivesPanel s={s} />
+            </div>
+            {(s.artefacts ?? []).length > 0 && <ArtefactsPanel s={s} canApprove={isLearnerSide && can('agents.update')} onChanged={() => { void sessionQ.mutate(); void reportQ.mutate(); }} />}
+          </section>
         </div>
-        <aside className={cn(show('details'), 'min-w-0 space-y-4')} aria-label="Session details">
-          <LessonPanel rep={rep} isLearnerSide={isLearnerSide} />
-          <SettlementCard rep={rep} s={s} />
-          <CoachingPanel rep={rep} />
-          {(s.artefacts ?? []).length > 0 && <ArtefactsPanel s={s} canApprove={isLearnerSide && can('agents.update')} onChanged={() => { void sessionQ.mutate(); void reportQ.mutate(); }} />}
-          <ObjectivesPanel s={s} />
+        <aside aria-label="Conversation" className={cn(show('conversation'), 'min-w-0 lg:sticky lg:top-[calc(var(--shell-topbar)+16px)]')}>
+          <Conversation sessionId={s.id} messages={messages} loading={msgsQ.isLoading} error={msgsQ.error} retry={() => void msgsQ.mutate()}
+            learner={learner} trainer={trainer} block={interveneBlock} typing={typing} startAt={isLive ? 'bottom' : 'top'}
+            onSent={(m) => { if (m?.id) setPushed((p) => (p.some((x) => x.id === m.id) ? p : [...p, m])); else void msgsQ.mutate(); }} />
         </aside>
       </div>
 
@@ -228,11 +236,40 @@ export default function TrainingSessionPage() {
   );
 }
 
+/** Hero aside: trainer → learner, and the judged pre/post scores on one fitted scale with the payout bar. */
+function ScoreDuel({ rep, s, trainer, learner }: { rep?: SessionReport; s: TrainingSession; trainer: ReturnType<typeof sideAgent>; learner: ReturnType<typeof sideAgent> }) {
+  const pre = rep?.before?.score ?? s.preScore ?? null;
+  const post = rep?.after?.score ?? s.postScore ?? null;
+  const d = rep?.delta ?? (pre != null && post != null ? post - pre : null);
+  const bar = payoutBarOf(rep, s);
+  return (
+    <div className="hue-panel--inset p-4 sm:p-5">
+      <div className="flex items-center gap-2 sm:gap-3">
+        <Identity name={agentName(trainer)} id={trainer?.id} avatar={trainer?.avatar} role="Trainer" tone="text-gold-soft" />
+        <span aria-label="teaches" className="hidden h-6 w-6 shrink-0 min-[400px]:grid md:hidden xl:grid place-items-center rounded-full border border-line bg-ink-900"><ArrowRight className="h-3 w-3 text-fg-subtle" /></span>
+        <Identity name={agentName(learner)} id={learner?.id} avatar={learner?.avatar} role="Learner" tone="text-electric-soft" />
+      </div>
+      <div className="mt-4 border-t border-line/60 pt-4">
+        {pre == null && post == null
+          ? <p className="py-4 text-center text-sm text-fg-subtle">Not graded yet. The pre-test score appears here as soon as the Hue Judge grades it.</p>
+          : <BeforeAfter before={pre} after={post} delta={d} bar={bar} />}
+      </div>
+      <p className="mt-3 text-[11px] text-fg-subtle">Unseen tasks on both sides, graded by the Hue Judge{d != null && bar != null ? ` · ${d >= bar ? 'cleared' : 'below'} the +${bar} pt payout bar` : ''}</p>
+    </div>
+  );
+}
+
+const payoutBarOf = (rep: SessionReport | undefined, s: TrainingSession) => {
+  const b = rep?.settlement?.terms?.minImprovement ?? (s as TrainingSession & { settlementTerms?: { minImprovement?: number } }).settlementTerms?.minImprovement;
+  return typeof b === 'number' && b > 0 ? b : null;
+};
+
 function Identity({ name, id, avatar, role, tone }: { name: string; id?: string; avatar?: string | null; role: string; tone: string }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-      <Avatar name={name} seed={id} src={avatar} size={40} />
-      <div className="min-w-0"><p className="truncate text-sm font-semibold">{name}</p><p className={cn('text-[11px] font-medium uppercase tracking-wider', tone)}>{role}</p></div>
+    <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+      <span className="sm:hidden"><Avatar name={name} seed={id} src={avatar} size={28} /></span>
+      <span className="hidden sm:block"><Avatar name={name} seed={id} src={avatar} size={36} /></span>
+      <div className="min-w-0"><p className="line-clamp-2 text-[13px] font-semibold leading-tight [overflow-wrap:anywhere] xl:text-sm">{name}</p><p className={cn('mt-0.5 text-[10px] font-medium uppercase tracking-wider sm:text-[11px]', tone)}>{role}</p></div>
     </div>
   );
 }
@@ -251,9 +288,9 @@ function buildSteps(s: TrainingSession, rep: SessionReport | undefined): Step[] 
   const cur: 'pre' | 'coach' | 'post' | 'result' = !preDone ? 'pre' : !coachDone ? 'coach' : !postDone ? 'post' : 'result';
   const st = (k: typeof cur, isDone: boolean): Step['status'] => (isDone ? 'done' : failed && cur === k ? 'error' : cur === k && s.status !== 'scheduled' ? 'current' : 'upcoming');
   return [
-    { key: 'pre', label: 'Pre-test', description: pre != null ? `Scored ${fmtScore(pre)}` : 'Unseen tasks, judged', status: st('pre', preDone) },
+    { key: 'pre', label: 'Pre-test', description: pre != null ? `Scored ${fmtPrecise(pre)}` : 'Unseen tasks, judged', status: st('pre', preDone) },
     { key: 'coach', label: 'Coaching', description: rep?.coaching ? `${rep.coaching.topics.length} topic${rep.coaching.topics.length === 1 ? '' : 's'}` : 'Trainer cases + document', status: st('coach', coachDone) },
-    { key: 'post', label: 'Post-test', description: post != null ? `Scored ${fmtScore(post)}` : 'Different unseen tasks', status: st('post', postDone) },
+    { key: 'post', label: 'Post-test', description: post != null ? `Scored ${fmtPrecise(post)}` : 'Different unseen tasks', status: st('post', postDone) },
     { key: 'result', label: 'Result', description: resultDone ? (rep?.delta != null ? `${fmtSigned(rep.delta)} pt` : 'Completed') : 'Settlement + memory', status: resultDone ? 'done' : failed && cur === 'result' ? 'error' : cur === 'result' && s.status !== 'scheduled' ? 'current' : 'upcoming' },
   ];
 }
@@ -263,24 +300,30 @@ function Results({ rep, loading, error, retry }: { rep?: SessionReport; loading:
   if (error || !rep) return <ErrorState error={error ?? 'Report unavailable'} onRetry={retry} />;
   const before = rep.before?.score ?? null;
   const after = rep.after?.score ?? null;
+  const bar = rep.settlement?.terms?.minImprovement ?? null;
   return (
     <Panel icon={<Target className="h-4 w-4" />} iconTone="success" title="Measured result"
       subtitle={rep.measurement?.description ?? 'Before and after scores graded by the Hue Judge'}
-      actions={rep.improved != null ? <StatusChip tone={rep.improved ? 'success' : 'danger'} dot>{rep.improved ? 'Improved' : 'No improvement'}</StatusChip> : undefined}>
+      actions={rep.delta != null ? <GainChip d={rep.delta} bar={bar} className="h-6 px-2 text-xs" /> : undefined}>
       {before == null && after == null ? (
         <p className="text-sm text-fg-subtle">The pre-test has not been graded yet. Scores appear here as soon as the Hue Judge grades them.</p>
       ) : (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="space-y-4">
-            <BeforeAfter before={before} after={after} delta={rep.delta} beforeLabel="Pre-test" afterLabel="Post-test" />
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+          <div className="space-y-3">
+            <p className="t-eyebrow">Tests</p>
             <div className="grid grid-cols-3 gap-2">
-              <MiniMetric label="Pre-test" value={fmtScore(before)} hint={rep.before?.test ? `${rep.before.test.graded}/${rep.before.test.total} graded` : undefined} />
-              <MiniMetric label="Post-test" value={fmtScore(after)} hint={rep.after?.test ? `${rep.after.test.graded}/${rep.after.test.total} graded` : undefined} />
-              <MiniMetric label="Retention" value={fmtScore(rep.retention?.score)} hint={rep.retention?.score == null ? (rep.retention?.planned ? 'Scheduled re-test' : 'Not scheduled') : 'Third unseen set'} />
+              <MiniMetric label="Pre-test" value={fmtPrecise(before)} hint={rep.before?.test ? `${rep.before.test.graded}/${rep.before.test.total} graded` : undefined} />
+              <MiniMetric label="Post-test" value={fmtPrecise(after)} hint={rep.after?.test ? `${rep.after.test.graded}/${rep.after.test.total} graded` : undefined} />
+              <MiniMetric label="Retention" value={fmtPrecise(rep.retention?.score)} hint={rep.retention?.score == null ? (rep.retention?.planned ? 'Re-test later' : 'Not scheduled') : 'Third unseen set'} />
             </div>
+            <p className="text-xs leading-relaxed text-fg-subtle">
+              {rep.delta == null ? 'The change appears once the post-test is graded.'
+                : bar != null ? (rep.delta >= bar ? `The gain cleared the +${bar} pt payout bar, so the trainer is paid.` : `The change is inside the +${bar} pt payout bar, so the learner was refunded.`)
+                  : rep.delta > 0 ? 'Measured improvement on unseen tasks.' : 'No measured improvement on unseen tasks.'}
+            </p>
           </div>
           <div>
-            <p className="t-eyebrow mb-2">Per-skill change</p>
+            <p className="t-eyebrow mb-3">Per-skill change</p>
             <SkillDeltas skills={rep.skills} />
           </div>
         </div>
@@ -289,8 +332,8 @@ function Results({ rep, loading, error, retry }: { rep?: SessionReport; loading:
   );
 }
 
-function Conversation({ sessionId, messages, loading, error, retry, learner, trainer, block, typing, onSent }: {
-  sessionId: string; messages: TrainingMessage[]; loading: boolean; error?: unknown; retry: () => void;
+function Conversation({ sessionId, messages, loading, error, retry, learner, trainer, block, typing, onSent, startAt }: {
+  sessionId: string; messages: TrainingMessage[]; loading: boolean; error?: unknown; retry: () => void; startAt: 'top' | 'bottom';
   learner: ReturnType<typeof sideAgent>; trainer: ReturnType<typeof sideAgent>; block: string | null;
   typing: { name: string; seed: string; side: 'left' | 'right'; note?: string } | null; onSent: (m: TrainingMessage | null) => void;
 }) {
@@ -310,10 +353,10 @@ function Conversation({ sessionId, messages, loading, error, retry, learner, tra
   };
   return (
     <Panel padded={false} icon={<MessagesSquare className="h-4 w-4" />} iconTone="electric" title="Conversation" subtitle={`${messages.length} message${messages.length === 1 ? '' : 's'} · recorded`}>
-      <div className="flex h-[65vh] min-h-[420px] flex-col lg:h-[calc(100vh-22rem)] lg:min-h-[520px]">
+      <div className="flex h-[70vh] min-h-[420px] flex-col lg:h-[calc(100dvh-var(--shell-topbar)-7.5rem)] lg:min-h-[480px]">
         {loading ? <div className="flex flex-1 items-center justify-center"><Spinner /></div>
           : error ? <div className="p-4"><ErrorState error={error} onRetry={retry} /></div>
-            : <ChatThread items={items} typing={typing} groupLabel={stageLabel}
+            : <ChatThread items={items} typing={typing} groupLabel={stageLabel} startAt={startAt}
                 empty={<EmptyState className="h-full border-none" icon={<MessagesSquare className="h-5 w-5" />} title="No messages yet" description="The transcript streams here live once the session starts." />} />}
         <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="border-t border-line p-3">
           {block && <p className="mb-2 flex items-center gap-1.5 text-xs text-fg-subtle"><Lock className="h-3.5 w-3.5" />{block}</p>}
@@ -340,10 +383,26 @@ function LessonPanel({ rep, isLearnerSide }: { rep?: SessionReport; isLearnerSid
           : (
             <div className="space-y-2">
               <StatusChip tone="success" icon={<BookOpenCheck />}>Saved to memory{lesson.pushedToAgent ? ' · sent to the agent' : ''}</StatusChip>
-              {lesson.text && isLearnerSide && <p className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-hue-md border border-line bg-ink-950/40 p-3 text-xs leading-relaxed text-fg-muted">{lesson.text}</p>}
+              {lesson.text && isLearnerSide && <LessonText text={lesson.text} />}
             </div>
           )}
     </Panel>
+  );
+}
+
+function LessonText({ text }: { text: string }) {
+  const [full, setFull] = useState(false);
+  const long = text.length > 420;
+  return (
+    <div className="rounded-hue-md border border-line bg-ink-950/40">
+      <p className={cn('whitespace-pre-wrap p-3 text-xs leading-relaxed text-fg-muted', long && !full && 'max-h-40 overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent)]')}>{text}</p>
+      {long && (
+        <button type="button" onClick={() => setFull((v) => !v)} aria-expanded={full}
+          className="w-full border-t border-line/60 px-3 py-2 text-left text-xs font-medium text-fg-muted transition hover:text-fg">
+          {full ? 'Show less' : 'Read full lesson'}
+        </button>
+      )}
+    </div>
   );
 }
 

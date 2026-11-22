@@ -4,8 +4,8 @@
  * Every number shown comes from the API; missing values render as "—" or an explicit "not measured yet".
  */
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { ArrowUpRight, BookOpen, Clock, FileText, GraduationCap, ShieldCheck, Sparkles, TrendingUp, Users } from 'lucide-react';
+import { forwardRef, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { ArrowUpRight, BookOpen, ChevronDown, Clock, FileText, GraduationCap, ShieldCheck, Sparkles, TrendingUp, Users } from 'lucide-react';
 import { Avatar, StatusChip, cn, scoreTone, toneChip, type HueTone } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';
@@ -189,3 +189,22 @@ export function TrainerLink({ id, name, slug, avatar, sub }: { id: string; name:
 }
 
 export const UsersIcon = Users;
+
+/**
+ * Native select dressed like the kit inputs: same 40px height, radius and border, a custom chevron instead of the OS
+ * one. Keeps native keyboard / screen-reader behaviour.
+ */
+export const HueSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & { wrapClassName?: string; leading?: ReactNode }>(
+  function HueSelect({ className, wrapClassName, leading, children, ...p }, ref) {
+    return (
+      <span className={cn('relative block min-w-0', wrapClassName)}>
+        {leading && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle [&_svg]:h-4 [&_svg]:w-4">{leading}</span>}
+        <select ref={ref} {...p}
+          className={cn('h-10 w-full min-w-0 cursor-pointer appearance-none truncate rounded-xl border border-line bg-ink-950/60 pr-9 text-sm text-fg transition hover:border-line-strong focus:border-electric focus:shadow-focus focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>option]:bg-ink-900', leading ? 'pl-9' : 'pl-3', className)}>
+          {children}
+        </select>
+        <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
+      </span>
+    );
+  },
+);

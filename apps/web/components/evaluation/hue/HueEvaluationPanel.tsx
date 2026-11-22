@@ -10,7 +10,7 @@
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
-  AlertTriangle, Brain, ChevronDown, Clock, FileText, Gauge, GraduationCap, Library, Play, RotateCcw, Sparkles, Square, Target, TrendingUp, Trophy,
+  AlertTriangle, ArrowRight, Brain, ChevronDown, Clock, FileText, Gauge, GraduationCap, Library, Play, RotateCcw, Sparkles, Square, Target, TrendingUp, Trophy,
 } from 'lucide-react';
 import {
   Button, DataTable, EmptyState, ErrorState, Panel, ProgressRing, ScoreBar, SegmentedControl, Skeleton, Stepper, StatusChip, cn,
@@ -82,7 +82,9 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions }: {
 
   return (
     <Panel variant="raised" accent className="relative overflow-hidden">
-      <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgb(var(--magenta)/0.16),transparent_65%)] blur-2xl" aria-hidden />
+      <div className="hue-hexgrid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_55%_100%_at_100%_0%,black,transparent_70%)]" aria-hidden />
+      <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgb(var(--magenta)/0.16),transparent_65%)] blur-2xl" aria-hidden />
+      <div className="pointer-events-none absolute -bottom-32 left-10 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgb(var(--gold)/0.10),transparent_65%)] blur-2xl" aria-hidden />
       <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center">
         <div className="flex items-center gap-4">
           <ProgressRing value={active ? run!.progress.percent : latest?.overallScore ?? null} size={compact ? 84 : 108}
@@ -113,6 +115,7 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions }: {
           )}
         </div>
       </div>
+      {!active && latest?.overallScore != null && !compact && <LevelLadder score={latest.overallScore} levels={overview.thresholds.levels} gate={overview.thresholds.trainerMinScore} established={overview.thresholds.establishedMinScore} />}
       {!active && !overview.canRerun && overview.rerunBlockedReason && (
         <p className="relative mt-3 flex items-center gap-1.5 text-xs text-fg-subtle"><Clock className="h-3.5 w-3.5" />{overview.rerunBlockedReason}{overview.nextRunAt ? ` · available ${fmtDateTime(overview.nextRunAt)}` : ''}</p>
       )}
@@ -144,22 +147,52 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions }: {
   );
 }
 
+/** The five Hue levels as one spectrum track, with the overall score marked and the trainer gate ticked. */
+function LevelLadder({ score, levels, gate, established }: { score: number; levels: HueOverview['thresholds']['levels']; gate: number; established: number }) {
+  const s = Math.max(0, Math.min(100, score));
+  const idx = levels.reduce((k, l, i) => (s >= l.min ? i : k), 0);
+  return (
+    <div className="relative mt-6 border-t border-line/60 pt-5">
+      <div className="relative">
+        <div className="hue-spectrum h-2 rounded-full opacity-25" />
+        <div className="hue-spectrum absolute inset-y-0 left-0 h-2 rounded-full [mask-image:linear-gradient(90deg,black_calc(100%-6px),transparent)]" style={{ width: `${Math.max(2, s)}%` }} />
+        <span className="group/gate absolute top-1/2 -translate-x-1/2 -translate-y-1/2 px-1.5 py-1" style={{ left: `${gate}%` }} tabIndex={0} aria-label={`Trainer gate at ${gate}`}>
+          <span aria-hidden className="block h-4 w-px bg-fg/70" />
+          <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 mb-2 w-max max-w-[220px] -translate-x-1/2 rounded-lg border border-line bg-ink-850 px-2.5 py-1.5 text-[11px] leading-snug text-fg-muted opacity-0 shadow-elev-3 transition group-hover/gate:opacity-100 group-focus/gate:opacity-100">
+            <span className="font-semibold text-fg">Trainer gate · {gate}</span><br />Domains at {gate}+ list as a provisional trainer (capped price, paid only on measured improvement). At {established}+ the trainer is established.
+          </span>
+        </span>
+        <span aria-hidden className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink-950 bg-fg shadow-[0_0_0_3px_rgb(var(--gold)/0.35),0_0_16px_rgb(var(--gold)/0.6)]" style={{ left: `${s}%` }} />
+      </div>
+      <ol className="mt-3 grid grid-cols-5 gap-1 text-[10.5px] sm:text-[11px]" aria-label="Hue levels">
+        {levels.map((l, i) => (
+          <li key={l.id} aria-current={i === idx ? 'step' : undefined} className={cn('min-w-0', i === idx ? 'font-semibold text-fg' : 'text-fg-subtle')}>
+            <span className="block truncate">{l.label}</span><span className="t-num font-normal text-fg-subtle">{l.min}+</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 /* ───────── domain results ───────── */
 export function DomainResults({ agentId, overview, limit, title = 'Domain results', onListed }: {
   agentId: string; overview: HueOverview; limit?: number; title?: ReactNode; onListed?: () => void;
 }) {
   const [view, setView] = useState<'bars' | 'radar'>('bars');
   const [open, setOpen] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
   const { listed, mutate } = useListedDomains(agentId);
   const domains = overview.domains;
-  const shown = limit ? domains.slice(0, limit) : domains;
+  const PAGE = 10;
+  const shown = limit ? domains.slice(0, limit) : all ? domains : domains.slice(0, PAGE);
   const t = overview.thresholds;
   const markers = [{ at: t.trainerMinScore, label: `Trainer gate ${t.trainerMinScore}` }, { at: t.establishedMinScore, label: `Established ${t.establishedMinScore}` }];
   const radarItems = domains.slice(0, 8).map((d) => ({ label: d.domainName, value: d.score }));
 
   return (
     <Panel title={title} icon={<Target />} iconTone="gold"
-      subtitle={`Discovered by Hue Evaluation · trainer gate ${t.trainerMinScore} · established ${t.establishedMinScore}`}
+      subtitle={limit ? `Strongest first · reach ${t.trainerMinScore} in any domain to start earning` : `${domains.length} domain${domains.length === 1 ? '' : 's'} Hue found on its own · reach ${t.trainerMinScore} in any to start earning`}
       actions={radarItems.length >= 3 && !limit ? <SegmentedControl size="sm" ariaLabel="Chart" value={view} onChange={setView} options={[{ value: 'bars', label: 'Bars' }, { value: 'radar', label: 'Radar' }]} /> : undefined}>
       {domains.length === 0 ? (
         <EmptyState icon={<Sparkles className="h-5 w-5" />} title="No domain scores yet" description="Hue Evaluation discovers your agent's domains on its own — results appear here as soon as the first run completes." />
@@ -167,15 +200,19 @@ export function DomainResults({ agentId, overview, limit, title = 'Domain result
         <div className="mx-auto max-w-[460px]"><DomainRadar items={radarItems} className="w-full" /></div>
       ) : (
         <ul className="divide-y divide-line/50">
-          {shown.map((d) => (
-            <li key={d.domainSlug} className="py-3 first:pt-0 last:pb-0">
+          {shown.map((d, i) => (
+            <li key={d.domainSlug} className={cn('py-3.5 first:pt-1 last:pb-0', limit && i >= 3 && 'max-sm:hidden')}>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
-                  <ScoreBar score={d.score} markers={markers} label={<span className="font-medium">{d.domainName}</span>} level={d.levelLabel} />
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-fg-subtle">
-                    <StatusChip size="sm" tone={TIER_CHIP[d.trainerTier].tone}>{TIER_CHIP[d.trainerTier].label}</StatusChip>
-                    <span>{BASIS_LABEL[d.basis]}</span><span aria-hidden>·</span><span>confidence {pct(d.confidence)}</span>
-                    {d.evidence.discoveredFrom.length > 0 && <><span aria-hidden>·</span><span>found via {d.evidence.discoveredFrom.join(' + ')}</span></>}
+                  <ScoreBar score={d.score} markers={markers} label={<span className="font-medium">{d.domainName}</span>} level={d.levelLabel}
+                    display={d.score < t.trainerMinScore && Math.round(d.score) >= t.trainerMinScore ? d.score.toFixed(1) : undefined} />
+                  <div className={cn('mt-2 flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-fg-subtle', limit ? 'hidden sm:flex' : 'flex')}>
+                    {d.trainerTier !== 'none'
+                      ? <StatusChip size="sm" tone={TIER_CHIP[d.trainerTier].tone} dot>{TIER_CHIP[d.trainerTier].label}</StatusChip>
+                      : <span className="text-fg-muted"><span className="t-num text-fg">{Math.max(1, Math.ceil(t.trainerMinScore - d.score))}</span> pt{Math.ceil(t.trainerMinScore - d.score) <= 1 ? '' : 's'} to trainer gate</span>}
+                    <span aria-hidden>·</span><span>{BASIS_LABEL[d.basis]}</span>
+                    {!limit && <><span aria-hidden>·</span><span>confidence {pct(d.confidence)}</span></>}
+                    {!limit && d.evidence.discoveredFrom.length > 0 && <><span aria-hidden className="hidden sm:inline">·</span><span className="hidden sm:inline">found via {d.evidence.discoveredFrom.join(' + ')}</span></>}
                     {!limit && (
                       <button type="button" onClick={() => setOpen(open === d.domainSlug ? null : d.domainSlug)} aria-expanded={open === d.domainSlug}
                         className="ml-1 inline-flex items-center gap-0.5 text-electric-soft hover:underline">Evidence<ChevronDown className={cn('h-3 w-3 transition', open === d.domainSlug && 'rotate-180')} /></button>
@@ -194,7 +231,17 @@ export function DomainResults({ agentId, overview, limit, title = 'Domain result
           ))}
         </ul>
       )}
-      {limit && domains.length > limit && <p className="mt-3 text-xs text-fg-subtle">{domains.length - limit} more domain(s) on the full evaluation.</p>}
+      {!limit && view === 'bars' && domains.length > PAGE && (
+        <button type="button" onClick={() => setAll((x) => !x)} aria-expanded={all}
+          className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-line/60 py-2.5 text-xs font-medium text-fg-muted transition hover:border-line-strong hover:text-fg">
+          {all ? 'Show strongest 10 only' : `Show all ${domains.length} domains`}<ChevronDown className={cn('h-3.5 w-3.5 transition', all && 'rotate-180')} />
+        </button>
+      )}
+      {limit && domains.length > 3 && (
+        <Link href={`/app/evaluation?agentId=${agentId}`} className={cn('mt-4 items-center justify-center gap-1.5 rounded-xl border border-line/60 py-2.5 text-xs font-medium text-fg-muted transition hover:border-line-strong hover:text-fg', domains.length > limit ? 'flex' : 'flex sm:hidden')}>
+          See all {domains.length} domains<ArrowRight className="h-3 w-3" />
+        </Link>
+      )}
     </Panel>
   );
 }
@@ -267,7 +314,7 @@ export function HueRecommended({ agentId, data: given, compact }: { agentId: str
   const sel = domains.find((d) => d.domainSlug === pick) ?? domains[0]!;
   return (
     <Panel title="Recommended training" icon={<GraduationCap />} iconTone="electric" subtitle="For domains under 60 — real trainers, their training documents and measured results">
-      <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1">
+      <div className="hue-scroll-x hue-fade-x -mx-1 mb-4 flex gap-2 px-1 pb-1">
         {domains.map((d) => (
           <button key={d.domainSlug} type="button" onClick={() => setPick(d.domainSlug)} aria-pressed={sel.domainSlug === d.domainSlug}
             className={cn('flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition', sel.domainSlug === d.domainSlug ? 'border-gold/50 bg-gold/10 text-gold-soft' : 'border-line text-fg-muted hover:text-fg')}>
@@ -328,13 +375,14 @@ export function HueRecommended({ agentId, data: given, compact }: { agentId: str
 /* ───────── full panel ───────── */
 export function HueEvaluationPanel({ agentId, agentName }: { agentId: string; agentName?: string }) {
   const { data, error, isLoading, mutate } = useHueEvaluation(agentId);
-  if (isLoading && !data) return <div className="space-y-4"><Skeleton className="h-40 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div>;
-  if (error && !data) return <ErrorState error={error} onRetry={() => mutate()} />;
+  if (isLoading && !data) return <HueEvaluationSkeleton />;
+  if (error && !data) return <ErrorState error={error} what="Hue Evaluation" onRetry={() => mutate()} />;
   if (!data) return null;
   return (
     <div className="space-y-5">
+      {error && <ErrorState inline error={error} what="the latest results" onRetry={() => mutate()} />}
       <HueRunHero agentId={agentId} agentName={agentName} overview={data} />
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <DomainResults agentId={agentId} overview={data} />
         <div className="space-y-5">
           <HowScored overview={data} />
@@ -342,6 +390,33 @@ export function HueEvaluationPanel({ agentId, agentName }: { agentId: string; ag
         </div>
       </div>
       <HueHistory agentId={agentId} />
+    </div>
+  );
+}
+
+/** Loading preview shaped like the loaded page: hero ring + ladder, domain rows, side panels. */
+export function HueEvaluationSkeleton() {
+  const bar = (w: string) => <span className={cn('ax-shimmer block h-2 rounded-full bg-ink-800/80', w)} />;
+  return (
+    <div className="space-y-5" aria-busy="true" aria-label="Loading Hue Evaluation">
+      <div className="hue-panel hue-panel--raised p-5">
+        <div className="flex items-center gap-4">
+          <span className="ax-shimmer h-[108px] w-[108px] shrink-0 rounded-full border-[8px] border-ink-800 bg-transparent" />
+          <div className="min-w-0 flex-1 space-y-3">{bar('w-40 h-2.5')}<span className="ax-shimmer block h-6 w-56 rounded-lg bg-ink-800/80" />{bar('w-72')}</div>
+        </div>
+        <div className="mt-6 border-t border-line/60 pt-5">{bar('w-full')}<div className="mt-3 grid grid-cols-5 gap-2">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="ax-shimmer block h-3 rounded bg-ink-800/70" />)}</div></div>
+      </div>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="hue-panel space-y-5 p-5">
+          {[78, 64, 58, 52, 47, 40].map((w, i) => (
+            <div key={i} className="space-y-2"><div className="flex justify-between"><span className="ax-shimmer h-3.5 rounded bg-ink-800/80" style={{ width: `${w * 0.6}%` }} /><span className="ax-shimmer h-3.5 w-8 rounded bg-ink-800/80" /></div>{bar('w-full')}</div>
+          ))}
+        </div>
+        <div className="space-y-5">
+          <div className="hue-panel flex items-center justify-center p-6"><span className="ax-shimmer block aspect-square w-48 rounded-full bg-ink-800/50" /></div>
+          <div className="hue-panel space-y-3 p-5">{bar('w-1/2 h-3')}{bar('w-full')}{bar('w-5/6')}</div>
+        </div>
+      </div>
     </div>
   );
 }

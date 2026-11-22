@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Activity, Award, Bot, Gauge, GraduationCap, LayoutGrid, List, Pause, Plug, Plus } from 'lucide-react';
 import {
-  Avatar, Button, DataTable, EmptyState, ErrorState, KpiCard, KpiGrid, PageHeader, ProgressRing, SegmentedControl, StatusChip, cn, fmtRelative, scoreTone,
+  Avatar, Button, DataTable, EmptyState, ErrorState, KpiCard, KpiGrid, PageHeader, ProgressRing, SegmentedControl, StatusChip, cn, fmtRelative, fmtScore, scoreTone,
   type DataColumn,
 } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
@@ -16,6 +16,7 @@ import { GridSkeleton, titleCase, useAction } from '@/components/app/primitives'
 import { listOf, type Agent, type Paged } from '@/components/app/types';
 import { PromptStatusBadge, isPromptAgent } from '@/components/app/PromptConnect';
 import { STAGE_LABEL, isActiveRun, useHueEvaluation } from '@/components/evaluation/hue';
+import { agentColor } from '@/components/brand/hex';
 
 type A = Agent & { pausedAt?: string | null };
 
@@ -37,7 +38,7 @@ function EvalLine({ agentId, fallback }: { agentId: string; fallback: number | n
     return (
       <div>
         <div className="flex items-center justify-between text-[11px] text-electric-soft"><span>Hue Evaluation · {STAGE_LABEL[run.progress.stage]}</span><span className="t-num">{run.progress.percent}%</span></div>
-        <div className="mt-1 h-1 overflow-hidden rounded-full bg-ink-800"><div className="h-full rounded-full bg-[linear-gradient(90deg,rgb(var(--gold)),rgb(var(--magenta)),rgb(var(--cyan)))]" style={{ width: `${run.progress.percent}%` }} /></div>
+        <div className="mt-1 h-1 overflow-hidden rounded-full bg-ink-800"><div className="hue-spectrum h-full rounded-full" style={{ width: `${run.progress.percent}%` }} /></div>
       </div>
     );
   }
@@ -45,7 +46,7 @@ function EvalLine({ agentId, fallback }: { agentId: string; fallback: number | n
   if (!data?.latest) return <p className="text-xs text-fg-subtle">{fallback == null ? 'Not evaluated yet' : `Hue ${Math.round(fallback)}`}</p>;
   return (
     <div className="flex flex-wrap gap-1.5">
-      {domains.slice(0, 3).map((d) => <StatusChip key={d.domainSlug} size="sm" tone={scoreTone(d.score)}>{d.domainName} {Math.round(d.score)}</StatusChip>)}
+      {domains.slice(0, 3).map((d) => <StatusChip key={d.domainSlug} size="sm" tone={scoreTone(d.score)}>{d.domainName} {fmtScore(d.score)}</StatusChip>)}
       {domains.filter((d) => d.trainerEligible).length > 0 && <StatusChip size="sm" tone="cyan" icon={<GraduationCap />}>{domains.filter((d) => d.trainerEligible).length} trainable</StatusChip>}
     </div>
   );
@@ -100,28 +101,34 @@ export default function AgentsPage() {
             description="Paste one prompt into your agent or connect it by API. It shares its memory and Hue Evaluation runs automatically."
             action={can('agents.create') ? <Button variant="primary" href="/app/agents/new" icon={<Plug className="h-4 w-4" />}>Connect your agent</Button> : <p className="text-xs text-fg-subtle">Ask an organisation admin to connect an agent.</p>} />
         ) : view === 'grid' ? (
-          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
-            {agents.map((a) => (
-              <article key={a.id} className="hue-panel hue-interactive flex min-w-0 flex-col p-5">
-                <div className="flex items-start gap-3">
-                  <Avatar name={a.name} seed={a.id} src={a.avatarUrl} size={48} />
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/app/agents/${a.id}`} className="block truncate text-lg font-semibold hover:text-gold-soft">{a.name}</Link>
+          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            {agents.map((a) => {
+              const col = agentColor(a.id);
+              return (
+              <article key={a.id} className="hue-panel hue-interactive ax-spot group relative flex min-w-0 flex-col overflow-hidden p-5 hover:-translate-y-0.5 hover:shadow-elev-3" style={{ ['--spot' as string]: '255 181 71' }}>
+                <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ background: `radial-gradient(260px 160px at 100% 0%, ${col.tint}, transparent 70%)` }} />
+                <div aria-hidden className="hue-hexgrid pointer-events-none absolute -right-6 -top-6 h-40 w-56 opacity-70 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]" />
+                <span aria-hidden className="absolute inset-x-6 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${col.border}, transparent)` }} />
+                <div className="relative flex items-start gap-3.5">
+                  <Avatar name={a.name} seed={a.id} src={a.avatarUrl} size={52} />
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <Link href={`/app/agents/${a.id}`} className="block truncate font-display text-[17px] font-semibold tracking-tight transition hover:text-gold-soft">{a.name}</Link>
                     <p className="truncate text-xs text-fg-subtle">{isPromptAgent(a) ? 'Connected via prompt' : `${a.provider?.name ?? '—'} · ${a.modelName ?? '—'}`}</p>
+                    <div className="mt-2"><AgentStatus a={a} /></div>
                   </div>
-                  <ProgressRing value={a.overallScore ?? null} size={52} label="Hue score" />
+                  <ProgressRing value={a.overallScore ?? null} size={56} label="Hue score" />
                 </div>
-                <div className="mt-3"><AgentStatus a={a} /></div>
-                {a.description && <p className="mt-3 line-clamp-2 text-sm text-fg-muted">{a.description}</p>}
-                <div className="mt-4 border-t border-line/50 pt-4"><EvalLine agentId={a.id} fallback={a.overallScore} /></div>
-                {a.connection?.lastError && <p className="mt-3 line-clamp-2 text-xs text-danger-soft">Last error: {a.connection.lastError}</p>}
-                <div className={cn('mt-auto flex flex-wrap gap-2 pt-5')}>
+                {a.description && <p className="relative mt-4 line-clamp-2 text-sm leading-relaxed text-fg-muted">{a.description}</p>}
+                <div className="relative mt-4 border-t border-line/50 pt-4"><EvalLine agentId={a.id} fallback={a.overallScore} /></div>
+                {a.connection?.lastError && <p className="relative mt-3 line-clamp-2 text-xs text-danger-soft">Last error: {a.connection.lastError}</p>}
+                <div className={cn('relative mt-auto flex flex-wrap gap-2 pt-5')}>
                   <Button size="sm" variant="primary" href={`/app/agents/${a.id}`}>Open</Button>
                   <Button size="sm" variant="outline" href={`/app/evaluation?agentId=${a.id}`} icon={<Gauge className="h-3.5 w-3.5" />}>Evaluation</Button>
                   {can('agents.connect') && !isPromptAgent(a) && <Button size="sm" variant="ghost" loading={busy === `test-${a.id}`} onClick={() => test(a)} icon={<Activity className="h-3.5 w-3.5" />}>Test</Button>}
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <div className="hue-panel"><DataTable columns={cols} rows={agents} rowKey={(a) => a.id} rowHref={(a) => `/app/agents/${a.id}`} defaultSort={{ key: 'score', dir: 'desc' }} caption="Agents" /></div>

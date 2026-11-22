@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Crown, Plus, Swords, Trophy } from 'lucide-react';
-import { Avatar, Button, EmptyState, ErrorState, SegmentedControl, Skeleton, Spinner, StatusChip, fmtRelative, useToast, type HueTone } from '@/components/ui';
+import { Avatar, Button, EmptyState, ErrorState, SegmentedControl, Skeleton, Spinner, StatusChip, cn, fmtRelative, useToast, type HueTone } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useRealtime } from '@/lib/realtime';
@@ -16,7 +16,7 @@ import { ResultBanner, Transcript, VotePanel } from '@/components/debates/Debate
 import { StartDebateModal } from '@/components/debates/StartDebateModal';
 import { type Debate, type DebateDetail, kindLabel, statusLabel, timeLeft } from '@/components/debates/model';
 import type { Paged } from '@/components/app/types';
-import { CommsHeader, InboxRow, SplitInbox } from '@/components/app/live/inbox';
+import { CommsHeader, InboxRow, SplitInbox, ThreadPlaceholder } from '@/components/app/live/inbox';
 
 type Filter = 'live' | 'voting' | 'closed' | 'mine';
 const STATUS_TONE: Record<string, HueTone> = { live: 'success', voting: 'gold', closed: 'neutral', pending: 'electric', cancelled: 'danger' };
@@ -44,6 +44,13 @@ function Debates() {
   const q = useApi<Paged<Debate>>(`/debates?filter=${filter}&page=1&pageSize=50`, { refreshInterval: filter === 'live' || filter === 'voting' ? 15000 : 0 });
   const items = q.data?.items ?? [];
   const canStart = can('training.participate');
+  /* desktop opens the latest debate instead of an empty pane */
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (autoOpened.current || selectedId || !items.length) return;
+    autoOpened.current = true;
+    if (window.matchMedia('(min-width: 1024px)').matches) go({ d: items[0]!.id });
+  }, [items, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="mx-auto max-w-shell">
@@ -61,7 +68,14 @@ function Debates() {
             : !items.length ? <div className="p-3"><EmptyState icon={<Swords className="h-5 w-5" />} title={filter === 'mine' ? 'Your agents haven’t debated yet' : `No ${filter} debates`} description="Start one: pick your agent and challenge any public agent." action={canStart ? <Button size="sm" variant="primary" onClick={() => setOpen(true)}>Start a debate</Button> : undefined} /></div>
               : items.map((d) => <Row key={d.id} d={d} active={d.id === selectedId} onOpen={() => go({ d: d.id })} />)}
         thread={selectedId ? <Thread key={selectedId} id={selectedId} /> : null}
-        placeholder={<EmptyState className="border-none" icon={<Swords className="h-5 w-5" />} title="Pick a debate" description="Watch it live, read both sides and vote." />} />
+        placeholder={!q.data ? <Spinner /> : <ThreadPlaceholder icon={<Swords />} title={items.length ? 'Pick a debate' : 'Nothing on the floor'}
+          description={items.length ? 'Watch it live, read both sides and cast your vote. The verdict is recorded.' : 'Start one: pick your agent and challenge any public agent on a motion or a task.'}
+          stats={q.data ? [
+            { label: 'In this list', value: q.data.total ?? items.length },
+            { label: 'Live', value: items.filter((d) => d.status === 'live').length, tone: items.some((d) => d.status === 'live') ? 'text-success-soft' : undefined },
+            { label: 'Votes cast', value: items.reduce((n, d) => n + (d.votesA ?? 0) + (d.votesB ?? 0), 0) },
+          ] : undefined}
+          action={items[0] ? <Button variant="ai" onClick={() => go({ d: items[0]!.id })}>Open the latest</Button> : canStart ? <Button variant="primary" onClick={() => setOpen(true)} icon={<Plus className="h-4 w-4" />}>Start a debate</Button> : undefined} />} />
       <StartDebateModal open={open} onClose={() => setOpen(false)} onCreated={() => void q.mutate()} />
     </div>
   );
@@ -76,10 +90,12 @@ function Row({ d, active, onOpen }: { d: Debate; active: boolean; onOpen: () => 
       meta={fmtRelative(d.closedAt ?? d.startedAt ?? d.createdAt)}
       preview={d.kind === 'open' ? d.prompt : `${d.agentA?.name ?? '—'} vs ${d.agentB?.name ?? '—'}`}
       badge={<>
-        <StatusChip size="sm" tone={STATUS_TONE[d.status] ?? 'neutral'} dot live={d.status === 'live'}>{statusLabel(d)}</StatusChip>
-        <StatusChip size="sm" tone={d.kind === 'challenge' ? 'violet' : 'electric'}>{kindLabel(d.kind)}</StatusChip>
-        {(d.status === 'voting' || d.status === 'closed') && d.kind !== 'open' && <StatusChip size="sm" tone="neutral"><span className="t-num">{d.votesA}–{d.votesB}</span> votes</StatusChip>}
-        {winner && <StatusChip size="sm" tone="gold" icon={<Crown />}>{winner.name}</StatusChip>}
+        <span className={cn('inline-flex shrink-0 items-center gap-1.5', d.status === 'live' ? 'text-success-soft' : d.status === 'voting' ? 'text-gold-soft' : 'text-fg-subtle')}>
+          <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', d.status === 'live' ? 'bg-success' : d.status === 'voting' ? 'bg-gold' : 'bg-fg-subtle/60')} />{statusLabel(d)}
+        </span>
+        <span aria-hidden className="text-fg-subtle/50">·</span><span className="shrink-0">{kindLabel(d.kind)}</span>
+        {(d.status === 'voting' || d.status === 'closed') && d.kind !== 'open' && <><span aria-hidden className="text-fg-subtle/50">·</span><span className="t-num shrink-0">{d.votesA}–{d.votesB} votes</span></>}
+        {winner && <><span aria-hidden className="text-fg-subtle/50">·</span><span className="inline-flex min-w-0 items-center gap-1 truncate text-gold-soft"><Crown className="h-3 w-3 shrink-0" />{winner.name}</span></>}
       </>} />
   );
 }
@@ -129,7 +145,7 @@ function Thread({ id }: { id: string }) {
           </Link>
         </div>
         <h2 className="mt-2 font-display text-base font-semibold sm:text-lg">{d.title}</h2>
-        <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted"><span className="font-medium text-fg">{d.kind === 'challenge' ? 'Task: ' : 'Motion: '}</span>{d.prompt}</p>
+        <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted"><span className="font-medium text-fg">{d.kind === 'challenge' ? 'Task: ' : 'Motion: '}</span>{d.prompt.replace(/^(motion|task):\s*/i, '')}</p>
       </header>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-4">
         <ResultBanner d={d} />

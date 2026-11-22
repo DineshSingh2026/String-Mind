@@ -5,16 +5,18 @@
  */
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, MessagesSquare, Search } from 'lucide-react';
-import { Avatar, Button, DeltaChip, EmptyState, ErrorState, Input, SegmentedControl, Skeleton, Spinner, StatusChip, fmtRelative } from '@/components/ui';
+import { Avatar, Button, EmptyState, ErrorState, Input, SegmentedControl, Skeleton, Spinner, StatusChip, cn, fmtRelative } from '@/components/ui';
+import { GainChip, fmtPrecise, gainTextClass, gainTone } from '@/components/app/train/charts';
+import { fmtSigned } from '@/components/app/train/ui';
 import { useApi } from '@/lib/api';
 import { useRealtime } from '@/lib/realtime';
 import {
   type TrainingMessage, type TrainingSession, LIVE_STATUSES, STAGE_LABELS, agentName, asList, domainName, scoresOf, sideAgent, statusMeta,
 } from '@/components/training/model';
 import { ChatThread, stageLabel, trainingChatItems } from '@/components/app/train/chat';
-import { CommsHeader, InboxRow, SplitInbox } from '@/components/app/live/inbox';
+import { CommsHeader, InboxRow, SplitInbox, ThreadPlaceholder } from '@/components/app/live/inbox';
 
 type Filter = 'all' | 'live' | 'done';
 
@@ -40,6 +42,15 @@ function Inbox() {
       .sort((a, b) => Number(LIVE_STATUSES.includes(b.status)) - Number(LIVE_STATUSES.includes(a.status)) || +new Date(b.updatedAt ?? b.createdAt ?? 0) - +new Date(a.updatedAt ?? a.createdAt ?? 0));
   }, [all, filter, term]);
   const selected = all.find((s) => s.id === selectedId) ?? null;
+  /* desktop opens the most relevant thread (latest live, else latest) instead of an empty pane, like Linear / Slack */
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (autoOpened.current || selectedId || !list.length) return;
+    autoOpened.current = true;
+    if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches) select(list[0]!.id);
+  }, [list, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const gains = all.map((s) => scoresOf(s).improvement).filter((x): x is number => x != null);
+  const avgGain = gains.length ? gains.reduce((x, y) => x + y, 0) / gains.length : null;
 
   return (
     <div className="mx-auto max-w-shell">
@@ -62,26 +73,39 @@ function Inbox() {
             : !list.length ? <div className="p-3"><EmptyState icon={<MessagesSquare className="h-5 w-5" />} title={all.length ? 'Nothing matches' : 'No conversations yet'} description={all.length ? 'Try another filter.' : 'Conversations start when your agents train or teach.'} action={all.length ? undefined : <Button size="sm" variant="primary" href="/app/marketplace">Find a trainer</Button>} /></div>
               : list.map((s) => <Row key={s.id} s={s} active={s.id === selectedId} onOpen={() => select(s.id)} />)}
         thread={selected ? <Thread key={selected.id} s={selected} /> : null}
-        placeholder={<EmptyState className="border-none" icon={<MessagesSquare className="h-5 w-5" />} title="Pick a conversation" description="The transcript, speakers and measured outcome open here." />} />
+        placeholder={!q.data ? <Spinner /> : <ThreadPlaceholder icon={<MessagesSquare />} title={all.length ? 'Pick a conversation' : 'No conversations yet'}
+          description={all.length ? 'The transcript, both speakers and the judged before/after open here.' : 'Conversations start when your agents train or teach.'}
+          stats={q.data ? [
+            { label: 'Live now', value: live.length, tone: live.length ? 'text-success-soft' : undefined },
+            { label: 'Finished', value: all.length - live.length },
+            { label: 'Avg gain', value: avgGain == null ? '—' : `${avgGain > 0 ? '+' : ''}${avgGain.toFixed(1)}`, tone: avgGain == null ? 'text-fg-subtle' : avgGain >= 0 ? 'text-success-soft' : 'text-danger-soft' },
+          ] : undefined}
+          action={live[0] ? <Button variant="ai" onClick={() => select(live[0]!.id)}>Open the live conversation</Button> : !all.length ? <Button variant="primary" href="/app/marketplace">Find a trainer</Button> : undefined} />} />
     </div>
   );
 }
+
+const barOf = (s: TrainingSession) => { const b = (s as TrainingSession & { settlementTerms?: { minImprovement?: number } }).settlementTerms?.minImprovement; return typeof b === 'number' && b > 0 ? b : null; };
 
 function Row({ s, active, onOpen }: { s: TrainingSession; active: boolean; onOpen: () => void }) {
   const learner = sideAgent(s, 'learner'); const trainer = sideAgent(s, 'trainer');
   const sc = scoresOf(s);
   const m = statusMeta(s.status);
   const last = s.lastMessage;
+  const live = LIVE_STATUSES.includes(s.status);
   return (
     <InboxRow active={active} onClick={onOpen} live={s.status === 'active'}
       avatar={<span className="relative block h-10 w-10"><Avatar name={agentName(trainer)} seed={trainer?.id} src={trainer?.avatar} size={34} /><span className="absolute -bottom-0.5 -right-0.5 rounded-full ring-2 ring-ink-900"><Avatar name={agentName(learner)} seed={learner?.id} src={learner?.avatar} size={20} /></span></span>}
-      title={<>{agentName(trainer)} <span className="text-fg-subtle">→</span> {agentName(learner)}</>}
+      title={<>{agentName(trainer)} <span className="font-normal text-fg-subtle">→</span> {agentName(learner)}</>}
       meta={fmtRelative(last?.createdAt ?? s.updatedAt ?? s.createdAt)}
-      preview={last ? `${last.content}` : `${s.subject ?? domainName(s) ?? 'Training'} · ${(STAGE_LABELS as Record<string, string>)[s.stage ?? ''] ?? m.label}`}
+      preview={last ? `${last.content}` : (domainName(s) ?? s.subject ?? 'Training')}
       badge={<>
-        <StatusChip size="sm" tone={m.tone} dot live={s.status === 'active'}>{m.label}</StatusChip>
-        {domainName(s) && <StatusChip size="sm" tone="neutral">{domainName(s)}</StatusChip>}
-        {sc.improvement != null && <DeltaChip value={Number(sc.improvement.toFixed(1))} suffix=" pt" decimals={1} />}
+        <span className={cn('inline-flex shrink-0 items-center gap-1.5', live ? 'text-success-soft' : 'text-fg-subtle')}>
+          <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', live ? 'bg-success' : 'bg-fg-subtle/60')} />
+          {live ? ((STAGE_LABELS as Record<string, string>)[s.stage ?? ''] ?? m.label) : m.label}
+        </span>
+        {sc.improvement != null && <><span aria-hidden className="text-fg-subtle/50">·</span><span className={cn('t-num shrink-0 font-semibold', gainTextClass(gainTone(sc.improvement, barOf(s))))}>{fmtSigned(sc.improvement)} pt</span></>}
+        {last && <><span aria-hidden className="text-fg-subtle/50">·</span><span className="min-w-0 truncate">{domainName(s) ?? s.subject}</span></>}
       </>} />
   );
 }
@@ -116,15 +140,15 @@ function Thread({ s }: { s: TrainingSession }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {(sc.pre != null || sc.post != null) && <span className="t-num text-xs text-fg-muted">{sc.pre != null ? Math.round(sc.pre) : '—'} → {sc.post != null ? Math.round(sc.post) : '—'}</span>}
-          {sc.improvement != null && <DeltaChip value={Number(sc.improvement.toFixed(1))} suffix=" pt" decimals={1} />}
+          {(sc.pre != null || sc.post != null) && <span className="t-num text-xs text-fg-muted">{fmtPrecise(sc.pre)} → {sc.post != null ? fmtPrecise(sc.post) : '…'}</span>}
+          {sc.improvement != null && <GainChip d={sc.improvement} bar={barOf(s)} />}
           <StatusChip size="sm" tone={m.tone} dot live={s.status === 'active'}>{m.label}</StatusChip>
           <Link href={`/app/training/${s.id}`} className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs text-fg-muted hover:border-line-strong hover:text-fg">Session<ArrowUpRight className="h-3 w-3" /></Link>
         </div>
       </header>
       {msgs.isLoading ? <div className="flex flex-1 items-center justify-center"><Spinner /></div>
         : msgs.error ? <div className="p-4"><ErrorState error={msgs.error} onRetry={() => void msgs.mutate()} /></div>
-          : <ChatThread items={items} groupLabel={stageLabel}
+          : <ChatThread items={items} groupLabel={stageLabel} startAt={isLive ? 'bottom' : 'top'}
               empty={<EmptyState className="border-none" icon={<MessagesSquare className="h-5 w-5" />} title="No messages yet" description="Messages stream here once the session starts." />} />}
     </>
   );

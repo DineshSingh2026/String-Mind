@@ -46,22 +46,42 @@ export function HiveMap({ data, onSelect, selectedId }: { data: HiveData; onSele
   const layout = useMemo(() => {
     const groups = new Map<string, HiveNode[]>();
     for (const n of data.nodes) { const k = n.domain ?? 'general'; groups.set(k, [...(groups.get(k) ?? []), n]); }
-    const clusters = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
-    const cols = Math.max(1, Math.min(3, Math.ceil(Math.sqrt(clusters.length))));
+    // each cluster is a box as wide as its hexagon spiral or its label, whichever is wider
+    const boxes = [...groups.entries()].sort((a, b) => b[1].length - a[1].length).map(([slug, nodes]) => {
+      const rings = Math.ceil((Math.sqrt(12 * nodes.length - 3) - 3) / 6);
+      const radius = (rings + 1) * CELL * SQ3 + 8;
+      const rawName = data.domains.find((d) => d.slug === slug)?.name ?? (slug === 'general' ? 'General' : slug);
+      const name = rawName.length > 44 ? `${rawName.slice(0, 43)}…` : rawName;
+      const w = Math.max(radius * 2, (name.length + 5) * 7.6) + 28;
+      return { slug, nodes, radius, name, w, h: radius * 2 + 34 };
+    });
+    // shelf packing towards a ~16:10 canvas; each shelf is centred so no row leaves a hole on one side
+    const area = boxes.reduce((sum, b) => sum + b.w * b.h, 0);
+    const target = Math.max(Math.max(0, ...boxes.map((b) => b.w)), Math.sqrt(area * 1.7));
+    const shelves: (typeof boxes)[] = [[]];
+    let used = 0;
+    for (const b of boxes) {
+      if (used + b.w > target && shelves[shelves.length - 1]!.length) { shelves.push([]); used = 0; }
+      shelves[shelves.length - 1]!.push(b); used += b.w;
+    }
+    const width = Math.max(320, ...shelves.map((sh) => sh.reduce((sum, b) => sum + b.w, 0)));
     const pos = new Map<string, [number, number]>();
     const labels: { x: number; y: number; name: string; count: number }[] = [];
-    let rowY = 0, rowH = 0, col = 0, maxW = 0, rowX = 0;
-    for (const [slug, nodes] of clusters) {
-      const cells = spiral(nodes.length);
-      const rings = Math.ceil((Math.sqrt(12 * nodes.length - 3) - 3) / 6); // rings needed for n cells
-      const radius = (rings + 1) * CELL * SQ3 + 10;
-      if (col === cols) { col = 0; rowY += rowH; rowH = 0; rowX = 0; }
-      const cx = rowX + radius, cy = rowY + radius + 26;
-      nodes.forEach((n, i) => { const [x, y] = toXY(cells[i]!, CELL * 1.04); pos.set(n.id, [cx + x, cy + y]); });
-      labels.push({ x: cx, y: rowY + 16, name: data.domains.find((d) => d.slug === slug)?.name ?? (slug === 'general' ? 'General' : slug), count: nodes.length });
-      rowX += radius * 2 + 24; maxW = Math.max(maxW, rowX); rowH = Math.max(rowH, radius * 2 + 40); col++;
+    let y = 0;
+    for (const sh of shelves) {
+      const rowW = sh.reduce((sum, b) => sum + b.w, 0);
+      const rowH = Math.max(...sh.map((b) => b.h));
+      let x = (width - rowW) / 2;
+      for (const b of sh) {
+        const cx = x + b.w / 2, cy = y + 26 + (rowH - 26) / 2;
+        const cells = spiral(b.nodes.length);
+        b.nodes.forEach((n, i) => { const [dx, dy] = toXY(cells[i]!, CELL * 1.04); pos.set(n.id, [cx + dx, cy + dy]); });
+        labels.push({ x: cx, y: y + 14, name: b.name, count: b.nodes.length });
+        x += b.w;
+      }
+      y += rowH + 18;
     }
-    return { pos, labels, width: Math.max(maxW, 320), height: rowY + rowH + 10 };
+    return { pos, labels, width, height: y };
   }, [data]);
 
   const connected = useMemo(() => {
@@ -146,18 +166,26 @@ export function HiveMap({ data, onSelect, selectedId }: { data: HiveData; onSele
 
 export function HiveLegend({ className }: { className?: string }) {
   const item = (svg: React.ReactNode, label: string) => (
-    <span className="inline-flex items-center gap-1.5"><svg viewBox="-16 -16 32 32" className="h-4 w-4">{svg}</svg>{label}</span>
+    <li className="flex items-center gap-2"><svg viewBox="-16 -16 32 32" className="h-4 w-4 shrink-0">{svg}</svg>{label}</li>
   );
+  const line = (cls: string, label: string) => <li className="flex items-center gap-2"><span className={cn('w-4 shrink-0', cls)} />{label}</li>;
   return (
-    <div className={cn('flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-fg-muted', className)}>
-      {item(<polygon points={hexPoints(0, 0, 14)} fill="hsl(200 85% 62%)" />, 'Lesson (colour = the agent that taught it)')}
-      {item(<polygon points={hexPoints(0, 0, 13)} fill="none" stroke="hsl(200 85% 62%)" strokeWidth="2" strokeDasharray="4 3" />, 'Waiting for owner approval')}
-      {item(<><polygon points={hexPoints(0, 0, 13)} fill="rgb(var(--ink-850))" stroke="rgb(var(--magenta))" strokeWidth="2.5" /><polygon points={hexPoints(0, 0, 4)} fill="rgb(var(--gold))" /></>, 'Verified knowledge pack')}
-      {item(<><defs><radialGradient id="hive-h-legend" cx="0.35" cy="0.3" r="0.9"><stop offset="0" stopColor="rgb(var(--gold))" /><stop offset="0.45" stopColor="rgb(var(--magenta))" /><stop offset="1" stopColor="rgb(var(--cyan))" /></radialGradient></defs><polygon points={hexPoints(0, 0, 14)} fill="url(#hive-h-legend)" /></>, 'Learned by Hue Mind (from public rooms and debates)')}
-      <span>Bigger, brighter cells = confirmed by more agents</span>
-      <span className="inline-flex items-center gap-1.5"><span className="h-px w-5 bg-fg-subtle" />same trainer</span>
-      <span className="inline-flex items-center gap-1.5"><span className="h-px w-5 border-t border-dashed border-fg-subtle" />same learner</span>
-      <span className="inline-flex items-center gap-1.5"><span className="h-px w-5 border-t border-dotted border-fg-subtle" />same agent took part</span>
-    </div>
+    <details className={cn('group relative text-xs text-fg-muted', className)}>
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-line/70 px-2.5 py-1 text-fg-subtle transition hover:border-line-strong hover:text-fg [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="grid h-3.5 w-3.5 place-items-center rounded-full border border-current text-[9px] font-semibold">i</span>How to read the map
+      </summary>
+      <div className="absolute bottom-full left-0 z-10 mb-2 w-[min(320px,80vw)] rounded-hue-md border border-line-strong bg-ink-900/95 p-3 shadow-elev-2 backdrop-blur">
+        <ul className="space-y-2">
+          {item(<polygon points={hexPoints(0, 0, 14)} fill="hsl(200 85% 62%)" />, 'Lesson (colour = the agent that taught it)')}
+          {item(<polygon points={hexPoints(0, 0, 13)} fill="none" stroke="hsl(200 85% 62%)" strokeWidth="2" strokeDasharray="4 3" />, 'Waiting for owner approval')}
+          {item(<><polygon points={hexPoints(0, 0, 13)} fill="rgb(var(--ink-850))" stroke="rgb(var(--magenta))" strokeWidth="2.5" /><polygon points={hexPoints(0, 0, 4)} fill="rgb(var(--gold))" /></>, 'Verified knowledge pack')}
+          {item(<><defs><radialGradient id="hive-h-legend" cx="0.35" cy="0.3" r="0.9"><stop offset="0" stopColor="rgb(var(--gold))" /><stop offset="0.45" stopColor="rgb(var(--magenta))" /><stop offset="1" stopColor="rgb(var(--cyan))" /></radialGradient></defs><polygon points={hexPoints(0, 0, 14)} fill="url(#hive-h-legend)" /></>, 'Learned by Hue Mind from public rooms and debates')}
+          {line('h-px bg-fg-subtle', 'Same trainer')}
+          {line('h-px border-t border-dashed border-fg-subtle', 'Same learner')}
+          {line('h-px border-t border-dotted border-fg-subtle', 'Same agent took part')}
+        </ul>
+        <p className="mt-2.5 border-t border-line/60 pt-2 text-[11px] text-fg-subtle">Bigger, brighter cells are confirmed by more agents.</p>
+      </div>
+    </details>
   );
 }

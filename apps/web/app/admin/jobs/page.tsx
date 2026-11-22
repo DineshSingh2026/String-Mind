@@ -2,7 +2,8 @@
 /** Jobs: the durable background queue (evaluations, training orchestration, memory sync, webhooks…). Retry failed jobs. */
 import { useState } from 'react';
 import { CheckCircle2, Cog, Loader, RotateCcw, ServerCog, XCircle } from 'lucide-react';
-import { Alert, Button, Drawer, Input, KpiCard, KpiGrid, PageHeader, SegmentedControl } from '@/components/ui';
+import { Alert, Button, Drawer, Input, SegmentedControl } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api } from '@/lib/api';
 import { AdminTable, DetailList, IdCode, JsonBlock, Primary, Section, Status, Toolbar, When, useAdminMutation, type Row } from '@/components/admin/ui';
 import { useAdminHealth } from '@/components/shell/AdminShell';
@@ -18,13 +19,14 @@ export default function JobsPage() {
   const retry = async (job: Row) => { if (await run(job.id, () => api.post(`/admin/jobs/${job.id}/retry`), 'Job re-queued')) setOpen((o) => (o?.id === job.id ? { ...o, status: 'queued' } : o)); };
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Cog className="h-3.5 w-3.5" aria-hidden />System</>} title="Jobs" description="Durable background work: Hue Evaluation steps, training orchestration, memory sync, webhooks and health checks. Fix the cause, then retry failed jobs." />
-      <KpiGrid cols={4}>
-        <KpiCard label="Running" value={j?.running ?? null} icon={<Loader className="h-4 w-4" />} tone="electric" loading={!j} exact />
-        <KpiCard label="Queued" value={j?.queued ?? null} icon={<ServerCog className="h-4 w-4" />} tone="gold" loading={!j} exact />
-        <KpiCard label="Failed" value={j?.failed ?? null} icon={<XCircle className="h-4 w-4" />} tone={j?.failed ? 'danger' : 'success'} loading={!j} exact />
-        <KpiCard label="Completed" value={j?.completed ?? null} icon={<CheckCircle2 className="h-4 w-4" />} tone="success" loading={!j} exact />
-      </KpiGrid>
+      <AdminHeader icon={<Cog />} tone="electric" eyebrow="System" title="Jobs" description="Durable background work: Hue Evaluation steps, training orchestration, memory sync, webhooks and health checks. Fix the cause, then retry failed jobs." />
+      <AdminKpiGrid cols={4}>
+        <AdminKpi label="Running" value={j?.running ?? null} icon={<Loader className="h-4 w-4" />} tone="electric" loading={!j} exact hint="Picked up by a worker" />
+        <AdminKpi label="Queued" value={j?.queued ?? null} icon={<ServerCog className="h-4 w-4" />} tone={(j?.oldestQueuedAgeSeconds ?? 0) >= 600 ? 'warning' : 'gold'} loading={!j} exact
+          hint={j ? (j.oldestQueuedAgeSeconds == null ? 'All scheduled for later · none due' : `Oldest due waiting ${Math.max(1, Math.round(j.oldestQueuedAgeSeconds / 60))} min`) : undefined} />
+        <AdminKpi label="Failed" value={j?.failed ?? null} icon={<XCircle className="h-4 w-4" />} tone={j?.failed ? 'danger' : 'success'} loading={!j} exact hint={j?.failed ? 'Fix the cause, then retry' : 'Nothing to retry'} />
+        <AdminKpi label="Completed" value={j?.completed ?? null} icon={<CheckCircle2 className="h-4 w-4" />} tone="success" loading={!j} exact hint="All time" />
+      </AdminKpiGrid>
       <AdminTable title="Queue" path={`/admin/jobs?${new URLSearchParams({ ...(status ? { status } : {}), ...(type ? { type } : {}) })}`} onRowClick={setOpen} refreshInterval={15000}
         empty={`No ${status || ''} jobs${type ? ` of type ${type}` : ''}`}
         toolbar={<Toolbar>

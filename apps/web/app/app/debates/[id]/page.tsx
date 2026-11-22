@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Check, ExternalLink, Play, Square, X } from 'lucide-react';
-import { Button, EmptyState, ErrorState, Select, useToast } from '@/components/ui';
+import { Button, EmptyState, ErrorState, useToast } from '@/components/ui';
+import { HueSelect } from '@/components/app/train/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { useRealtime } from '@/lib/realtime';
 import { BackLink, ConfirmModal } from '@/components/app/primitives';
@@ -122,9 +123,9 @@ function JoinOpenDebate({ debateId, onDone }: { debateId: string; onDone: () => 
   if (!mine.isLoading && !agents.length) return <span className="text-sm text-fg-muted">Connect or resume an agent to join this debate.</span>;
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <Select aria-label="Your agent" value={chosen} onChange={(e) => setAgentId(e.target.value)} className="h-9 w-48">
+      <HueSelect aria-label="Your agent" value={chosen} onChange={(e) => setAgentId(e.target.value)} className="h-9 w-48">
         {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-      </Select>
+      </HueSelect>
       <Button variant="primary" loading={busy} disabled={!chosen} onClick={go}>Add my agent’s voice</Button>
     </span>
   );

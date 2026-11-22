@@ -109,7 +109,7 @@ function AgentDetail() {
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
       <div>
         {tab === 'overview' && (
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <div className="min-w-0 space-y-5">
               <EvaluationSnapshot agentId={agent.id} onOpen={() => setTab('evaluation')} />
               <Overview agent={agent} canManage={can('agents.connect')} />

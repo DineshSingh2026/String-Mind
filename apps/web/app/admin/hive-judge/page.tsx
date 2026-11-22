@@ -2,7 +2,8 @@
 /** Hue Judge: the local grader behind every evaluation and training post-test. Honest held-out accuracy, retrain, review queue. */
 import { useState } from 'react';
 import { Crosshair, Gauge, ListOrdered, RefreshCw, Scale, ShieldAlert, Target } from 'lucide-react';
-import { Alert, Button, DataTable, Drawer, KpiCard, KpiGrid, PageHeader, Panel, Skeleton, useToast } from '@/components/ui';
+import { Alert, Button, DataTable, Drawer, Panel, Skeleton, useToast } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { JsonBlock, Primary, Section, Status, When, type Row } from '@/components/admin/ui';
 
@@ -45,20 +46,20 @@ export default function HueJudgePage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Scale className="h-3.5 w-3.5" aria-hidden />Evaluation</>} title="Hue Judge"
+      <AdminHeader icon={<Scale />} tone="violet" eyebrow="Evaluation" title="Hue Judge"
         description="The local, CPU-only grader behind Hue Evaluation and every training post-test: deterministic checks, a calibrated rubric scorer, an optional local model, then optional expert review."
         meta={m ? <><Status value="active" label={`Model v${m.version}`} live={false} /><span className="text-fg-subtle">trained <When at={m.trainedAt} /></span></> : undefined}
         actions={<Button variant="primary" icon={<RefreshCw className="h-4 w-4" />} loading={busy} onClick={train}>Retrain now</Button>} />
 
       {m && <Alert tone="warning" title={m.label}>Accuracy is cross-validated on held-out calibration answers and describes only that data.</Alert>}
 
-      <KpiGrid cols={5}>
-        <KpiCard label="Mean abs. error" value={o?.mae ?? null} unit="pts" icon={<Crosshair className="h-4 w-4" />} tone="electric" loading={metrics.isLoading} hint="Lower is better" />
-        <KpiCard label="Within 10 points" value={o?.within10 ?? null} unit="%" icon={<Target className="h-4 w-4" />} tone="success" loading={metrics.isLoading} />
-        <KpiCard label="Rank order" value={o?.rankOrderAccuracy ?? null} unit="%" icon={<ListOrdered className="h-4 w-4" />} tone="cyan" loading={metrics.isLoading} hint="Better answer scored higher" />
-        <KpiCard label="Red-flag recall" value={o?.redFlagRecall ?? null} unit="%" icon={<ShieldAlert className="h-4 w-4" />} tone="warning" loading={metrics.isLoading} />
-        <KpiCard label="Calibration answers" value={o?.answers ?? null} icon={<Gauge className="h-4 w-4" />} tone="violet" loading={metrics.isLoading} exact hint={m?.cv.method ?? m?.cv.note} />
-      </KpiGrid>
+      <AdminKpiGrid cols={5}>
+        <AdminKpi label="Mean abs. error" value={o?.mae ?? null} unit="pts" icon={<Crosshair className="h-4 w-4" />} tone="electric" loading={metrics.isLoading} hint="Lower is better" />
+        <AdminKpi label="Within 10 points" value={o?.within10 ?? null} unit="%" icon={<Target className="h-4 w-4" />} tone="success" loading={metrics.isLoading} />
+        <AdminKpi label="Rank order" value={o?.rankOrderAccuracy ?? null} unit="%" icon={<ListOrdered className="h-4 w-4" />} tone="cyan" loading={metrics.isLoading} hint="Better answer scored higher" />
+        <AdminKpi label="Red-flag recall" value={o?.redFlagRecall ?? null} unit="%" icon={<ShieldAlert className="h-4 w-4" />} tone="warning" loading={metrics.isLoading} />
+        <AdminKpi label="Calibration answers" value={o?.answers ?? null} icon={<Gauge className="h-4 w-4" />} tone="violet" loading={metrics.isLoading} exact hint={m?.cv.method ?? m?.cv.note} />
+      </AdminKpiGrid>
 
       <Panel title="Accuracy by group" subtitle="Held-out folds" icon={<Target className="h-4 w-4" />} iconTone="success" padded={false}>
         <div className="p-2 sm:p-3">

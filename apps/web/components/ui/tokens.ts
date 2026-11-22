@@ -43,14 +43,24 @@ export const toneChip: Record<HueTone, string> = {
  */
 export const SERIES = ['#4C8DFF', '#C98420', '#E83E8F', '#1AA0B2', '#9B6BFF', '#25A86C'] as const;
 
-/** Tone for a 0–100 score (evaluation, judge, quality). null → neutral. */
+/**
+ * Tone for a 0–100 score (evaluation, judge, quality). null → neutral.
+ * Follows the Hue levels along the brand spectrum (honey → violet → blue → cyan → mint), so a new agent's normal
+ * starting level (Novice) reads warm, not as an alarm. Coral/danger are reserved for regressions and failures.
+ */
 export function scoreTone(score: number | null | undefined): HueTone {
   if (score == null || Number.isNaN(score)) return 'neutral';
-  if (score >= 80) return 'success';
+  if (score >= 80) return 'mint';
   if (score >= 60) return 'cyan';
-  if (score >= 40) return 'gold';
-  if (score >= 20) return 'warning';
-  return 'danger';
+  if (score >= 40) return 'electric';
+  if (score >= 20) return 'violet';
+  return 'gold';
+}
+
+/** Hue level name for a 0–100 score (same bands as the API's thresholds.levels). */
+export function scoreLevel(score: number | null | undefined): string | null {
+  if (score == null || Number.isNaN(score)) return null;
+  return score >= 80 ? 'Expert' : score >= 60 ? 'Advanced' : score >= 40 ? 'Proficient' : score >= 20 ? 'Emerging' : 'Novice';
 }
 
 /** Compact number for KPI values: 1234 → "1.2k", 1_600_000 → "1.6M". Exact below 10,000. */
@@ -59,4 +69,10 @@ export function fmtCompact(n: number | null | undefined): string {
   const a = Math.abs(n);
   if (a < 10_000) return new Intl.NumberFormat('en-IN', { maximumFractionDigits: a < 10 && !Number.isInteger(n) ? 2 : 0 }).format(n);
   return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+}
+
+/** Score text that never rounds up across a threshold (19.6 shows as "19.6", not "20", while below the 20 gate). */
+export function fmtScore(score: number | null | undefined, gate = 20): string {
+  if (score == null || Number.isNaN(score)) return '—';
+  return score < gate && Math.round(score) >= gate ? score.toFixed(1) : String(Math.round(score));
 }

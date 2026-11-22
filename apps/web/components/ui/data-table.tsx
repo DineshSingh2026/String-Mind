@@ -34,7 +34,7 @@ const cardsAt: Record<Bp, string> = { sm: 'sm:hidden', md: 'md:hidden', lg: 'lg:
 const hideCls = { md: 'hidden md:table-cell', lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' } as const;
 const alignCls = { left: 'text-left', right: 'text-right', center: 'text-center' } as const;
 
-export function DataTable<T>({ columns, rows, rowKey, loading, loadingRows = 5, empty, onRowClick, rowHref, defaultSort, cardsBelow = 'md', dense, caption, className, rowClassName }: {
+export function DataTable<T>({ columns, rows, rowKey, loading, loadingRows = 5, empty, onRowClick, rowHref, defaultSort, cardsBelow = 'md', dense, caption, className, rowClassName, renderCard, tableClassName }: {
   columns: DataColumn<T>[];
   rows: T[] | null | undefined;
   rowKey: (row: T, index: number) => string;
@@ -52,6 +52,10 @@ export function DataTable<T>({ columns, rows, rowKey, loading, loadingRows = 5, 
   caption?: string;
   className?: string;
   rowClassName?: (row: T) => string | undefined;
+  /** optional dense mobile row: replaces the label/value card below `cardsBelow` with this content in a divided list */
+  renderCard?: (row: T, index: number) => ReactNode;
+  /** extra classes for the <table> (e.g. 'table-fixed') */
+  tableClassName?: string;
 }) {
   const router = useRouter();
   const [sort, setSort] = useState(defaultSort ?? null);
@@ -86,7 +90,7 @@ export function DataTable<T>({ columns, rows, rowKey, loading, loadingRows = 5, 
     <div className={cn('min-w-0', className)}>
       {/* table mode */}
       <div className={cn(tableAt[cardsBelow], 'overflow-x-auto')}>
-        <table className="w-full border-separate border-spacing-0 text-sm">
+        <table className={cn('w-full border-separate border-spacing-0 text-sm', tableClassName)}>
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead>
             <tr>
@@ -123,6 +127,18 @@ export function DataTable<T>({ columns, rows, rowKey, loading, loadingRows = 5, 
         </table>
       </div>
       {/* card mode */}
+      {renderCard ? (
+        <ul className={cn(cardsAt[cardsBelow], 'divide-y divide-line/40')} aria-label={caption}>
+          {loading ? Array.from({ length: Math.min(loadingRows, 4) }, (_, i) => <li key={i} className="py-2.5"><div className="ax-shimmer h-9 rounded-lg bg-ink-800/60" /></li>)
+            : sorted.map((r, i) => (
+              <li key={rowKey(r, i)} onClick={clickable ? () => go(r) : undefined} tabIndex={clickable ? 0 : undefined}
+                onKeyDown={clickable ? (e) => { if (e.key === 'Enter') go(r); } : undefined}
+                className={cn('min-w-0 px-1 py-2.5', clickable && 'cursor-pointer active:bg-ink-800/50', rowClassName?.(r))}>
+                {renderCard(r, i)}
+              </li>
+            ))}
+        </ul>
+      ) : (
       <ul className={cn(cardsAt[cardsBelow], 'space-y-2.5')} aria-label={caption}>
         {loading ? Array.from({ length: Math.min(loadingRows, 3) }, (_, i) => <li key={i} className="ax-shimmer h-24 rounded-xl bg-ink-800/60" />)
           : sorted.map((r, i) => (
@@ -143,6 +159,7 @@ export function DataTable<T>({ columns, rows, rowKey, loading, loadingRows = 5, 
             </li>
           ))}
       </ul>
+      )}
     </div>
   );
 }

@@ -1,0 +1,213 @@
+/*
+ * Admin console surfaces (owned by the admin area; imported once from AdminShell).
+ * Everything here is decoration on top of the Hue kit: tone-tinted glows, the hexagon field, the spectrum rule.
+ * Tones are passed as an RGB triplet in --adm-tone (e.g. style="--adm-tone: var(--gold)").
+ */
+
+/* ───────── hero ───────── */
+.adm-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  border: 1px solid rgb(var(--line) / 0.8);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(var(--gold) / 0.10), transparent 46%),
+    radial-gradient(90% 120% at 100% 0%, rgb(var(--violet) / 0.14), transparent 52%),
+    radial-gradient(80% 90% at 70% 120%, rgb(var(--cyan) / 0.07), transparent 60%),
+    linear-gradient(180deg, rgb(var(--ink-850) / 0.96), rgb(var(--ink-900) / 0.94));
+  box-shadow: var(--elev-3), inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+.adm-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, rgb(var(--gold)), rgb(var(--coral)), rgb(var(--magenta)), rgb(var(--violet)), rgb(var(--electric)), rgb(var(--cyan)), rgb(var(--mint)));
+  opacity: 0.85;
+  z-index: 2;
+}
+.adm-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 60px;
+  background: linear-gradient(90deg, rgb(var(--gold) / 0.12), rgb(var(--magenta) / 0.10), rgb(var(--violet) / 0.10), rgb(var(--cyan) / 0.08));
+  filter: blur(26px);
+  transform: translateY(-34px);
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* honeycomb field, faded towards the content side */
+.adm-hex {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.16' stroke-width='1'%3E%3Cpath d='M28 1 L55 16.5 L55 47.5 L28 63 L1 47.5 L1 16.5 Z'/%3E%3Cpath d='M28 63 L28 97 M1 47.5 L-27 63 M55 47.5 L83 63'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 42px 72.75px;
+  opacity: 0.55;
+  -webkit-mask-image: radial-gradient(75% 110% at 18% 0%, #000 0%, rgb(0 0 0 / 0.55) 35%, transparent 72%);
+  mask-image: radial-gradient(75% 110% at 18% 0%, #000 0%, rgb(0 0 0 / 0.55) 35%, transparent 72%);
+}
+
+/* gradient text for the greeting name */
+.adm-name {
+  background: linear-gradient(100deg, rgb(var(--gold)) 0%, rgb(var(--coral)) 30%, rgb(var(--magenta)) 58%, rgb(var(--violet)) 86%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* inset glass card inside the hero (economy) */
+.adm-glass {
+  position: relative;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgb(var(--line) / 0.75);
+  background: linear-gradient(180deg, rgb(var(--ink-950) / 0.55), rgb(var(--ink-950) / 0.35));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.035);
+  backdrop-filter: blur(8px);
+}
+.adm-glass--gold { border-color: rgb(var(--gold) / 0.28); background: radial-gradient(120% 90% at 100% 0%, rgb(var(--gold) / 0.10), transparent 55%), linear-gradient(180deg, rgb(var(--ink-950) / 0.6), rgb(var(--ink-950) / 0.35)); }
+
+/* ───────── KPI tile ───────── */
+.adm-kpi {
+  --adm-tone: var(--electric);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgb(var(--line) / 0.75);
+  background:
+    radial-gradient(90% 70% at 0% 0%, rgb(var(--adm-tone) / 0.09), transparent 60%),
+    linear-gradient(180deg, rgb(var(--ink-900) / 0.97), rgb(var(--ink-900) / 0.88));
+  box-shadow: var(--elev-2), inset 0 1px 0 rgb(255 255 255 / 0.035);
+  transition: border-color var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.adm-kpi::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--adm-tone) / 0.7), transparent);
+  opacity: 0.55;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+a.adm-kpi:hover { border-color: rgb(var(--adm-tone) / 0.45); box-shadow: var(--elev-3), 0 12px 40px -18px rgb(var(--adm-tone) / 0.55); }
+a.adm-kpi:hover::before { opacity: 1; }
+a.adm-kpi:focus-visible, .adm-focus:focus-visible { outline: none; box-shadow: var(--ring); }
+@media (prefers-reduced-motion: no-preference) {
+  a.adm-kpi:hover { transform: translateY(-2px); }
+}
+.adm-kpi__spark { margin-top: auto; height: 46px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+
+/* ───────── tone helpers ───────── */
+.adm-tone-text { color: rgb(var(--adm-tone)); }
+.adm-tone-bg { background: rgb(var(--adm-tone)); }
+.adm-tone-glow { box-shadow: 0 0 12px rgb(var(--adm-tone) / 0.7); }
+
+/* metric tab (chart series switch) */
+.adm-tab {
+  --adm-tone: var(--electric);
+  position: relative;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  text-align: left;
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), opacity var(--dur-base);
+}
+.adm-tab:hover { background: rgb(var(--ink-800) / 0.5); }
+.adm-tab[aria-pressed='true'] { background: rgb(var(--adm-tone) / 0.07); border-color: rgb(var(--adm-tone) / 0.3); }
+.adm-tab[aria-pressed='true'] .adm-tab__bar { opacity: 1; }
+.adm-tab__bar { position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: rgb(var(--adm-tone)); box-shadow: 0 0 10px rgb(var(--adm-tone) / 0.8); opacity: 0; transition: opacity var(--dur-base); }
+.adm-tab:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* live vital cell */
+.adm-vital { --adm-tone: var(--fg-subtle); position: relative; min-width: 0; border-radius: var(--radius-md); transition: background-color var(--dur-base) var(--ease-out); }
+.adm-vital:hover { background: rgb(var(--ink-800) / 0.45); }
+.adm-vital[data-on='true'] .adm-vital__num { color: rgb(var(--fg)); text-shadow: 0 0 22px rgb(var(--adm-tone) / 0.55); }
+
+/* page header used across admin pages */
+.adm-head-icon {
+  --adm-tone: var(--gold);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+  color: rgb(var(--adm-tone));
+  border: 1px solid rgb(var(--adm-tone) / 0.35);
+  background: radial-gradient(100% 100% at 30% 0%, rgb(var(--adm-tone) / 0.22), rgb(var(--adm-tone) / 0.05));
+  box-shadow: 0 10px 30px -12px rgb(var(--adm-tone) / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+/* section label row */
+.adm-section-rule { flex: 1; height: 1px; background: linear-gradient(90deg, rgb(var(--line) / 0.9), transparent); }
+
+@media (min-width: 640px) { .adm-head-icon { width: 44px; height: 44px; border-radius: 14px; } }
+
+/* KPI labels: one truncated line on desktop, up to two lines on phones */
+.adm-kpi__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 499px) {
+  .adm-kpi__label { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+}
+/* odd last KPI on phones: a slim full-width row instead of a big empty box */
+@media (max-width: 767px) {
+  .adm-kpi-grid > .adm-kpi:last-child:nth-child(odd) { grid-column: span 2 / span 2; flex-direction: row; align-items: center; justify-content: space-between; }
+  .adm-kpi-grid > .adm-kpi:last-child:nth-child(odd) .adm-kpi__head { padding-bottom: 14px; flex: 1 1 auto; min-width: 0; }
+  .adm-kpi-grid > .adm-kpi:last-child:nth-child(odd) .adm-kpi__body { padding-top: 14px; text-align: right; flex-shrink: 0; max-width: 55%; }
+  .adm-kpi-grid > .adm-kpi:last-child:nth-child(odd) .adm-kpi__value { margin-top: 0; justify-content: flex-end; }
+  .adm-kpi-grid > .adm-kpi:last-child:nth-child(odd) .adm-kpi__spark,
+  .adm-kpi-grid > .adm-kpi:last-child:nth-child(odd) > div[aria-hidden] { display: none; }
+}
+
+/* horizontally scrollable filter strips with an edge fade (phones) */
+.adm-scroll-x { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.adm-scroll-x::-webkit-scrollbar { display: none; }
+@media (max-width: 639px) {
+  .adm-scroll-x:has(> :nth-child(4)) { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 24px; }
+}
+
+/* admin sidebar + drawer: fade the nav where it scrolls under the footer, and leave room to scroll past it */
+body:has(.adm-scope) aside[aria-label='Sidebar'] > div.overflow-y-auto,
+body:has(.adm-scope) [role='dialog'][aria-label='Menu'] div.overflow-y-auto {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14px, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(180deg, transparent 0, #000 14px, #000 calc(100% - 48px), transparent);
+  padding-bottom: 40px;
+  scrollbar-width: thin;
+}
+
+/* attention strip */
+.adm-att {
+  --adm-tone: var(--warning);
+  position: relative; display: flex; align-items: center; gap: 12px; min-width: 0;
+  border-radius: var(--radius-lg); border: 1px solid rgb(var(--adm-tone) / 0.28);
+  background: radial-gradient(120% 140% at 0% 50%, rgb(var(--adm-tone) / 0.10), transparent 55%), rgb(var(--ink-900) / 0.92);
+  box-shadow: var(--elev-2), inset 0 1px 0 rgb(255 255 255 / 0.03);
+  padding: 12px 14px 12px 18px; overflow: hidden;
+  transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.adm-att::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: rgb(var(--adm-tone)); box-shadow: 0 0 12px rgb(var(--adm-tone) / 0.8); }
+.adm-att:hover { border-color: rgb(var(--adm-tone) / 0.5); box-shadow: var(--elev-3), 0 12px 36px -20px rgb(var(--adm-tone) / 0.7); }
+
+/* recent activity list: never show a half row */
+.adm-fade-b { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+
+/* empty state outline (not configured) */
+.adm-dashed { border: 1px dashed rgb(var(--line-strong, var(--line)) / 0.9); background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.014) 0 10px, transparent 10px 20px), rgb(var(--ink-900)); }
+
+.adm-kpi__spark.adm-rail { -webkit-mask-image: none; mask-image: none; }
+
+/* every admin filter strip that can overflow on phones: edge fade + room to scroll past it */
+@media (max-width: 639px) {
+  .adm-scope [role='radiogroup'].hue-scroll-x:not(.flex):has(> :nth-child(4)) {
+    -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent);
+    mask-image: linear-gradient(90deg, #000 82%, transparent);
+    padding-right: 28px;
+  }
+}
+
+body:has(.adm-scope) aside[aria-label='Sidebar'] a[aria-current='page'], body:has(.adm-scope) [role='dialog'][aria-label='Menu'] a[aria-current='page'] { scroll-margin-block: 64px; }

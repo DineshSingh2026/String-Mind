@@ -7,11 +7,11 @@
  *   - helpers: pctChange (never invents a delta), usePaged, useAdminMutation
  * Every number rendered by these comes from the API; empty states otherwise.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Check, ChevronLeft, ChevronRight, Copy, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Check, ChevronLeft, ChevronRight, Copy, Inbox, Search, X } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 import {
-  Button, DataTable, EmptyState, ErrorState, Panel, SegmentedControl, StatusChip, cn, fmtDateTime, fmtNumber, fmtRelative, useToast,
+  Button, DataTable, Panel, SegmentedControl, StatusChip, cn, fmtDateTime, fmtNumber, fmtRelative, useToast,
   type DataColumn, type HueTone,
 } from '@/components/ui';
 import { errorMessage, useApi } from '@/lib/api';
@@ -76,6 +76,35 @@ export function Primary({ title, sub, leading }: { title: ReactNode; sub?: React
   );
 }
 
+const GLYPH_TONES = ['gold', 'coral', 'magenta', 'violet', 'electric', 'cyan', 'mint'] as const;
+/** Readable agent glyph: one bold initial on a dark tint of a spectrum hue chosen from the id. */
+export function AgentGlyph({ name, seed, size = 32 }: { name: string; seed?: string; size?: number }) {
+  const key = seed ?? name;
+  let h = 0; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  const t = GLYPH_TONES[h % GLYPH_TONES.length];
+  return (
+    <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-[10px] font-display font-bold"
+      style={{ width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.42)), color: `rgb(var(--${t}))`, background: `linear-gradient(180deg, rgb(var(--${t}) / 0.18), rgb(var(--${t}) / 0.08))`, boxShadow: `inset 0 0 0 1px rgb(var(--${t}) / 0.3)` }}>
+      {(name.trim()[0] ?? '?').toUpperCase()}
+    </span>
+  );
+}
+
+/** Neutral score cell: number + thin bar with the trainer-gate tick at 20; muted dash when not measured. */
+export function ScoreCell({ score, gate = 20 }: { score: number | null | undefined; gate?: number }) {
+  if (score == null) return <span className="flex h-full items-center text-sm text-fg-subtle" title="Not measured yet">—</span>;
+  const v = Math.max(0, Math.min(100, Number(score)));
+  return (
+    <div className="flex w-28 items-center gap-2.5" title={`${v.toFixed(1)} / 100 · trainer gate ${gate}`}>
+      <span className="t-num w-8 text-right text-sm leading-none">{v < gate && Math.round(v) >= gate ? v.toFixed(1) : v.toFixed(0)}</span>
+      <span className="relative h-1 flex-1 rounded-full bg-ink-800">
+        <span className={cn('absolute inset-y-0 left-0 rounded-full', v >= gate ? 'bg-success/70' : 'bg-fg-subtle/55')} style={{ width: `${v}%` }} />
+        <span className="absolute -top-1 h-3 w-px bg-fg-subtle/60" style={{ left: `${gate}%` }} aria-hidden />
+      </span>
+    </div>
+  );
+}
+
 /** Label/value list for drawers. */
 export function DetailList({ items, cols = 2 }: { items: [ReactNode, ReactNode][]; cols?: 1 | 2 }) {
   return (
@@ -126,9 +155,8 @@ export function pctChange(cur: number | null | undefined, prev: number | null | 
   return Math.round(((cur - prev) / Math.abs(prev)) * 100);
 }
 /** Qualitative delta label when % is meaningless (no baseline but something happened). */
-export function deltaLabel(cur: number | null | undefined, prev: number | null | undefined): string | undefined {
-  if (cur == null) return undefined;
-  if ((prev == null || prev === 0) && cur > 0) return 'new';
+export function deltaLabel(_cur: number | null | undefined, _prev: number | null | undefined): string | undefined {
+  // A "new" chip says nothing; with no baseline the tile hint already shows "prev 0", so no chip at all.
   return undefined;
 }
 
@@ -197,24 +225,87 @@ export function Pager({ page, pages, total, onPage }: { page: number; pages: num
 }
 
 /** Panel + responsive DataTable bound to a paged admin endpoint. */
-export function AdminTable<T = Row>({ title, subtitle, icon, iconTone, toolbar, actions, path, columns, rowKey = (r: any, i: number) => String(r?.id ?? i), empty, emptyHint, onRowClick, pageSize = 20, defaultSort, refreshInterval, cardsBelow = 'lg', className, dense }: {
+export function AdminTable<T = Row>({ title, subtitle, icon, iconTone, toolbar, actions, path, columns, rowKey = (r: any, i: number) => String(r?.id ?? i), empty, emptyHint, onRowClick, pageSize = 20, defaultSort, refreshInterval, cardsBelow = 'lg', className, dense, mobileRow, tableClassName, arrange, rowClassName }: {
   title?: ReactNode; subtitle?: ReactNode; icon?: ReactNode; iconTone?: HueTone; toolbar?: ReactNode; actions?: ReactNode;
   path: string | null; columns: DataColumn<T>[]; rowKey?: (r: T, i: number) => string; empty?: string; emptyHint?: ReactNode;
   onRowClick?: (r: NoInfer<T>) => void; pageSize?: number; defaultSort?: { key: string; dir: 'asc' | 'desc' }; refreshInterval?: number;
   cardsBelow?: 'sm' | 'md' | 'lg'; className?: string; dense?: boolean;
+  /** dense two-line row for phones (replaces the label/value cards) */
+  mobileRow?: (r: T, i: number) => ReactNode; tableClassName?: string;
+  /** reorder the page's rows before display (e.g. pin system rows to the bottom) */
+  arrange?: (items: T[]) => T[]; rowClassName?: (r: T) => string | undefined;
 }) {
   const q = usePaged<T>(path, pageSize, refreshInterval);
   return (
     <Panel title={title} subtitle={subtitle ?? (q.data ? `${fmtNumber(q.total)} total` : undefined)} icon={icon} iconTone={iconTone} actions={actions} padded={false} className={className}
       footer={q.pages > 1 ? <Pager page={q.page} pages={q.pages} total={q.total} onPage={q.setPage} /> : undefined}>
       {toolbar && <div className="border-b border-line/50 px-4 py-3 sm:px-5">{toolbar}</div>}
-      {q.error ? <div className="p-5"><ErrorState error={q.error} onRetry={() => void q.mutate()} /></div> : (
+      {q.error ? <div className="p-4 sm:p-5"><AdminError error={q.error} onRetry={() => void q.mutate()} /></div> : (
+        q.data && !q.items.length ? <AdminEmpty title={empty ?? 'Nothing here yet'} description={emptyHint} /> : (
         <div className="p-2 sm:p-3">
-          <DataTable<T> columns={columns} rows={q.items} rowKey={rowKey} loading={q.isLoading && !q.data} onRowClick={onRowClick} defaultSort={defaultSort} cardsBelow={cardsBelow} dense={dense}
-            empty={<EmptyState title={empty ?? 'Nothing here yet'} description={emptyHint} />} />
+          <DataTable<T> columns={columns} rows={arrange ? arrange(q.items) : q.items} rowClassName={rowClassName} rowKey={rowKey} loading={q.isLoading && !q.data} onRowClick={onRowClick} defaultSort={defaultSort} cardsBelow={cardsBelow} dense={dense} renderCard={mobileRow} tableClassName={tableClassName} />
         </div>
+        )
       )}
     </Panel>
+  );
+}
+
+/** Human error copy: "The API didn't answer (500). Retrying in 10s." with an automatic retry countdown. */
+export function apiErrorText(error: unknown): string {
+  const status = (error as { status?: number } | null)?.status;
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  const code = status ?? Number(/\((\d{3})\)/.exec(raw)?.[1] ?? NaN);
+  if (Number.isFinite(code)) return code >= 500 ? `The API didn't answer (${code}).` : code === 404 ? 'This data source was not found (404).' : code === 403 ? 'Your role cannot read this (403).' : `The request was refused (${code}).`;
+  return /fetch|network/i.test(raw) ? "Can't reach the API." : raw || 'Something went wrong.';
+}
+export function AdminError({ error, onRetry, className, every = 10 }: { error: unknown; onRetry?: () => void; className?: string; every?: number }) {
+  const [left, setLeft] = useState(every);
+  const retry = useRef(onRetry);
+  retry.current = onRetry;
+  const can = !!onRetry;
+  useEffect(() => {
+    if (!can) return;
+    const t = setInterval(() => setLeft((s) => (s <= 1 ? every : s - 1)), 1000);
+    return () => clearInterval(t);
+  }, [can, every]);
+  const ticks = useRef(0);
+  useEffect(() => { if (can && left === every && ticks.current++ > 0) retry.current?.(); }, [left, can, every]);
+  return (
+    <div role="alert" className={cn('flex flex-wrap items-center gap-3 rounded-hue-lg border border-danger/30 bg-danger/[0.06] px-4 py-3 text-sm', className)}>
+      <span className="relative flex h-2 w-2 shrink-0"><span className="absolute inset-0 animate-ping rounded-full bg-danger/60 motion-reduce:animate-none" /><span className="relative h-2 w-2 rounded-full bg-danger" /></span>
+      <p className="min-w-0 flex-1 text-fg">{apiErrorText(error)}{onRetry && <span className="text-fg-muted"> Retrying in {left}s.</span>}</p>
+      {onRetry && <Button size="sm" variant="outline" onClick={() => { setLeft(every); onRetry(); }}>Retry now</Button>}
+    </div>
+  );
+}
+
+/** Dense two-line phone row: title + right value on top, meta underneath, optional exception badge. */
+export function MobileRow({ title, right, meta, badge, leading }: { title: ReactNode; right?: ReactNode; meta?: ReactNode; badge?: ReactNode; leading?: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      {leading}
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-baseline justify-between gap-3"><p className="min-w-0 truncate text-sm font-medium text-fg">{title}</p>{right != null && <span className="shrink-0 text-sm tabular-nums">{right}</span>}</div>
+        <div className="mt-0.5 flex min-w-0 items-center justify-between gap-2 text-[11.5px] text-fg-subtle"><span className="min-w-0 truncate">{meta}</span>{badge}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Quiet, premium empty state for admin panels: hexagon badge with a soft glow, title and an optional hint. */
+export function AdminEmpty({ title, description, icon, className }: { title: ReactNode; description?: ReactNode; icon?: ReactNode; className?: string }) {
+  return (
+    <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center sm:py-14', className)}>
+      <span className="relative mb-4 flex h-14 w-14 items-center justify-center" aria-hidden>
+        <span className="absolute inset-0 rounded-full bg-violet/15 blur-xl" />
+        <svg viewBox="0 0 56 56" className="absolute inset-0 h-full w-full"><defs><linearGradient id="adm-empty-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="rgb(var(--gold))" /><stop offset="0.5" stopColor="rgb(var(--magenta))" /><stop offset="1" stopColor="rgb(var(--cyan))" /></linearGradient></defs>
+          <path d="M28 3 L50 15.5 L50 40.5 L28 53 L6 40.5 L6 15.5 Z" fill="rgb(var(--ink-850))" stroke="url(#adm-empty-g)" strokeOpacity="0.7" strokeWidth="1.25" /></svg>
+        <span className="relative text-fg-muted [&>svg]:h-5 [&>svg]:w-5">{icon ?? <Inbox />}</span>
+      </span>
+      <p className="text-sm font-semibold text-fg">{title}</p>
+      {description && <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-fg-muted">{description}</p>}
+    </div>
   );
 }
 

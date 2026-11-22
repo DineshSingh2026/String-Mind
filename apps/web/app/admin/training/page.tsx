@@ -6,7 +6,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { CheckCircle2, GraduationCap, Percent, RotateCcw, Scale, TrendingUp, Undo2 } from 'lucide-react';
-import { BarChart, BarRows, Drawer, KpiCard, KpiGrid, PageHeader, Panel, ScoreBar, SegmentedControl, Skeleton, Stepper, cn, fmtNumber } from '@/components/ui';
+import { BarChart, BarRows, Drawer, Panel, ScoreBar, SegmentedControl, Skeleton, Stepper, cn, fmtNumber } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { useApi } from '@/lib/api';
 import { AdminTable, DetailList, Idle, IdCode, PERIOD_LABEL, PeriodSwitch, PipelineMeter, Primary, Section, Status, Toolbar, When, humanize, usePeriod, type Row } from '@/components/admin/ui';
 
@@ -29,18 +30,18 @@ export default function SessionsOutcomesPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><GraduationCap className="h-3.5 w-3.5" aria-hidden />Training</>} title="Sessions & outcomes"
+      <AdminHeader icon={<GraduationCap />} tone="magenta" eyebrow="Training" title="Sessions & outcomes"
         description={`Every training must produce a measured before/after difference for the learner. Outcome figures cover sessions that ended in the ${PERIOD_LABEL[period]}.`}
         actions={<PeriodSwitch value={period} onChange={setPeriod} />} />
 
-      <KpiGrid cols={6}>
-        <KpiCard label="Completed" value={o?.completed ?? null} icon={<CheckCircle2 className="h-4 w-4" />} tone="success" loading={!o} exact hint={o ? `${fmtNumber(o.failed)} failed · ${fmtNumber(o.cancelled)} cancelled` : undefined} />
-        <KpiCard label="Completion rate" value={rate} unit="%" icon={<Percent className="h-4 w-4" />} tone="cyan" loading={!o} hint={o && !ended ? 'No sessions ended' : 'Of sessions that ended'} />
-        <KpiCard label="Avg learner gain" value={o?.avgImprovement != null ? signed(o.avgImprovement) : null} unit="pts" icon={<TrendingUp className="h-4 w-4" />} tone="success" loading={!o} hint={o?.medianImprovement != null ? `median ${signed(o.medianImprovement)}` : 'Post-test minus pre-test'} />
-        <KpiCard label="Learners improved" value={improvedShare} unit="%" icon={<GraduationCap className="h-4 w-4" />} tone="gold" loading={!o} hint={o ? `${fmtNumber(o.improved)} of ${fmtNumber(o.measured)} measured` : undefined} />
-        <KpiCard label="Paid on improvement" value={o?.onImprovement ?? null} icon={<Scale className="h-4 w-4" />} tone="violet" loading={!o} exact hint="Sessions with outcome-based settlement" />
-        <KpiCard label="Refunded" value={o?.refunded ?? null} icon={<Undo2 className="h-4 w-4" />} tone={o?.refunded ? 'warning' : 'neutral'} loading={!o} exact hint={o ? `${fmtNumber(o.settled)} settled · ${fmtNumber(o.disputed)} disputed` : undefined} />
-      </KpiGrid>
+      <AdminKpiGrid cols={6}>
+        <AdminKpi label="Completed" value={o?.completed ?? null} icon={<CheckCircle2 className="h-4 w-4" />} tone="success" loading={!o} exact hint={o ? `${fmtNumber(o.failed)} failed · ${fmtNumber(o.cancelled)} cancelled` : undefined} />
+        <AdminKpi label="Completion rate" value={rate} unit="%" icon={<Percent className="h-4 w-4" />} tone="cyan" loading={!o} hint={o && !ended ? 'No sessions ended' : 'Of sessions that ended'} />
+        <AdminKpi label="Avg learner gain" value={o?.avgImprovement != null ? signed(o.avgImprovement) : null} unit="pts" icon={<TrendingUp className="h-4 w-4" />} tone="success" loading={!o} hint={o?.medianImprovement != null ? `median ${signed(o.medianImprovement)}` : 'Post-test minus pre-test'} />
+        <AdminKpi label="Learners improved" value={improvedShare} unit="%" icon={<GraduationCap className="h-4 w-4" />} tone="gold" loading={!o} hint={o ? `${fmtNumber(o.improved)} of ${fmtNumber(o.measured)} measured` : undefined} />
+        <AdminKpi label="Paid on improvement" value={o?.onImprovement ?? null} icon={<Scale className="h-4 w-4" />} tone="violet" loading={!o} exact hint="Sessions with outcome-based settlement" />
+        <AdminKpi label="Refunded" value={o?.refunded ?? null} icon={<Undo2 className="h-4 w-4" />} tone={o?.refunded ? 'warning' : 'neutral'} loading={!o} exact hint={o ? `${fmtNumber(o.settled)} settled · ${fmtNumber(o.disputed)} disputed` : undefined} />
+      </AdminKpiGrid>
 
       <div className="grid gap-4 xl:grid-cols-3">
         <Panel title="Improvement distribution" subtitle="Completed sessions with a measured result" icon={<TrendingUp className="h-4 w-4" />} iconTone="success">

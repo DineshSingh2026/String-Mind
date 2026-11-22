@@ -2,7 +2,8 @@
 /** Providers: model provider adapters. Disabling stops new connections for that provider. */
 import { useState } from 'react';
 import { Plug } from 'lucide-react';
-import { DataTable, ErrorState, KpiCard, KpiGrid, PageHeader, Panel, Select, fmtNumber } from '@/components/ui';
+import { DataTable, ErrorState, Panel, Select, fmtNumber } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
 import { Primary, Status, useRevalidate, type Row } from '@/components/admin/ui';
@@ -17,12 +18,12 @@ export default function ProvidersPage() {
   const count = (s: string) => list.filter((p) => p.status === s).length;
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Plug className="h-3.5 w-3.5" aria-hidden />System</>} title="Providers" description="Model provider adapters agents connect through. Beta shows a warning to owners; disabled stops new connections." />
-      <KpiGrid cols={3}>
-        <KpiCard label="Active" value={q.data ? count('active') : null} tone="success" loading={q.isLoading} exact icon={<Plug className="h-4 w-4" />} />
-        <KpiCard label="Beta" value={q.data ? count('beta') : null} tone="electric" loading={q.isLoading} exact icon={<Plug className="h-4 w-4" />} />
-        <KpiCard label="Disabled" value={q.data ? count('disabled') : null} tone={count('disabled') ? 'danger' : 'neutral'} loading={q.isLoading} exact icon={<Plug className="h-4 w-4" />} />
-      </KpiGrid>
+      <AdminHeader icon={<Plug />} tone="electric" eyebrow="System" title="Providers" description="Model provider adapters agents connect through. Beta shows a warning to owners; disabled stops new connections." />
+      <AdminKpiGrid cols={3}>
+        <AdminKpi label="Active" value={q.data ? count('active') : null} tone="success" loading={q.isLoading} exact icon={<Plug className="h-4 w-4" />} />
+        <AdminKpi label="Beta" value={q.data ? count('beta') : null} tone="electric" loading={q.isLoading} exact icon={<Plug className="h-4 w-4" />} />
+        <AdminKpi label="Disabled" value={q.data ? count('disabled') : null} tone={count('disabled') ? 'danger' : 'neutral'} loading={q.isLoading} exact icon={<Plug className="h-4 w-4" />} />
+      </AdminKpiGrid>
       {q.error ? <ErrorState error={q.error} onRetry={() => void q.mutate()} /> : (
         <Panel title="Adapters" padded={false} icon={<Plug className="h-4 w-4" />} iconTone="violet">
           <div className="p-2 sm:p-3">

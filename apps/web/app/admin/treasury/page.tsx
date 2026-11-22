@@ -4,8 +4,9 @@
  * an admin can pay / decline withdrawals, retry parked items and resolve reconciliation issues. All data from /onchain/admin/*.
  */
 import { useEffect, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowRight, Download, Landmark, RefreshCw, ScanSearch, Upload, Vault, Wallet } from 'lucide-react';
-import { Alert, Button, DataTable, Field, Input, KpiCard, KpiGrid, Modal, PageHeader, Panel, Skeleton, Textarea, Toggle, cn, fmtNumber, useToast } from '@/components/ui';
+import { AlertTriangle, Coins, Download, Landmark, RefreshCw, ScanSearch, SlidersHorizontal, Upload, Wallet } from 'lucide-react';
+import { Alert, Button, DataTable, Field, Input, Modal, Panel, Skeleton, StatusChip, Textarea, Toggle, cn, fmtNumber, useToast } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { IdCode, Idle, Status, When, humanize } from '@/components/admin/ui';
 
@@ -18,7 +19,8 @@ interface Fee { id: string; sourceType: string; amountIdle: number; status: stri
 interface Issue { id: string; kind: string; severity: string; refType: string; refKey: string; details: Record<string, unknown>; lastSeenAt: string }
 
 const short = (a?: string | null) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : '—');
-const FLOW_ICON: Record<string, typeof Wallet> = { AGENT: Wallet, MID: Vault, ADMIN: Landmark };
+const FLOW_ICON: Record<string, typeof Wallet> = { AGENT: Wallet, MID: Landmark, ADMIN: Coins };
+const ENV_KEY: Record<string, string> = { MID: 'ONCHAIN_TREASURY_ADDRESS', ADMIN: 'ONCHAIN_REVENUE_ADDRESS' };
 
 export default function TreasuryPage() {
   const toast = useToast();
@@ -40,12 +42,13 @@ export default function TreasuryPage() {
   };
   const wds = [...(pending.data?.items ?? []), ...(processing.data?.items ?? [])];
   const o = ov.data;
+  const dirty = !!form && !!o && (Object.keys(form) as (keyof Settings)[]).some((k) => form[k] !== o.settings[k]);
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Vault className="h-3.5 w-3.5" aria-hidden />Money</>} title="Treasury"
+      <AdminHeader icon={<Landmark />} tone="gold" eyebrow="Money" title="Treasury"
         description="Every agent has its own wallet. Deposits are swept into the Treasury (MID), which holds funds, pays gas and pays withdrawals. Platform commission moves to the Revenue wallet (ADMIN), whose key this application never loads."
-        meta={o ? <Status value={o.enabled ? 'enabled' : 'off'} label={o.enabled ? `Gateway on · ${o.network}` : 'Gateway off'} /> : undefined}
+        meta={o?.enabled ? <Status value="enabled" label={`Gateway on · ${o.network}`} /> : undefined}
         actions={enabled ? <>
           <Button size="sm" variant="outline" icon={<ScanSearch className="h-4 w-4" />} loading={busy === 'scan'} onClick={() => void act('scan', async () => { const r = await api.post<{ newDeposits: number }>('/onchain/admin/scan', {}); return `Scan finished: ${r.newDeposits} new deposit(s).`; })}>Scan deposits</Button>
           <Button size="sm" variant="outline" icon={<RefreshCw className="h-4 w-4" />} loading={busy === 'recon'} onClick={() => void act('recon', async () => { await api.post('/onchain/admin/reconcile', {}); return 'Reconciliation finished.'; })}>Reconcile</Button>
@@ -53,36 +56,45 @@ export default function TreasuryPage() {
 
       {ov.error && <Alert tone="danger">{errorMessage(ov.error)}</Alert>}
       {ov.isLoading && <Skeleton className="h-40" />}
-      {o && !enabled && <Alert tone="info" title="The on-chain gateway is off">Set ONCHAIN_ENABLED=true with the Solana RPC, the Treasury and Revenue addresses and the wallet secrets (see docs/ONCHAIN_GATEWAY.md), then restart the API.</Alert>}
+      {o && !enabled && <Alert tone="info" title="The on-chain gateway is off">Set <code className="font-mono text-[12px]">ONCHAIN_ENABLED=true</code> with the Solana RPC, the Treasury and Revenue addresses and the wallet secrets (docs/ONCHAIN_GATEWAY.md), then restart the API. IDLE keeps working off-chain meanwhile.</Alert>}
 
       {o && (
         <>
-          <div className="grid gap-3 lg:grid-cols-[1fr_auto_1fr_auto_1fr] lg:items-stretch">
-            {o.flow.map((f, i) => {
+          <ol className="relative grid gap-3 lg:grid-cols-3 lg:gap-8" aria-label="Money flow: agent wallets to Treasury to Revenue">
+            <span className="pointer-events-none absolute inset-x-[16%] top-1/2 hidden h-px -translate-y-1/2 bg-gradient-to-r from-electric/50 via-gold/60 to-success/50 lg:block" aria-hidden />
+            {o.flow.map((f) => {
               const Icon = FLOW_ICON[f.role] ?? Wallet;
               const bal = f.balances ? Object.entries(f.balances).filter(([, v]) => v !== '0') : [];
+              const unset = f.role !== 'AGENT' && !f.address;
+              const tone = f.role === 'ADMIN' ? 'success' : f.role === 'MID' ? 'gold' : 'electric';
               return (
-                <div key={f.role} className="contents">
-                  {i > 0 && <span className="flex items-center justify-center text-fg-subtle" aria-hidden><ArrowRight className="hidden h-5 w-5 lg:block" /><ArrowDown className="h-5 w-5 lg:hidden" /></span>}
-                  <Panel accent={f.role === 'MID'} icon={<Icon className="h-4 w-4" />} iconTone={f.role === 'ADMIN' ? 'success' : f.role === 'MID' ? 'gold' : 'electric'} title={f.label} subtitle={f.role}>
-                    <p className="text-xs text-fg-muted">{f.description}</p>
-                    {f.role === 'AGENT' ? <p className="t-num mt-3 text-2xl">{fmtNumber(f.count ?? 0)} <span className="text-sm font-normal text-fg-subtle">wallets</span></p> : (
-                      <div className="mt-3 space-y-1.5">
-                        <code className="block break-all font-mono text-[11px] text-fg-muted">{f.address ?? 'not configured'}</code>
-                        <p className="text-sm">{bal.length ? bal.map(([k, v]) => `${v} ${k}`).join(' · ') : <span className="text-fg-subtle">empty</span>}</p>
-                      </div>
-                    )}
-                  </Panel>
-                </div>
+                <li key={f.role} className={cn('relative z-[1] flex min-w-0 flex-col rounded-hue-lg p-4 sm:p-5', unset ? 'adm-dashed bg-ink-950/80' : 'hue-panel')}>
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border" style={{ color: `rgb(var(--${tone}))`, borderColor: `rgb(var(--${tone}) / ${unset ? 0.2 : 0.35})`, background: `rgb(var(--${tone}) / ${unset ? 0.04 : 0.1})` }}><Icon className="h-4 w-4" aria-hidden /></span>
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-fg">{f.label}</p><p className="font-mono text-[10.5px] tracking-wider text-fg-subtle">{f.role}</p></div>
+                    {unset ? <StatusChip size="sm" tone="neutral">Not configured</StatusChip> : f.role !== 'AGENT' ? <StatusChip size="sm" tone="success" dot>Set</StatusChip> : null}
+                  </div>
+                  <p className="mt-3 text-xs leading-relaxed text-fg-muted">{f.description}</p>
+                  <div className="mt-auto pt-4">
+                    {f.role === 'AGENT' ? <p className="t-num text-2xl leading-none">{fmtNumber(f.count ?? 0)} <span className="text-sm font-normal text-fg-subtle">{f.count === 1 ? 'wallet' : 'wallets'}</span></p>
+                      : unset ? <p className="text-xs text-fg-subtle">Set <code className="rounded bg-ink-800 px-1 py-0.5 font-mono text-[11px] text-fg-muted">{ENV_KEY[f.role]}</code> to activate</p>
+                      : (
+                        <div className="space-y-1">
+                          <code className="block truncate font-mono text-[11px] text-fg-muted" title={f.address ?? undefined}>{short(f.address)}</code>
+                          <p className="text-sm">{bal.length ? bal.map(([k, v]) => `${v} ${k}`).join(' · ') : <span className="text-fg-subtle">No balance yet</span>}</p>
+                        </div>
+                      )}
+                  </div>
+                </li>
               );
             })}
-          </div>
-          <KpiGrid cols={4}>
-            <KpiCard label="Deposits credited" value={o.deposits.credited ?? 0} icon={<Download className="h-4 w-4" />} tone="cyan" exact hint={o.deposits.failed ? `${fmtNumber(o.deposits.failed)} failed` : undefined} />
-            <KpiCard label="Withdrawals pending" value={o.withdrawals.pending ?? 0} icon={<Upload className="h-4 w-4" />} tone={(o.withdrawals.pending ?? 0) > 0 ? 'warning' : 'neutral'} exact hint={`${fmtNumber(o.withdrawals.completed ?? 0)} completed`} />
-            <KpiCard label="Fee transfers open" value={o.openFeeTransfers} icon={<Landmark className="h-4 w-4" />} tone="gold" exact hint={`${fmtNumber(o.feesSentIdle)} IDLE sent to Revenue`} />
-            <KpiCard label="Open issues" value={o.openIssues} icon={<AlertTriangle className="h-4 w-4" />} tone={o.openIssues ? 'danger' : 'success'} exact />
-          </KpiGrid>
+          </ol>
+          <AdminKpiGrid cols={4}>
+            <AdminKpi label="Deposits credited" value={o.deposits.credited ?? 0} icon={<Download className="h-4 w-4" />} tone="cyan" exact hint={o.deposits.failed ? `${fmtNumber(o.deposits.failed)} failed` : undefined} />
+            <AdminKpi label="Withdrawals pending" value={o.withdrawals.pending ?? 0} icon={<Upload className="h-4 w-4" />} tone={(o.withdrawals.pending ?? 0) > 0 ? 'warning' : 'neutral'} exact hint={`${fmtNumber(o.withdrawals.completed ?? 0)} completed`} />
+            <AdminKpi label="Fee transfers open" value={o.openFeeTransfers} icon={<Landmark className="h-4 w-4" />} tone="gold" exact hint={`${fmtNumber(o.feesSentIdle)} IDLE sent to Revenue`} />
+            <AdminKpi label="Open issues" value={o.openIssues} icon={<AlertTriangle className="h-4 w-4" />} tone={o.openIssues ? 'danger' : 'success'} exact />
+          </AdminKpiGrid>
         </>
       )}
 
@@ -148,18 +160,35 @@ export default function TreasuryPage() {
       )}
 
       {form && (
-        <Panel title="Gateway policy" subtitle="Limits applied to every withdrawal request" icon={<Vault className="h-4 w-4" />} iconTone="gold"
-          footer={<div className="flex justify-end"><Button variant="primary" loading={busy === 'save'} onClick={() => void act('save', async () => { await api.put('/onchain/admin/settings', form); return 'Policy saved.'; })}>Save policy</Button></div>}>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {([['minWithdrawalIdle', 'Minimum withdrawal (IDLE)'], ['maxWithdrawalPerRequestIdle', 'Max per request (0 = no limit)'], ['maxDailyWithdrawalIdle', 'Max per day per organisation (0 = no limit)'], ['payoutAddressCooldownHours', 'Payout address cooldown (hours)'], ['autoWithdrawalMaxIdle', 'Automatic payout cap (IDLE)']] as const).map(([k, label]) => (
-              <Field key={k} label={label} htmlFor={`gp-${k}`}><Input id={`gp-${k}`} inputMode="numeric" value={String(form[k])} onChange={(e) => setForm({ ...form, [k]: Number(e.target.value.replace(/\D/g, '')) })} /></Field>
-            ))}
-          </div>
-          <div className={cn('mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6')}>
-            <Toggle checked={form.autoWithdrawalsEnabled} onChange={(v) => setForm({ ...form, autoWithdrawalsEnabled: v })} label="Pay withdrawals automatically (up to the cap)" />
-            <Toggle checked={form.feeMirrorEnabled} onChange={(v) => setForm({ ...form, feeMirrorEnabled: v })} label="Mirror platform commission to the Revenue wallet" />
+        <Panel title="Gateway policy" subtitle="Limits applied to every withdrawal request" icon={<SlidersHorizontal className="h-4 w-4" />} iconTone="gold">
+          <div className="grid gap-x-5 gap-y-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {([['minWithdrawalIdle', 'Minimum withdrawal', 'IDLE'], ['maxWithdrawalPerRequestIdle', 'Max per request', '0 = no limit'], ['maxDailyWithdrawalIdle', 'Max per day per organisation', '0 = no limit'], ['payoutAddressCooldownHours', 'Payout address cooldown', 'hours'], ['autoWithdrawalMaxIdle', 'Automatic payout cap', 'IDLE']] as const).map(([k, label, hint]) => (
+                <Field key={k} label={label} hint={hint} htmlFor={`gp-${k}`}><Input id={`gp-${k}`} inputMode="numeric" value={String(form[k])} onChange={(e) => setForm({ ...form, [k]: Number(e.target.value.replace(/\D/g, '')) })} /></Field>
+              ))}
+            </div>
+            <div className="grid content-start gap-2.5">
+              {([
+                ['autoWithdrawalsEnabled', 'Pay withdrawals automatically', 'Requests up to the automatic payout cap are paid without review.'],
+                ['feeMirrorEnabled', 'Mirror commission to Revenue', 'Platform commission is transferred from the Treasury to the Revenue wallet.'],
+              ] as const).map(([k, title, sub]) => (
+                <div key={k} className="flex items-center gap-4 rounded-hue-md border border-line/60 bg-ink-950/40 px-4 py-3">
+                  <div className="min-w-0 flex-1"><p className="text-sm font-medium text-fg">{title}</p><p className="mt-0.5 text-xs text-fg-subtle">{sub}</p></div>
+                  <Toggle checked={form[k]} onChange={(v) => setForm({ ...form, [k]: v })} label={title} />
+                </div>
+              ))}
+            </div>
           </div>
         </Panel>
+      )}
+      {form && o && dirty && (
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-hue-lg border border-gold/30 bg-ink-900/95 px-4 py-3 shadow-elev-3 backdrop-blur-xl max-lg:bottom-20" role="region" aria-label="Unsaved policy changes">
+          <p className="text-sm text-fg"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-gold align-middle shadow-[0_0_8px_rgb(var(--gold))]" aria-hidden />Unsaved policy changes</p>
+          <div className="flex gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setForm(o.settings)}>Discard</Button>
+            <Button variant="primary" size="sm" loading={busy === 'save'} onClick={() => void act('save', async () => { await api.put('/onchain/admin/settings', form); return 'Policy saved.'; })}>Save policy</Button>
+          </div>
+        </div>
       )}
 
       <Modal open={!!ask} onClose={() => setAsk(null)} size="sm" title={ask?.kind === 'decline' ? 'Decline withdrawal' : 'Resolve issue'}

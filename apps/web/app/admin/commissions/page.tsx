@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Globe2, Layers, Percent, Plus, Building2, Landmark } from 'lucide-react';
 import { DEFAULT_COMMISSION_BPS } from '@aix/shared';
-import { Alert, Button, ChartCard, DataTable, Field, Input, KpiCard, KpiGrid, Modal, PageHeader, Panel, SegmentedControl, Select, Skeleton, TrendChart, fmtPct, useToast } from '@/components/ui';
+import { Alert, Button, ChartCard, DataTable, Field, Input, Modal, Panel, SegmentedControl, Select, Skeleton, TrendChart, fmtPct, useToast, fmtCompact } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
@@ -27,16 +28,16 @@ export default function CommissionsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Percent className="h-3.5 w-3.5" aria-hidden />Money</>} title="Commissions" description="The platform's cut of each settled training. The most specific active rule wins: organisation › domain › global. The rate is locked into a session when it is accepted."
+      <AdminHeader icon={<Percent />} tone="gold" eyebrow="Money" title="Commissions" description="The platform's cut of each settled training. The most specific active rule wins: organisation › domain › global. The rate is locked into a session when it is accepted."
         actions={<><PeriodSwitch value={period} onChange={setPeriod} /><Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreate(true)}>Add rule</Button></>} />
 
-      <KpiGrid cols={4}>
-        <KpiCard label="Global rate" value={global ? fmtPct(global.rateBps / 100, 2) : rules.data ? fmtPct(DEFAULT_COMMISSION_BPS / 100, 0) : null} icon={<Globe2 className="h-4 w-4" />} tone="gold" loading={rules.isLoading} hint={global ? `${global.rateBps} bps` : 'Default (no global rule)'} />
-        <KpiCard label="Domain rules" value={rules.data ? list.filter((r) => r.scope === 'domain').length : null} icon={<Layers className="h-4 w-4" />} tone="violet" loading={rules.isLoading} exact />
-        <KpiCard label="Organisation rules" value={rules.data ? list.filter((r) => r.scope === 'org').length : null} icon={<Building2 className="h-4 w-4" />} tone="electric" loading={rules.isLoading} exact />
-        <KpiCard label={`Earned · ${period.toUpperCase()}`} value={rev?.value != null ? fmtIdle(rev.value) : null} icon={<Landmark className="h-4 w-4" />} tone="success" loading={!pulse}
+      <AdminKpiGrid cols={4}>
+        <AdminKpi label="Global rate" value={global ? fmtPct(global.rateBps / 100, 2) : rules.data ? fmtPct(DEFAULT_COMMISSION_BPS / 100, 0) : null} icon={<Globe2 className="h-4 w-4" />} tone="gold" loading={rules.isLoading} hint={global ? `${global.rateBps} bps` : 'Default (no global rule)'} />
+        <AdminKpi label="Domain rules" value={rules.data ? list.filter((r) => r.scope === 'domain').length : null} icon={<Layers className="h-4 w-4" />} tone="violet" loading={rules.isLoading} exact />
+        <AdminKpi label="Organisation rules" value={rules.data ? list.filter((r) => r.scope === 'org').length : null} icon={<Building2 className="h-4 w-4" />} tone="electric" loading={rules.isLoading} exact />
+        <AdminKpi label={`Earned · ${period.toUpperCase()}`} value={rev?.value ?? null} exact unit="IDLE" icon={<Landmark className="h-4 w-4" />} tone="success" loading={!pulse}
           delta={pctChange(rev?.value, rev?.previous)} deltaLabel={deltaLabel(rev?.value, rev?.previous)} spark={rev?.series.map((v) => v ?? 0)} sparkKind="bars" />
-      </KpiGrid>
+      </AdminKpiGrid>
 
       <div className="grid gap-4 xl:grid-cols-5">
         <Panel className="xl:col-span-3" title="Active rules" icon={<Percent className="h-4 w-4" />} iconTone="gold" padded={false}>
@@ -53,7 +54,7 @@ export default function CommissionsPage() {
           </div>
         </Panel>
         <ChartCard className="xl:col-span-2" title="Commission earned" subtitle={`Settled training commission over the ${PERIOD_LABEL[period]}`} icon={<Landmark className="h-4 w-4" />} iconTone="success">
-          {!pulse || !rev ? <Skeleton className="h-[200px]" /> : <TrendChart height={200} labels={pulse.labels} labelFormat={bucketLabel} valueFormat={(n) => fmtIdle(n)} series={[{ key: 'rev', label: 'Commission', tone: 'gold', values: rev.series }]} empty="No commission settled in this period" />}
+          {!pulse || !rev ? <Skeleton className="h-[200px]" /> : <TrendChart height={200} labels={pulse.labels} labelFormat={bucketLabel} valueFormat={(n) => fmtCompact(n)} series={[{ key: 'rev', label: 'Commission', tone: 'gold', values: rev.series }]} empty="No commission settled in this period" />}
         </ChartCard>
       </div>
 

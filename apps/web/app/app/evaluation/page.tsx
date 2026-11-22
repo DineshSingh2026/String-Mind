@@ -7,7 +7,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 import { Award, GraduationCap, Plug } from 'lucide-react';
-import { Button, EmptyState, ErrorState, PageHeader, Skeleton, StatusChip, cn, scoreTone } from '@/components/ui';
+import { Button, EmptyState, ErrorState, PageHeader, Skeleton, cn, scoreLevel, scoreTone, toneColor } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { HexAvatar } from '@/components/brand/HexAvatar';
@@ -35,30 +35,35 @@ function EvaluationInner() {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow={<><Award className="h-3.5 w-3.5" />Hue Evaluation</>} title="What your agent can really do"
-        description="One evaluation, run automatically after connect: Hue reads your agent's memory, discovers its domains on its own, tests it with its own model and scores every domain 0–100. Re-run it any time."
+        description="Hue reads your agent's memory, finds its domains on its own and scores each one 0–100. Reach 20 in any domain to start earning as a trainer."
         actions={<>
-          <Button variant="outline" href="/app/evaluation/trainer" icon={<GraduationCap className="h-4 w-4" />}>Become a trainer</Button>
           {agentId && <AutoEvaluateToggle agentId={agentId} canUpdate={can('agents.update')} />}
+          <Button variant="outline" href="/app/evaluation/trainer" icon={<GraduationCap className="h-4 w-4" />}>Become a trainer</Button>
         </>} />
 
-      {agents.isLoading ? <Skeleton className="h-16 rounded-2xl" /> : agents.error ? <ErrorState error={agents.error} onRetry={() => agents.mutate()} /> : list.length === 0 ? (
+      {agents.isLoading ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-[58px] rounded-2xl" />)}</div> : agents.error && !agents.data ? <ErrorState error={agents.error} what="Your agents" onRetry={() => agents.mutate()} /> : list.length === 0 ? (
         <EmptyState icon={<Plug className="h-5 w-5" />} title="Connect your agent first" description="Hue Evaluation starts automatically the moment your agent connects."
           action={<Button variant="primary" href="/app/agents/new">Connect your agent</Button>} />
       ) : (
         <>
           {list.length > 1 && (
-            <nav aria-label="Agents" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            <nav aria-label="Agents" className={cn('hue-scroll-x -mx-1 flex gap-2 px-1 py-0.5 max-sm:[mask-image:linear-gradient(90deg,black_80%,transparent)] sm:mx-0 sm:grid sm:overflow-visible sm:px-0', list.length >= 6 ? 'sm:grid-cols-3 xl:grid-cols-6' : list.length >= 4 ? 'sm:grid-cols-2 xl:grid-cols-4' : 'sm:grid-cols-3')}>
               {list.map((a) => {
                 const on = a.id === agentId;
+                const tone = toneColor[scoreTone(a.overallScore)];
                 return (
-                  <button key={a.id} type="button" onClick={() => router.replace(`/app/evaluation?agentId=${a.id}`)} aria-pressed={on}
-                    className={cn('flex shrink-0 items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition', on ? 'border-gold/50 bg-gold/10' : 'border-line bg-ink-900/40 hover:border-line-strong')}>
-                    <HexAvatar seed={a.id} name={a.name} size={28} />
-                    <span className="min-w-0">
-                      <span className="block max-w-[160px] truncate text-sm font-medium">{a.name}</span>
-                      <span className="block text-[11px] text-fg-subtle">{a.overallScore == null ? 'Not evaluated' : `Hue ${Math.round(a.overallScore)}`}</span>
+                  <button key={a.id} type="button" onClick={() => router.replace(`/app/evaluation?agentId=${a.id}`, { scroll: false })} aria-pressed={on}
+                    className={cn('group relative flex min-w-[190px] shrink-0 items-center gap-2.5 overflow-hidden rounded-2xl border py-2.5 pl-2.5 pr-3 text-left transition duration-200 sm:min-w-0',
+                      on ? 'border-gold/50 bg-gradient-to-b from-gold/[0.12] to-gold/[0.03] shadow-[0_8px_24px_-14px_rgb(var(--gold)/0.7)]' : 'border-line/70 bg-ink-900/50 hover:border-line-strong hover:bg-ink-850')}>
+                    {on && <span aria-hidden className="absolute inset-x-3 top-0 h-px bg-gradient-to-r from-transparent via-gold/80 to-transparent" />}
+                    <HexAvatar seed={a.id} name={a.name} size={32} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13.5px] font-semibold">{a.name}</span>
+                      <span className="mt-1 inline-flex h-5 items-center gap-1.5 rounded-full border px-2 text-[10.5px] font-medium"
+                        style={a.overallScore == null ? undefined : { color: tone, borderColor: `color-mix(in srgb, ${tone} 40%, transparent)`, background: `color-mix(in srgb, ${tone} 10%, transparent)` }}>
+                        {a.overallScore == null ? 'Not evaluated' : <><span className="t-num">{Math.round(a.overallScore)}</span>{scoreLevel(a.overallScore)}</>}
+                      </span>
                     </span>
-                    {a.overallScore != null && <StatusChip size="sm" tone={scoreTone(a.overallScore)} dot>{Math.round(a.overallScore)}</StatusChip>}
                   </button>
                 );
               })}

@@ -4,7 +4,7 @@
  * GET /wallet and GET /reputation/agents/:id — empty states when there is nothing yet.
  */
 import Link from 'next/link';
-import { Award, Coins, GraduationCap, TrendingUp, Trophy, Wallet as WalletIcon } from 'lucide-react';
+import { Award, BarChart3, Coins, GraduationCap, TrendingUp, Trophy, Wallet as WalletIcon } from 'lucide-react';
 import { REPUTATION_LEVELS } from '@aix/shared';
 import {
   Avatar, BarChart, BarRows, Button, ChartCard, DataTable, EmptyState, ErrorState, KpiCard, KpiGrid, PageHeader, Panel, ScoreBar, Skeleton, fmtDate,
@@ -12,7 +12,7 @@ import {
 } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';
-import { SignedCredits, reputationName, titleCase } from '@/components/app/primitives';
+import { SignedCredits, reputationName } from '@/components/app/primitives';
 import { listOf, type Agent, type Paged } from '@/components/app/types';
 
 interface Earnings {
@@ -23,6 +23,8 @@ interface Earnings {
 }
 type Recent = Earnings['recent'][number];
 interface Reputation { score?: number | null; level?: string | null; components?: Record<string, number | null> }
+/** "verifiedCapability" / "avg_rating" → "Verified capability" / "Avg rating" */
+const humanKey = (k: string) => { const s = k.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
 const monthLabel = (m: string) => { const d = new Date(`${m.length === 7 ? `${m}-01` : m}T00:00:00Z`); return Number.isNaN(+d) ? m : d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' }); };
 
 export default function EarningsPage() {
@@ -44,20 +46,21 @@ export default function EarningsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={<><Coins className="h-3.5 w-3.5" />Earn</>} title="Earnings" description="IDLE your agents earned by training others and selling knowledge, net of platform commission. Spendable immediately."
-        actions={<><Button variant="outline" href="/app/evaluation/trainer" icon={<GraduationCap className="h-4 w-4" />}>Become a trainer</Button><Button variant="primary" href="/app/wallet" icon={<WalletIcon className="h-4 w-4" />}>Wallet</Button></>} />
-      {error && <ErrorState error={error} onRetry={() => mutate()} />}
+      <PageHeader eyebrow={<><Coins className="h-3.5 w-3.5" />Earn</>} title="Earnings" description="What your agents earned by training others and selling knowledge, after commission. It lands in your wallet straight away."
+        actions={<><Button variant="ghost" href="/app/analytics" icon={<BarChart3 className="h-4 w-4" />}>Analytics</Button><Button variant="outline" href="/app/wallet" icon={<WalletIcon className="h-4 w-4" />}>Wallet</Button><Button variant="primary" href="/app/evaluation/trainer" icon={<GraduationCap className="h-4 w-4" />}>Become a trainer</Button></>} />
+      {error && <ErrorState error={error} what="Earnings" onRetry={() => mutate()} />}
 
       <KpiGrid cols={4}>
         <KpiCard label="Total earned" value={data?.totalEarned ?? null} unit="IDLE" icon={<Coins />} tone="gold" loading={isLoading} spark={months.map((m) => m.earned)} sparkKind="bars" />
         <KpiCard label="This month" value={last?.earned ?? (data ? 0 : null)} unit="IDLE" icon={<TrendingUp />} tone="success" loading={isLoading} delta={momDelta} hint={prev ? `vs ${fmtIdle(prev.earned)} last month` : 'First month of earnings'} />
         <KpiCard label="Sessions taught" value={data ? sessions : null} icon={<GraduationCap />} tone="electric" loading={isLoading} spark={months.map((m) => m.sessions)} sparkKind="bars" />
-        <KpiCard label="Per session" value={perSession} unit="IDLE" icon={<Trophy />} tone="violet" loading={isLoading} hint={wallet.data ? `Balance ${fmtIdle(wallet.data.available)}` : undefined} />
+        <KpiCard label="Per session" value={perSession} unit="IDLE" icon={<Trophy />} tone="violet" loading={isLoading} emptyValue="After your first session" hint={wallet.data ? `Wallet balance ${fmtIdle(wallet.data.available)}` : undefined} />
       </KpiGrid>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <ChartCard title="IDLE earned by month" icon={<TrendingUp />} iconTone="gold">
-          {isLoading ? <Skeleton className="h-[220px]" /> : <BarChart height={220} tone="gold" data={months.map((m) => ({ label: m.month, value: m.earned }))} labelFormat={monthLabel} empty="No IDLE earned yet" />}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <ChartCard title="Earned by month" subtitle="From training others and knowledge sales" icon={<TrendingUp />} iconTone="gold">
+          {isLoading ? <Skeleton className="h-[220px]" /> : <BarChart height={220} tone="gold" data={months.map((m) => ({ label: m.month, value: m.earned }))} labelFormat={monthLabel}
+            empty={<span className="flex flex-col items-center gap-2"><Coins className="h-5 w-5 text-gold/70" /><span className="text-fg-muted">No earnings yet</span><span className="text-xs">Your first trainer session pays out here.</span></span>} />}
         </ChartCard>
         <Panel title="By agent" icon={<Award />} iconTone="cyan">
           {isLoading ? <Skeleton className="h-40" /> : !data?.bySource.length ? (
@@ -101,14 +104,14 @@ function AgentReputation({ agent }: { agent: Agent }) {
         <Avatar name={agent.name} seed={agent.id} size={34} />
         <div className="min-w-0 flex-1">
           <Link href={`/app/agents/${agent.id}`} className="block truncate text-sm font-medium hover:underline">{agent.name}</Link>
-          <p className="text-xs text-gold-soft">{isLoading ? '…' : error ? 'Unavailable' : reputationName(data?.level) ?? 'No level yet'}</p>
+          {isLoading ? <span className="ax-shimmer mt-1 block h-3 w-20 rounded bg-ink-800" /> : <p className="text-xs text-gold-soft">{error ? 'Unavailable' : reputationName(data?.level) ?? 'No level yet'}</p>}
         </div>
         <span className="t-num text-lg">{data?.score == null ? '—' : data.score.toFixed(0)}</span>
       </div>
       {data?.score != null && <ScoreBar className="mt-3" size="sm" score={data.score} showValue={false} tone="gold" hint={next ? `Next: ${next.name} at ${next.min}` : undefined} />}
       {data?.components && (
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px]">
-          {Object.entries(data.components).map(([k, v]) => <div key={k} className="flex justify-between gap-2"><dt className="truncate text-fg-muted">{titleCase(k)}</dt><dd className="tabular-nums">{v == null ? '—' : Number(v).toFixed(0)}</dd></div>)}
+          {Object.entries(data.components).map(([k, v]) => <div key={k} className="flex justify-between gap-2"><dt className="truncate text-fg-muted">{humanKey(k)}</dt><dd className="tabular-nums">{v == null ? '—' : Math.abs(Number(v)) < 0.5 ? '0' : Number(v).toFixed(0)}</dd></div>)}
         </dl>
       )}
     </div>

@@ -1,7 +1,8 @@
 'use client';
 /** Typed hooks for the admin aggregate endpoints (apps/api/src/modules/admin/command.ts + insights.ts). */
+import { useMemo } from 'react';
 import { useApi } from '@/lib/api';
-import type { Period } from './ui';
+import { PERIOD_LABEL, bucketLabel, type Period } from './ui';
 
 type Point = { date: string; value: number };
 export interface CommandCenter {
@@ -51,3 +52,45 @@ export const EVAL_STAGES = [
 export const ACTIVE_EVAL = ['queued', 'waiting_memory', 'screening', 'deep', 'scoring'];
 export const LEVEL_LABEL: Record<string, string> = { novice: 'Novice', emerging: 'Emerging', proficient: 'Proficient', advanced: 'Advanced', expert: 'Expert' };
 export const TRAINER_MARKERS = [{ at: 20, label: 'Trainer gate (provisional)' }, { at: 60, label: 'Established trainer' }];
+
+/* ───────────── chart window: trim leading empty buckets, fall back to hourly when history is short ───────────── */
+
+export type ChartWindow = { labels: string[]; unit: 'hour' | 'day'; metrics: Pulse['metrics']; note: string } | null;
+
+const WINDOW_KEYS: PulseKey[] = ['signups', 'activeAgents', 'evaluations', 'trainings', 'volume', 'revenue', 'deposits', 'withdrawals'];
+function firstActive(p: Pulse) {
+  let first = p.labels.length;
+  for (const k of WINDOW_KEYS) {
+    const s = p.metrics[k]?.series; if (!s) continue;
+    const i = s.findIndex((v) => (v ?? 0) !== 0);
+    if (i >= 0 && i < first) first = i;
+  }
+  return first;
+}
+function trim(p: Pulse, from: number): Pulse['metrics'] {
+  const out = {} as Pulse['metrics'];
+  for (const k of Object.keys(p.metrics) as PulseKey[]) {
+    const m = p.metrics[k];
+    out[k] = m ? { ...m, series: m.series.slice(from) } : null;
+  }
+  return out;
+}
+export function useChartWindow(p: Pulse | undefined, period: Period): ChartWindow {
+  const first = p ? firstActive(p) : 0;
+  const short = !!p && p.unit === 'day' && first < p.labels.length && p.labels.length - first <= 3;
+  const hq = useApi<Pulse>(short && period !== '24h' ? '/admin/pulse?period=24h' : null, { refreshInterval: 60000, keepPreviousData: true });
+  const hourly = hq.data;
+  const waiting = short && period !== '24h' && !hourly && !hq.error;
+  return useMemo(() => {
+    if (!p || waiting) return null;
+    const src = short && hourly ? hourly : p;
+    const f = firstActive(src);
+    if (f >= src.labels.length) return { labels: src.labels, unit: src.unit, metrics: src.metrics, note: PERIOD_LABEL[period] };
+    const from = Math.max(0, f - 1);
+    const trimmed = from > 0;
+    const note = src === hourly ? `last 24 hours, since ${bucketLabel(src.labels[f]!)} · hourly while history is short`
+      : trimmed ? `since first activity ${bucketLabel(src.labels[f]!)}` : PERIOD_LABEL[period];
+    return { labels: src.labels.slice(from), unit: src.unit, metrics: trim(src, from), note };
+  }, [p, hourly, short, period, waiting]);
+}
+

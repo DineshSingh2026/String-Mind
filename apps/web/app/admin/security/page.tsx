@@ -1,7 +1,8 @@
 'use client';
 /** Security: failed logins, suspicious events, safety-filter flags on training messages and admin 2FA (GET /admin/security). */
 import { KeyRound, Lock, MessageSquareWarning, ShieldAlert, Siren } from 'lucide-react';
-import { BarRows, DataTable, ErrorState, KpiCard, KpiGrid, PageHeader, Panel, Skeleton, fmtNumber } from '@/components/ui';
+import { BarRows, DataTable, ErrorState, Panel, Skeleton, fmtNumber } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { useApi } from '@/lib/api';
 import { IdCode, Primary, Status, When, humanize, type Row } from '@/components/admin/ui';
 import { useCommandCenter } from '@/components/admin/data';
@@ -20,14 +21,14 @@ export default function SecurityPage() {
   const mfa = cc?.ops.adminMfa;
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Lock className="h-3.5 w-3.5" aria-hidden />Trust</>} title="Security" description="Failed sign-ins, suspicious events and training messages the safety filter flagged (prompt injection, benchmark leakage, unsafe content)." />
+      <AdminHeader icon={<Lock />} tone="coral" eyebrow="Trust" title="Security" description="Failed sign-ins, suspicious events and training messages the safety filter flagged (prompt injection, benchmark leakage, unsafe content)." />
       {q.error && <ErrorState error={q.error} onRetry={() => void q.mutate()} />}
-      <KpiGrid cols={4}>
-        <KpiCard label="Failed sign-ins · 24h" value={s?.failedLogins.last24h ?? null} icon={<KeyRound className="h-4 w-4" />} tone={s?.failedLogins.last24h ? 'warning' : 'success'} loading={!s} exact hint={s ? `${fmtNumber(s.failedLogins.last7d)} in 7 days` : undefined} />
-        <KpiCard label="Flagged messages" value={s?.flaggedMessages.total ?? null} icon={<MessageSquareWarning className="h-4 w-4" />} tone={s?.flaggedMessages.total ? 'warning' : 'neutral'} loading={!s} exact hint="Safety filter, all time" />
-        <KpiCard label="Open fraud flags" value={s?.openFraudFlags ?? null} icon={<Siren className="h-4 w-4" />} tone={s?.openFraudFlags ? 'danger' : 'success'} loading={!s} exact href="/admin/fraud" />
-        <KpiCard label="Admins with 2FA" value={mfa ? `${mfa.enabled}/${mfa.total}` : null} icon={<Lock className="h-4 w-4" />} tone={mfa && mfa.enabled < mfa.total ? 'danger' : 'success'} loading={!cc} hint={mfa && mfa.enabled < mfa.total ? 'Every admin should enable 2FA' : 'All administrators protected'} />
-      </KpiGrid>
+      <AdminKpiGrid cols={4}>
+        <AdminKpi label="Failed sign-ins · 24h" value={s?.failedLogins.last24h ?? null} icon={<KeyRound className="h-4 w-4" />} tone={s?.failedLogins.last24h ? 'warning' : 'success'} loading={!s} exact hint={s ? `${fmtNumber(s.failedLogins.last7d)} in 7 days` : undefined} />
+        <AdminKpi label="Flagged messages" value={s?.flaggedMessages.total ?? null} icon={<MessageSquareWarning className="h-4 w-4" />} tone={s?.flaggedMessages.total ? 'warning' : 'neutral'} loading={!s} exact hint="Safety filter, all time" />
+        <AdminKpi label="Open fraud flags" value={s?.openFraudFlags ?? null} icon={<Siren className="h-4 w-4" />} tone={s?.openFraudFlags ? 'danger' : 'success'} loading={!s} exact href="/admin/fraud" />
+        <AdminKpi label="Admins with 2FA" value={mfa ? `${mfa.enabled}/${mfa.total}` : null} icon={<Lock className="h-4 w-4" />} tone={mfa && mfa.enabled < mfa.total ? 'danger' : 'success'} loading={!cc} hint={mfa && mfa.enabled < mfa.total ? 'Every admin should enable 2FA' : 'All administrators protected'} />
+      </AdminKpiGrid>
 
       <div className="grid gap-4 xl:grid-cols-3">
         <Panel title="Failed sign-ins by IP" subtitle="Last 7 days, top 10" icon={<KeyRound className="h-4 w-4" />} iconTone="warning">

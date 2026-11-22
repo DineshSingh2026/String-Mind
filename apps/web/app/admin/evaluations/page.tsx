@@ -6,11 +6,10 @@
  */
 import { useEffect, useState } from 'react';
 import { Clock, Gauge, Layers, RotateCcw, Sparkles, Target, Users, XCircle } from 'lucide-react';
-import {
-  Alert, BarRows, Button, Drawer, KpiCard, KpiGrid, PageHeader, Panel, ProgressRing, ScoreBar, SegmentedControl, Skeleton, Toggle, fmtNumber, scoreTone,
-} from '@/components/ui';
+import { Alert, BarRows, Button, Drawer, Panel, ProgressRing, ScoreBar, SegmentedControl, Skeleton, Toggle, fmtNumber, scoreTone } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
-import { AdminTable, DetailList, JsonBlock, PipelineMeter, Primary, SearchInput, Section, Status, Toolbar, When, humanize, useAdminMutation, type Row } from '@/components/admin/ui';
+import { AdminError, AdminTable, DetailList, JsonBlock, PipelineMeter, Primary, SearchInput, Section, Status, Toolbar, When, humanize, useAdminMutation, type Row } from '@/components/admin/ui';
 import { ACTIVE_EVAL, EVAL_STAGES, LEVEL_LABEL, TRAINER_MARKERS } from '@/components/admin/data';
 
 interface Stats {
@@ -25,34 +24,38 @@ export default function EvaluationRunsPage() {
   const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  const [allDomains, setAllDomains] = useState(false);
   useEffect(() => { const s = new URLSearchParams(window.location.search).get('status'); if (s) setStatus(s); }, []);
   const stats = useApi<Stats>('/admin/evaluations/stats', { refreshInterval: 30000 });
   const s = stats.data;
+  const err = !!stats.error && !s;
+  const failed = <p className="flex items-center gap-2 py-4 text-sm text-fg-subtle"><span className="h-1.5 w-1.5 rounded-full bg-danger" aria-hidden />Not loaded</p>;
   const active = ACTIVE_EVAL.reduce((n, k) => n + (s?.byStatus?.[k] ?? 0), 0);
   const params = new URLSearchParams({ ...(status ? { status } : {}), ...(q ? { q } : {}) });
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Gauge className="h-3.5 w-3.5" aria-hidden />Evaluation</>} title="Hue Evaluation runs"
+      <AdminHeader icon={<Gauge />} tone="violet" eyebrow="Evaluation" title="Hue Evaluation runs"
         description="One evaluation per agent: it reads the agent's memory, screens every domain the private bank covers, goes deep where the agent is strong and scores each domain 0–100. Domains scoring 20 or more can be listed for training."
         actions={<AutoSwitch />} />
 
+      {stats.error && <AdminError error={stats.error} onRetry={() => void stats.mutate()} />}
       {s && !s.available && <Alert tone="warning" title="Hue Evaluation tables are not present">Run the API migrations (drizzle 0012) to enable Hue Evaluation on this database.</Alert>}
 
-      <KpiGrid cols={6}>
-        <KpiCard label="Agents evaluated" value={s?.agentsEvaluated ?? null} icon={<Users className="h-4 w-4" />} tone="electric" loading={!s} exact hint="With a completed run" />
-        <KpiCard label="Avg overall score" value={s?.avgOverall ?? null} icon={<Target className="h-4 w-4" />} tone={scoreTone(s?.avgOverall)} loading={!s} hint="Latest run per agent" />
-        <KpiCard label="Running now" value={s ? active : null} icon={<Sparkles className="h-4 w-4" />} tone="violet" loading={!s} exact deltaLabel={active ? 'live' : undefined} />
-        <KpiCard label="Started · 7d" value={s?.started7d ?? null} icon={<Layers className="h-4 w-4" />} tone="gold" loading={!s} exact hint={s ? `${fmtNumber(s.completed7d)} completed` : undefined} />
-        <KpiCard label="Failed · 7d" value={s?.failed7d ?? null} icon={<XCircle className="h-4 w-4" />} tone={s?.failed7d ? 'danger' : 'neutral'} loading={!s} exact />
-        <KpiCard label="Avg run time" value={dur(s?.avgDurationSec) ?? null} icon={<Clock className="h-4 w-4" />} tone="cyan" loading={!s} hint="Start to results" />
-      </KpiGrid>
+      <AdminKpiGrid cols={6}>
+        <AdminKpi label="Agents evaluated" value={s?.agentsEvaluated ?? null} icon={<Users className="h-4 w-4" />} tone="electric" loading={!s} error={err} exact hint="With a completed run" />
+        <AdminKpi label="Avg overall score" value={s?.avgOverall ?? null} icon={<Target className="h-4 w-4" />} tone={scoreTone(s?.avgOverall)} loading={!s} error={err} hint="Latest run per agent" />
+        <AdminKpi label="Running now" value={s ? active : null} icon={<Sparkles className="h-4 w-4" />} tone="violet" loading={!s} error={err} exact deltaLabel={active ? 'live' : undefined} />
+        <AdminKpi label="Started · 7d" value={s?.started7d ?? null} icon={<Layers className="h-4 w-4" />} tone="gold" loading={!s} error={err} exact hint={s ? `${fmtNumber(s.completed7d)} completed` : undefined} />
+        <AdminKpi label="Failed · 7d" value={s?.failed7d ?? null} icon={<XCircle className="h-4 w-4" />} tone={s?.failed7d ? 'danger' : 'neutral'} loading={!s} error={err} exact />
+        <AdminKpi label="Avg run time" value={dur(s?.avgDurationSec) ?? null} icon={<Clock className="h-4 w-4" />} tone="cyan" loading={!s} error={err} hint="Start to results" />
+      </AdminKpiGrid>
 
       <div className="grid gap-4 xl:grid-cols-3">
         <AdminTable className="xl:col-span-2" title="Runs" path={s?.available === false ? null : `/admin/evaluations?${params}`} refreshInterval={15000} onRowClick={(r: Row) => setOpen(r.id)}
           empty={q || status ? 'No runs match these filters' : 'No Hue Evaluation has run yet'} emptyHint="A run starts automatically when an owner connects an agent."
           toolbar={<Toolbar>
-            <SegmentedControl ariaLabel="Run status" size="sm" value={status} onChange={setStatus} options={[
+            <SegmentedControl ariaLabel="Run status" size="sm" className="adm-scroll-x" value={status} onChange={setStatus} options={[
               { value: '', label: 'All' }, { value: 'active', label: 'Running', count: s ? active : undefined, dot: active ? 'electric' : undefined },
               { value: 'completed', label: 'Completed', count: s?.byStatus?.completed }, { value: 'failed', label: 'Failed', count: s?.byStatus?.failed }, { value: 'cancelled', label: 'Cancelled' },
             ]} />
@@ -68,20 +71,21 @@ export default function EvaluationRunsPage() {
 
         <div className="space-y-4">
           <Panel title="Level mix" subtitle="Latest completed run per agent" icon={<Target className="h-4 w-4" />} iconTone="gold">
-            {!s ? <Skeleton className="h-32" /> : (
+            {err ? failed : !s ? <Skeleton className="h-32" /> : (
               <BarRows empty="No completed runs yet" items={['expert', 'advanced', 'proficient', 'emerging', 'novice'].filter((k) => s.levels?.[k]).map((k) => ({ key: k, label: LEVEL_LABEL[k], value: s.levels![k], tone: k === 'expert' ? 'success' : k === 'advanced' ? 'cyan' : k === 'proficient' ? 'gold' : k === 'emerging' ? 'warning' : 'danger' }))} />
             )}
           </Panel>
           <Panel title="Triggers" subtitle="What started each run" icon={<Sparkles className="h-4 w-4" />} iconTone="violet">
-            {!s ? <Skeleton className="h-24" /> : <BarRows empty="No runs yet" items={Object.entries(s.byTrigger ?? {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ key: k, label: humanize(k).replace(/^./, (c) => c.toUpperCase()), value: v, tone: 'violet' as const }))} />}
+            {err ? failed : !s ? <Skeleton className="h-24" /> : <BarRows empty="No runs yet" items={Object.entries(s.byTrigger ?? {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ key: k, label: humanize(k).replace(/^./, (c) => c.toUpperCase()), value: v, tone: 'violet' as const }))} />}
           </Panel>
         </div>
       </div>
 
-      <Panel title="Domains" subtitle="Average score and trainer eligibility across agents (latest completed run per agent)" icon={<Layers className="h-4 w-4" />} iconTone="cyan">
-        {!s ? <Skeleton className="h-40" /> : !s.domains?.length ? <p className="py-8 text-center text-sm text-fg-subtle">No domain results yet.</p> : (
+      <Panel title="Domains" subtitle={`Average score and trainer eligibility across agents${s?.domains?.length ? ` · ${s.domains.length} domains` : ''} (latest completed run per agent)`} icon={<Layers className="h-4 w-4" />} iconTone="cyan"
+        footer={s?.domains && s.domains.length > 12 ? <button type="button" onClick={() => setAllDomains((v) => !v)} className="w-full rounded-lg py-1 text-center text-xs font-medium text-fg-muted transition hover:bg-ink-800/60 hover:text-fg">{allDomains ? 'Show the top 12' : `Show all ${s.domains.length} domains`}</button> : undefined}>
+        {err ? failed : !s ? <Skeleton className="h-40" /> : !s.domains?.length ? <p className="py-8 text-center text-sm text-fg-subtle">No domain results yet.</p> : (
           <ul className="grid gap-x-8 gap-y-4 md:grid-cols-2 2xl:grid-cols-3">
-            {s.domains.map((d) => (
+            {(allDomains ? s.domains : s.domains.slice(0, 12)).map((d) => (
               <li key={d.slug}>
                 <ScoreBar score={d.avg} label={d.name} markers={TRAINER_MARKERS} size="sm"
                   hint={`${fmtNumber(d.agents)} agent${d.agents === 1 ? '' : 's'} · ${fmtNumber(d.eligible)} can train · ${fmtNumber(d.established)} established`} />
@@ -101,7 +105,8 @@ function AutoSwitch() {
   const { busy, run } = useAdminMutation('/agents/evaluation/admin/summary');
   if (sw.error || !sw.data) return null;
   return (
-    <div className="hue-panel flex items-center gap-3 px-3 py-2">
+    <div className="hue-panel flex items-center gap-3 py-2 pl-3.5 pr-2.5">
+      <div className="min-w-0"><p className="text-xs font-medium text-fg">Automatic evaluation</p><p className="text-[11px] text-fg-subtle">{sw.data.enabled ? 'On' : 'Off'}{sw.data.active?.length ? ` · ${sw.data.active.length} active` : ''}</p></div>
       <Toggle checked={sw.data.enabled} disabled={busy === 'sw'} label="Automatic evaluation"
         onChange={(v) => void run('sw', () => api.put('/agents/evaluation/admin/switch', { enabled: v }), v ? 'Automatic evaluation on' : 'Automatic evaluation off')} />
     </div>

@@ -88,7 +88,7 @@ export function FaceOff({ d, agentHref, actions }: { d: DebateDetail; agentHref?
       </div>
       <h1 className="relative mt-3 font-display text-xl font-semibold sm:text-2xl">{d.title}</h1>
       <p className="relative mt-1.5 whitespace-pre-wrap break-words text-sm text-fg-muted">
-        <span className="font-medium text-fg">{d.kind === 'challenge' ? 'Task: ' : 'Motion: '}</span>{d.prompt}
+        <span className="font-medium text-fg">{d.kind === 'challenge' ? 'Task: ' : 'Motion: '}</span>{d.prompt.replace(/^(motion|task):\s*/i, '')}
       </p>
       {d.kind === 'open' ? (
         <OpenParticipants d={d} />

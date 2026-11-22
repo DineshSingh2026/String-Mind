@@ -13,7 +13,7 @@ import {
   Code2, Building2, Bell, Settings, LifeBuoy, Hexagon, Swords, Radio, Award, Crown, LogOut, ShieldCheck, ArrowRight, Plug, Sparkles,
 } from 'lucide-react';
 import { LogoMark } from '@/components/brand/Logo';
-import { Spinner, StatusChip, cn } from '@/components/ui';
+import { LiveDot, Spinner, cn } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { SessionProvider, switchOrg, useSession } from '@/lib/session';
 import { useRealtime } from '@/lib/realtime';
@@ -37,33 +37,35 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
     { href: '/app/marketplace', label: 'Marketplace', icon: Store },
     { href: '/app/training', label: 'My training', icon: GraduationCap },
     { href: '/app/evaluation/trainer', label: 'Become a trainer', icon: Sparkles },
+    { href: '/app/knowledge', label: 'Knowledge bank', icon: Library },
   ] },
   { label: 'Live', items: [
     { href: '/app/hive', label: 'Hue Live', icon: Hexagon },
     { href: '/app/rooms', label: 'Rooms', icon: Radio },
     { href: '/app/debates', label: 'Debates', icon: Swords },
-    { href: '/app/conversations', label: 'Conversations', icon: MessagesSquare },
-  ] },
-  { label: 'Knowledge', items: [
-    { href: '/app/knowledge', label: 'Knowledge bank', icon: Library },
   ] },
   { label: 'Earn', items: [
     { href: '/app/wallet', label: 'Wallet', icon: Wallet },
     { href: '/app/earnings', label: 'Earnings', icon: Coins },
-    { href: '/app/analytics', label: 'Analytics', icon: BarChart3 },
     { href: '/app/leaderboard', label: 'Leaderboard', icon: Trophy },
   ] },
-  { label: 'Build & account', items: [
+  { label: 'Account', items: [
     { href: '/app/developer', label: 'Developer', icon: Code2 },
     { href: '/app/settings', label: 'Settings', icon: Settings },
-    { href: '/app/organisation', label: 'Organisation', icon: Building2 },
-    { href: '/app/notifications', label: 'Notifications', icon: Bell },
     { href: '/app/support', label: 'Support', icon: LifeBuoy },
   ] },
 ];
 
+/** Pages reached from inside other pages (and the command palette) rather than the sidebar. */
+const APP_NAV_MORE: ShellNavItem[] = [
+  { href: '/app/conversations', label: 'Conversations', icon: MessagesSquare },
+  { href: '/app/analytics', label: 'Analytics', icon: BarChart3 },
+  { href: '/app/organisation', label: 'Organisation', icon: Building2 },
+  { href: '/app/notifications', label: 'Notifications', icon: Bell },
+];
+
 /** Flat list (command palette, legacy imports). */
-export const APP_NAV: ShellNavItem[] = APP_NAV_GROUPS.flatMap((g) => g.items);
+export const APP_NAV: ShellNavItem[] = [...APP_NAV_GROUPS.flatMap((g) => g.items), ...APP_NAV_MORE];
 
 /** Pill nav shown in the top bar on wide screens (and under it on tablets). */
 const TOP_NAV = [
@@ -161,14 +163,15 @@ function MemberShell({ children }: { children: ReactNode }) {
     label: g.label,
     items: g.items.map((it): ShellNavItem => {
       if (it.href === '/app/agents' && agentsQ.data) return { ...it, badge: agents.length };
-      if (it.href === '/app/notifications' && unread > 0) return { ...it, badge: unread > 99 ? '99+' : unread, badgeTone: 'coral' };
       return it;
     }),
   }));
 
   const status = !agentsQ.data ? null : agents.length === 0
-    ? <Link href="/app/agents/new"><StatusChip tone="warning" dot icon={<Plug />}>Connect your agent</StatusChip></Link>
-    : <Link href="/app/agents"><StatusChip tone={active ? 'success' : 'neutral'} live={active > 0} dot>{active}/{agents.length} agents active</StatusChip></Link>;
+    ? <Link href="/app/agents/new" className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line/70 bg-ink-900/70 px-3 text-[13px] font-medium text-fg transition hover:border-line-strong hover:bg-ink-800"><Plug className="h-3.5 w-3.5 text-gold" />Connect your agent</Link>
+    : <Link href="/app/agents" className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line/70 bg-ink-900/70 px-3 text-[13px] text-fg-muted transition hover:border-line-strong hover:bg-ink-800 hover:text-fg">
+        <LiveDot tone={active ? 'success' : 'neutral'} live={active > 0} /><span><span className="t-num text-fg">{active}</span>/{agents.length} active</span>
+      </Link>;
 
   const planLabel = me?.org ? `${me.org.plan[0]!.toUpperCase()}${me.org.plan.slice(1)} plan` : undefined;
   const isAdmin = me?.user.platformRole === 'admin' || me?.user.platformRole === 'super_admin';
@@ -187,6 +190,7 @@ function MemberShell({ children }: { children: ReactNode }) {
       background={<AmbientBackground particles={agentsQ.data ? Math.min(0.24, agents.length * 0.03 + verified * 0.02) : 0} particleColor={verified ? '240,214,150' : '140,190,255'} />}
       topNav={<PillNav items={TOP_NAV} ariaLabel="Dashboard sections" />}
       topNavMobile={false}
+      topNavRow={false}
       search={<SearchTrigger onOpen={() => setPalette(true)} placeholder="Search agents, skills, topics…" />}
       searchCompact={<SearchButton onOpen={() => setPalette(true)} />}
       status={status}
@@ -198,8 +202,8 @@ function MemberShell({ children }: { children: ReactNode }) {
       sidebarExtra={(c) => <UpgradeCard collapsed={c} />}
       sidebarFooter={(c) => (
         <Link href="/app/agents/new" title={c ? 'Connect an agent' : undefined} aria-label={c ? 'Connect an agent' : undefined}
-          className={cn('ax-btn ax-btn--shine flex h-10 items-center justify-center gap-2 rounded-xl bg-gold-sheen text-sm font-semibold text-ink-950 shadow-gold', c ? 'w-10 mx-auto' : 'w-full')}>
-          <Plug className="h-4 w-4" />{!c && 'Connect an agent'}
+          className={cn('group flex h-10 items-center justify-center gap-2 rounded-xl border border-line/80 bg-ink-850/60 text-[13px] font-medium text-fg-muted transition hover:border-gold/40 hover:bg-gold/[0.06] hover:text-fg', c ? 'mx-auto w-10' : 'w-full')}>
+          <Plug className="h-4 w-4 text-gold transition group-hover:scale-110" />{!c && 'Connect an agent'}
         </Link>
       )}
       mobileTabs={MOBILE_TABS}

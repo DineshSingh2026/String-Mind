@@ -51,7 +51,8 @@ export function Sparkline({ values, tone = 'electric', color, kind = 'area', hei
   const c = color ?? toneColor[tone];
   const pts = values.filter(finite);
   const W = 120, H = 32, pad = 2;
-  if (pts.length === 0) return <div className={cn('w-full', className)} style={{ height }} aria-hidden />;
+  // No points, or a series that is flat at zero: draw nothing (a line pinned to the floor reads as a rendering bug).
+  if (pts.length === 0 || pts.every((v) => v === 0)) return <div className={cn('w-full', className)} style={{ height }} aria-hidden />;
   const min = Math.min(...pts, baseline ?? Infinity), max = Math.max(...pts, baseline ?? -Infinity);
   const span = max - min || 1;
   const y = (v: number) => H - pad - ((v - min) / span) * (H - pad * 2);
@@ -64,7 +65,8 @@ export function Sparkline({ values, tone = 'electric', color, kind = 'area', hei
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={cn('w-full', className)} style={{ height }} role="img" aria-label={label}>
         {pts.map((v, i) => {
           const yy = y(v); const top = Math.min(yy, zero); const h = Math.max(1, Math.abs(zero - yy));
-          return <rect key={i} x={i * (W / pts.length) + 1} y={top} width={bw} height={h} rx={1} fill={v < (baseline ?? -Infinity) ? 'rgb(var(--danger))' : c} opacity={0.35 + 0.65 * ((i + 1) / pts.length)} />;
+          if (v === 0 && (baseline ?? 0) === 0) return null;
+          return <rect key={i} x={i * (W / pts.length) + 1} y={top} width={bw} height={h} rx={1} fill={v < (baseline ?? -Infinity) ? 'rgb(var(--danger))' : c} opacity={v === (baseline ?? 0) ? 0.18 : 0.45 + 0.55 * ((i + 1) / pts.length)} />;
         })}
       </svg>
     );
@@ -72,13 +74,17 @@ export function Sparkline({ values, tone = 'electric', color, kind = 'area', hei
   const d = pts.length === 1 ? `M0 ${y(pts[0]!)} L${W} ${y(pts[0]!)}` : pts.map((v, i) => `${i ? 'L' : 'M'}${(i * step).toFixed(2)} ${y(v).toFixed(2)}`).join(' ');
   const last = pts.length === 1 ? [W, y(pts[0]!)] : [(pts.length - 1) * step, y(pts[pts.length - 1]!)];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={cn('w-full overflow-visible', className)} style={{ height }} role="img" aria-label={label}>
-      <defs><linearGradient id={`sg${gid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c} stopOpacity="0.32" /><stop offset="1" stopColor={c} stopOpacity="0" /></linearGradient></defs>
+    <div className={cn('relative w-full', className)} style={{ height }}>
+    {/* end dot as HTML so it stays round while the SVG stretches */}
+    <span aria-hidden className="absolute h-[7px] w-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-ink-900"
+      style={{ left: `${(last[0]! / W) * 100}%`, top: `${(last[1]! / H) * 100}%`, background: c, boxShadow: `0 0 8px ${c}` }} />
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible" role="img" aria-label={label}>
+      <defs><linearGradient id={`sg${gid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c} stopOpacity="0.22" /><stop offset="1" stopColor={c} stopOpacity="0" /></linearGradient></defs>
       {baseline != null && <line x1="0" x2={W} y1={y(baseline)} y2={y(baseline)} stroke="rgb(var(--line))" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />}
       {kind === 'area' && <path d={`${d} L${last[0]} ${H} L0 ${H} Z`} fill={`url(#sg${gid})`} />}
       <path d={d} fill="none" stroke={c} strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      <circle cx={last[0]} cy={last[1]} r={2.2} fill={c} vectorEffect="non-scaling-stroke" />
     </svg>
+    </div>
   );
 }
 
@@ -108,8 +114,9 @@ export function TrendChart({ labels, series, height = 240, kind = 'area', valueF
     const t = niceTicks(Math.min(yMin ?? 0, ...all), Math.max(...all));
     return { ticks: t, lo: t[0]!, hi: t[t.length - 1]! };
   }, [all.join(','), yMin]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!all.length || n === 0) {
-    return <div ref={ref} className={cn('flex items-center justify-center rounded-xl border border-dashed border-line/70 text-sm text-fg-subtle', className)} style={{ height }}>{empty}</div>;
+  // Nothing to plot, or every value is zero: a compact empty state instead of a flat line on the floor.
+  if (!all.length || n === 0 || all.every((v) => v === 0)) {
+    return <div ref={ref} className={cn('flex items-center justify-center rounded-xl border border-dashed border-line/70 px-4 text-center text-sm text-fg-subtle', className)} style={{ height: Math.min(height, 160) }}>{empty}</div>;
   }
   const x = (i: number) => padL + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
   const y = (v: number) => padT + ih - ((v - lo) / (hi - lo || 1)) * ih;
@@ -136,7 +143,7 @@ export function TrendChart({ labels, series, height = 240, kind = 'area', valueF
               <text x={padL - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-fg-subtle text-[10.5px] tabular-nums">{valueFormat(t)}</text>
             </g>
           ))}
-          {labels.map((l, i) => (i % xEvery === 0 || i === n - 1) && (
+          {labels.map((l, i) => ((i % xEvery === 0 && (i === n - 1 || n - 1 - i >= xEvery * 0.75)) || i === n - 1) && (
             <text key={i} x={x(i)} y={height - 8} textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'} className="fill-fg-subtle text-[10.5px]">{labelFormat(l)}</text>
           ))}
           {series.map((s, si) => {
@@ -195,7 +202,7 @@ export function BarChart({ data, height = 220, tone = 'electric', valueFormat = 
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
-  if (!data.length) return <div ref={ref} className={cn('flex items-center justify-center rounded-xl border border-dashed border-line/70 text-sm text-fg-subtle', className)} style={{ height }}>{empty}</div>;
+  if (!data.length || data.every((d) => d.value === 0)) return <div ref={ref} className={cn('flex items-center justify-center rounded-xl border border-dashed border-line/70 px-4 text-center text-sm text-fg-subtle', className)} style={{ height: Math.min(height, 160) }}>{empty}</div>;
   const padL = 44, padR = 8, padT = 12, padB = 26;
   const iw = Math.max(0, width - padL - padR), ih = height - padT - padB;
   const ticks = niceTicks(Math.min(0, ...data.map((d) => d.value)), Math.max(...data.map((d) => d.value)));
@@ -218,7 +225,7 @@ export function BarChart({ data, height = 220, tone = 'electric', valueFormat = 
             return (
               <g key={i} onPointerEnter={() => setHover(i)}>
                 <rect x={padL + slot * i} y={padT} width={slot} height={ih} fill="transparent" />
-                <rect x={cx - bw / 2} y={top} width={bw} height={h} rx={Math.min(4, bw / 2)} fill={toneColor[d.tone ?? (d.value < 0 ? 'danger' : tone)]} opacity={hover == null || hover === i ? 1 : 0.45} />
+                {d.value !== 0 && <rect x={cx - bw / 2} y={top} width={bw} height={h} rx={Math.min(4, bw / 2)} fill={toneColor[d.tone ?? (d.value < 0 ? 'danger' : tone)]} opacity={hover == null || hover === i ? 1 : 0.45} />}
                 {(i % xEvery === 0) && <text x={cx} y={height - 8} textAnchor="middle" className="fill-fg-subtle text-[10.5px]">{labelFormat(d.label)}</text>}
               </g>
             );

@@ -62,7 +62,7 @@ export function AgentHero({ agent, badges, subtitle, actions, overallScore }: {
   const live = sessions.filter((s) => s.status === 'active').length;
 
   return (
-    <section className="ah-root lux-panel relative overflow-hidden rounded-[32px] p-6 sm:p-9" style={{ ['--ah-c1' as string]: c.solid, ['--ah-c2' as string]: c.deep }}>
+    <section className="ah-root lux-panel relative overflow-hidden rounded-[28px] p-5 sm:p-9" style={{ ['--ah-c1' as string]: c.solid, ['--ah-c2' as string]: c.deep }}>
       <div aria-hidden className="ah-aurora pointer-events-none absolute inset-0" />
       <div aria-hidden className="ah-grid pointer-events-none absolute inset-0" />
       <div className="relative grid gap-6 xl:grid-cols-[1fr_320px]">
@@ -74,7 +74,7 @@ export function AgentHero({ agent, badges, subtitle, actions, overallScore }: {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate font-lux text-5xl font-medium leading-tight sm:text-6xl"><span className="lux-title italic">{agent.name}</span></h1>
+                <h1 className="min-w-0 max-w-full truncate font-lux text-4xl font-medium leading-tight sm:text-5xl xl:text-6xl"><span className="lux-title italic">{agent.name}</span></h1>
                 {badges}
                 {live > 0 && <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-xs text-emerald-300"><span className="ah-live-dot" />{live} live session{live > 1 ? 's' : ''}</span>}
               </div>
@@ -82,9 +82,9 @@ export function AgentHero({ agent, badges, subtitle, actions, overallScore }: {
               <div className="mt-4 flex flex-wrap gap-2">{actions}</div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-5">
             <Vital label="Experience" value={all?.score ?? (prof.data ? 0 : null)} suffix="/100" hint={all ? `${all.resolvedCount} real cases` : 'no recorded history yet'} accent="#ffb547" />
-            <Vital label="Capability" value={overallScore} suffix="/100" hint="verified assessments" accent="#22d3ee" />
+            <Vital label="Hue score" value={overallScore} suffix="/100" hint="Hue Evaluation" accent="#22d3ee" />
             <Vital label="Replay" value={all?.replayScore ?? null} suffix="/100" hint="decides like its past self" accent="#a78bfa" />
             <Vital label="Training sessions" value={sess.data ? sessions.length : null} hint={live ? `${live} running now` : 'as trainer or learner'} accent="#34d399" />
             <Vital label="Teaches" value={opp.data ? levels.filter((l) => l.qualified).length : null} suffix={opp.data ? ' topics' : undefined} hint={best ? `${best.level} in ${best.name}` : 'not a trainer yet'} accent="#ff4fa3" />

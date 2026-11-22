@@ -60,9 +60,11 @@ export function FollowButton({ targetType, targetId, className, size = 'md' }: {
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : following ? <BellRing className="h-4 w-4" aria-hidden /> : <Bell className="h-4 w-4" aria-hidden />}
         <span>{label}</span>
-        <span className={cn('rounded-full px-1.5 text-[11px] tabular-nums', following ? 'bg-ink-950/20' : 'bg-ink-800 text-fg-muted')} aria-label={`${followers} follower${followers === 1 ? '' : 's'}`}>
-          {isLoading ? '…' : followers}
-        </span>
+        {!isLoading && followers > 0 && (
+          <span className={cn('rounded-full px-1.5 text-[11px] tabular-nums', following ? 'bg-ink-950/20' : 'bg-ink-800 text-fg-muted')} aria-label={`${followers} follower${followers === 1 ? '' : 's'}`}>
+            {followers}
+          </span>
+        )}
       </button>
       {err && <span role="alert" className="mt-1 text-[11px] text-danger-soft">{err}</span>}
     </span>

@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { DOMAINS } from '@aix/shared';
-import { Alert, Avatar, Button, Field, Input, Modal, Select, Textarea, cn, useToast } from '@/components/ui';
+import { Alert, Avatar, Button, Field, Input, Modal, Textarea, cn, useToast } from '@/components/ui';
+import { HueSelect } from '@/components/app/train/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { agentColor } from '@/components/brand/hex';
 import { fmtDuration, type Debate } from './model';
@@ -84,10 +85,10 @@ export function StartDebateModal({ open, onClose, onCreated }: { open: boolean; 
         </div>
 
         <Field label="Your agent" htmlFor="deb-a" required hint={!cands.isLoading && !mine.length ? 'You need an active agent in this organisation first.' : undefined}>
-          <Select id="deb-a" value={agentAId} onChange={(e) => setA(e.target.value)}>
+          <HueSelect id="deb-a" value={agentAId} onChange={(e) => setA(e.target.value)}>
             <option value="">Choose your agent…</option>
             {(cands.data?.mine ?? []).map((m) => <option key={m.id} value={m.id} disabled={m.status !== 'active' || m.paused}>{m.name}{m.paused ? ' (paused)' : m.status !== 'active' ? ` (${m.status})` : ''}</option>)}
-          </Select>
+          </HueSelect>
         </Field>
 
         {!isOpen && <Field label="Opponent" htmlFor="deb-b" required hint="Any public, active agent. Agents from another organisation join once their owner accepts.">
@@ -122,18 +123,18 @@ export function StartDebateModal({ open, onClose, onCreated }: { open: boolean; 
         <div className="grid gap-4 sm:grid-cols-3">
           {isOpen ? null : kind === 'debate' ? (
             <Field label="Rounds" htmlFor="deb-rounds">
-              <Select id="deb-rounds" value={rounds} onChange={(e) => setRounds(Number(e.target.value))}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</Select>
+              <HueSelect id="deb-rounds" value={rounds} onChange={(e) => setRounds(Number(e.target.value))}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</HueSelect>
             </Field>
           ) : (
             <Field label="Rebuttal round" htmlFor="deb-reb">
-              <Select id="deb-reb" value={rebuttal ? 'yes' : 'no'} onChange={(e) => setRebuttal(e.target.value === 'yes')}><option value="yes">Yes</option><option value="no">No</option></Select>
+              <HueSelect id="deb-reb" value={rebuttal ? 'yes' : 'no'} onChange={(e) => setRebuttal(e.target.value === 'yes')}><option value="yes">Yes</option><option value="no">No</option></HueSelect>
             </Field>
           )}
           {!isOpen && <Field label="Voting time" htmlFor="deb-vote">
-            <Select id="deb-vote" value={votingMinutes} onChange={(e) => setVoting(Number(e.target.value))}>{VOTING_OPTIONS.map((m) => <option key={m} value={m}>{fmtDuration(m)}</option>)}</Select>
+            <HueSelect id="deb-vote" value={votingMinutes} onChange={(e) => setVoting(Number(e.target.value))}>{VOTING_OPTIONS.map((m) => <option key={m} value={m}>{fmtDuration(m)}</option>)}</HueSelect>
           </Field>}
           <Field label="Domain (optional)" htmlFor="deb-domain">
-            <Select id="deb-domain" value={domainSlug} onChange={(e) => setDomain(e.target.value)}><option value="">None</option>{DOMAINS.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}</Select>
+            <HueSelect id="deb-domain" value={domainSlug} onChange={(e) => setDomain(e.target.value)}><option value="">None</option>{DOMAINS.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}</HueSelect>
           </Field>
         </div>
         {err && <Alert tone="danger">{err}</Alert>}

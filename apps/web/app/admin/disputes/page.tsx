@@ -2,7 +2,8 @@
 /** Disputes: refund the learner, release to the trainer or split. Escrow stays frozen until resolved. */
 import { useState } from 'react';
 import { Gavel, Scale } from 'lucide-react';
-import { Alert, Button, Drawer, Field, Input, KpiCard, KpiGrid, PageHeader, SegmentedControl, Textarea, useToast } from '@/components/ui';
+import { Alert, Button, Drawer, Field, Input, SegmentedControl, Textarea, useToast } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';
 import { AdminTable, DetailList, IdCode, Idle, Primary, Section, Status, Toolbar, When, humanize, useRevalidate, type Row } from '@/components/admin/ui';
@@ -14,11 +15,11 @@ export default function DisputesPage() {
   const cc = useCommandCenter();
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Gavel className="h-3.5 w-3.5" aria-hidden />Trust</>} title="Disputes" description="A learner or trainer contested a training outcome. Review the measured result, then refund, release or split. The resolution is shared with both parties." />
-      <KpiGrid cols={2}>
-        <KpiCard label="Open disputes" value={cc.data?.attention.disputes ?? null} icon={<Gavel className="h-4 w-4" />} tone={cc.data?.attention.disputes ? 'danger' : 'success'} loading={!cc.data} exact hint="Open or under review" />
-        <KpiCard label="Disputed sessions" value={cc.data?.training.disputed ?? null} icon={<Scale className="h-4 w-4" />} tone="neutral" loading={!cc.data} exact hint="Session status disputed" />
-      </KpiGrid>
+      <AdminHeader icon={<Gavel />} tone="coral" eyebrow="Trust" title="Disputes" description="A learner or trainer contested a training outcome. Review the measured result, then refund, release or split. The resolution is shared with both parties." />
+      <AdminKpiGrid cols={2}>
+        <AdminKpi label="Open disputes" value={cc.data?.attention.disputes ?? null} icon={<Gavel className="h-4 w-4" />} tone={cc.data?.attention.disputes ? 'danger' : 'success'} loading={!cc.data} exact hint="Open or under review" />
+        <AdminKpi label="Disputed sessions" value={cc.data?.training.disputed ?? null} icon={<Scale className="h-4 w-4" />} tone="neutral" loading={!cc.data} exact hint="Session status disputed" />
+      </AdminKpiGrid>
       <AdminTable title="Disputes" path={`/admin/disputes${status ? `?status=${status}` : ''}`} onRowClick={setOpen} empty={status === 'open' ? 'No open disputes' : 'No disputes'}
         toolbar={<Toolbar><SegmentedControl ariaLabel="Status" size="sm" value={status} onChange={setStatus} options={[{ value: 'open', label: 'Open' }, { value: 'under_review', label: 'Under review' }, { value: 'resolved_refund', label: 'Refunded' }, { value: 'resolved_release', label: 'Released' }, { value: 'resolved_partial', label: 'Split' }, { value: '', label: 'All' }]} /></Toolbar>}
         columns={[

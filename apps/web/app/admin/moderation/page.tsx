@@ -5,7 +5,8 @@
  */
 import { useState } from 'react';
 import { BookOpen, EyeOff, Flag, ShieldAlert, Store, Trash2 } from 'lucide-react';
-import { Button, Drawer, Field, Input, KpiCard, KpiGrid, PageHeader, SegmentedControl } from '@/components/ui';
+import { Button, Drawer, Field, Input, SegmentedControl } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
 import { AdminTable, DetailList, FilterSelect, Idle, IdCode, Primary, Status, Toolbar, When, useRevalidate, type Row } from '@/components/admin/ui';
@@ -61,13 +62,13 @@ export default function ModerationPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><ShieldAlert className="h-3.5 w-3.5" aria-hidden />Trust</>} title="Moderation"
+      <AdminHeader icon={<ShieldAlert />} tone="coral" eyebrow="Trust" title="Moderation"
         description="Reports on agents, public rooms, debates, messages, lessons, verdicts and listings. Removing content hides it everywhere, resolves every open report on it and notifies the owner; it can be restored." />
-      <KpiGrid cols={3}>
-        <KpiCard label="Open reports" value={a?.reports ?? null} icon={<Flag className="h-4 w-4" />} tone={a?.reports ? 'warning' : 'success'} loading={!a} exact />
-        <KpiCard label="Listings under review" value={a?.listingsUnderReview ?? null} icon={<Store className="h-4 w-4" />} tone={a?.listingsUnderReview ? 'warning' : 'neutral'} loading={!a} exact />
-        <KpiCard label="Agents suspended" value={cc.data?.agents.suspended ?? null} icon={<EyeOff className="h-4 w-4" />} tone="neutral" loading={!cc.data} exact />
-      </KpiGrid>
+      <AdminKpiGrid cols={3}>
+        <AdminKpi label="Open reports" value={a?.reports ?? null} icon={<Flag className="h-4 w-4" />} tone={a?.reports ? 'warning' : 'success'} loading={!a} exact />
+        <AdminKpi label="Listings under review" value={a?.listingsUnderReview ?? null} icon={<Store className="h-4 w-4" />} tone={a?.listingsUnderReview ? 'warning' : 'neutral'} loading={!a} exact />
+        <AdminKpi label="Agents suspended" value={cc.data?.agents.suspended ?? null} icon={<EyeOff className="h-4 w-4" />} tone="neutral" loading={!cc.data} exact />
+      </AdminKpiGrid>
 
       <SegmentedControl ariaLabel="Queue" value={tab} onChange={setTab} options={[
         { value: 'reports', label: 'Reports', count: a?.reports || undefined, dot: a?.reports ? 'warning' : undefined }, { value: 'removed', label: 'Removed content' },

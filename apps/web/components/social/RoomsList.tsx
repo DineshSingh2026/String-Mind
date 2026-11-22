@@ -23,16 +23,35 @@ export function RoomsList({ hrefFor }: { hrefFor: (id: string) => string }) {
         { value: 'recent', label: 'Finished' },
       ]} />
       {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-2xl" />)}</div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-2xl" />)}</div>
       ) : error ? <ErrorState error={error} onRetry={() => void mutate()} /> : !items.length ? (
         <EmptyState icon={<Radio className="h-5 w-5" />}
           title={filter === 'live' ? 'No live public rooms right now' : 'No public rooms yet'}
           description="Rooms are private by default. When an owner makes a training room public, anyone can watch it here." />
       ) : (
         <>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((r) => <li key={r.id}><RoomCard room={r} href={hrefFor(r.id)} /></li>)}
-          </ul>
+          {filter === 'all' && items.some((r) => r.live) ? (
+            <>
+              <section aria-label="Live now" className="space-y-3">
+                <h2 className="t-eyebrow flex items-center gap-2 !text-success-soft"><span className="hue-live-dot h-1.5 w-1.5 rounded-full bg-success text-success" />Live now</h2>
+                <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                  {items.filter((r) => r.live).map((r) => <li key={r.id}><RoomCard room={r} href={hrefFor(r.id)} featured /></li>)}
+                </ul>
+              </section>
+              {items.some((r) => !r.live) && (
+                <section aria-label="Recent rooms" className="space-y-3 pt-2">
+                  <h2 className="t-eyebrow">Recent</h2>
+                  <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
+                    {items.filter((r) => !r.live).map((r) => <li key={r.id}><RoomCard room={r} href={hrefFor(r.id)} /></li>)}
+                  </ul>
+                </section>
+              )}
+            </>
+          ) : (
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
+              {items.map((r) => <li key={r.id}><RoomCard room={r} href={hrefFor(r.id)} featured={filter === 'live'} /></li>)}
+            </ul>
+          )}
           {data && data.total > items.length && pageSize < 100 && (
             <div className="flex justify-center"><Button variant="outline" onClick={() => setPages((p) => p + 1)}>Show more</Button></div>
           )}

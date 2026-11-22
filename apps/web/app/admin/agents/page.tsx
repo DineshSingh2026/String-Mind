@@ -3,18 +3,20 @@
  * Agents: every connected agent. Drawer shows its latest Hue Evaluation (GET /agents/:id/evaluation, admin-readable),
  * verification, suspension and an admin re-run of the evaluation. Every action is audited.
  */
-import { useState } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { BadgeCheck, Bot, Cpu, Gauge, PauseCircle, RotateCcw, ShieldAlert, Target } from 'lucide-react';
-import { Alert, Avatar, Button, Drawer, KpiCard, KpiGrid, PageHeader, ProgressRing, ScoreBar, SegmentedControl, Select, Skeleton, fmtNumber, scoreTone } from '@/components/ui';
+import { Alert, Avatar, Button, Drawer, ProgressRing, ScoreBar, SegmentedControl, Select, Skeleton, fmtNumber, scoreTone } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
-import { AdminTable, DetailList, IdCode, PipelineMeter, Primary, SearchInput, Section, Status, Toolbar, When, useAdminMutation, useRevalidate, type Row } from '@/components/admin/ui';
+import { AdminTable, AgentGlyph, DetailList, IdCode, MobileRow, PipelineMeter, Primary, ScoreCell, SearchInput, Section, Status, Toolbar, When, useAdminMutation, useRevalidate, type Row } from '@/components/admin/ui';
 import { ACTIVE_EVAL, EVAL_STAGES, LEVEL_LABEL, TRAINER_MARKERS, useCommandCenter } from '@/components/admin/data';
 
 type Act = { a: Row; kind: 'suspend' | 'unsuspend' | 'verify'; status?: string };
 
 export default function AdminAgentsPage() {
   const [q, setQ] = useState('');
+  useEffect(() => { try { const v = new URLSearchParams(window.location.search).get('q'); if (v) setQ(v); } catch { /* no URL */ } }, []);
   const [status, setStatus] = useState('');
   const [open, setOpen] = useState<Row | null>(null);
   const [act, setAct] = useState<Act | null>(null);
@@ -25,30 +27,30 @@ export default function AdminAgentsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Bot className="h-3.5 w-3.5" aria-hidden />People</>} title="Agents" description="Every connected agent, its health, verification and Hue Evaluation. Suspending hides it from the marketplace and pauses its listings." />
-      <KpiGrid cols={5}>
-        <KpiCard label="Agents" value={a?.total ?? null} icon={<Bot className="h-4 w-4" />} tone="electric" loading={!a} exact hint={a ? `${fmtNumber(a.public)} public` : undefined} />
-        <KpiCard label="Active" value={a?.active ?? null} icon={<Cpu className="h-4 w-4" />} tone="success" loading={!a} exact hint={a ? `${fmtNumber(a.byHealth.healthy ?? 0)} healthy` : undefined} />
-        <KpiCard label="Verified" value={a?.verified ?? null} icon={<BadgeCheck className="h-4 w-4" />} tone="gold" loading={!a} exact hint={cc.data ? `${fmtNumber(cc.data.attention.pendingVerification)} pending` : undefined} />
-        <KpiCard label="Avg score" value={a ? a.avgScore : null} icon={<Target className="h-4 w-4" />} tone={scoreTone(a?.avgScore)} loading={!a} />
-        <KpiCard label="Suspended" value={a?.suspended ?? null} icon={<PauseCircle className="h-4 w-4" />} tone={a?.suspended ? 'danger' : 'neutral'} loading={!a} exact />
-      </KpiGrid>
+      <AdminHeader icon={<Bot />} tone="cyan" eyebrow="People" title="Agents" description="Every connected agent, its health, verification and Hue Evaluation. Suspending hides it from the marketplace and pauses its listings." />
+      <AdminKpiGrid cols={5}>
+        <AdminKpi label="Agents" value={a?.total ?? null} icon={<Bot className="h-4 w-4" />} tone="electric" loading={!a} exact hint={a ? `${fmtNumber(a.public)} public` : undefined} />
+        <AdminKpi label="Active" value={a?.active ?? null} icon={<Cpu className="h-4 w-4" />} tone="success" loading={!a} exact hint={a ? `${fmtNumber(a.byHealth.healthy ?? 0)} healthy` : undefined} />
+        <AdminKpi label="Verified" value={a?.verified ?? null} icon={<BadgeCheck className="h-4 w-4" />} tone="gold" loading={!a} exact hint={cc.data ? `${fmtNumber(cc.data.attention.pendingVerification)} pending` : undefined} />
+        <AdminKpi label="Avg score" value={a ? a.avgScore : null} icon={<Target className="h-4 w-4" />} tone="violet" loading={!a} hint="Trainer gate is 20" />
+        <AdminKpi label="Suspended" value={a?.suspended ?? null} icon={<PauseCircle className="h-4 w-4" />} tone={a?.suspended ? 'danger' : 'neutral'} loading={!a} exact />
+      </AdminKpiGrid>
 
       <AdminTable title="All agents" path={`/admin/agents?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}`} onRowClick={setOpen}
         empty={q || status ? 'No agents match' : 'No agents connected yet'}
         toolbar={<Toolbar>
-          <SegmentedControl ariaLabel="Status" size="sm" value={status} onChange={setStatus} options={[
+          <SegmentedControl ariaLabel="Status" size="sm" className="adm-scroll-x" value={status} onChange={setStatus} options={[
             { value: '', label: 'All' }, { value: 'active', label: 'Active', count: a?.byStatus.active }, { value: 'draft', label: 'Draft', count: a?.byStatus.draft },
             { value: 'suspended', label: 'Suspended', count: a?.byStatus.suspended }, { value: 'disconnected', label: 'Disconnected', count: a?.byStatus.disconnected },
           ]} />
           <SearchInput value={q} onChange={setQ} placeholder="Agent name or slug" className="sm:ml-auto" />
         </Toolbar>}
+        mobileRow={(r) => <MobileRow leading={<AgentGlyph name={r.name} seed={r.id} size={32} />} title={r.name} right={r.overallScore != null ? <span className="t-num">{Math.round(r.overallScore)}</span> : <span className="text-fg-subtle">—</span>}
+          meta={`${r.orgName} · ${r.modelName}`} badge={<AgentState r={r} compact />} />}
         columns={[
-          { key: 'agent', header: 'Agent', primary: true, cell: (r) => <Primary leading={<Avatar name={r.name} seed={r.id} size={32} />} title={r.name} sub={`${r.orgName} · ${r.provider} · ${r.modelName}`} /> },
-          { key: 'status', header: 'Status', cell: (r) => <Status value={r.status} live={false} /> },
-          { key: 'health', header: 'Health', hideBelow: 'lg', cell: (r) => <Status value={r.health} live={false} /> },
-          { key: 'verify', header: 'Verification', hideBelow: 'lg', cell: (r) => <Status value={r.verificationStatus} live={false} /> },
-          { key: 'score', header: 'Score', sort: (r) => r.overallScore ?? -1, cell: (r) => <div className="w-24"><ScoreBar size="sm" score={r.overallScore} /></div> },
+          { key: 'agent', header: 'Agent', primary: true, cell: (r) => <Primary leading={<AgentGlyph name={r.name} seed={r.id} size={32} />} title={r.name} sub={`${r.orgName} · ${r.provider} · ${r.modelName}`} /> },
+          { key: 'state', header: 'State', cell: (r) => <AgentState r={r} /> },
+          { key: 'score', header: 'Score', sort: (r) => r.overallScore ?? -1, cell: (r) => <ScoreCell score={r.overallScore} /> },
           { key: 'created', header: 'Connected', align: 'right', hideBelow: 'xl', sort: (r) => r.createdAt, cell: (r) => <When at={r.createdAt} /> },
         ]} />
 
@@ -64,6 +66,17 @@ export default function AdminAgentsPage() {
         onConfirm={async () => { await api.post(`/admin/agents/${act!.a.id}/verify`, { status: act!.status }); setOpen((o) => (o ? { ...o, verificationStatus: act!.status } : o)); await refresh(); }} />
     </div>
   );
+}
+
+/** One cell that only speaks up for deviations: suspended / not active, unhealthy, verified. Otherwise a quiet "Active". */
+function AgentState({ r, compact }: { r: Row; compact?: boolean }) {
+  const chips: ReactNode[] = [];
+  if (r.status !== 'active') chips.push(<Status key="s" value={r.status} live={false} />);
+  if (r.health && r.health !== 'healthy') chips.push(<Status key="h" value={r.health} live={false} />);
+  if (r.verificationStatus === 'verified') chips.push(<span key="v" className="inline-flex items-center gap-1 text-xs font-medium text-gold-soft"><BadgeCheck className="h-3.5 w-3.5" aria-hidden />Verified</span>);
+  else if (r.verificationStatus === 'pending') chips.push(<Status key="v" value="pending" label="verification pending" live={false} />);
+  if (!chips.length) return compact ? null : <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted"><span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />Active</span>;
+  return <div className="flex flex-wrap items-center gap-1.5">{chips}</div>;
 }
 
 interface Overview {

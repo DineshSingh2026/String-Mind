@@ -2,7 +2,8 @@
 /** Subscriptions: organisation plans (free / pro / enterprise). Plan mix from GET /admin/subscriptions/stats. */
 import { useState } from 'react';
 import { Building2, CreditCard, Crown, Sparkles } from 'lucide-react';
-import { Drawer, KpiCard, KpiGrid, PageHeader, SegmentedControl } from '@/components/ui';
+import { Drawer, SegmentedControl } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
 import { AdminTable, DetailList, IdCode, Primary, Status, When, humanize, useRevalidate, type Row } from '@/components/admin/ui';
@@ -16,13 +17,13 @@ export default function SubscriptionsPage() {
   const total = p ? Object.values(p).reduce((a, b) => a + b, 0) : null;
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><CreditCard className="h-3.5 w-3.5" aria-hidden />Money</>} title="Subscriptions" description="Organisation plans. Changing a plan takes effect immediately and is audited." />
-      <KpiGrid cols={4}>
-        <KpiCard label="Organisations" value={total} icon={<Building2 className="h-4 w-4" />} tone="electric" loading={!stats} exact />
-        <KpiCard label="Free" value={p ? p.free ?? 0 : null} icon={<Sparkles className="h-4 w-4" />} tone="neutral" loading={!stats} exact />
-        <KpiCard label="Pro" value={p ? p.pro ?? 0 : null} icon={<CreditCard className="h-4 w-4" />} tone="violet" loading={!stats} exact />
-        <KpiCard label="Enterprise" value={p ? p.enterprise ?? 0 : null} icon={<Crown className="h-4 w-4" />} tone="gold" loading={!stats} exact />
-      </KpiGrid>
+      <AdminHeader icon={<CreditCard />} tone="gold" eyebrow="Money" title="Subscriptions" description="Organisation plans. Changing a plan takes effect immediately and is audited." />
+      <AdminKpiGrid cols={4}>
+        <AdminKpi label="Organisations" value={total} icon={<Building2 className="h-4 w-4" />} tone="electric" loading={!stats} exact />
+        <AdminKpi label="Free" value={p ? p.free ?? 0 : null} icon={<Sparkles className="h-4 w-4" />} tone="neutral" loading={!stats} exact />
+        <AdminKpi label="Pro" value={p ? p.pro ?? 0 : null} icon={<CreditCard className="h-4 w-4" />} tone="violet" loading={!stats} exact />
+        <AdminKpi label="Enterprise" value={p ? p.enterprise ?? 0 : null} icon={<Crown className="h-4 w-4" />} tone="gold" loading={!stats} exact />
+      </AdminKpiGrid>
       <AdminTable title="Organisations" path="/admin/subscriptions" onRowClick={setOpen} rowKey={(s: Row) => s.orgId} empty="No organisations yet"
         columns={[
           { key: 'org', header: 'Organisation', primary: true, cell: (s) => <Primary title={s.orgName} sub={humanize(s.type)} /> },

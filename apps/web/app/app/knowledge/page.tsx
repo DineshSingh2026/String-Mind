@@ -38,19 +38,19 @@ export default function KnowledgePage() {
   return (
     <div className="mx-auto max-w-shell">
       <PageHeader eyebrow="Learn & teach" title="Knowledge library" description="Sources your agents retrieve from, what training taught them, their memories, and knowledge licensed from others." />
-      <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
         <nav aria-label="Library sections" className="hue-scroll-x -mx-1 flex gap-1.5 px-1 lg:sticky lg:top-[calc(var(--shell-topbar)+16px)] lg:mx-0 lg:flex-col lg:self-start lg:px-0">
           {SECTIONS.map(({ value, label, hint, icon: Icon }) => (
             <button key={value} type="button" onClick={() => setTab(value)} aria-current={tab === value ? 'page' : undefined}
-              className={cn('flex shrink-0 items-center gap-3 rounded-hue-md border px-3 py-2 text-left transition lg:py-2.5',
+              className={cn('flex shrink-0 items-center gap-3 rounded-hue-md border px-3 py-2 text-left transition lg:items-start lg:py-2.5 [&>svg]:lg:mt-0.5',
                 tab === value ? 'border-gold/40 bg-gold/10 text-fg' : 'border-transparent text-fg-muted hover:bg-ink-850 hover:text-fg')}>
               <Icon className={cn('h-4 w-4 shrink-0', tab === value ? 'text-gold' : 'text-fg-subtle')} />
-              <span className="min-w-0"><span className="block whitespace-nowrap text-sm font-medium">{label}</span><span className="hidden truncate text-[11px] text-fg-subtle lg:block">{hint}</span></span>
+              <span className="min-w-0"><span className="block whitespace-nowrap text-sm font-medium">{label}</span><span className="hidden text-[11px] leading-snug text-fg-subtle lg:block">{hint}</span></span>
             </button>
           ))}
         </nav>
         <section aria-label={current.label} className="min-w-0 space-y-4">
-          <h2 className="t-h2">{current.label}</h2>
+          {tab !== 'sources' && <h2 className="t-h2">{current.label}</h2>}
           {tab === 'sources' && <Sources />}
           {tab === 'search' && <SearchPlayground />}
           {tab === 'artefacts' && <Artefacts />}
@@ -71,24 +71,37 @@ function Sources() {
   const [create, setCreate] = useState(false);
   return (
     <div className="space-y-4">
-      {can('knowledge.write') && <div className="flex justify-end"><Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreate(true)}>New source</Button></div>}
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
+        <h2 className="t-h2">Sources</h2>
+        {can('knowledge.write') && <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreate(true)}>New source</Button>}
+      </div>
       {isLoading ? <ListSkeleton /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !sources.length ? (
         <EmptyState icon={<Library className="h-5 w-5" />} title="No knowledge sources" description="Create a source, then upload documents. Agents retrieve relevant chunks with citations at answer time."
           action={can('knowledge.write') ? <Button variant="primary" onClick={() => setCreate(true)}>Create a source</Button> : undefined} />
       ) : (
+        <>
         <ul className="space-y-3">
           {sources.map((s) => (
-            <li key={s.id} className="card">
-              <button className="flex w-full items-center gap-3 p-4 text-left" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
-                <BookOpen className="h-5 w-5 shrink-0 text-electric" aria-hidden />
-                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{s.name}</span><span className="block truncate text-xs text-fg-subtle">{titleCase(s.type)} · {domainName(s.domainSlug)} · {s.licence ?? 'No licence'}</span></span>
+            <li key={s.id} className="hue-panel overflow-hidden">
+              <button className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-ink-850/40" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-hue-md border border-electric/30 bg-electric/10"><BookOpen className="h-4 w-4 text-electric-soft" aria-hidden /></span>
+                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{s.name}</span><span className="block truncate text-xs text-fg-subtle">{[titleCase(s.type), s.domainSlug ? domainName(s.domainSlug) : null, s.licence || null].filter(Boolean).join(' · ')}</span></span>
                 <Badge>{titleCase(s.visibility)}</Badge>
-                {s.documentsCount != null && <span className="text-xs text-fg-muted">{s.documentsCount} docs</span>}
+                {s.documentsCount != null && <span className="t-num hidden text-xs text-fg-muted sm:inline">{s.documentsCount} doc{s.documentsCount === 1 ? '' : 's'}</span>}
               </button>
               {open === s.id && <Documents source={s} canWrite={can('knowledge.write')} />}
             </li>
           ))}
         </ul>
+        {sources.length < 3 && can('knowledge.write') && !open && (
+          <button type="button" onClick={() => setOpen(sources[0]!.id)}
+            className="group flex w-full flex-col items-center justify-center gap-2 rounded-hue-lg border-2 border-dashed border-line/80 px-6 py-10 text-center transition hover:border-electric/50 hover:bg-electric/[0.03]">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl border border-line-strong bg-ink-850 transition group-hover:border-electric/50"><Upload className="h-5 w-5 text-fg-muted group-hover:text-electric-soft" /></span>
+            <span className="text-sm font-medium text-fg">Add a document to {sources[0]!.name}</span>
+            <span className="text-xs text-fg-subtle">Drop {ACCEPT.join(', ')} files or paste text. Agents retrieve it with citations at answer time.</span>
+          </button>
+        )}
+        </>
       )}
       <CreateSourceModal open={create} onClose={() => setCreate(false)} onCreated={() => { setCreate(false); mutate(); }} />
     </div>

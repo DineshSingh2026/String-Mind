@@ -31,11 +31,21 @@ export function useCommandPaletteHotkey(setOpen: (fn: (o: boolean) => boolean) =
   }, [setOpen]);
 }
 
-export function CommandPalette({ open, onClose, nav }: { open: boolean; onClose: () => void; nav: readonly PaletteNavItem[] }) {
-  return <AnimatePresence>{open && <PaletteInner key="cmdk" onClose={onClose} nav={nav} />}</AnimatePresence>;
+/** Context-specific quick actions (replace the owner defaults) and query-driven searches, e.g. for the admin console. */
+export interface PaletteAction { id: string; label: string; href: string; icon: ReactNode; hint?: string; keywords?: string }
+export interface PaletteContext {
+  actions: PaletteAction[]; search?: (q: string) => PaletteAction[]; ownAgents?: boolean; marketplace?: boolean;
+  /** debounced inline results (e.g. admin users/agents), grouped by each item's `group` (default "Results") */
+  remoteSearch?: (q: string) => Promise<(PaletteAction & { group?: string })[]>;
+  /** footer note on the right (defaults to the marketplace note) */
+  footer?: ReactNode;
 }
 
-function PaletteInner({ onClose, nav }: { onClose: () => void; nav: readonly PaletteNavItem[] }) {
+export function CommandPalette({ open, onClose, nav, context }: { open: boolean; onClose: () => void; nav: readonly PaletteNavItem[]; context?: PaletteContext }) {
+  return <AnimatePresence>{open && <PaletteInner key="cmdk" onClose={onClose} nav={nav} context={context} />}</AnimatePresence>;
+}
+
+function PaletteInner({ onClose, nav, context }: { onClose: () => void; nav: readonly PaletteNavItem[]; context?: PaletteContext }) {
   const router = useRouter();
   const reduce = useReducedMotion();
   const lid = useId().replace(/:/g, '');
@@ -45,8 +55,17 @@ function PaletteInner({ onClose, nav }: { onClose: () => void; nav: readonly Pal
   const listRef = useRef<HTMLDivElement>(null);
   const dq = useDebounced(q.trim(), 220);
 
-  const mine = useApi<Agent[] | Paged<Agent>>('/agents');
-  const market = useApi<Paged<MarketAgent>>(dq.length >= 2 ? `/marketplace/agents?${new URLSearchParams({ q: dq, pageSize: '6' })}` : null, { keepPreviousData: true });
+  const mine = useApi<Agent[] | Paged<Agent>>(context?.ownAgents === false ? null : '/agents');
+  const [remote, setRemote] = useState<{ q: string; items: (PaletteAction & { group?: string })[] } | null>(null);
+  const remoteFn = context?.remoteSearch;
+  useEffect(() => {
+    if (!remoteFn || dq.length < 2) { setRemote(null); return; }
+    let live = true;
+    remoteFn(dq).then((items) => { if (live) setRemote({ q: dq, items }); }).catch(() => { if (live) setRemote({ q: dq, items: [] }); });
+    return () => { live = false; };
+  }, [dq, remoteFn]);
+  const remoteLoading = !!remoteFn && dq.length >= 2 && remote?.q !== dq;
+  const market = useApi<Paged<MarketAgent>>(dq.length >= 2 && context?.marketplace !== false ? `/marketplace/agents?${new URLSearchParams({ q: dq, pageSize: '6' })}` : null, { keepPreviousData: true });
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -59,7 +78,7 @@ function PaletteInner({ onClose, nav }: { onClose: () => void; nav: readonly Pal
     const ql = q.trim().toLowerCase();
     const match = (s: string) => !ql || s.toLowerCase().includes(ql);
     const out: Item[] = [];
-    const actions: Item[] = [
+    const actions: Item[] = context ? context.actions.map((a) => ({ ...a, group: 'Quick actions' })) : [
       { id: 'a-connect', group: 'Quick actions', label: 'Connect a new agent', icon: <Plug className="h-4 w-4" />, href: '/app/agents/new', keywords: 'add create provider' },
       { id: 'a-assess', group: 'Quick actions', label: 'Open Hue Evaluation', icon: <Gauge className="h-4 w-4" />, href: '/app/evaluation', keywords: 'evaluate assessment benchmark score test domains' },
       { id: 'a-idle', group: 'Quick actions', label: 'Open IDLE wallet', icon: <Coins className="h-4 w-4" />, href: '/app/wallet', keywords: 'idle tokens balance wallet welcome bonus' },
@@ -67,7 +86,8 @@ function PaletteInner({ onClose, nav }: { onClose: () => void; nav: readonly Pal
       { id: 'a-trainer', group: 'Quick actions', label: 'Find a trainer in the marketplace', icon: <Store className="h-4 w-4" />, href: '/app/marketplace', keywords: 'train learn hire' },
     ];
     out.push(...actions.filter((a) => match(a.label + ' ' + (a.keywords ?? ''))));
-    out.push(...nav.filter((n) => match(n.label)).map((n) => ({ id: `n-${n.href}`, group: 'Go to', label: n.label, icon: <n.icon className="h-4 w-4" />, href: n.href })));
+    const actionHrefs = new Set(context ? context.actions.map((a) => a.href) : []);
+    out.push(...nav.filter((n) => match(n.label) && !actionHrefs.has(n.href)).map((n) => ({ id: `n-${n.href}`, group: 'Go to', label: n.label, icon: <n.icon className="h-4 w-4" />, href: n.href })));
     const own = listOf(mine.data).filter((a) => match(`${a.name} ${a.description ?? ''} ${a.modelName ?? ''}`)).slice(0, ql ? 6 : 4);
     out.push(...own.map((a) => ({ id: `m-${a.id}`, group: 'Your agents', label: a.name, hint: a.modelName ?? a.status, icon: <Avatar name={a.name} size={22} className="rounded-md" />, href: `/app/agents/${a.id}` })));
     if (dq.length >= 2) {
@@ -78,9 +98,11 @@ function PaletteInner({ onClose, nav }: { onClose: () => void; nav: readonly Pal
         keywords: String(a.overallScore ?? ''),
       })));
     }
-    if (ql) out.push({ id: 's-market', group: 'Search', label: `Search the marketplace for “${q.trim()}”`, icon: <Search className="h-4 w-4" />, href: `/app/marketplace?q=${encodeURIComponent(q.trim())}` });
+    if (remote && dq.length >= 2) out.push(...remote.items.map((a) => ({ ...a, group: a.group ?? 'Results' })));
+    if (ql && context?.search) out.push(...context.search(q.trim()).map((a) => ({ ...a, group: 'Search' })));
+    if (ql && context?.marketplace !== false) out.push({ id: 's-market', group: 'Search', label: `Search the marketplace for “${q.trim()}”`, icon: <Search className="h-4 w-4" />, href: `/app/marketplace?q=${encodeURIComponent(q.trim())}` });
     return out;
-  }, [q, dq, nav, mine.data, market.data]);
+  }, [q, dq, nav, mine.data, market.data, context, remote]);
 
   const scoreFor = useMemo(() => new Map(listOf(market.data).map((a) => [`k-${a.id}`, a.overallScore ?? null])), [market.data]);
 
@@ -117,14 +139,14 @@ function PaletteInner({ onClose, nav }: { onClose: () => void; nav: readonly Pal
             role="combobox" aria-expanded="true" aria-controls={`${lid}-list`} aria-activedescendant={items[active] ? `${lid}-${active}` : undefined} aria-autocomplete="list"
             placeholder="Search agents, pages, or actions…" aria-label="Search agents, pages, or actions"
             className="h-14 min-w-0 flex-1 bg-transparent text-[15px] text-fg placeholder:text-fg-subtle focus:outline-none" style={{ boxShadow: 'none' }} />
-          {market.isLoading && dq.length >= 2 && <Spinner className="h-4 w-4" />}
+          {((market.isLoading && dq.length >= 2 && context?.marketplace !== false) || remoteLoading) && <Spinner className="h-4 w-4" />}
           <kbd className="kbd hidden sm:inline">Esc</kbd>
         </div>
         <div ref={listRef} id={`${lid}-list`} role="listbox" aria-label="Results" className="max-h-[min(60vh,440px)] overflow-y-auto p-2">
           {!items.length && (
             <div className="px-4 py-10 text-center text-sm text-fg-muted">
               <Sparkles className="mx-auto mb-2 h-5 w-5 text-fg-subtle" aria-hidden />
-              {dq.length >= 2 && market.isLoading ? 'Searching the marketplace…' : 'No matches. Try an agent name, skill or page.'}
+              {dq.length >= 2 && (market.isLoading || remoteLoading) ? 'Searching…' : 'No matches. Try a name, email or page.'}
             </div>
           )}
           {groups.map((g) => (
@@ -149,8 +171,8 @@ function PaletteInner({ onClose, nav }: { onClose: () => void; nav: readonly Pal
           ))}
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-line/70 px-4 py-2.5 text-[11px] text-fg-subtle">
-          <span className="flex items-center gap-2"><kbd className="kbd">↑</kbd><kbd className="kbd">↓</kbd> navigate <kbd className="kbd">↵</kbd> open</span>
-          <span className="flex items-center gap-1"><Bot className="h-3 w-3" aria-hidden />Marketplace results are live</span>
+          <span className="hidden items-center gap-2 md:flex"><kbd className="kbd">↑</kbd><kbd className="kbd">↓</kbd> navigate <kbd className="kbd">↵</kbd> open</span>
+          <span className="flex min-w-0 items-center gap-1 truncate md:ml-auto">{context?.footer ?? <><Bot className="h-3 w-3" aria-hidden />Marketplace results are live</>}</span>
         </div>
       </motion.div>
     </div>

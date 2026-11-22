@@ -1,8 +1,8 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { KeyRound, LogOut, Monitor, ShieldCheck, ShieldOff, Trash2, User } from 'lucide-react';
-import { Alert, Badge, Button, ErrorState, Field, Input, Modal, PageHeader, Tabs, fmtDateTime } from '@/components/ui';
+import { Bell, Building2, KeyRound, LogOut, Monitor, ShieldCheck, ShieldOff, Trash2, User } from 'lucide-react';
+import { Alert, Avatar, Badge, Button, ErrorState, Field, Input, Modal, PageHeader, StatusChip, Tabs, fmtDateTime } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { encodeQr, qrToSvgPath } from '@/components/app/qr';
@@ -16,7 +16,8 @@ export default function SettingsPage() {
   const [tab, setTab] = useState<TabKey>('profile');
   return (
     <div className="space-y-6">
-      <PageHeader title="Settings" description="Your profile, password, two-factor authentication and sessions." />
+      <PageHeader eyebrow={<><User className="h-3.5 w-3.5" />Account</>} title="Settings" description="Your profile, password, two-factor authentication and sessions."
+        actions={<><Button variant="ghost" href="/app/notifications" icon={<Bell className="h-4 w-4" />}>Notifications</Button><Button variant="outline" href="/app/organisation" icon={<Building2 className="h-4 w-4" />}>Organisation &amp; team</Button></>} />
       <Tabs value={tab} onChange={setTab} tabs={[{ value: 'profile', label: 'Profile' }, { value: 'security', label: 'Password & MFA' }, { value: 'sessions', label: 'Active sessions' }, { value: 'danger', label: 'Delete account' }]} />
       <div className="max-w-3xl space-y-6">
         {tab === 'profile' && <Profile />}
@@ -35,6 +36,18 @@ function Profile() {
   const { busy, run } = useAction();
   return (
     <Section title="Profile" action={<User className="h-4 w-4 text-fg-subtle" aria-hidden />}>
+      <div className="relative mb-6 flex items-center gap-4 overflow-hidden rounded-2xl border border-line/60 bg-ink-950/40 p-4">
+        <div aria-hidden className="hue-hexgrid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_right,black,transparent_70%)]" />
+        <span className="relative rounded-full bg-gradient-to-br from-gold/70 via-magenta/40 to-cyan/60 p-[2px]"><Avatar name={me?.user.name ?? 'You'} size={52} className="rounded-full" /></span>
+        <div className="relative min-w-0 flex-1">
+          <p className="truncate font-display text-lg font-semibold">{me?.user.name}</p>
+          <p className="truncate text-sm text-fg-muted">{me?.user.email}</p>
+        </div>
+        <div className="relative hidden flex-col items-end gap-1.5 sm:flex">
+          {me?.org && <StatusChip size="sm" tone="gold">{me.org.plan} plan</StatusChip>}
+          <StatusChip size="sm" tone={me?.user.mfaEnabled ? 'success' : 'neutral'} dot>{me?.user.mfaEnabled ? 'MFA on' : 'MFA off'}</StatusChip>
+        </div>
+      </div>
       <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); const r = await run('p', () => api.patch('/auth/me', { name: name.trim(), ...(avatarUrl.trim() ? { avatarUrl: avatarUrl.trim() } : {}) }), 'Profile updated'); if (r !== undefined) refresh(); }}>
         <Field label="Email" htmlFor="em" hint="Contact support to change your email."><Input id="em" value={me?.user.email ?? ''} disabled /></Field>
         <Field label="Full name" htmlFor="nm" required><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} /></Field>

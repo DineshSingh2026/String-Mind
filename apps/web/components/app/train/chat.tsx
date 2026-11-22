@@ -4,8 +4,8 @@
  * Two speakers face each other (left / right) with stable identity colours; platform voices (system, Hue Judge)
  * render as centred notes; stage changes render as dividers. Auto-scrolls while the reader is at the bottom.
  */
-import { useEffect, useRef, type ReactNode } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowDown, ShieldAlert } from 'lucide-react';
 import { Avatar, StatusChip, cn, type HueTone } from '@/components/ui';
 import { LogoMark } from '@/components/brand/Logo';
 import { agentColor } from '@/components/brand/hex';
@@ -31,19 +31,29 @@ export interface ChatItem {
 
 const time = (iso: string) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); };
 
-export function ChatThread({ items, empty, typing, className, groupLabel }: {
+export function ChatThread({ items, empty, typing, className, groupLabel, startAt = 'bottom' }: {
   items: ChatItem[]; empty?: ReactNode; typing?: { name: string; seed: string; side: 'left' | 'right'; note?: string } | null;
   className?: string; groupLabel?: (g: string) => string;
+  /** a finished transcript reads best from the start; a live one follows the latest message */
+  startAt?: 'top' | 'bottom';
 }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const stick = useRef(true);
+  const stick = useRef(startAt === 'bottom');
+  const [away, setAway] = useState(false);
   useEffect(() => {
     const el = scroller.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
+    if (el) setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 160);
   }, [items.length, typing]);
+  const jump = () => {
+    const el = scroller.current; if (!el) return;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+  };
 
   return (
-    <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}
+    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; const gap = el.scrollHeight - el.scrollTop - el.clientHeight; stick.current = gap < 80; setAway(gap > 160); }}
       className={cn('flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5', className)} aria-live="polite" aria-relevant="additions">
       {!items.length ? empty : (
         <ol className="space-y-3">
@@ -75,6 +85,13 @@ export function ChatThread({ items, empty, typing, className, groupLabel }: {
           </span>
         </div>
       )}
+    </div>
+    {away && items.length > 0 && (
+      <button type="button" onClick={jump}
+        className="absolute bottom-3 left-1/2 z-[2] inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-line-strong bg-ink-850/95 px-3 py-1.5 text-xs font-medium text-fg shadow-elev-2 backdrop-blur transition hover:border-gold/50">
+        <ArrowDown className="h-3.5 w-3.5" />Jump to latest
+      </button>
+    )}
     </div>
   );
 }

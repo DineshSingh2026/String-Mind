@@ -11,7 +11,7 @@ import { clsx as cn } from 'clsx';
 import { IdleToken } from '@/components/brand/IdleToken';
 import { Avatar } from '@/components/ui';
 
-const iconBtn = 'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line/70 bg-ink-900/70 text-fg-muted transition hover:border-line-strong hover:bg-ink-800 hover:text-fg';
+const iconBtn = 'relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-line/70 bg-ink-900/70 text-fg-muted transition hover:border-line-strong hover:bg-ink-800 hover:text-fg';
 
 export function IconButton({ label, icon, href, onClick, badge, className }: { label: string; icon: ReactNode; href?: string; onClick?: () => void; badge?: ReactNode; className?: string }) {
   const inner = <>{icon}{badge}</>;
@@ -25,7 +25,7 @@ export function NotificationButton({ count, href, onClick }: { count?: number | 
   const n = count ?? 0;
   return (
     <IconButton label={`Notifications${n ? `, ${n} unread` : ''}`} href={href} onClick={onClick} icon={<Bell className="h-[18px] w-[18px]" />}
-      badge={n > 0 ? <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-coral px-1 text-[10px] font-bold text-ink-950 ring-2 ring-ink-950">{n > 99 ? '99+' : n}</span> : null} />
+      badge={n > 0 ? <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gold-sheen px-1 text-[9.5px] font-bold tabular-nums text-ink-950 ring-2 ring-ink-950">{n > 9 ? '9+' : n}</span> : null} />
   );
 }
 
@@ -33,10 +33,10 @@ export function NotificationButton({ count, href, onClick }: { count?: number | 
 export function WalletChip({ amount, href = '/app/wallet', loading, className }: { amount: number | null | undefined; href?: string; loading?: boolean; className?: string }) {
   return (
     <Link href={href} aria-label={amount == null ? 'IDLE wallet' : `IDLE wallet, ${amount.toLocaleString('en-IN')} IDLE available`}
-      className={cn('inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-gold/30 bg-gold/[0.07] pl-2 pr-3 text-sm font-semibold text-gold-soft transition hover:border-gold/60 hover:bg-gold/[0.12]', className)}>
+      className={cn('inline-flex h-9 shrink-0 items-center gap-2 rounded-[10px] border border-line/70 bg-ink-900/70 pl-1.5 pr-3 text-[13px] font-semibold text-fg transition hover:border-line-strong hover:bg-ink-800', className)}>
       <IdleToken size={20} />
       {loading || amount == null ? <span className="ax-shimmer h-3.5 w-12 rounded bg-ink-700" /> : <span className="t-num tabular-nums">{Math.round(amount).toLocaleString('en-IN')}</span>}
-      <span className="hidden text-[10.5px] font-semibold tracking-[0.1em] text-gold/80 sm:inline">IDLE</span>
+      <span className="hidden text-[10px] font-semibold tracking-[0.12em] text-fg-subtle sm:inline">IDLE</span>
     </Link>
   );
 }
@@ -58,7 +58,7 @@ export function SearchTrigger({ onOpen, placeholder = 'Search or jump to…', cl
   useEffect(() => { setMac(/Mac|iPhone|iPad/.test(navigator.platform)); }, []);
   return (
     <button type="button" onClick={onOpen} aria-label={`${placeholder} (command palette)`} aria-keyshortcuts="Control+K Meta+K"
-      className={cn('group flex h-10 w-full min-w-0 items-center gap-2.5 rounded-xl border border-line/70 bg-ink-900/70 px-3 text-left text-sm text-fg-subtle transition hover:border-line-strong hover:text-fg-muted', className)}>
+      className={cn('group flex h-9 w-full min-w-0 items-center gap-2.5 rounded-[10px] border border-line/70 bg-ink-900/70 px-3 text-left text-sm text-fg-subtle transition hover:border-line-strong hover:text-fg-muted', className)}>
       <Search className="h-4 w-4 shrink-0 transition group-hover:text-gold" aria-hidden />
       <span className="min-w-0 flex-1 truncate">{placeholder}</span>
       <span className="hidden shrink-0 items-center gap-1 md:flex"><kbd className="kbd">{mac ? '⌘' : 'Ctrl'}</kbd><kbd className="kbd">K</kbd></span>
@@ -88,8 +88,8 @@ export function UserMenu({ name, subtitle, email, avatarSeed, sections }: {
   return (
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}
-        className="flex h-10 items-center gap-2 rounded-xl border border-transparent pl-1 pr-1 transition hover:border-line/70 hover:bg-ink-900/70 md:pr-2">
-        <span className="rounded-full bg-gradient-to-br from-gold/70 via-magenta/40 to-cyan/60 p-[1.5px]"><Avatar name={name} seed={avatarSeed} size={30} className="rounded-full" /></span>
+        className="flex h-9 items-center gap-2 rounded-[10px] border border-transparent pl-1 pr-1 transition hover:border-line/70 hover:bg-ink-900/70 md:pr-2">
+        <span className="rounded-full bg-gradient-to-br from-gold/70 via-magenta/40 to-cyan/60 p-[1.5px]"><Avatar name={name} seed={avatarSeed} size={28} className="rounded-full" /></span>
         <span className="hidden min-w-0 max-w-[140px] text-left leading-tight 2xl:block"><span className="block truncate text-[13px] font-medium text-fg">{name}</span>{subtitle && <span className="block truncate text-[11px] text-fg-subtle">{subtitle}</span>}</span>
         <ChevronDown className={cn('hidden h-4 w-4 text-fg-subtle transition-transform md:block', open && 'rotate-180')} />
       </button>

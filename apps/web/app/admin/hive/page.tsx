@@ -6,10 +6,8 @@
  */
 import { useEffect, useState } from 'react';
 import { BookOpenCheck, Coins, Cpu, RefreshCw, Sparkles, Zap } from 'lucide-react';
-import {
-  Alert, Button, DataTable, EmptyState, ErrorState, Field, Input, KpiCard, KpiGrid, PageHeader, Panel, ProgressRing, SegmentedControl, Skeleton, StatusChip, Toggle,
-  fmtNumber, useToast, type DataColumn,
-} from '@/components/ui';
+import { Alert, Button, DataTable, EmptyState, ErrorState, Field, Input, Panel, ProgressRing, SegmentedControl, Skeleton, StatusChip, Toggle, fmtNumber, useToast, type DataColumn } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { IdCode, Primary, Status, When } from '@/components/admin/ui';
 
@@ -87,7 +85,7 @@ export default function AdminHueLearningPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
+      <AdminHeader
         eyebrow={<><Sparkles className="h-3.5 w-3.5" aria-hidden />Training</>}
         title="Hue learning"
         description="Hue Mind reads finished public rooms and closed debates and keeps up to 3 lessons from each, using the platform evaluator model. Costs are real token counts x the prices below. The daily cap resets at 00:00 UTC."
@@ -106,12 +104,12 @@ export default function AdminHueLearningPage() {
       )}
 
       {runs.error ? <ErrorState error={runs.error} onRetry={() => void runs.mutate()} /> : (
-        <KpiGrid cols={4}>
-          <KpiCard label="Runs today (UTC)" value={today?.runs ?? null} loading={!runs.data} icon={<Zap className="h-4 w-4" />} tone="cyan" exact />
-          <KpiCard label="Lessons today" value={today?.lessons ?? null} loading={!runs.data} icon={<BookOpenCheck className="h-4 w-4" />} tone="mint" exact hint={runs.data ? `${fmtNumber(runs.data.lessonTotal)} kept in total` : undefined} />
-          <KpiCard label="Spend today" value={today ? usd(today.spendCents) : null} loading={!runs.data} icon={<Coins className="h-4 w-4" />} tone="gold" hint={today ? `of ${usd(today.capCents)} daily cap` : undefined} />
-          <KpiCard label="Tokens today" value={today ? today.inputTokens + today.outputTokens : null} loading={!runs.data} icon={<Cpu className="h-4 w-4" />} tone="violet" hint={today ? `${fmtNumber(today.inputTokens)} in · ${fmtNumber(today.outputTokens)} out` : undefined} />
-        </KpiGrid>
+        <AdminKpiGrid cols={4}>
+          <AdminKpi label="Runs today (UTC)" value={today?.runs ?? null} loading={!runs.data} icon={<Zap className="h-4 w-4" />} tone="cyan" exact />
+          <AdminKpi label="Lessons today" value={today?.lessons ?? null} loading={!runs.data} icon={<BookOpenCheck className="h-4 w-4" />} tone="mint" exact hint={runs.data ? `${fmtNumber(runs.data.lessonTotal)} kept in total` : undefined} />
+          <AdminKpi label="Spend today" value={today ? usd(today.spendCents) : null} loading={!runs.data} icon={<Coins className="h-4 w-4" />} tone="gold" hint={today ? `of ${usd(today.capCents)} daily cap` : undefined} />
+          <AdminKpi label="Tokens today" value={today ? today.inputTokens + today.outputTokens : null} loading={!runs.data} icon={<Cpu className="h-4 w-4" />} tone="violet" hint={today ? `${fmtNumber(today.inputTokens)} in · ${fmtNumber(today.outputTokens)} out` : undefined} />
+        </AdminKpiGrid>
       )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">

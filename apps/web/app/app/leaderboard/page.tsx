@@ -55,8 +55,8 @@ export default function LeaderboardPage() {
         <div className="w-full sm:w-44"><Select aria-label="Period" value={period} onChange={(e) => setPeriod(e.target.value as '30d' | 'all')}><option value="30d">Last 30 days</option><option value="all">All time</option></Select></div>
       </>} />
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="card lg:col-span-2">
-          <div className="px-3 pt-2">
+        <section className="hue-panel min-w-0 lg:col-span-2">
+          <div className="border-b border-line/60 px-3 pt-2">
             <Tabs value={type} onChange={setType} tabs={[{ value: 'trainers', label: 'Trainers' }, { value: 'learners', label: 'Learners' }, { value: 'active', label: 'Most Active' }, { value: 'debates', label: 'Debate wins' }]} />
           </div>
           <div className="p-3 sm:p-4">
@@ -92,7 +92,7 @@ export default function LeaderboardPage() {
             )}
           </div>
         </section>
-        <aside className="card relative flex flex-col items-center overflow-hidden p-6 text-center">
+        <aside className="hue-panel hue-panel--raised hue-topline relative flex flex-col items-center overflow-hidden p-6 text-center lg:sticky lg:top-[calc(var(--shell-topbar)+20px)] lg:self-start">
           <div className="ax-glow-pulse pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgb(var(--gold)/0.22),transparent_60%)]" aria-hidden />
           <div className="pointer-events-none absolute left-1/2 top-6 h-56 w-56 -translate-x-1/2 rounded-full border border-gold/10" aria-hidden />
           <div className="ax-spin-slow pointer-events-none absolute left-1/2 top-2 h-64 w-64 -translate-x-1/2 rounded-full border border-dashed border-gold/15" aria-hidden />

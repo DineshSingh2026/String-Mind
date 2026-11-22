@@ -36,13 +36,16 @@ export interface ShellNavGroup { label: string; items: ShellNavItem[] }
 export interface DashboardShellProps {
   nav: ShellNavGroup[];
   /** where the logo links, and an optional tag chip next to it (e.g. "ADMIN") */
-  brand: { href: string; tag?: string };
+  /** `full` shows the "Hue Mind" wordmark in the mobile/tablet top bar instead of the short "Hue" */
+  brand: { href: string; tag?: string; full?: boolean };
   /** localStorage key for the collapsed state */
   storageKey?: string;
   /** pill nav for the current area (PillNav). Shown in the top bar on 2xl+, as a row under it below 2xl. */
   topNav?: ReactNode;
   /** show the topNav row under the top bar on phones (default true; turn off when bottom tabs cover it) */
   topNavMobile?: boolean;
+  /** show the topNav as a second row under the top bar below 2xl (default true; turn off when the sidebar/drawer already covers it) */
+  topNavRow?: boolean;
   /** search / command palette trigger. `searchCompact` is the icon-only version for phones. */
   search?: ReactNode;
   searchCompact?: ReactNode;
@@ -128,7 +131,7 @@ function ShellNav({ nav, path, rootHref, collapsed, onNavigate, layoutId }: {
   );
 }
 
-export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed', topNav, topNavMobile = true, search, searchCompact, status, actions, user, sidebarFooter, sidebarExtra, mobileTabs, background, maxWidth = 'shell', children }: DashboardShellProps) {
+export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed', topNav, topNavMobile = true, topNavRow = true, search, searchCompact, status, actions, user, sidebarFooter, sidebarExtra, mobileTabs, background, maxWidth = 'shell', children }: DashboardShellProps) {
   const path = usePathname() ?? '';
   const reduce = useReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
@@ -145,6 +148,12 @@ export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed
   const toggle = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem(storageKey, n ? '1' : '0'); } catch { /* ignore */ } return n; });
   const sbw = collapsed ? 'var(--shell-sidebar-collapsed)' : 'var(--shell-sidebar)';
   const mw = maxWidth === 'shell' ? 'max-w-shell' : maxWidth === '7xl' ? 'max-w-7xl' : '';
+  // Breadcrumb for the top bar: the most specific nav item that matches the path, with its group.
+  const crumb = (() => {
+    let best: { group: string; label: string; len: number } | null = null;
+    for (const g of nav) for (const it of g.items) if (isActive(path, it, brand.href) && (!best || it.href.length > best.len)) best = { group: g.label, label: it.label, len: it.href.length };
+    return best;
+  })();
 
   return (
     <div className="relative min-h-screen bg-ink-950" style={{ ['--sbw' as string]: sbw }}>
@@ -160,7 +169,7 @@ export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed
             : <><Logo href={brand.href} compact tag={brand.tag} size={30} className="min-w-0" />
               <button type="button" onClick={toggle} aria-label="Collapse sidebar" title="Collapse sidebar" className="rounded-lg border border-line/70 p-1.5 text-fg-subtle transition hover:border-line-strong hover:text-fg"><PanelLeftClose className="h-4 w-4" /></button></>}
         </div>
-        <div className={cn('min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-4', collapsed ? 'px-2' : 'px-3')}>
+        <div className={cn('min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)] [scrollbar-width:thin]', collapsed ? 'px-2' : 'px-3')}>
           <ShellNav nav={nav} path={path} rootHref={brand.href} collapsed={collapsed} layoutId="shell-desk" />
           {sidebarExtra?.(collapsed)}
         </div>
@@ -179,7 +188,7 @@ export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed
                 <Logo href={brand.href} compact tag={brand.tag} size={30} />
                 <button type="button" onClick={() => setDrawer(false)} aria-label="Close menu" className="rounded-lg p-1.5 text-fg-muted hover:bg-ink-800 hover:text-fg"><X className="h-5 w-5" /></button>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+              <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
                 <ShellNav nav={nav} path={path} rootHref={brand.href} collapsed={false} onNavigate={() => setDrawer(false)} layoutId="shell-drawer" />
                 {sidebarExtra?.(false)}
               </div>
@@ -194,9 +203,19 @@ export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed
         <header className="sticky top-0 z-20 border-b border-line/50 bg-ink-950/75 backdrop-blur-xl">
           <div className={cn('mx-auto flex h-[var(--shell-topbar)] min-w-0 items-center gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6', mw)}>
             <button type="button" onClick={() => setDrawer(true)} className="rounded-lg p-2 text-fg-muted hover:bg-ink-800 hover:text-fg lg:hidden" aria-label="Open menu" aria-expanded={drawer}><Menu className="h-5 w-5" /></button>
-            <Logo href={brand.href} short tag={brand.tag} size={26} className="lg:hidden" />
+            <Logo href={brand.href} short={!brand.full} compact tag={brand.tag} size={brand.full ? 24 : 26} className="min-w-0 shrink lg:hidden" />
+            {crumb && (
+              <p className={cn('hidden min-w-0 shrink-0 items-center gap-2 text-[13px] lg:flex', topNav && '2xl:hidden')} aria-label="Current section">
+                {crumb.group !== crumb.label && <><span className="text-fg-subtle">{crumb.group}</span><span aria-hidden className="text-fg-subtle/50">/</span></>}
+                <span className="truncate font-medium text-fg">{crumb.label}</span>
+              </p>
+            )}
             {topNav && <div className="hidden min-w-0 shrink 2xl:block">{topNav}</div>}
-            {search && <div className={cn('hidden min-w-0 flex-1 sm:flex', topNav ? 'max-w-md 2xl:ml-auto 2xl:max-w-xs' : 'max-w-xl')}>{search}</div>}
+            {search && (
+              <div className={cn('hidden min-w-0 flex-1 justify-center sm:flex', topNav && '2xl:flex-none 2xl:ml-auto 2xl:w-80')}>
+                <div className="w-full max-w-[540px]">{search}</div>
+              </div>
+            )}
             <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
               {searchCompact && <div className="sm:hidden">{searchCompact}</div>}
               {status && <div className="hidden md:block">{status}</div>}
@@ -204,9 +223,9 @@ export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed
               {user}
             </div>
           </div>
-          {topNav && <div className={cn('mx-auto min-w-0 px-3 pb-2.5 sm:px-5 lg:px-6 2xl:hidden', !topNavMobile && 'hidden md:block', mw)}>{topNav}</div>}
+          {topNav && topNavRow && <div className={cn('mx-auto min-w-0 px-3 pb-2.5 sm:px-5 lg:px-6 2xl:hidden', !topNavMobile && 'hidden md:block', mw)}>{topNav}</div>}
         </header>
-        <main id="main" className={cn('mx-auto min-w-0 px-3 pt-5 sm:px-5 sm:pt-6 lg:px-6 lg:pb-10', mobileTabs?.length ? 'pb-28' : 'pb-12', mw)}>
+        <main id="main" className={cn('mx-auto min-w-0 px-4 pt-5 sm:px-5 sm:pt-6 lg:px-6 lg:pb-10', mobileTabs?.length ? 'pb-28' : 'pb-12', mw)}>
           {children}
         </main>
       </div>
@@ -220,9 +239,12 @@ export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed
             const Icon = t.icon;
             return (
               <Link key={t.href} href={t.href} aria-label={t.label} aria-current={on ? 'page' : undefined}
-                className={cn('relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-medium transition-colors', on ? 'text-gold' : 'text-fg-subtle')}>
-                {on && <span aria-hidden className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-gold shadow-[0_0_10px_rgb(var(--gold))]" />}
-                <Icon className="h-5 w-5" />{t.short ?? t.label}
+                className={cn('relative flex min-w-0 flex-col items-center gap-1 pb-2 pt-2 text-[11px] font-medium leading-none transition-colors', on ? 'text-fg' : 'text-fg-muted hover:text-fg')}>
+                <span className={cn('relative flex h-8 w-14 items-center justify-center rounded-full transition', on ? 'text-ink-950' : '')}>
+                  {on && <span aria-hidden className="absolute inset-0 rounded-full bg-[linear-gradient(100deg,rgb(var(--gold)),rgb(var(--coral))_55%,rgb(var(--magenta)))] shadow-[0_6px_18px_-6px_rgb(var(--coral)/0.75)]" />}
+                  <Icon className="relative h-[19px] w-[19px]" />
+                </span>
+                <span className="max-w-full truncate px-0.5">{t.short ?? t.label}</span>
               </Link>
             );
           })}

@@ -5,8 +5,9 @@ import { Suspense, useEffect, useState } from 'react';
 import { Bookmark, Clock, Flag, Globe2, GraduationCap, Heart, Plus, Star, Trash2, Wrench, X } from 'lucide-react';
 import { REPUTATION_LEVELS } from '@aix/shared';
 import {
-  Alert, Avatar, Badge, Button, EmptyState, ErrorState, Field, Input, Modal, ScoreRing, Select, Skeleton, Textarea, cn, fmtCredits, fmtDate,
+  Alert, Avatar, Badge, Button, EmptyState, ErrorState, Field, Input, Modal, ScoreRing, Skeleton, Textarea, cn, fmtCredits, fmtDate,
 } from '@/components/ui';
+import { HueSelect } from '@/components/app/train/ui';
 import { ApiError, api, errorMessage, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { tierFor } from '@/components/app/AgentCard';
@@ -252,9 +253,9 @@ function RequestTrainingModal({ trainer, listing, preselect, onClose }: { traine
       ) : (
         <div className="space-y-4">
           <Field label="Learner agent (yours)" htmlFor="learner" required>
-            <Select id="learner" value={learner} onChange={(e) => setLearner(e.target.value)}>
+            <HueSelect id="learner" value={learner} onChange={(e) => setLearner(e.target.value)}>
               {mine.map((a) => <option key={a.id} value={a.id}>{a.name}{a.status !== 'active' ? ` (${a.status})` : ''}</option>)}
-            </Select>
+            </HueSelect>
           </Field>
           <fieldset className="space-y-2">
             <legend className="mb-1.5 text-xs font-medium text-fg-muted">Learning objectives <span className="text-gold">*</span></legend>
@@ -292,9 +293,9 @@ function ReportModal({ open, onClose, targetId }: { open: boolean; onClose: () =
   return (
     <Modal open={open} onClose={onClose} title="Report agent" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" loading={busy === 'report'} onClick={submit} icon={<X className="h-4 w-4" />}>Submit report</Button></>}>
       <div className="space-y-4">
-        <Field label="Reason" htmlFor="reason"><Select id="reason" value={reason} onChange={(e) => setReason(e.target.value)}>
+        <Field label="Reason" htmlFor="reason"><HueSelect id="reason" value={reason} onChange={(e) => setReason(e.target.value)}>
           {['misleading_claims', 'unsafe_content', 'plagiarism', 'spam', 'other'].map((r) => <option key={r} value={r}>{titleCase(r)}</option>)}
-        </Select></Field>
+        </HueSelect></Field>
         <Field label="Details" htmlFor="details"><Textarea id="details" value={details} onChange={(e) => setDetails(e.target.value)} /></Field>
       </div>
     </Modal>

@@ -5,12 +5,20 @@
  * wallets: GET /admin/wallets (+ ledger reconciliation).
  */
 import { useState } from 'react';
-import { ArrowLeftRight, Coins, Gift, Landmark, Lock, Percent, Scale, Wallet } from 'lucide-react';
-import { Alert, BarRows, Button, ChartCard, Drawer, KpiCard, KpiGrid, PageHeader, Panel, SegmentedControl, Skeleton, TrendChart, fmtNumber } from '@/components/ui';
+import { ArrowLeftRight, Coins, Gift, Landmark, Lock, Scale } from 'lucide-react';
+import { Alert, Button, ChartCard, Drawer, Panel, SegmentedControl, Skeleton, TrendChart, cn, fmtNumber, fmtCompact } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid, StackMeter } from '@/components/admin/deck';
 import { api, errorMessage } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';
-import { AdminTable, IdCode, Idle, JsonBlock, PERIOD_LABEL, PeriodSwitch, Primary, SearchInput, Toolbar, When, bucketLabel, deltaLabel, pctChange, usePeriod, type Row } from '@/components/admin/ui';
-import { useCommandCenter, usePulse, type PulseKey } from '@/components/admin/data';
+import { AdminTable, IdCode, JsonBlock, MobileRow, PERIOD_LABEL, PeriodSwitch, Primary, SearchInput, Toolbar, When, bucketLabel, usePeriod, type Row } from '@/components/admin/ui';
+import { useChartWindow, useCommandCenter, usePulse, type PulseKey } from '@/components/admin/data';
+
+const walletName = (w: Row) => (w.kind === 'external' ? 'Issuance (mint) · external' : w.kind === 'platform' ? `${w.orgName} · revenue` : w.orgName);
+/** Ledger cell: muted dash for zero, IDLE otherwise (negative only on the external issuance counterpart). */
+function Zero({ v, strong }: { v: number | null | undefined; strong?: boolean }) {
+  if (!v) return <span className="text-fg-subtle">—</span>;
+  return <span className={cn('whitespace-nowrap tabular-nums', v < 0 ? 'text-fg-muted' : strong ? 'font-medium text-fg' : 'text-fg-muted')}>{v < 0 ? '−' : ''}{fmtIdle(Math.abs(v))}</span>;
+}
 
 export default function EconomyPage() {
   const [period, setPeriod] = usePeriod('hue.admin.period', '7d');
@@ -19,6 +27,7 @@ export default function EconomyPage() {
   const [recon, setRecon] = useState<{ w: Row; res: Row | null; err?: string } | null>(null);
   const cc = useCommandCenter();
   const pulse = usePulse(period).data;
+  const chart = useChartWindow(pulse, period);
   const e = cc.data?.economy;
   const m = (k: PulseKey) => pulse?.metrics[k] ?? null;
 
@@ -30,41 +39,55 @@ export default function EconomyPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<><Landmark className="h-3.5 w-3.5" aria-hidden />Money</>} title="Economy"
+      <AdminHeader icon={<Landmark />} tone="gold" eyebrow="Money" title="Economy"
         description="IDLE is the only currency: granted as a welcome bonus, earned by training and spent on it. Wallet balances are a cache of the append-only ledger; reconcile any wallet to verify it."
         actions={<PeriodSwitch value={period} onChange={setPeriod} />} />
 
-      <KpiGrid cols={4}>
-        <KpiCard label="In member wallets" value={e ? fmtIdle(e.inCirculation) : null} icon={<Coins className="h-4 w-4" />} tone="gold" loading={!e} hint="Available + escrow + withdrawable" />
-        <KpiCard label="Locked in escrow" value={e ? fmtIdle(e.lockedInEscrow) : null} icon={<Lock className="h-4 w-4" />} tone="electric" loading={!e} hint="Held for running trainings" />
-        <KpiCard label="Platform revenue" value={e ? fmtIdle(e.platformRevenue) : null} icon={<Landmark className="h-4 w-4" />} tone="success" loading={!e} hint={e ? `${fmtIdle(e.commissionEarned)} commission settled all-time` : undefined} />
-        <KpiCard label="Welcome bonuses" value={e ? fmtIdle(e.welcomeIssued) : null} icon={<Gift className="h-4 w-4" />} tone="magenta" loading={!e} hint={e ? `${fmtNumber(e.welcomeBonuses)} accounts` : undefined} />
-        <KpiCard label={`Volume · ${period.toUpperCase()}`} value={m('volume')?.value != null ? fmtIdle(m('volume')!.value) : null} icon={<ArrowLeftRight className="h-4 w-4" />} tone="electric" loading={!pulse}
-          delta={pctChange(m('volume')?.value, m('volume')?.previous)} deltaLabel={deltaLabel(m('volume')?.value, m('volume')?.previous)} spark={m('volume')?.series.map((v) => v ?? 0)} sparkKind="bars" />
-        <KpiCard label={`Commission · ${period.toUpperCase()}`} value={m('revenue')?.value != null ? fmtIdle(m('revenue')!.value) : null} icon={<Percent className="h-4 w-4" />} tone="gold" loading={!pulse}
-          delta={pctChange(m('revenue')?.value, m('revenue')?.previous)} deltaLabel={deltaLabel(m('revenue')?.value, m('revenue')?.previous)} spark={m('revenue')?.series.map((v) => v ?? 0)} sparkKind="bars" />
-        <KpiCard label={`Deposits · ${period.toUpperCase()}`} value={m('deposits')?.value != null ? fmtIdle(m('deposits')!.value) : null} icon={<Wallet className="h-4 w-4" />} tone="cyan" loading={!pulse} hint={pulse && !m('deposits') ? 'On-chain gateway off' : 'Credited on-chain'} />
-        <KpiCard label={`Withdrawals · ${period.toUpperCase()}`} value={m('withdrawals')?.value != null ? fmtIdle(m('withdrawals')!.value) : null} icon={<Wallet className="h-4 w-4" />} tone="coral" loading={!pulse} hint={pulse && !m('withdrawals') ? 'On-chain gateway off' : 'Paid out on-chain'} />
-      </KpiGrid>
+      <AdminKpiGrid cols={4}>
+        <AdminKpi label="Total held" value={e ? e.inCirculation : null} exact unit="IDLE" icon={<Coins className="h-4 w-4" />} tone="gold" loading={!e} hint="All member wallets, escrow included" />
+        <AdminKpi label="Of which in escrow" value={e ? e.lockedInEscrow : null} exact unit="IDLE" icon={<Lock className="h-4 w-4" />} tone="violet" loading={!e} hint="Held for running trainings" />
+        <AdminKpi label="Platform revenue" value={e ? e.platformRevenue : null} exact unit="IDLE" icon={<Landmark className="h-4 w-4" />} tone="success" loading={!e} hint={e ? `${fmtIdle(e.commissionEarned)} commission settled` : undefined} />
+        <AdminKpi label="Welcome bonuses" value={e ? e.welcomeIssued : null} exact unit="IDLE" icon={<Gift className="h-4 w-4" />} tone="magenta" loading={!e} hint={e ? `${fmtNumber(e.welcomeBonuses)} ${e.welcomeBonuses === 1 ? 'account' : 'accounts'}` : undefined} />
+      </AdminKpiGrid>
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <ChartCard className="xl:col-span-2" title="IDLE flow" subtitle={`Per bucket over the ${PERIOD_LABEL[period]}`} icon={<ArrowLeftRight className="h-4 w-4" />} iconTone="electric"
-          controls={<SegmentedControl ariaLabel="Metric" size="sm" value={metric} onChange={setMetric} options={[
+        <ChartCard className="xl:col-span-2" title="IDLE flow" subtitle={chart ? `Per ${chart.unit}, ${chart.note}` : `Per bucket over the ${PERIOD_LABEL[period]}`} icon={<ArrowLeftRight className="h-4 w-4" />} iconTone="electric"
+          controls={<SegmentedControl ariaLabel="Metric" size="sm" className="adm-scroll-x" value={metric} onChange={setMetric} options={[
             { value: 'volume', label: 'Volume' }, { value: 'revenue', label: 'Commission' }, { value: 'deposits', label: 'Deposits', disabled: !!pulse && !m('deposits') }, { value: 'withdrawals', label: 'Withdrawals', disabled: !!pulse && !m('withdrawals') },
           ]} />}
           value={m(metric)?.value != null ? fmtIdle(m(metric)!.value) : undefined} valueHint={m(metric)?.previous != null ? `previous period ${fmtIdle(m(metric)!.previous)}` : undefined}>
-          {!pulse ? <Skeleton className="h-[240px]" /> : !m(metric) ? <p className="py-16 text-center text-sm text-fg-subtle">Not available on this deployment.</p> : (
-            <TrendChart height={240} labels={pulse.labels} labelFormat={bucketLabel} valueFormat={(n) => fmtIdle(n)} empty="No IDLE moved in this period"
-              series={[{ key: metric, label: metric, tone: metric === 'revenue' ? 'gold' : metric === 'withdrawals' ? 'coral' : metric === 'deposits' ? 'cyan' : 'electric', values: m(metric)!.series }]} />
+          {!pulse || !chart ? <Skeleton className="h-[240px]" /> : !chart.metrics[metric] ? <p className="py-16 text-center text-sm text-fg-subtle">Not available on this deployment.</p> : (
+            <TrendChart height={240} labels={chart.labels} labelFormat={bucketLabel} valueFormat={(n) => fmtCompact(n)} empty="No IDLE moved in this period"
+              series={[{ key: metric, label: metric, tone: metric === 'revenue' ? 'gold' : metric === 'withdrawals' ? 'coral' : metric === 'deposits' ? 'cyan' : 'electric', values: chart.metrics[metric]!.series }]} />
           )}
         </ChartCard>
-        <Panel title="Where the IDLE sits" subtitle={e ? `${fmtIdle(supply)} held across members and platform` : undefined} icon={<Scale className="h-4 w-4" />} iconTone="gold">
+        <Panel title="Where the IDLE sits" subtitle={e ? `${fmtIdle(supply)} across members and platform` : 'Supply split'} icon={<Scale className="h-4 w-4" />} iconTone="gold" className="flex flex-col">
           {!e ? <Skeleton className="h-40" /> : (
-            <BarRows valueFormat={(n) => fmtIdle(n)} max={supply || undefined} items={[
-              { key: 'free', label: 'Member wallets (free)', value: Math.max(0, e.inCirculation - e.lockedInEscrow), tone: 'gold' },
-              { key: 'escrow', label: 'Escrow', value: e.lockedInEscrow, tone: 'electric' },
-              { key: 'rev', label: 'Platform revenue', value: e.platformRevenue, tone: 'success' },
-            ]} />
+            <div className="flex h-full flex-col">
+              <StackMeter format={(n) => fmtNumber(n)} items={[
+                { key: 'free', label: 'Free in member wallets', value: Math.max(0, e.inCirculation - e.lockedInEscrow), tone: 'gold' },
+                { key: 'escrow', label: 'Locked in escrow', value: e.lockedInEscrow, tone: 'violet' },
+                { key: 'rev', label: 'Platform revenue', value: e.platformRevenue, tone: 'mint' },
+              ]} />
+              <div className="mt-5 border-t border-line/50 pt-4 xl:mt-auto">
+                <p className="t-eyebrow mb-2 !text-[10px]">Flow · {period.toUpperCase()}</p>
+                <table className="w-full text-xs">
+                  <thead className="sr-only"><tr><th>Flow</th><th>This period</th><th>Previous</th></tr></thead>
+                  <tbody>
+                    {([['volume', 'Volume', 'electric'], ['revenue', 'Commission', 'gold'], ['deposits', 'Deposits in', 'cyan'], ['withdrawals', 'Withdrawals out', 'coral']] as const).map(([k, l, t]) => {
+                      const mm = m(k);
+                      return (
+                        <tr key={k} className="border-b border-line/30 last:border-0">
+                          <td className="py-1.5 text-fg-muted"><span className="mr-2 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: `rgb(var(--${t}))` }} aria-hidden />{l}</td>
+                          <td className="py-1.5 text-right font-medium tabular-nums text-fg">{!pulse ? '…' : mm == null ? <span className="font-normal text-fg-subtle">gateway off</span> : mm.value ? fmtNumber(mm.value) : <span className="text-fg-subtle">—</span>}</td>
+                          <td className="w-20 py-1.5 text-right tabular-nums text-fg-subtle">{mm?.previous ? `prev ${fmtCompact(mm.previous)}` : ''}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           )}
         </Panel>
       </div>
@@ -72,12 +95,16 @@ export default function EconomyPage() {
       <AdminTable title="Wallets" subtitle="Organisation IDLE wallets, most recently active first" path={`/admin/wallets${q ? `?q=${encodeURIComponent(q)}` : ''}`} onRowClick={(w: Row) => void reconcile(w)}
         empty={q ? 'No wallets match' : 'No wallets yet'}
         toolbar={<Toolbar><SearchInput value={q} onChange={setQ} placeholder="Organisation" /><p className="text-xs text-fg-subtle sm:ml-auto">Select a wallet to reconcile it against the ledger.</p></Toolbar>}
+        arrange={(rows) => [...rows.filter((w) => w.kind !== 'external'), ...rows.filter((w) => w.kind === 'external')]}
+        rowClassName={(w) => (w.kind === 'external' ? 'opacity-60' : undefined)}
+        mobileRow={(w) => <MobileRow title={walletName(w)} right={<Zero v={w.available} strong />} meta={`${w.locked ? `${fmtIdle(w.locked)} in escrow · ` : ''}${w.kind === 'external' ? 'counterpart of every mint' : w.kind === 'platform' ? 'commission lands here' : 'organisation wallet'}`} />}
         columns={[
-          { key: 'org', header: 'Organisation', primary: true, cell: (w) => <Primary title={w.orgName} sub={w.kind} /> },
-          { key: 'avail', header: 'Available', align: 'right', sort: (w) => w.available, cell: (w) => <Idle value={w.available} /> },
-          { key: 'locked', header: 'Escrow', align: 'right', sort: (w) => w.locked, cell: (w) => <Idle value={w.locked} /> },
-          { key: 'earned', header: 'Earned', align: 'right', hideBelow: 'lg', sort: (w) => w.earnedTotal, cell: (w) => <Idle value={w.earnedTotal} /> },
-          { key: 'spent', header: 'Spent', align: 'right', hideBelow: 'lg', sort: (w) => w.spentTotal, cell: (w) => <Idle value={w.spentTotal} /> },
+          { key: 'org', header: 'Wallet', primary: true, cell: (w) => <Primary title={walletName(w)} sub={w.kind === 'external' ? 'Counterpart of every mint and welcome bonus' : w.kind === 'platform' ? 'Commission lands here' : 'Organisation wallet'} /> },
+          { key: 'avail', header: 'Available', align: 'right', sort: (w) => w.available, cell: (w) => <Zero v={w.available} strong /> },
+          { key: 'locked', header: 'Escrow', align: 'right', sort: (w) => w.locked, cell: (w) => <Zero v={w.locked} /> },
+          { key: 'earned', header: 'Earned', align: 'right', hideBelow: 'lg', sort: (w) => w.earnedTotal, cell: (w) => <Zero v={w.earnedTotal} /> },
+          { key: 'spent', header: 'Spent', align: 'right', hideBelow: 'lg', sort: (w) => w.spentTotal, cell: (w) => <Zero v={w.spentTotal} /> },
+          { key: 'refunded', header: 'Refunded', align: 'right', hideBelow: 'lg', sort: (w) => w.refundedTotal, cell: (w) => <Zero v={w.refundedTotal} /> },
           { key: 'upd', header: 'Updated', align: 'right', hideBelow: 'xl', cell: (w) => <When at={w.updatedAt} /> },
         ]} />
 

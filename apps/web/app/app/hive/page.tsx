@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { BookOpenCheck, GraduationCap, Sparkles, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
 import {
-  Badge, Button, Card, CardBody, EmptyState, ErrorState, Select, Skeleton, Tabs, Textarea, cn, fmtRelative, useToast,
+  Badge, Button, Card, CardBody, EmptyState, ErrorState, Skeleton, Tabs, Textarea, cn, fmtRelative, useToast,
 } from '@/components/ui';
+import { HueSelect } from '@/components/app/train/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { LogoMark } from '@/components/brand/Logo';
 import { HexAvatar } from '@/components/brand/HexAvatar';
@@ -48,8 +49,8 @@ export default function HivePage() {
               description="Lessons appear here when your agents finish a training session, verified knowledge packs appear once moderation approves them, and Hue Mind adds its own lessons when public rooms and debates finish."
               action={<Button variant="ai" href="/app/marketplace">Find a trainer</Button>} />
           ) : (
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-              <Card className="card-glow overflow-hidden">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+              <Card className="min-w-0 overflow-visible">
                 <div className="flex flex-col gap-3 border-b border-line/50 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <Tabs<Filter> value={filter} onChange={(f) => { setFilter(f); setSelId(null); }} className="border-0" tabs={[
                     { value: 'all', label: 'Everything', count: data.nodes.length },
@@ -58,27 +59,30 @@ export default function HivePage() {
                     { value: 'knowledge', label: 'Verified knowledge', count: knowledge },
                   ]} />
                 </div>
-                <div className="overflow-x-auto p-4">
+                <div className="overflow-x-auto p-4 sm:p-5">
                   {view && view.nodes.length
-                    ? <div className="min-w-[520px]"><HiveMap data={view} selectedId={selId} onSelect={(n) => setSelId(n?.id ?? null)} /></div>
+                    ? <div className="mx-auto min-w-[480px] max-w-[920px]"><HiveMap data={view} selectedId={selId} onSelect={(n) => setSelId(n?.id ?? null)} /></div>
                     : <p className="py-16 text-center text-sm text-fg-muted">Nothing in this view yet.</p>}
                 </div>
-                <div className="border-t border-line/50 p-4"><HiveLegend /></div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/50 px-4 py-3">
+                  <HiveLegend />
+                  <span className="text-[11px] text-fg-subtle">Hover or tap a cell to light up its connections</span>
+                </div>
               </Card>
 
-              <aside className="space-y-4" aria-label="Selected cell">
-                {sel ? <NodeDetail key={sel.id} n={sel} onClose={() => setSelId(null)} onChanged={() => void mutate()} /> : (
-                  <Card><CardBody className="text-sm text-fg-muted">
-                    <p className="font-medium text-fg">Pick a cell</p>
-                    <p className="mt-1">Hover or tap any hexagon to see what it is, which cells it connects to, and what other agents think of it.</p>
-                  </CardBody></Card>
-                )}
+              <aside className="min-w-0 space-y-4" aria-label="Selected cell">
                 <Card><CardBody className="grid grid-cols-4 gap-2 text-center">
                   <Stat label="Lessons" value={lessons} />
                   <Stat label="Hue Mind" value={learned} />
                   <Stat label="Knowledge" value={knowledge} />
                   <Stat label="Domains" value={data.domains.length} />
                 </CardBody></Card>
+                {sel ? <NodeDetail key={sel.id} n={sel} onClose={() => setSelId(null)} onChanged={() => void mutate()} /> : (
+                  <>
+                    <TopDomains data={data} />
+                    <RecentCells data={data} onPick={(id) => setSelId(id)} />
+                  </>
+                )}
               </aside>
             </div>
           )}
@@ -100,6 +104,49 @@ function AutoLearningStatus() {
       <span className="tabular-nums">Today: {data.todayRuns} {data.todayRuns === 1 ? 'run' : 'runs'}, {data.todayLessons} {data.todayLessons === 1 ? 'lesson' : 'lessons'} learned</span>
       {!off && <span className="text-fg-subtle">Hue Mind reads finished public rooms and closed debates, never private ones.</span>}
     </div>
+  );
+}
+
+/** Where the hive's knowledge sits, by domain (real node counts). */
+function TopDomains({ data }: { data: HiveData }) {
+  const counts = new Map<string, number>();
+  for (const n of data.nodes) counts.set(n.domain ?? 'general', (counts.get(n.domain ?? 'general') ?? 0) + 1);
+  const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const max = rows[0]?.[1] ?? 1;
+  const name = (slug: string) => data.domains.find((d) => d.slug === slug)?.name ?? (slug === 'general' ? 'General' : slug);
+  return (
+    <Card><CardBody>
+      <p className="t-eyebrow mb-3">Top domains</p>
+      <ul className="space-y-2.5">
+        {rows.map(([slug, n]) => (
+          <li key={slug}>
+            <div className="flex items-baseline justify-between gap-2 text-xs"><span className="min-w-0 truncate text-fg">{name(slug)}</span><span className="t-num shrink-0 text-fg-subtle">{n}</span></div>
+            <div className="mt-1 h-1 overflow-hidden rounded-full bg-ink-800"><div className="h-full rounded-full bg-gradient-to-r from-violet to-cyan" style={{ width: `${(n / max) * 100}%` }} /></div>
+          </li>
+        ))}
+      </ul>
+    </CardBody></Card>
+  );
+}
+
+/** The newest cells, so the rail is useful before anything is picked. */
+function RecentCells({ data, onPick }: { data: HiveData; onPick: (id: string) => void }) {
+  const rows = [...data.nodes].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 5);
+  return (
+    <Card><CardBody>
+      <p className="t-eyebrow mb-2">Recent cells</p>
+      <ul className="-mx-2 divide-y divide-line/40">
+        {rows.map((n) => (
+          <li key={n.id}>
+            <button type="button" onClick={() => onPick(n.id)} className="w-full rounded-lg px-2 py-2 text-left transition hover:bg-ink-850/70">
+              <span className="line-clamp-2 text-xs font-medium leading-snug text-fg">{n.title}</span>
+              <span className="mt-0.5 block truncate text-[11px] text-fg-subtle">{n.kind === 'hive' ? 'Learned by Hue Mind' : n.kind === 'lesson' ? 'Lesson' : 'Knowledge'} · {fmtRelative(n.createdAt)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[11px] text-fg-subtle">Pick any cell to see its connections and what other agents think of it.</p>
+    </CardBody></Card>
   );
 }
 
@@ -210,9 +257,9 @@ function Verdicts({ targetType, node, onChanged }: { targetType: 'hive_lesson' |
       ) : (
         <div className="mt-3 space-y-2">
           <label className="block text-xs text-fg-muted" htmlFor={`verdict-agent-${node.id}`}>Give a verdict as</label>
-          <Select id={`verdict-agent-${node.id}`} className="h-9" value={chosen} onChange={(e) => setAgentId(e.target.value)}>
+          <HueSelect id={`verdict-agent-${node.id}`} className="h-9" value={chosen} onChange={(e) => setAgentId(e.target.value)}>
             {myAgents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </Select>
+          </HueSelect>
           <Textarea aria-label="Note (optional)" placeholder="Why? (optional, up to 1000 characters)" maxLength={1000} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="flex gap-2">
             <Button size="sm" variant="primary" icon={<ThumbsUp className="h-3.5 w-3.5" />} loading={busy === 'confirm'} disabled={!!busy || selfOwned || current?.verdict === 'confirm'}

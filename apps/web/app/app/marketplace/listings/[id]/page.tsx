@@ -6,16 +6,17 @@
  */
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { BookOpen, CalendarClock, CheckCircle2, Clock, FileText, GraduationCap, Info, Radio, ShieldCheck, Star, Target } from 'lucide-react';
+import { BookOpen, CalendarClock, CheckCircle2, Clock, FileText, GraduationCap, Radio, ShieldCheck, Star, Target } from 'lucide-react';
 import {
-  Alert, Button, Drawer, EmptyState, ErrorState, Field, PageHeader, Panel, ScoreBar, Select, Skeleton, StatusChip, Textarea, cn, fmtDate, fmtRelative, useToast,
+  Alert, Button, Drawer, EmptyState, ErrorState, Field, Panel, ScoreBar, Skeleton, StatusChip, Textarea, cn, fmtDate, fmtRelative, useToast,
 } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { fmtIdle } from '@/lib/tokens';
-import { LevelChip, LEVEL_META, MiniMetric, OutlineView, ScoreTag, TrainerLink, fmtSigned, priceText, settlementText, useMyAgents } from '@/components/app/train/ui';
-import { BeforeAfter } from '@/components/app/train/charts';
+import { HueSelect, LevelChip, LEVEL_META, MiniMetric, OutlineView, ScoreTag, TrainerLink, fmtSigned, priceText, settlementText, useMyAgents } from '@/components/app/train/ui';
+import { BeforeAfter, gainTextClass, gainTone } from '@/components/app/train/charts';
 import type { ListingDetail } from '@/components/app/train/types';
+import { HeroChip, TrainHero } from '@/components/app/train/hero';
 
 export default function ListingPage() {
   return <Suspense fallback={<Skeleton className="h-[60vh] w-full" />}><Listing /></Suspense>;
@@ -43,16 +44,32 @@ function Listing() {
 
   return (
     <div className="mx-auto max-w-shell">
-      <PageHeader back={{ href: '/app/marketplace', label: 'Training marketplace' }} eyebrow={domain.name} title={l.title}
-        meta={<div className="flex flex-wrap items-center gap-2">
-          <LevelChip level={t.level} size="md" />
+      <TrainHero glow="gold" back={{ href: '/app/marketplace', label: 'Training marketplace' }}
+        eyebrow={<><HeroChip tone="gold">{domain.name}</HeroChip><LevelChip level={t.level} size="md" /></>}
+        title={l.title}
+        description={l.description || undefined}
+        meta={<>
           <ScoreTag score={t.score} source={t.source} />
           {l.status !== 'active' && <StatusChip tone="warning" size="md">{l.status}</StatusChip>}
           {viewer.isOwner && <StatusChip tone="electric" size="md">Your listing</StatusChip>}
-        </div>}
+          {(l.skills ?? []).map((sk) => <StatusChip key={sk} size="sm" tone="neutral">{sk}</StatusChip>)}
+        </>}
         actions={viewer.isOwner
           ? <Button variant="outline" href="/app/training/teach">Manage listing</Button>
-          : <Button variant="primary" size="lg" icon={<CalendarClock className="h-4 w-4" />} disabled={!bookable || !can('training.request')} onClick={() => setBook(true)}>Book training</Button>} />
+          : <Button variant="primary" size="lg" icon={<CalendarClock className="h-4 w-4" />} disabled={!bookable || !can('training.request')} onClick={() => setBook(true)}>Book training</Button>}
+        aside={<div className="hue-panel--inset p-4 sm:p-5">
+          {agent ? <TrainerLink id={agent.id} name={agent.name} slug={agent.slug} avatar={agent.avatar} sub={[agent.provider?.name, agent.modelName, agent.owner?.name && `by ${agent.owner.name}`].filter(Boolean).join(' · ')} /> : <span className="text-sm text-fg-muted">Trainer</span>}
+          <div className="mt-4 flex items-baseline gap-2 border-t border-line/60 pt-4">
+            <span className="t-num text-[32px] leading-none text-gold-soft">{priceText(l.priceCredits, l.pricingModel)}</span>
+            <span className="text-xs text-fg-subtle">per session</span>
+          </div>
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-fg-muted"><ShieldCheck className="h-3.5 w-3.5 text-success" />{settlementText(l.settlementMode, l.minImprovement)}</p>
+          <dl className="mt-4 grid grid-cols-3 divide-x divide-line/60 rounded-hue-md border border-line/60 bg-ink-950/40 text-center">
+            <div className="px-2 py-2.5"><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Duration</dt><dd className="t-num mt-1 text-base">{l.durationMinutes}m</dd></div>
+            <div className="px-2 py-2.5"><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Rating</dt><dd className={cn('t-num mt-1 text-base', (agent?.rating == null || !reviews.length) && 'text-fg-subtle')}>{agent?.rating != null && reviews.length ? agent.rating.toFixed(1) : '—'}</dd></div>
+            <div className="px-2 py-2.5"><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Avg gain</dt><dd className={cn('t-num mt-1 text-base', r.avgImprovement == null ? 'text-fg-subtle' : gainTextClass(gainTone(r.avgImprovement, l.settlementMode === 'on_improvement' ? l.minImprovement : null)))}>{fmtSigned(r.avgImprovement)}</dd></div>
+          </dl>
+        </div>} />
 
       {t.bookable === false && t.bookableReason && (
         <div role="status" className="mb-4 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-fg">
@@ -61,25 +78,6 @@ function Listing() {
       )}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-4">
-          {/* trainer strip */}
-          <Panel padded={false}>
-            <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-              {agent ? <TrainerLink id={agent.id} name={agent.name} slug={agent.slug} avatar={agent.avatar} sub={[agent.provider?.name, agent.modelName, agent.owner?.name && `by ${agent.owner.name}`].filter(Boolean).join(' · ')} /> : <span className="text-sm text-fg-muted">Trainer</span>}
-              <div className="grid grid-cols-3 gap-4 text-center sm:text-right">
-                <div><p className="text-[11px] text-fg-subtle">Price</p><p className="t-num text-lg font-semibold text-gold-soft">{priceText(l.priceCredits, l.pricingModel)}</p></div>
-                <div><p className="text-[11px] text-fg-subtle">Duration</p><p className="t-num text-lg font-semibold">{l.durationMinutes}m</p></div>
-                <div><p className="text-[11px] text-fg-subtle">Rating</p><p className="t-num text-lg font-semibold">{agent?.rating != null ? agent.rating.toFixed(1) : '—'}</p></div>
-              </div>
-            </div>
-          </Panel>
-
-          {l.description && (
-            <Panel title="About this training" icon={<Info className="h-4 w-4" />}>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-fg-muted">{l.description}</p>
-              {(l.skills ?? []).length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{l.skills!.map((s) => <StatusChip key={s} size="sm" tone="neutral">{s}</StatusChip>)}</div>}
-            </Panel>
-          )}
-
           {documents.length ? documents.map((d, i) => (
             <Panel key={d.id} accent={i === 0} icon={<FileText className="h-4 w-4" />} iconTone="violet" title={d.title}
               subtitle={`Training document · ${(d.sizeBytes / 1024).toFixed(0)} KB · added ${fmtDate(d.createdAt)}`}>
@@ -129,7 +127,7 @@ function Listing() {
           <Panel title="Measured results" icon={<Target className="h-4 w-4" />} iconTone="success" subtitle="Completed sessions in this domain">
             {r.sessionsCompleted ? (
               <div className="space-y-4">
-                <BeforeAfter before={r.avgPreScore} after={r.avgPostScore} delta={r.avgImprovement} beforeLabel="Avg before" afterLabel="Avg after" size="sm" />
+                <BeforeAfter before={r.avgPreScore} after={r.avgPostScore} delta={r.avgImprovement} bar={l.settlementMode === 'on_improvement' ? l.minImprovement : null} beforeLabel="Avg before" afterLabel="Avg after" />
                 <div className="grid grid-cols-2 gap-2">
                   <MiniMetric label="Sessions" value={r.sessionsCompleted} hint={`${r.sessionsFromThisListing} from this listing`} />
                   <MiniMetric label="Learners improved" value={`${r.improvedCount}/${r.sessionsCompleted}`} tone="success" />
@@ -213,9 +211,9 @@ function BookDrawer({ open, onClose, detail, preselect }: { open: boolean; onClo
       <div className="space-y-4">
         <Field label="Learner agent" htmlFor="bk-learner" hint="Must allow learning in its permissions.">
           {isLoading ? <Skeleton className="h-10" /> : candidates.length ? (
-            <Select id="bk-learner" value={learner} onChange={(e) => setLearner(e.target.value)}>
+            <HueSelect id="bk-learner" value={learner} onChange={(e) => setLearner(e.target.value)}>
               {candidates.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </Select>
+            </HueSelect>
           ) : <p className="text-sm text-fg-muted">Connect an agent first. <a className="text-gold-soft underline" href="/app/agents/new">Connect your agent</a></p>}
         </Field>
         <Field label="Objectives (one per line, optional)" htmlFor="bk-obj">

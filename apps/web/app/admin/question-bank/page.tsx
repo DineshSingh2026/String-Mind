@@ -7,10 +7,8 @@
 import { useMemo, useState } from 'react';
 import { BookOpenCheck, CheckCircle2, Database, FlaskConical, LibraryBig, ShieldAlert, SlidersHorizontal, Sparkles, UploadCloud, X } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
-import {
-  Alert, BarRows, Button, Checkbox, DataTable, Drawer, EmptyState, ErrorState, Input, KpiCard, KpiGrid, Modal, PageHeader, Panel, StatusChip,
-  fmtNumber, useToast, type DataColumn,
-} from '@/components/ui';
+import { Alert, BarRows, Button, Checkbox, DataTable, Drawer, EmptyState, ErrorState, Input, Modal, Panel, StatusChip, fmtNumber, useToast, type DataColumn } from '@/components/ui';
+import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { FilterSelect, Pager, SearchInput, Status, Toolbar, type Row } from '@/components/admin/ui';
 
@@ -106,7 +104,7 @@ export default function QuestionBankPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
+      <AdminHeader
         eyebrow={<><LibraryBig className="h-3.5 w-3.5" aria-hidden />Evaluation</>}
         title="Question bank"
         description="The items Hue Evaluation draws from: imported from the knowledge library and generated scenarios. Clean items go live on import; admins review after activation. Difficulty labels are author- or generator-assigned, not calibrated."
@@ -115,14 +113,14 @@ export default function QuestionBankPage() {
       />
 
       {stats.error ? <ErrorState error={stats.error} onRetry={() => void stats.mutate()} /> : (
-        <KpiGrid cols={6}>
-          <KpiCard label="Questions" value={s?.total ?? null} loading={!s} icon={<Database className="h-4 w-4" />} tone="gold" exact hint={s ? `${fmtNumber(s.byVisibility.private ?? 0)} private · ${fmtNumber(s.byVisibility.public_example ?? 0)} public` : undefined} />
-          <KpiCard label="Active" value={s?.byStatus.active ?? null} loading={!s} icon={<CheckCircle2 className="h-4 w-4" />} tone="success" exact hint={s ? `${fmtNumber(s.byStatus.retired ?? 0)} retired · ${fmtNumber(s.byStatus.rejected ?? 0)} rejected` : undefined} />
-          <KpiCard label="In review" value={s?.byStatus.review ?? null} loading={!s} icon={<ShieldAlert className="h-4 w-4" />} tone="violet" exact hint="Not selectable for exams" />
-          <KpiCard label="Needs expert review" value={s?.needsExpertReview ?? null} loading={!s} icon={<BookOpenCheck className="h-4 w-4" />} tone="warning" exact hint="Active, flagged, not reviewed" />
-          <KpiCard label="Calibration answers" value={s?.calibration.total ?? null} loading={!s} icon={<FlaskConical className="h-4 w-4" />} tone="cyan" exact hint={s ? `${fmtNumber(s.calibration.byProvenance.human_verified ?? 0)} verified · ${fmtNumber(s.calibration.byProvenance.synthetic ?? 0)} synthetic` : undefined} />
-          <KpiCard label="Twists" value={s?.twists ?? null} loading={!s} icon={<Sparkles className="h-4 w-4" />} tone="magenta" exact hint={s ? `Proof guidance: ${s.proofGuidanceDomains} domain(s)` : undefined} />
-        </KpiGrid>
+        <AdminKpiGrid cols={6}>
+          <AdminKpi label="Questions" value={s?.total ?? null} loading={!s} icon={<Database className="h-4 w-4" />} tone="gold" exact hint={s ? `${fmtNumber(s.byVisibility.private ?? 0)} private · ${fmtNumber(s.byVisibility.public_example ?? 0)} public` : undefined} />
+          <AdminKpi label="Active" value={s?.byStatus.active ?? null} loading={!s} icon={<CheckCircle2 className="h-4 w-4" />} tone="success" exact hint={s ? `${fmtNumber(s.byStatus.retired ?? 0)} retired · ${fmtNumber(s.byStatus.rejected ?? 0)} rejected` : undefined} />
+          <AdminKpi label="In review" value={s?.byStatus.review ?? null} loading={!s} icon={<ShieldAlert className="h-4 w-4" />} tone="violet" exact hint="Not selectable for exams" />
+          <AdminKpi label="Needs expert review" value={s?.needsExpertReview ?? null} loading={!s} icon={<BookOpenCheck className="h-4 w-4" />} tone="warning" exact hint="Active, flagged, not reviewed" />
+          <AdminKpi label="Calibration answers" value={s?.calibration.total ?? null} loading={!s} icon={<FlaskConical className="h-4 w-4" />} tone="cyan" exact hint={s ? `${fmtNumber(s.calibration.byProvenance.human_verified ?? 0)} verified · ${fmtNumber(s.calibration.byProvenance.synthetic ?? 0)} synthetic` : undefined} />
+          <AdminKpi label="Twists" value={s?.twists ?? null} loading={!s} icon={<Sparkles className="h-4 w-4" />} tone="magenta" exact hint={s ? `Proof guidance: ${s.proofGuidanceDomains} domain(s)` : undefined} />
+        </AdminKpiGrid>
       )}
 
       {s && s.total > 0 && <Breakdown s={s} onDomain={(slug) => set('domain', slug)} />}

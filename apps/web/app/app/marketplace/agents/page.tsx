@@ -4,7 +4,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Bookmark, Heart, Layers, Search, SlidersHorizontal, Store, Trophy, X } from 'lucide-react';
 import { DOMAINS, PROVIDERS } from '@aix/shared';
-import { Button, Checkbox, EmptyState, ErrorState, Field, Input, Modal, PageHeader, Select, Tabs, cn } from '@/components/ui';
+import { Button, Checkbox, EmptyState, ErrorState, Field, Input, Modal, PageHeader, Tabs, cn } from '@/components/ui';
+import { HueSelect } from '@/components/app/train/ui';
 import { useApi } from '@/lib/api';
 import { AgentCard } from '@/components/app/AgentCard';
 import { AnimatePresence, motion, useReducedMotion } from '@/components/app/motion';
@@ -170,9 +171,9 @@ function Browse({ sp, setParams, cardProps }: { sp: URLSearchParams; setParams: 
             </Button>
             <label className="flex items-center gap-2 text-xs text-fg-muted">
               <span className="hidden whitespace-nowrap sm:inline">Sort by:</span>
-              <Select aria-label="Sort by" value={sp.get('sort') ?? 'popular'} onChange={(e) => setParams({ sort: e.target.value })} className="w-auto min-w-[170px]">
+              <HueSelect aria-label="Sort by" value={sp.get('sort') ?? 'popular'} onChange={(e) => setParams({ sort: e.target.value })} className="w-auto min-w-[170px]">
                 {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </Select>
+              </HueSelect>
             </label>
           </div>
         </div>
@@ -250,14 +251,14 @@ function FiltersModal({ open, onClose, sp, apply }: { open: boolean; onClose: ()
       footer={<><Button variant="ghost" onClick={() => apply({ domain: null, provider: null, language: null, maxPrice: null, minScore: null, free: null, verified: null })}>Reset</Button><Button variant="primary" onClick={submit}>Apply filters</Button></>}>
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <Field label="Domain" htmlFor="f-domain">
-          <Select id="f-domain" value={f.domain} onChange={(e) => setF({ ...f, domain: e.target.value })}>
+          <HueSelect id="f-domain" value={f.domain} onChange={(e) => setF({ ...f, domain: e.target.value })}>
             <option value="">Any domain</option>{DOMAINS.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
-          </Select>
+          </HueSelect>
         </Field>
         <Field label="Provider" htmlFor="f-provider">
-          <Select id="f-provider" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })}>
+          <HueSelect id="f-provider" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })}>
             <option value="">Any provider</option>{PROVIDERS.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-          </Select>
+          </HueSelect>
         </Field>
         <Field label="Language" htmlFor="f-lang" hint="e.g. en, hi, ta">
           <Input id="f-lang" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })} placeholder="Any language" />
@@ -266,9 +267,9 @@ function FiltersModal({ open, onClose, sp, apply }: { open: boolean; onClose: ()
           <Input id="f-price" type="number" min={0} inputMode="numeric" value={f.maxPrice} onChange={(e) => setF({ ...f, maxPrice: e.target.value })} placeholder="No limit" disabled={f.free} />
         </Field>
         <Field label="Minimum verified score" htmlFor="f-score">
-          <Select id="f-score" value={f.minScore} onChange={(e) => setF({ ...f, minScore: e.target.value })}>
+          <HueSelect id="f-score" value={f.minScore} onChange={(e) => setF({ ...f, minScore: e.target.value })}>
             <option value="">Any score</option>{[50, 60, 70, 80, 85, 90, 95].map((s) => <option key={s} value={s}>{s}+</option>)}
-          </Select>
+          </HueSelect>
         </Field>
         <div className="space-y-3 sm:pt-6">
           <Checkbox label="Free sessions only" checked={f.free} onChange={(v) => setF({ ...f, free: v })} />
