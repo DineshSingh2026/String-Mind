@@ -1,7 +1,7 @@
 'use client';
 /** Settings: platform configuration stored in system_settings as JSON. Changes apply immediately and are audited. */
 import { useEffect, useMemo, useState } from 'react';
-import { Braces, Settings } from 'lucide-react';
+import { Braces, ChevronDown, Settings } from 'lucide-react';
 import {
   Alert, Button, EmptyState, ErrorState, Input, Panel, Skeleton, cn,
 } from '@/components/ui';
@@ -11,6 +11,12 @@ import { ConfirmModal } from '@/components/training/ConfirmModal';
 import { When, useRevalidate } from '@/components/admin/ui';
 
 interface Setting { key: string; value: unknown; updatedAt?: string; updatedBy?: string | null }
+
+const sizeOf = (v: unknown) => { try { return JSON.stringify(v)?.length ?? 0; } catch { return 0; } };
+const fmtBytes = (n: number) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`);
+const kindOf = (v: unknown) => (Array.isArray(v) ? `array · ${v.length}` : v && typeof v === 'object' ? `${Object.keys(v).length} fields` : v === null ? 'null' : typeof v);
+/** Values above this are collapsed to a structure view by default (e.g. model weights): nobody reads 40 KB of numbers. */
+const LARGE = 6000;
 
 export default function SettingsPage() {
   const list = useApi<Setting[]>('/admin/settings', { shouldRetryOnError: false });
@@ -34,7 +40,11 @@ export default function SettingsPage() {
               {shown.map((s) => (
                 <li key={s.key}>
                   <button onClick={() => setSelected(s.key)} className={cn('flex w-full items-center justify-between gap-2 rounded-hue-sm px-3 py-2 text-left transition', selected === s.key ? 'bg-gold/12 text-gold-soft shadow-[inset_0_0_0_1px_rgb(var(--gold)/0.3)]' : 'text-fg-muted hover:bg-ink-800 hover:text-fg')}>
-                    <span className="truncate font-mono text-xs">{s.key}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-mono text-xs">{s.key}</span>
+                      {s.value !== undefined && <span className="mt-0.5 block truncate text-[11px] text-fg-subtle">{kindOf(s.value)} · {fmtBytes(sizeOf(s.value))}</span>}
+                    </span>
+                    {s.updatedAt && <span className="shrink-0 text-[11px] text-fg-subtle"><When at={s.updatedAt} /></span>}
                   </button>
                 </li>
               ))}
@@ -56,6 +66,10 @@ function Editor({ settingKey }: { settingKey: string }) {
   const value = q.data?.value;
   const [text, setText] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const size = value !== undefined ? sizeOf(value) : 0;
+  const [raw, setRaw] = useState(false);
+  const showRaw = raw || isNew || size <= LARGE;
+  const fields = value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value as Record<string, unknown>) : [];
   useEffect(() => { if (q.data !== undefined) setText(JSON.stringify(value, null, 2)); else if (isNew) setText('{}'); }, [q.data, isNew]); // eslint-disable-line react-hooks/exhaustive-deps
   let parseErr: string | null = null;
   let parsed: unknown;
@@ -68,6 +82,7 @@ function Editor({ settingKey }: { settingKey: string }) {
       footer={!q.isLoading && !(q.error && !isNew) ? (
         <div className="flex flex-wrap items-center gap-2">
           {parseErr ? <span className="text-xs text-danger-soft">Invalid JSON</span> : <span className="text-xs text-success-soft">Valid JSON</span>}
+          {dirty && !isNew && <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[11px] font-semibold text-gold-soft"><span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />Unsaved changes</span>}
           <span className="ml-auto flex gap-2">
             <Button size="sm" variant="ghost" disabled={!!parseErr} onClick={() => setText(JSON.stringify(parsed, null, 2))}>Format</Button>
             <Button size="sm" variant="ghost" disabled={!dirty || isNew} onClick={() => setText(JSON.stringify(value, null, 2))}>Revert</Button>
@@ -75,10 +90,34 @@ function Editor({ settingKey }: { settingKey: string }) {
         </div>) : undefined}>
       {q.isLoading ? <Skeleton className="h-72" /> : q.error && !isNew ? <ErrorState error={q.error} onRetry={() => void q.mutate()} /> : (
         <div className="space-y-3">
+          {value !== undefined && (
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {([['Type', Array.isArray(value) ? 'Array' : value && typeof value === 'object' ? 'Object' : typeof value], ['Shape', kindOf(value)], ['Size', fmtBytes(size)], ['Updated by', q.data?.updatedBy ? 'Admin' : 'System']] as const).map(([l, v]) => (
+                <div key={l} className="min-w-0 rounded-xl border border-white/[0.06] bg-ink-950/40 px-3 py-2.5"><dt className="t-eyebrow !text-[11px]">{l}</dt><dd className="mt-1 truncate text-sm font-medium text-fg">{v}</dd></div>
+              ))}
+            </dl>
+          )}
+          {fields.length > 0 && !showRaw && (
+            <ul className="divide-y divide-white/[0.05] overflow-hidden rounded-xl border border-white/[0.06] bg-ink-950/40">
+              {fields.slice(0, 12).map(([k, v]) => (
+                <li key={k} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <code className="truncate font-mono text-xs text-fg">{k}</code>
+                  <span className="shrink-0 text-xs text-fg-subtle">{kindOf(v)} · {fmtBytes(sizeOf(v))}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!showRaw && (
+            <button type="button" onClick={() => setRaw(true)} className="adm-focus inline-flex h-9 items-center gap-1.5 rounded-xl border border-line/70 px-3 text-xs font-medium text-fg-muted transition hover:border-line-strong hover:text-fg">
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden />Edit raw JSON ({fmtBytes(size)})
+            </button>
+          )}
+          {showRaw && <>
           <label htmlFor="setting-json" className="sr-only">JSON value</label>
           <textarea id="setting-json" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)}
             className={cn('min-h-[360px] w-full rounded-hue-md border bg-ink-950 p-4 font-mono text-xs leading-relaxed text-fg focus:outline-none', parseErr ? 'border-danger/60' : 'border-line focus:border-line-strong')} />
           {parseErr && <Alert tone="danger" title="Invalid JSON">{parseErr}</Alert>}
+          </>}
         </div>
       )}
       <ConfirmModal open={confirm} onClose={() => setConfirm(false)} tone="primary" title={`Save “${settingKey}”?`} confirmLabel="Save setting" successMessage="Setting saved"

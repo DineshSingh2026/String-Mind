@@ -66,6 +66,15 @@ export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
   ] },
 ];
 
+/** Phone bottom tabs (spec J): the five places an operator checks from a phone. Everything else is in the drawer. */
+const ADMIN_MOBILE_TABS = [
+  { href: '/admin', label: 'Command centre', short: 'Command', icon: LayoutDashboard, exact: true },
+  { href: '/admin/live', label: 'Live ops', short: 'Live', icon: Radio },
+  { href: '/admin/agents', label: 'Agents', icon: Bot },
+  { href: '/admin/finance', label: 'Economy', short: 'Money', icon: Landmark },
+  { href: '/admin/health', label: 'Health', icon: HeartPulse },
+];
+
 /** Admin Ctrl+K context: operator shortcuts (no duplicates of the Go-to pages), inline user/agent hits as you type. */
 const ico = 'h-4 w-4';
 type Hit = { id: string; name?: string | null; email?: string; status?: string; platformRole?: string; orgName?: string; overallScore?: number | null; health?: string };
@@ -78,7 +87,7 @@ async function adminSearch(q: string) {
   return [
     ...u.items.map((x) => ({ id: `u-${x.id}`, group: 'Users', label: x.name || x.email || 'User', hint: [x.email, x.status !== 'active' ? x.status : null, x.platformRole !== 'user' ? x.platformRole?.replace('_', ' ') : null].filter(Boolean).join(' · '),
       icon: <Avatar name={x.name ?? x.email ?? '?'} size={22} className="rounded-full" />, href: `/admin/users?q=${encodeURIComponent(x.email ?? x.name ?? '')}` })),
-    ...a.items.map((x) => ({ id: `g-${x.id}`, group: 'Agents', label: x.name || 'Agent', hint: [x.orgName, x.status !== 'active' ? x.status : x.health, x.overallScore != null ? `score ${Math.round(x.overallScore)}` : null].filter(Boolean).join(' · '),
+    ...a.items.map((x) => ({ id: `g-${x.id}`, group: 'Agents', label: x.name || 'Agent', hint: [x.orgName, x.status !== 'active' ? x.status : x.health, x.overallScore != null ? `score ${Number.isInteger(x.overallScore) ? x.overallScore : x.overallScore.toFixed(1)}` : null].filter(Boolean).join(' · '),
       icon: <Avatar name={x.name ?? '?'} seed={x.id} size={22} className="rounded-md" />, href: `/admin/agents?q=${encodeURIComponent(x.name ?? '')}` })),
   ];
 }
@@ -135,6 +144,20 @@ function HealthStatus() {
   return <a href="/admin/health" title={title} className="adm-focus rounded-full"><StatusChip tone={tone} live={tone !== 'neutral'} dot>{label}</StatusChip></a>;
 }
 
+/** Coral pulsing "N critical" pill (disputes, high-severity fraud, ledger mismatches, failed jobs); amber "N to review" otherwise; hidden when clear. */
+function CriticalChip({ cc, failedJobs }: { cc?: AttentionCounts; failedJobs?: number }) {
+  const a = cc?.attention; if (!a) return null;
+  const critical = (a.disputes ?? 0) + (a.highSeverityFraud ?? 0) + (a.reconciliation ?? 0) + (failedJobs ?? 0);
+  const review = (a.reports ?? 0) + (a.listingsUnderReview ?? 0) + (a.humanReview ?? 0) + Math.max(0, (a.fraudFlags ?? 0) - (a.highSeverityFraud ?? 0));
+  if (!critical && !review) return null;
+  const crit = critical > 0;
+  return (
+    <a href="/admin#attention" title={crit ? 'Critical items need a decision' : 'Items waiting for review'} className="adm-focus hidden rounded-full sm:inline-flex">
+      <StatusChip tone={crit ? 'danger' : 'warning'} live dot>{crit ? `${critical} critical` : `${review} to review`}</StatusChip>
+    </a>
+  );
+}
+
 function AdminFrame({ children }: { children: ReactNode }) {
   const { me } = useSession();
   const path = usePathname() ?? '';
@@ -163,11 +186,12 @@ function AdminFrame({ children }: { children: ReactNode }) {
       nav={nav}
       brand={{ href: '/admin', tag: 'ADMIN', full: true }}
       storageKey="hue.admin.sidebar.collapsed"
+      mobileTabs={ADMIN_MOBILE_TABS}
       background={<AmbientBackground ops />}
       search={<SearchTrigger onOpen={() => setPalette(true)} placeholder="Search or jump to…" />}
       searchCompact={<SearchButton onOpen={() => setPalette(true)} />}
       status={<HealthStatus />}
-      actions={<div className="hidden sm:block"><ClockChip timeZone="UTC" suffix="UTC" /></div>}
+      actions={<div className="flex items-center gap-2"><CriticalChip cc={cc.data} failedJobs={data?.jobs?.failed} /><div className="hidden sm:block"><ClockChip timeZone="UTC" suffix="UTC" /></div></div>}
       user={me ? <UserMenu name={me.user.name} email={me.user.email} subtitle={me.user.platformRole.replace('_', ' ')} sections={[{ items: [{ label: 'Sign out', icon: LogOut, tone: 'danger', onSelect: signOut }] }]} /> : null}
     >
       <motion.div key={path} className="ax-page adm-scope min-w-0" initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>{children}</motion.div>

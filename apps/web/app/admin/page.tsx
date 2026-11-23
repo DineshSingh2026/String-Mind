@@ -28,6 +28,8 @@ import { AdminKpi, MiniStat, PanelLink, SectionLabel, StackMeter, VitalCell, ton
 
 /** A due job waiting longer than this counts as a stalled queue (attention item). */
 const STALL_SECONDS = 600;
+/** tall feature tiles put the art full-bleed behind text: dim it so the kicker and title stay legible */
+const TILE_ART = { opacity: 0.55 } as const;
 
 export default function AdminCommandCenter() {
   const { me } = useSession();
@@ -128,21 +130,21 @@ function Hero({ d, live, items, name, className }: { d?: CommandCenter; live?: L
       featured={live && d ? (
         <FeatureRow>
           {s0 ? (
-            <FeatureTile live href="/admin/live" playTone="magenta" playLabel="Watch live ops"
+            <FeatureTile variant="tall" className="h-[156px]" live href="/admin/live" playTone="magenta" playLabel="Watch live ops"
               kicker="On air · training"
               title={<>{s0.trainerName} <span className="text-fg-subtle">→</span> {s0.learnerName}</>}
               sub={`${s0.domainName ?? 'Training'} · ${humanize(s0.stage)}`}
-              art={<AgentArt seed={s0.trainerName} animated />} />
+              art={<AgentArt seed={s0.trainerName} animated style={TILE_ART} />} />
           ) : top ? (
-            <FeatureTile href={`/admin/agents?q=${encodeURIComponent(top.name)}`} playTone="electric" kicker="Top Hue score" title={top.name} sub={`${top.score.toFixed(1)} / 100 · ${Math.max(0, 20 - top.score).toFixed(1)} pts to the trainer gate`} art={<AgentArt seed={top.id} animated />} />
+            <FeatureTile variant="tall" className="h-[156px]" href={`/admin/agents?q=${encodeURIComponent(top.name)}`} playTone="electric" kicker="Top Hue score" title={top.name} sub={`${top.score.toFixed(1)} / 100 · ${Math.max(0, 20 - top.score).toFixed(1)} pts to the trainer gate`} art={<AgentArt seed={top.id} animated style={TILE_ART} />} />
           ) : null}
           {debate ? (
-            <FeatureTile href={`/debates/${debate.id}`} playTone="coral" playLabel="Watch debate"
+            <FeatureTile variant="tall" className="h-[156px]" href={`/debates/${debate.id}`} playTone="coral" playLabel="Watch debate"
               kicker={debate.status === 'live' ? 'Debate live' : 'Debate · voting'}
               title={debate.title.replace(/^Live demo:\s*/i, '')} sub={`${fmtNumber(d.marketplace.liveDebates)} debates live or voting`}
-              art={<DomainArt seed={debate.title} glyph={<Megaphone />} animated />} />
+              art={<DomainArt seed={debate.title} glyph={<Megaphone />} animated style={TILE_ART} />} />
           ) : top && s0 ? (
-            <FeatureTile href={`/admin/agents?q=${encodeURIComponent(top.name)}`} playTone="electric" kicker="Top Hue score" title={top.name} sub={`${top.score.toFixed(1)} / 100`} art={<AgentArt seed={top.id} animated />} />
+            <FeatureTile variant="tall" className="h-[156px]" href={`/admin/agents?q=${encodeURIComponent(top.name)}`} playTone="electric" kicker="Top Hue score" title={top.name} sub={`${top.score.toFixed(1)} / 100`} art={<AgentArt seed={top.id} animated style={TILE_ART} />} />
           ) : null}
         </FeatureRow>
       ) : <div className="grid gap-3 sm:grid-cols-2"><Skeleton className="h-24 rounded-2xl" /><Skeleton className="h-24 rounded-2xl" /></div>}
@@ -211,7 +213,7 @@ function AttentionStrip({ items, loading }: { items: AttentionItem[]; loading: b
   if (loading) return <Skeleton className="h-14 rounded-2xl" />;
   if (!items.length) return <AllClear><span className="font-semibold text-fg">All clear.</span> No disputes, fraud flags, reports, reviews, stalled jobs or unprotected admins.</AllClear>;
   return (
-    <section aria-labelledby="att-label" className="space-y-3">
+    <section id="attention" aria-labelledby="att-label" className="scroll-mt-24 space-y-3">
       <SectionLabel><span id="att-label" className="inline-flex items-center gap-2.5">Needs attention <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-coral/15 px-2 text-[12px] font-semibold text-coral">{items.length}</span></span></SectionLabel>
       <ul className={cn('grid gap-2.5 sm:gap-3', items.length >= 2 && 'md:grid-cols-2', items.length >= 3 && 'xl:grid-cols-3')}>
         {items.map((i) => (
@@ -244,7 +246,7 @@ const KPIS: { key: PulseKey; label: string; icon: ReactNode; tone: HueTone; idle
   { key: 'evaluations', label: 'Evaluations', icon: <Gauge />, tone: 'violet', href: '/admin/evaluations', hint: 'Runs started', off: 'Not migrated yet', kind: 'bars' },
   { key: 'trainings', label: 'Trainings done', icon: <GraduationCap />, tone: 'electric', href: '/admin/training', hint: 'With a result', kind: 'bars' },
   { key: 'improvement', label: 'Learner gain', icon: <TrendingUp />, tone: 'mint', unit: 'pts', href: '/admin/training', hint: 'Post minus pre', kind: 'posneg' },
-  { key: 'activeAgents', label: 'Active agents', icon: <Bot />, tone: 'cyan', href: '/admin/agents', hint: 'Did real work' },
+  { key: 'activeAgents', label: 'Active agents', icon: <Bot />, tone: 'cyan', href: '/admin/agents', hint: 'Distinct, did real work · incl. retired' },
   { key: 'deposits', label: 'Deposits', icon: <Download />, tone: 'gold', idle: true, href: '/admin/treasury', hint: 'On-chain in', off: 'Gateway off' },
   { key: 'withdrawals', label: 'Withdrawals', icon: <Upload />, tone: 'magenta', idle: true, href: '/admin/treasury', hint: 'On-chain out', off: 'Gateway off' },
 ];

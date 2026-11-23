@@ -1,7 +1,7 @@
 'use client';
 /** Disputes: refund the learner, release to the trainer or split. Escrow stays frozen until resolved. */
 import { useState } from 'react';
-import { Gavel, Scale } from 'lucide-react';
+import { CheckCircle2, Gavel, Percent, Scale } from 'lucide-react';
 import {
   Alert, Button, Drawer, Field, Input, Textarea, useToast,
 } from '@/components/ui';
@@ -19,9 +19,11 @@ export default function DisputesPage() {
   return (
     <div className="space-y-5">
       <AdminHeader icon={<Gavel />} tone="coral" eyebrow="Trust" title="Disputes" description="A learner or trainer contested a training outcome. Review the measured result, then refund, release or split. The resolution is shared with both parties." />
-      <AdminKpiGrid cols={2}>
+      <AdminKpiGrid cols={4}>
         <AdminKpi label="Open disputes" value={cc.data?.attention.disputes ?? null} icon={<Gavel className="h-4 w-4" />} tone={cc.data?.attention.disputes ? 'danger' : 'success'} loading={!cc.data} exact hint="Open or under review" />
         <AdminKpi label="Disputed sessions" value={cc.data?.training.disputed ?? null} icon={<Scale className="h-4 w-4" />} tone="neutral" loading={!cc.data} exact hint="Session status disputed" />
+        <AdminKpi label="Dispute rate" value={cc.data ? (cc.data.training.completed + cc.data.training.disputed ? Math.round((cc.data.training.disputed / (cc.data.training.completed + cc.data.training.disputed)) * 1000) / 10 : 0) : null} unit="%" icon={<Percent className="h-4 w-4" />} tone={cc.data?.training.disputed ? 'coral' : 'mint'} loading={!cc.data} exact hint="Disputed of finished trainings" />
+        <AdminKpi label="Settled cleanly" value={cc.data?.training.completed ?? null} icon={<CheckCircle2 className="h-4 w-4" />} tone="mint" loading={!cc.data} exact hint="Completed without a dispute" />
       </AdminKpiGrid>
       <AdminTable title="Disputes" path={`/admin/disputes${status ? `?status=${status}` : ''}`} onRowClick={setOpen} empty={status === 'open' ? 'No open disputes' : 'No disputes'}
         toolbar={<Toolbar><SegmentedControl ariaLabel="Status" size="sm" value={status} onChange={setStatus} options={[{ value: 'open', label: 'Open' }, { value: 'under_review', label: 'Under review' }, { value: 'resolved_refund', label: 'Refunded' }, { value: 'resolved_release', label: 'Released' }, { value: 'resolved_partial', label: 'Split' }, { value: '', label: 'All' }]} /></Toolbar>}

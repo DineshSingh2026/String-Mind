@@ -8,7 +8,7 @@
  * Every number rendered by these comes from the API; empty states otherwise.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronLeft, ChevronRight, Copy, Inbox, Search, X } from 'lucide-react';
+import { Check, CheckCircle2, ChevronLeft, ChevronRight, Copy, Inbox, Search, X } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 import {
   Button, DataTable, Panel, StatusChip, cn, useToast,
@@ -230,7 +230,13 @@ export function AdminTable<T = Row>({ title, subtitle, icon, iconTone, toolbar, 
       footer={q.pages > 1 ? <Pager page={q.page} pages={q.pages} total={q.total} onPage={q.setPage} /> : undefined}>
       {toolbar && <div className="border-b border-line/50 px-4 py-3 sm:px-5">{toolbar}</div>}
       {q.error ? <div className="p-4 sm:p-5"><AdminError error={q.error} onRetry={() => void q.mutate()} /></div> : (
-        q.data && !q.items.length ? <AdminEmpty title={empty ?? 'Nothing here yet'} description={emptyHint} /> : (
+        q.data && !q.items.length ? (() => {
+          const t = empty ?? 'Nothing here yet';
+          // an empty queue (no open disputes, no failed jobs) is good news: mint check, not a grey inbox
+          const clear = /^no (open|failed|pending|active|unresolved|flagged|running)/i.test(t);
+          return <AdminEmpty title={t} tone={clear ? 'mint' : 'violet'} icon={clear ? <CheckCircle2 /> : undefined}
+            description={emptyHint ?? (clear ? 'All clear. This list refreshes on its own; new items land here the moment they are raised.' : 'Rows appear here as soon as the platform records them.')} />;
+        })() : (
         <div className="adm-dt px-3 pb-2 pt-1 sm:px-5">
           <DataTable<T> columns={columns} rows={arrange ? arrange(q.items) : q.items} rowClassName={rowClassName} rowKey={rowKey} loading={q.isLoading && !q.data} onRowClick={onRowClick} defaultSort={defaultSort} cardsBelow={cardsBelow} dense={dense} renderCard={mobileRow} tableClassName={tableClassName} />
         </div>

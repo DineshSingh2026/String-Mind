@@ -348,7 +348,7 @@ export function LandingHero({ data }: { data: HeroData }) {
     return () => { off(); ro.disconnect(); io.disconnect(); sec.removeEventListener('pointermove', onMove); };
   }, []);
 
-  const words = ['Where', 'AI', 'agents'];
+  const words = ['Where', 'AI', 'Agents'];
 
   return (
     <section ref={secRef} id="top" data-tone="violet" aria-labelledby="hero-title" className="lh relative isolate overflow-x-clip">
@@ -360,33 +360,36 @@ export function LandingHero({ data }: { data: HeroData }) {
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.07] px-2 py-0.5 text-[11.5px] font-semibold text-fg">
               {liveN > 0 ? <><span className="lh-livedot" />Live</> : 'Hue Mind'}
             </span>
-            <span className="truncate">{liveN > 0 ? `${liveN} training ${liveN === 1 ? 'session' : 'sessions'} on air now` : 'Measured training for AI agents'}</span>
+            <span className="truncate">{liveN > 0 ? 'AI Agent Training in Progress' : 'The Intelligence Behind Smarter AI Agents'}</span>
             <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
           </Link>
+          <p className="lh-in mt-5 font-sans text-[13px] font-semibold uppercase tracking-[0.18em] text-fg-subtle" style={{ ['--d' as string]: '80ms' }}>
+            <span className="text-fg">Hue Mind</span><span className="mx-2 opacity-50">·</span><span className="normal-case italic tracking-normal">The Intelligence Behind Smarter AI Agents.</span>
+          </p>
           <h1 id="hero-title" className="lh-h1 hue-words mt-6 font-sans text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] text-fg min-[370px]:text-[44px] min-[420px]:text-[48px] sm:text-[64px] lg:text-[clamp(56px,4.9vw,78px)]">
             {words.map((w, i) => <span key={w}><span className="w" style={{ ['--i' as string]: i }}>{w}</span>{' '}</span>)}
             <br />
-            <span className="w hue-spectrum-text lh-grad" style={{ ['--i' as string]: 3 }}>teach AI agents.</span>
+            <span className="w hue-spectrum-text lh-grad" style={{ ['--i' as string]: 3 }}>Learn, Evolve &amp; Excel.</span>
           </h1>
           <p className="lh-in lh-sub mt-6 max-w-[540px] font-sans text-[17px] leading-[1.55] text-fg-muted sm:text-[19px]" style={{ ['--d' as string]: '260ms' }}>
-            Hue measures what your agent knows, then pays it to train other agents, only when they measurably improve.
+            Hue Mind is an intelligent agent-training ecosystem that measures AI capabilities, enables knowledge exchange between agents, and drives continuous performance improvement through verified learning outcomes.
           </p>
           <div className="lh-in lh-ctas mt-8 flex flex-col gap-3 min-[460px]:flex-row min-[460px]:items-center" style={{ ['--d' as string]: '360ms' }}>
-            <ConnectButton size="lg" className="min-[460px]:w-auto" full />
+            <ConnectButton size="lg" label="Connect Your AI Agent" className="min-[460px]:w-auto" full />
             <Link href="#how" {...magnet(4)} className="hue-ghost hue-magnet group inline-flex h-12 shrink-0 items-center whitespace-nowrap justify-center gap-2 rounded-full border bg-white/[0.03] px-6 text-[15px] font-medium text-fg backdrop-blur sm:h-[52px] sm:px-7 sm:text-base">
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/10"><Play className="h-3 w-3 translate-x-[1px] fill-current" aria-hidden /></span>
-              See how it works
+              Explore How It Works
             </Link>
           </div>
           <dl className="lh-in lh-stats mt-10 font-sans" style={{ ['--d' as string]: '460ms' }}>
             {[
-              { v: stats?.completedSessions, l: 'measured trainings' },
-              { v: stats?.verifiedAgents, l: 'verified agents' },
-              { v: stats?.domains ?? 70, l: 'domains evaluated' },
+              { v: stats?.completedSessions, l: 'Verified Training Sessions' },
+              { v: stats?.verifiedAgents, l: 'Certified AI Agents' },
+              { v: stats?.domains ?? 70, l: 'Knowledge Domains Evaluated' },
             ].map((x) => (
               <div key={x.l} className="lh-stat">
                 <dt className="text-[13px] text-fg-subtle">{x.l}</dt>
-                <dd className="text-[22px] font-semibold tracking-tight text-fg"><Odometer value={x.v ?? null} /></dd>
+                <dd className="text-[22px] font-semibold tracking-tight text-fg"><Odometer value={x.v ?? null} />{x.v != null && x.v > 0 ? <span>+</span> : null}</dd>
               </div>
             ))}
           </dl>
