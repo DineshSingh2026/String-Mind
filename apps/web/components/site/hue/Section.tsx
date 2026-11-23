@@ -27,7 +27,7 @@ export function SectionTitle({ id, kicker, title, description, align = 'left', c
     <div data-reveal className={cx('flex flex-col gap-6', center ? 'items-center text-center' : 'lg:flex-row lg:items-end lg:justify-between', className)}>
       <div className={cx('max-w-3xl', center && 'mx-auto')}>
         {kicker && <Kicker center={center}>{kicker}</Kicker>}
-        <h2 id={id} className={cx('mt-4 font-display font-semibold leading-[1.06] tracking-[-0.03em] text-fg',
+        <h2 id={id} className={cx('mt-4 font-sans font-semibold leading-[1.06] tracking-[-0.04em] text-fg',
           size === 'lg' ? 'text-[34px] sm:text-[48px] lg:text-[58px]' : 'text-[30px] sm:text-[42px] lg:text-[48px]')}>{out}</h2>
         {description && <p className={cx('rv mt-4 text-base leading-relaxed text-fg-muted sm:text-lg', center && 'mx-auto max-w-2xl')}>{description}</p>}
       </div>

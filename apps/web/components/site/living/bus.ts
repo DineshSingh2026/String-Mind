@@ -52,5 +52,5 @@ export function onTone(fn: (t: Tone) => void) { toneSubs.add(fn); return () => {
 export function playInHero(roomId: string) {
   if (typeof window === 'undefined') return;
   window.location.hash = `film=${roomId}`;
-  document.getElementById('top')?.scrollIntoView({ behavior: living.reduced ? 'auto' : 'smooth', block: 'start' });
+  (document.getElementById('live') ?? document.getElementById('top'))?.scrollIntoView({ behavior: living.reduced ? 'auto' : 'smooth', block: 'start' });
 }

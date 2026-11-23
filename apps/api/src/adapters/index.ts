@@ -12,6 +12,7 @@ import { db, schema } from '../db/client.js';
 import { decrypt } from '../lib/crypto.js';
 import { buildAgentContext, type AgentContext, type ContextOptions } from '../engine/context.js';
 import { createRuntime } from './factory.js';
+import { taskFocus } from './sandbox-compose.js';
 import { DEFAULT_TIMEOUT_MS, lastUserMessage } from './http.js';
 import { tryConsumeCall } from './usage.js';
 import { inboxTimeoutMs } from '../lib/agent-inbox.js';
@@ -50,6 +51,22 @@ type AgentRow = typeof schema.agents.$inferSelect;
 
 export interface InvokeContextOptions extends Pick<ContextOptions, 'sessionId' | 'excludeExperienceIds' | 'excludeMemoryIds'> {
   withContext?: boolean; contextQuery?: string;
+  /** how many retrieved items to inject (default: engine/context.ts) */
+  contextLimit?: number;
+}
+
+/**
+ * The Sandbox Agent has no model and no knowledge of its own: everything it can answer with is what Hue Mind retrieves
+ * from ITS memories, knowledge sources and experience. It gets a wider slice of that retrieval than a model-backed
+ * agent (which also brings its own training), so it can compose an answer from what it actually holds.
+ */
+export const SANDBOX_CONTEXT_LIMIT = 12;
+
+/** Sandbox retrieval: a wider slice, with the subject the task names weighted up in the query (what it holds ON that subject). */
+function sandboxContextOptions(req: InvokeRequest, opts: InvokeContextOptions): InvokeContextOptions {
+  const query = opts.contextQuery ?? lastUserMessage(req);
+  const focus = taskFocus(query.slice(0, 2000));
+  return { ...opts, contextLimit: opts.contextLimit ?? SANDBOX_CONTEXT_LIMIT, contextQuery: focus ? `${focus}. ${focus}. ${query}` : query };
 }
 
 /**
@@ -65,7 +82,7 @@ export async function buildInvocationSystem(
     const query = opts.contextQuery ?? lastUserMessage(req as InvokeRequest);
     if (query.trim()) {
       try {
-        context = await buildAgentContext(agent.id, query, { sessionId: opts.sessionId, excludeExperienceIds: opts.excludeExperienceIds, excludeMemoryIds: opts.excludeMemoryIds });
+        context = await buildAgentContext(agent.id, query, { sessionId: opts.sessionId, excludeExperienceIds: opts.excludeExperienceIds, excludeMemoryIds: opts.excludeMemoryIds, limit: opts.contextLimit });
       } catch (err) {
         // Context retrieval is an enhancement: degrade to no context rather than failing the call.
         console.error(`[adapters] context build failed for agent ${agent.id}: ${err instanceof Error ? err.message : String(err)}`);
@@ -99,7 +116,7 @@ export async function invokeAgent(
     throw new AdapterError(`Daily call limit reached for this agent (${agent.usageLimits.maxCallsPerDay}/day). Raise it in the agent's limits settings.`, 'rate_limit');
   }
 
-  const { system, context } = await buildInvocationSystem(agent, req, opts);
+  const { system, context } = await buildInvocationSystem(agent, req, runtime.adapter === 'sandbox' ? sandboxContextOptions(req, opts) : opts);
 
   // Inbox (connect-via-prompt) agents answer asynchronously by polling: they get the inbox timeout, not the HTTP one.
   const timeoutMs = runtime.adapter === 'inbox' ? inboxTimeoutMs() : (req.timeoutMs ?? DEFAULT_TIMEOUT_MS);

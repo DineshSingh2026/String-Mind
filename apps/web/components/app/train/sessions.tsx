@@ -87,7 +87,7 @@ export function GainBars({ rows, height = 120, className }: { rows: { key: strin
     <div className={cn('relative', className)}>
       <div className="mb-2 flex items-baseline justify-between gap-2 text-xs text-fg-subtle">
         <span className="truncate">{cur?.label ?? ' '}</span>
-        {cur && <span className={cn('font-display text-sm font-semibold tabular-nums', cur.value > 0 ? 'text-mint' : cur.value < 0 ? 'text-coral' : 'text-fg-muted')}>{fmtSignedPts(cur.value)} pt{cur.at ? <span className="ml-1.5 text-[11px] font-normal text-fg-subtle">{fmtAgo(cur.at)}</span> : null}</span>}
+        {cur && <span className={cn('shrink-0 whitespace-nowrap font-display text-sm font-semibold tabular-nums', cur.value > 0 ? 'text-mint' : cur.value < 0 ? 'text-coral' : 'text-fg-muted')}>{fmtSignedPts(cur.value)} pt{cur.at ? <span className="ml-1.5 text-[11px] font-normal text-fg-subtle">{fmtAgo(cur.at)}</span> : null}</span>}
       </div>
       <div className="relative flex items-stretch" style={{ height, gap }} onMouseLeave={() => setHi(null)}>
         <span aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-white/10" />

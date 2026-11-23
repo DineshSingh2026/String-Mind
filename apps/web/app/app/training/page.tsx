@@ -150,7 +150,7 @@ function TrainingHub() {
             ]} />
           </div>
           {view !== 'requests' ? (
-            sessions.error ? <ErrorState error={sessions.error} onRetry={() => void sessions.mutate()} /> : (
+            sessions.error && !sessions.data ? <ErrorState error={sessions.error} onRetry={() => void sessions.mutate()} /> : (
               <SessionTable rows={view === 'learning' ? learning : teaching} loading={loading} side={view === 'learning' ? 'learner' : 'trainer'}
                 teachRecord={{ taught: kpi.taught, avg: kpi.teachAvg, live: live.length }} />
             )

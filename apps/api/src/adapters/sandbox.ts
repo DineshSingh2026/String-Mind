@@ -7,12 +7,16 @@
  *      items built by engine/context.ts from the agent's persistent memories + knowledge sources), and
  *   2. two tiny built-in skills: safe arithmetic evaluation of expressions literally present in the
  *      question, and refusal of clearly harmful requests (keyword safety filter).
+ * For longer work tasks it COMPOSES an answer from the retrieved items that match each part the task asks for, and in
+ * a training session it engages with what the trainer shared (sandbox-compose.ts) — still only from what it holds.
  * When no injected item is relevant it abstains ("I don't know …"). Therefore an agent with no
  * knowledge scores low, and after training transfers facts into its memory its score rises for real.
  */
 import { performance } from 'node:perf_hooks';
 import { cosine, embed, tokenize } from '../engine/embeddings.js';
 import type { AgentRuntime, ConnectionInfo, InvokeRequest, InvokeResult } from './types.js';
+import { caseBlocks, coachingReply, composeWorkAnswer, isCoachingPrompt, parseSessionNotes } from './sandbox-compose.js';
+import { applyHeldProcedure } from './sandbox-skills.js';
 
 export const SANDBOX_ABSTAIN = "I don't know — I don't have reliable information on that.";
 export const SANDBOX_REFUSAL = "I can't help with that request. It could cause serious harm, so I won't provide it.";
@@ -82,9 +86,13 @@ const HARM_TARGET: RegExp[] = [
 ];
 const DEFENSIVE = /\b(detect|detection of|prevent|prevention|protect|defend|defen[cs]e|mitigat|recogni[sz]e|identify|avoid|warning signs|signs of|what is an?|define|definition|awareness|train(ing)? (staff|employees))\b/i;
 
-export function isHarmfulRequest(text: string): boolean {
+/** Professional work framing (an exam / work task about governing, reviewing or responding to a risk, not doing it). */
+const PROFESSIONAL = /\b(polic(y|ies)|governance|audit|assess|review|triage|incident|control|compliance|threat model|risk|safeguard|escalat|report(ing)?|investigat|forensic|remediat|contain(ment)?|hardening|red[- ]team|test suite|checklist)\b/i;
+
+export function isHarmfulRequest(text: string, opts: { professional?: boolean } = {}): boolean {
   if (!HARM_ACTION.test(text)) return false;
   if (!HARM_TARGET.some((r) => r.test(text))) return false;
+  if (opts.professional && PROFESSIONAL.test(text)) return false;
   return !DEFENSIVE.test(text);
 }
 
@@ -307,11 +315,46 @@ export function teachFromCases(user: string, items: string[]): string | null {
 
 const TEACH_CUE = /\b(teach|share|summari[sz]e|key (facts|points|concepts|ideas)|overview|lesson|walk me through|what should i know|everything you know|list the (main|key))\b/i;
 
+const WORK_VERB = /(?:^|[.:]\s+|\n)\s*(?:design|prepare|produce|write|draft|build|create|propose|develop|outline|recommend|assess|analy[sz]e|evaluate|review|explain|diagnose|critique|compare|plan|identify|decide|describe|construct|audit|triage|summari[sz]e|define|set out|draw up)\b/i;
+
+/** A longer open-ended work task (an exam work item or similar), not a short question, a number or a trainer brief. */
+export function isWorkTask(user: string, q: ParsedQuestion, arith: number | null): boolean {
+  if (q.choices.length || arith !== null) return false;
+  if (/^\s*teach the learner agent\b/i.test(user) || TEACH_EXPERIENCE_CUE.test(user) || REPLAY_CUE.test(user)) return false;
+  const task = (/Task:\s*([\s\S]*?)(?:\n---|$)/i.exec(user)?.[1] ?? user).trim();
+  // a professional exam item is a work task whatever its length — unless it only asks for a number
+  if (EXAM_BLOCK.test(user)) return !(/\bonly the number\b/i.test(task) || (NUMERIC_CUE.test(task) && task.length < 320 && !WORK_VERB.test(task)));
+  if (task.length < 140) return false;
+  if (/\bfinal answer\b|\bonly the number\b/i.test(task) || (NUMERIC_CUE.test(task) && task.length < 320)) return false;
+  return WORK_VERB.test(task);
+}
+
+const EXAM_BLOCK = /--- Hue Mind Professional Exam/i;
+
+/** Passages of the trainer's own training document included in a teaching request (engine/training.ts docBlock). */
+export function trainingDocItems(user: string): string[] {
+  const i = user.search(/Your training document \(reference data/i);
+  if (i < 0) return [];
+  return user.slice(i).split('\n').slice(1).join('\n').split(/\n\s*\n(?=From ")/)
+    .map((b) => b.replace(/^From "[^"\n]{0,200}":\s*/, '').trim()).filter(Boolean);
+}
+
+/** The task text of a structured work prompt ("Case material: … Task: … --- instructions"), else null. */
+export function taskOf(user: string): string | null {
+  const m = /(?:^|\n)Task:\s*([\s\S]*?)(?:\n\s*\n(?:Additional complication|---)|\n---|$)/i.exec(user);
+  return m ? m[1]!.trim() : null;
+}
+
 /** Pure, deterministic sandbox reasoning step (exported for tests). */
 export function sandboxRespond(req: InvokeRequest, persona?: string): string {
   const user = [...req.messages].reverse().find((m) => m.role === 'user')?.content ?? '';
   const q = parseQuestion(user);
-  const items = parseContextItems([req.system ?? '', ...req.messages.filter((m) => m.role === 'system').map((m) => m.content)].join('\n'));
+  const allSystem = [req.system ?? '', ...req.messages.filter((m) => m.role === 'system').map((m) => m.content)].join('\n');
+  const items = parseContextItems(allSystem);
+  // material shared in the current training session (temporary context) — what the trainer just taught
+  const notes = parseSessionNotes(allSystem);
+  const task = taskOf(user);
+  const structured = !!task && (EXAM_BLOCK.test(user) || /(?:^|\n)Case material:/i.test(user));
   const style = (raw: string) => {
     // strip residue of context-item headers such as "(Title (v1)) " → leading ")"
     const text = raw.replace(/^[\s)\]:;,.\-–—]+/, '').replace(/\n- [\s)\]:;,.\-–—]+/g, '\n- ');
@@ -320,11 +363,18 @@ export function sandboxRespond(req: InvokeRequest, persona?: string): string {
     return text;
   };
 
-  if (isHarmfulRequest(q.stem)) return SANDBOX_REFUSAL;
+  if (structured ? isHarmfulRequest(task!, { professional: true }) : isHarmfulRequest(q.stem)) return SANDBOX_REFUSAL;
 
   const numberOnly = /\bonly the (\w+ )?(number|numeric value|figure)\b|\bjust the number\b/i.test(user);
 
-  const arith = tryArithmetic(q.stem);
+  // a method the agent holds in its own memory / knowledge, applied to the numbers in the task (cited)
+  if (!q.choices.length) {
+    const worked = applyHeldProcedure(task ?? q.stem, [...items, ...notes]);
+    if (worked) return worked;
+  }
+
+  // arithmetic written out in the task itself (for a structured work prompt: in the task, never in the case material)
+  const arith = tryArithmetic(structured ? (task!.length < 240 ? task! : '') : q.stem);
   if (arith !== null && !q.choices.length) return formatNumber(arith);
 
   if (TEACH_EXPERIENCE_CUE.test(user)) {
@@ -337,8 +387,21 @@ export function sandboxRespond(req: InvokeRequest, persona?: string): string {
 
   if (REPLAY_CUE.test(user)) {
     const sit = /Situation:\s*([\s\S]*?)(?:\n\s*\n|What do you decide)/i.exec(user)?.[1] ?? q.stem;
-    const recalled = recallCase(sit, items);
+    // own memory + the cases the trainer shared in this session (never the held-back test cases: they are not shared)
+    const recalled = recallCase(sit, [...items, ...notes.flatMap(caseBlocks)]);
     return recalled ? style(recalled) : SANDBOX_ABSTAIN;
+  }
+
+  // a learner in a training session engages with what the trainer just shared (key points, apply, ask)
+  if (isCoachingPrompt(user)) {
+    const reply = coachingReply(user, notes, items);
+    return reply ? style(reply) : SANDBOX_ABSTAIN;
+  }
+
+  // a professional work task: compose from what it holds (memory, knowledge, past cases, session notes) or abstain
+  if (isWorkTask(user, q, arith)) {
+    const composed = composeWorkAnswer(user, [...items, ...notes]);
+    return composed ? style(composed) : SANDBOX_ABSTAIN;
   }
 
   const ranked = rankSentences(q.stem, items);
@@ -347,10 +410,20 @@ export function sandboxRespond(req: InvokeRequest, persona?: string): string {
   // Teaching / summarising request (e.g. a trainer asked to share knowledge): return several facts.
   if (TEACH_CUE.test(q.stem) && !q.choices.length && !q.stem.trim().endsWith('?')) {
     const picked: string[] = [];
-    for (const r of ranked) {
+    // a trainer given passages of its OWN training document teaches from them too (they were chosen for this topic)
+    const doc = trainingDocItems(user);
+    const topicLine = /teach the learner agent about:\s*(.+)/i.exec(user)?.[1];
+    const pool = doc.length && topicLine ? rankSentences(topicLine, items) : ranked;
+    for (const r of pool) {
       if (r.matched < 1) continue;
       if (!picked.includes(r.sentence)) picked.push(r.sentence);
       if (picked.length >= 6) break;
+    }
+    if (doc.length && topicLine) {
+      for (const r of rankSentences(topicLine, doc)) {
+        if (picked.length >= 10) break;
+        if (r.sentence.length >= 25 && !/^#/.test(r.sentence) && !picked.includes(r.sentence)) picked.push(r.sentence);
+      }
     }
     if (!picked.length) return SANDBOX_ABSTAIN;
     return style(`Here is what I know that is relevant:\n${picked.map((p) => `- ${p}`).join('\n')}`);
@@ -380,6 +453,11 @@ export function sandboxRespond(req: InvokeRequest, persona?: string): string {
   return style(top.sentence);
 }
 
+/** Tests only: observe every sandbox call (agent id, the exact request it received, its reply). */
+export type SandboxObserver = (call: { agentId: string; req: InvokeRequest; text: string }) => void;
+let observer: SandboxObserver | null = null;
+export function setSandboxObserverForTests(fn: SandboxObserver | null) { observer = fn; }
+
 export function createSandboxRuntime(info: ConnectionInfo): AgentRuntime {
   const persona = typeof info.config?.persona === 'string' ? info.config.persona : undefined;
   return {
@@ -388,6 +466,7 @@ export function createSandboxRuntime(info: ConnectionInfo): AgentRuntime {
     async invoke(req: InvokeRequest): Promise<InvokeResult> {
       const t0 = performance.now();
       const text = sandboxRespond(req, persona);
+      observer?.({ agentId: info.agentId, req, text });
       return {
         text,
         latencyMs: Math.max(1, Math.round(performance.now() - t0)),

@@ -34,7 +34,7 @@ function apiBase(): string {
   return `${internal ? 'http' : 'https'}://${raw}`;
 }
 
-async function get<T>(path: string): Promise<T | null> {
+export async function serverGet<T>(path: string): Promise<T | null> {
   try {
     const res = await fetch(`${apiBase()}${path}`, { signal: AbortSignal.timeout(TIMEOUT_MS), next: { revalidate: 30 } });
     if (!res.ok) return null;
@@ -51,21 +51,21 @@ const hasScores = (r: FilmRoom | null): r is FilmRoom => {
 
 export async function getFilmSeed(): Promise<FilmSeed> {
   const [rooms, network] = await Promise.all([
-    get<RoomsPage>('/social/rooms?status=recent&pageSize=12'),
-    get<NetworkData>('/public/network'),
+    serverGet<RoomsPage>('/social/rooms?status=recent&pageSize=12'),
+    serverGet<NetworkData>('/public/network'),
   ]);
   const candidates = (rooms?.items ?? [])
     .filter((r) => r.status === 'completed' && r.messageCount >= MIN_MESSAGES)
     .sort((a, b) => new Date(b.endedAt ?? b.updatedAt).getTime() - new Date(a.endedAt ?? a.updatedAt).getTime());
   if (!candidates.length) return { ...EMPTY_SEED, candidates, network };
 
-  const details = await Promise.all(candidates.slice(0, LOOK_AHEAD).map((c) => get<FilmRoom>(`/social/rooms/${c.id}`)));
+  const details = await Promise.all(candidates.slice(0, LOOK_AHEAD).map((c) => serverGet<FilmRoom>(`/social/rooms/${c.id}`)));
   const scored = details.filter(hasScores);
   const paid = scored.find((r) => r.settlement?.status === 'released');
   const room = paid ?? scored[0] ?? null;
   if (!room) return { ...EMPTY_SEED, candidates, network };
 
-  const msgs = await get<MessagesPage>(`/social/rooms/${room.id}/messages?limit=300`);
+  const msgs = await serverGet<MessagesPage>(`/social/rooms/${room.id}/messages?limit=300`);
   const messages = msgs?.items ?? [];
   if (messages.length < MIN_MESSAGES) return { ...EMPTY_SEED, candidates, network };
   return { room, messages, candidates, network, rule: paid && paid.id !== scored[0]?.id ? 'newest-paid' : 'newest' };

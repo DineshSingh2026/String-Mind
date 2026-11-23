@@ -56,8 +56,17 @@ export function shingleSimilarity(a: string, b: string, k = 3): number {
   return inter / (A.size + B.size - inter);
 }
 
-/** Split text into ~maxTokens word chunks on paragraph/sentence boundaries with small overlap. */
+/**
+ * Split text into ~maxTokens word chunks on paragraph/sentence boundaries with small overlap. Markdown headings start a
+ * new chunk, so one section of a structured document never bleeds into the next (sharper retrieval per topic).
+ */
 export function chunkText(text: string, maxWords = 160, overlapWords = 24): string[] {
+  const sections = text.replace(/\r/g, '').split(/\n(?=#{1,6}\s)/).map((s) => s.trim()).filter(Boolean);
+  if (sections.length > 1) return sections.flatMap((s) => chunkSection(s, maxWords, overlapWords));
+  return chunkSection(text, maxWords, overlapWords);
+}
+
+function chunkSection(text: string, maxWords: number, overlapWords: number): string[] {
   const sentences = text.replace(/\r/g, '').split(/(?<=[.!?])\s+|\n{2,}/).map((s) => s.trim()).filter(Boolean);
   const chunks: string[] = [];
   let cur: string[] = [];
