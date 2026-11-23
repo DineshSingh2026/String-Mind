@@ -5,7 +5,7 @@
  *  2. A room is accepted only when the API reports a Hue Judge pre AND post score.
  *  3. If one of the newest few settled as PAID, it is shown first ("newest paid session"); otherwise the newest.
  *     Nothing else is filtered — refunded sessions stay in "Watch another" and in the Proof Ledger.
- *  4. `#film=<id>` in the URL puts that room first (Proof Ledger "Open in film", "Replay as film" links).
+ *  4. `#film=<id>` in the URL puts that room first (Proof Ledger "Open in film", "Replay session" links).
  *  5. The server prefetches the first pick (FilmSeedProvider) so the film starts on first paint; without a seed
  *     the first candidates are fetched in parallel, not one after another.
  *  6. Any error, or nothing acceptable → the labelled EXAMPLE session.
@@ -16,6 +16,7 @@ import { useHiveLiveStatus, useNetworkData, useRecentRooms } from '@/components/
 import { EXAMPLE_MESSAGES, EXAMPLE_ROOM, EXAMPLE_ROOM_REFUNDED } from './example';
 import { useFilmSeed } from './seed';
 import type { PickRule } from './serverSeed';
+import { isPaid } from './timeline';
 import type { FilmMessage, FilmRoom, FilmRoomCard, FilmSource, MessagesPage, RoomsPage } from './types';
 
 export interface LoadedSession { room: FilmRoom; messages: FilmMessage[] }
@@ -137,7 +138,7 @@ export function useFilmSession(): FilmSessionState {
       pointer.current = Math.min(candidates.length, FIRST_TRIES + (hashId ? 1 : 0));
       const loaded = (await Promise.all(heads.map((c) => loadSession(c.id)))).filter(acceptable);
       if (!found.length) {
-        const paid = loaded.find((s) => s.room.settlement?.status === 'released');
+        const paid = loaded.find((s) => isPaid(s.room.settlement?.status));
         if (paid && paid !== loaded[0]) { found.push(paid); picked = 'newest-paid'; }
       }
       for (const s of loaded) if (!found.includes(s)) found.push(s);

@@ -86,7 +86,7 @@
 @keyframes tw-blink { 50% { opacity: 0; } }
 
 /* marquee */
-.hue-marquee { mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.hue-marquee { mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 .hue-marquee-track { display: flex; width: max-content; gap: 10px; }
 @media (prefers-reduced-motion: no-preference) {
   .hue-marquee[data-run] .hue-marquee-track { animation: hue-marq var(--marq, 45s) linear infinite; }
@@ -202,20 +202,21 @@
 @keyframes lvl-drop { from { opacity: 0; transform: translate(-50%, -18px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 /* S7 training document: the passages used as context highlight one after another and travel to the two agents */
-.doc-pass { background-image: linear-gradient(90deg, rgb(var(--gold) / .9), rgb(var(--magenta) / .9)); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% 2px; }
+.doc-pass { background-image: linear-gradient(90deg, rgb(var(--gold) / .45), rgb(var(--magenta) / .4), rgb(var(--cyan) / .4)); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% 1px; }
 @media (prefers-reduced-motion: no-preference) {
   .doc-card[data-inview] .doc-pass.is-ctx { animation: doc-ul .6s var(--e-out) both, doc-txt .6s var(--e-out) both; animation-delay: calc(700ms + var(--k, 0) * 900ms); }
   .doc-card[data-inview] .doc-dot { animation: doc-dot .9s var(--e-io) 4; animation-delay: 1.1s; }
 }
-@media (prefers-reduced-motion: reduce) { .doc-pass.is-ctx { background-size: 100% 2px; } }
-@keyframes doc-ul { from { background-size: 0% 2px; } to { background-size: 100% 2px; } }
+@media (prefers-reduced-motion: reduce) { .doc-pass.is-ctx { background-size: 100% 1px; } }
+@keyframes doc-ul { from { background-size: 0% 1px; } to { background-size: 100% 1px; } }
 @keyframes doc-txt { from { color: rgb(var(--fg-muted)); } to { color: rgb(var(--fg)); } }
 @keyframes doc-dot { 0% { transform: translate(0, -50%) scale(.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(18px, -50%) scale(1); opacity: 0; } }
 
 /* S9 trust grid: "How:" reveals on hover / focus (always shown on touch) */
 .trust-how { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .32s var(--e-out), opacity .25s; }
 .trust-tile:hover .trust-how, .trust-tile:focus-visible .trust-how, .trust-tile:focus-within .trust-how { grid-template-rows: 1fr; opacity: 1; }
-@media (hover: none) { .trust-how { grid-template-rows: 1fr; opacity: 1; } }
+@media (hover: none) and (min-width: 640px) { .trust-how { grid-template-rows: 1fr; opacity: 1; } }
+@media (max-width: 639px) { .trust-how { display: none; } }
 
 /* vote burst */
 @media (prefers-reduced-motion: no-preference) {
@@ -264,3 +265,9 @@
 @keyframes esc-after { 0%, 34% { transform: scaleX(0); } 48%, 100% { transform: scaleX(1); } }
 @keyframes esc-out { 0%, 58% { opacity: 0; transform: translateY(6px); } 64%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes esc-trainer { 0%, 70% { transform: scale(1); filter: none; } 76% { transform: scale(1.12); filter: drop-shadow(0 0 14px rgb(255 181 71 / .9)); } 90%, 100% { transform: scale(1); filter: none; } }
+
+/* trainer rail: fade whichever edge still has cards beyond it */
+.trainer-rail { --fl: 7%; --fr: 7%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+.trainer-rail[data-start] { --fl: 0%; }
+.trainer-rail[data-end] { --fr: 0%; }
+.scan-hot { filter: drop-shadow(0 0 5px var(--c)); }

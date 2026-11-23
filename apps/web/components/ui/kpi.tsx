@@ -146,18 +146,22 @@ export interface KpiTileProps {
   exact?: boolean; decimals?: number; format?: (n: number) => ReactNode;
   emptyValue?: ReactNode; valueTone?: HueTone;
   footer?: ReactNode; className?: string; style?: CSSProperties;
+  /** custom bottom content in place of the micro-chart (e.g. a labelled split bar) */
+  extra?: ReactNode;
 }
 
 /** KPI tile (S2 surface with the tone glow + edge light). `value=null` renders "—" (or `emptyValue`). */
-export function KpiTile({ label, icon, tone = 'gold', value, unit, delta, deltaSuffix = '', deltaLabel, invertDelta, deltaDecimals, hint, spark, sparkKind = 'area', sparkSince, href, live, loading, exact, decimals, format, emptyValue, valueTone, footer, className, style }: KpiTileProps) {
-  const fmt = useMemo(() => format ?? ((n: number) => (decimals != null ? new Intl.NumberFormat('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(n) : exact ? new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(n)) : fmtCompact(Math.abs(n) < 10 && !Number.isInteger(n) ? n : Math.round(n)))), [format, decimals, exact]);
+export function KpiTile({ label, icon, tone = 'gold', value, unit, delta, deltaSuffix = '', deltaLabel, invertDelta, deltaDecimals, hint, spark, sparkKind = 'area', sparkSince, href, live, loading, exact, decimals, format, emptyValue, valueTone, footer, className, style, extra }: KpiTileProps) {
+  // integer targets stay integers while the count-up tweens through fractions (never "0.18" on the way to 2)
+  const intTarget = typeof value === 'number' && Number.isInteger(value);
+  const fmt = useMemo(() => format ?? ((n: number) => (decimals != null ? new Intl.NumberFormat('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(n) : exact ? new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(n)) : intTarget ? fmtCompact(Math.round(n)) : fmtCompact(Math.abs(n) < 10 && !Number.isInteger(n) ? n : Math.round(n)))), [format, decimals, exact, intTarget]);
   const hasSpark = !!spark && spark.some((v) => Number.isFinite(v) && v !== 0);
   const body = (
     <>
       <div className="flex items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
         <div className="flex min-w-0 items-center gap-2.5">
           {icon && <IconTile icon={icon} tone={tone} size="sm" />}
-          <p className="eyebrow min-w-0 truncate !tracking-[0.1em] sm:!tracking-[0.14em]">{label}</p>
+          <p className="eyebrow min-w-0 leading-[1.3] !tracking-[0.1em] sm:!tracking-[0.14em]">{label}</p>
         </div>
         {!loading && <DeltaChip value={delta} suffix={deltaSuffix} label={deltaLabel} invert={invertDelta} decimals={deltaDecimals} className="shrink-0" />}
       </div>
@@ -174,10 +178,10 @@ export function KpiTile({ label, icon, tone = 'gold', value, unit, delta, deltaS
             {unit && value != null && <span className="num-unit !text-[12px] sm:!text-[13px]">{unit}</span>}
           </p>
         )}
-        {hint && !loading && <p className="mt-2 truncate text-[12px] leading-snug text-fg-subtle">{hint}</p>}
+        {hint && !loading && <p className="mt-2 line-clamp-2 text-[12px] leading-snug text-fg-subtle">{hint}</p>}
       </div>
       <div className="mt-auto pt-3">
-        {hasSpark && !loading ? <MicroChart values={spark!} kind={sparkKind === 'line' ? 'area' : sparkKind} tone={tone} live={live} since={sparkSince} className="!h-8 sm:!h-11" />
+        {extra && !loading ? <div className="px-4 pb-4 sm:px-5 sm:pb-5">{extra}</div> : hasSpark && !loading ? <MicroChart values={spark!} kind={sparkKind === 'line' ? 'area' : sparkKind} tone={tone} live={live} since={sparkSince} className="!h-8 sm:!h-11" />
           : <div className="h-3 sm:h-4" />}
       </div>
       {footer && <div className="border-t border-white/[0.06] px-4 py-2.5 text-xs text-fg-muted sm:px-5">{footer}</div>}

@@ -70,7 +70,7 @@ export function RegisterForm() {
     try {
       const r = await api.post<{ welcomeBonus?: WelcomeBonusGrant | null }>('/auth/register', { name: name.trim(), email: email.trim(), password, persona, ...(persona === 'enterprise' ? { orgName: orgName.trim() } : {}) });
       stashWelcomeBonus(r?.welcomeBonus);
-      await mutate('/auth/me');
+      void mutate('/auth/me'); void mutate('/session-hint');
       router.push(safeNext(params.get('next')));
       router.refresh();
     } catch (x) { setErr(errorMessage(x)); setBusy(false); }

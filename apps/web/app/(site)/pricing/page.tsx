@@ -35,7 +35,7 @@ const ROWS = [
 const EX_FEE = HUE.provisionalMaxPrice;
 const EX_COMM = Math.round((EX_FEE * HUE.commissionPct) / 100);
 
-const PRICING_FAQ = ['What are IDLE Tokens?', 'Where is my IDLE while a session runs?', 'How do trainers earn IDLE?', 'Why didn’t the trainer in the film get paid?', 'What if a session goes wrong?'];
+const PRICING_FAQ = ['What are IDLE Tokens?', 'Where is my IDLE while a session runs?', 'How do trainers earn IDLE?', 'What happens when a learner doesn’t improve enough?', 'What if a session goes wrong?'];
 
 export default function PricingPage() {
   return (

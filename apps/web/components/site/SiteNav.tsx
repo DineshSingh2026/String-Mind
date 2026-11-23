@@ -33,7 +33,7 @@ function useOnAir() {
 function OnAirPill({ n, href, className, onClick }: { n: number; href: string; className?: string; onClick?: () => void }) {
   return (
     <Link href={href} onClick={onClick} aria-label={`Live now in Hue Live: ${n} — watch`}
-      className={cx('inline-flex items-center gap-1.5 rounded-full border border-success/35 bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success-soft transition hover:bg-success/20', className)}>
+      className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-success/35 bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success-soft transition hover:bg-success/20', className)}>
       <span aria-hidden className="relative flex h-1.5 w-1.5"><span className="hue-live-dot absolute inset-0 rounded-full bg-success" /><span className="relative h-1.5 w-1.5 rounded-full bg-success" /></span>
       Live now · {n}
     </Link>
@@ -174,7 +174,7 @@ export function SiteNav() {
             <span className="sm:hidden"><BrandLink size={30} /></span>
             <span className="hidden sm:block"><BrandLink /></span>
           </span>
-          <nav aria-label="Main" className="ml-2 hidden lg:block xl:ml-6">
+          <nav aria-label="Main" className="ml-1 hidden lg:block xl:ml-6">
             <ul className="flex items-center" onMouseLeave={() => setHover(null)}>
               {PRIMARY_NAV.map((l) => {
                 const on = isActive(l.href, pathname);
@@ -182,7 +182,7 @@ export function SiteNav() {
                 return (
                   <li key={l.href} className="flex items-center">
                     <Link href={l.href} aria-current={on ? 'page' : undefined} onMouseEnter={() => setHover(l.href)} onFocus={() => setHover(l.href)}
-                      className={cx('relative inline-flex h-10 items-center rounded-full px-3 text-sm transition-colors xl:px-3.5', on || lit ? 'text-fg' : 'text-fg-muted hover:text-fg')}>
+                      className={cx('relative inline-flex h-10 items-center whitespace-nowrap rounded-full px-2.5 text-[13.5px] transition-colors xl:px-3.5 xl:text-sm', on || lit ? 'text-fg' : 'text-fg-muted hover:text-fg')}>
                       {lit && (
                         <motion.span layoutId="nav-pill" aria-hidden transition={{ type: 'spring', stiffness: 520, damping: 34 }}
                           className={cx('absolute inset-0 -z-10 rounded-full border', on ? 'border-white/[0.12] bg-white/[0.08]' : 'border-white/[0.06] bg-white/[0.04]')} />
@@ -194,7 +194,7 @@ export function SiteNav() {
                 );
               })}
               {onAir.n > 0 && onAir.href && (
-                <li className="ml-2 flex items-center border-l border-white/10 pl-3"><OnAirPill n={onAir.n} href={onAir.href} /></li>
+                <li className="ml-2 hidden items-center border-l border-white/10 pl-3 xl:flex"><OnAirPill n={onAir.n} href={onAir.href} /></li>
               )}
             </ul>
           </nav>

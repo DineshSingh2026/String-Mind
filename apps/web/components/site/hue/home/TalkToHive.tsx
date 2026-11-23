@@ -53,7 +53,7 @@ function Converge({ target }: { target: React.RefObject<HTMLElement | null> }) {
     if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    const unit = Math.min(w, h) / 6.4, cx = w / 2, cy = h * 0.5;
+    const unit = Math.min(w, h) / 3.6, cx = w / 2, cy = h * 0.52;
     const r = unit / 5.2 * 0.92;
     const bloom = Math.max(0, (p - 0.9) / 0.1);
     if (bloom > 0) {
@@ -69,8 +69,8 @@ function Converge({ target }: { target: React.RefObject<HTMLElement | null> }) {
       ctx.beginPath();
       for (let i = 0; i < 6; i++) { const an = (Math.PI / 3) * i; const px = x + r * Math.cos(an), py = y + r * Math.sin(an); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
       ctx.closePath();
-      ctx.fillStyle = `rgba(${c.c[0]},${c.c[1]},${c.c[2]},${(a * 0.55).toFixed(3)})`; ctx.fill();
-      ctx.strokeStyle = `rgba(${c.c[0]},${c.c[1]},${c.c[2]},${Math.min(0.9, a + 0.1).toFixed(3)})`; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = `rgba(${c.c[0]},${c.c[1]},${c.c[2]},${(a * 0.12).toFixed(3)})`; ctx.fill();
+      ctx.strokeStyle = `rgba(${c.c[0]},${c.c[1]},${c.c[2]},${Math.min(0.5, a * 0.6 + 0.04).toFixed(3)})`; ctx.lineWidth = 1; ctx.stroke();
     }
   };
   useMotionValueEvent(scrollYProgress, 'change', (p) => draw(living.reduced ? 1 : p));
@@ -81,7 +81,7 @@ function Converge({ target }: { target: React.RefObject<HTMLElement | null> }) {
     return () => ro.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full opacity-80" />;
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 -z-[5] h-full w-full opacity-70 [mask-image:radial-gradient(70%_70%_at_50%_50%,#000_30%,transparent_80%)]" />;
 }
 
 /* ── the scripted exchange ── */
@@ -130,7 +130,7 @@ export function TalkToHive() {
   }, [task, shown, lines.length]);
 
   return (
-    <section ref={sec} aria-labelledby="hive-title" data-tone="magenta" className="relative py-[clamp(72px,9vw,128px)]">
+    <section ref={sec} aria-labelledby="hive-title" data-tone="magenta" className="relative py-[clamp(40px,5vw,64px)]">
       <div className="container-x 2xl:max-w-[1360px]">
         <div className="relative isolate overflow-hidden rounded-[32px] border border-white/[0.08] bg-ink-950/70 px-5 py-14 backdrop-blur-sm sm:px-12 sm:py-20">
           <Converge target={sec} />

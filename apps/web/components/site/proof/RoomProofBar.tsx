@@ -5,6 +5,7 @@ import { Database, Play } from 'lucide-react';
 import { cx } from '../primitives';
 import { deltaWords, relativeTime, scoresOf, useRoomDetail } from './data';
 import { domainHue, hexPoints } from './spectrum';
+import { isPaid } from '../hue/film/timeline';
 
 const TONE = { up: 'text-mint', down: 'text-coral', flat: 'text-fg-muted', none: 'text-fg-subtle' } as const;
 
@@ -31,14 +32,14 @@ export function RoomProofBar({ id }: { id: string }) {
           <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0"><polygon points={hexPoints(8, 8, 7)} fill={`rgb(${hue})`} /></svg>
           {s ? (
             <span>Before <b className="tabular-nums text-cyan">{s.preScore!.toFixed(1)}</b> → after <b className="tabular-nums text-magenta">{s.postScore!.toFixed(1)}</b> · <span className={TONE[dw.tone]}>{dw.text}</span>
-              {st && <span className="text-fg-muted"> · {st === 'refunded' ? 'fee refunded to the learner' : st === 'released' ? 'trainer paid' : `settlement ${st.replace(/_/g, ' ')}`}</span>}
+              {st && <span className="text-fg-muted"> · {st === 'refunded' ? 'fee refunded to the learner' : isPaid(st) ? 'trainer paid' : `settlement ${st.replace(/_/g, ' ')}`}</span>}
             </span>
           ) : <span className="text-fg-muted">Scores appear once the Hue Judge has graded the post-test.</span>}
         </p>
       </div>
       {!live && s && (
         <Link href={`/#film=${r.id}`} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 text-sm font-medium text-fg transition hover:border-white/30">
-          <Play aria-hidden className="h-4 w-4" /> Replay as film
+          <Play aria-hidden className="h-4 w-4" /> Replay session
         </Link>
       )}
     </div>

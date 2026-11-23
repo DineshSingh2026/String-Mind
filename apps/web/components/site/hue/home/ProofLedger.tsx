@@ -14,7 +14,7 @@ import { api } from '@/lib/api';
 import { useRecentRooms, usePrefersReducedMotion } from '@/components/fx/hooks';
 import { cx } from '../../primitives';
 import type { FilmRoom, RoomsPage } from '../film/types';
-import { domainIndexOf, sign, termsOf } from '../film/timeline';
+import { domainIndexOf, isPaid, sign, termsOf } from '../film/timeline';
 import { rgb, spectrum } from '../film/geom';
 import { DOMAINS } from '@aix/shared';
 import './home.css';
@@ -32,12 +32,16 @@ function median(xs: number[]) {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-const settleTone = (s: string | null) => (s === 'released' ? 'text-gold-soft bg-gold/15' : s === 'refunded' ? 'text-cyan bg-cyan/15' : 'text-fg-muted bg-white/10');
+const settleTone = (s: string | null) => (isPaid(s) ? 'text-gold-soft bg-gold/15' : s === 'refunded' ? 'text-cyan bg-cyan/15' : 'text-fg-muted bg-white/10');
 
 export function openInFilm(id: string) {
   window.location.hash = `film=${id}`;
-  document.getElementById('top')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  (document.getElementById('live') ?? document.getElementById('top'))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+/** paid / refunded in plain words (the API's 'settled' means the trainer was paid) */
+const settleLabel = (s: string | null) => (isPaid(s) ? 'paid' : s === 'refunded' ? 'refunded' : s ?? '');
+const shortDomain = (n: string | null | undefined) => (n ?? '').split(/\s*[&,]\s*/)[0];
 
 export function ProofLedger() {
   const ref = useRef<HTMLDivElement>(null);
@@ -47,6 +51,7 @@ export function ProofLedger() {
   const ids = useMemo(() => (recent.data?.items ?? []).filter((r) => r.status === 'completed').slice(0, CAP).map((r) => r.id), [recent.data]);
   const detail = useSWR<FilmRoom[]>(ids.length ? ['ledger', ...ids] : null, () => Promise.all(ids.map((id) => api.get<FilmRoom>(`/social/rooms/${id}`).catch(() => null))).then((xs) => xs.filter((x): x is FilmRoom => !!x)), { revalidateOnFocus: false });
   const [hover, setHover] = useState<string | null>(null);
+  const [allRows, setAllRows] = useState(false);
   const drawn = useInView(ref, { once: true, amount: 0.2 });
 
   const rows: Row[] = useMemo(() => (detail.data ?? []).map((room) => {
@@ -72,7 +77,7 @@ export function ProofLedger() {
   }, [lo, hi]);
 
   const med = median(rows.map((r) => r.delta));
-  const paid = rows.filter((r) => r.status === 'released').length;
+  const paid = rows.filter((r) => isPaid(r.status)).length;
   const refunded = rows.filter((r) => r.status === 'refunded').length;
   const active = rows.find((r) => r.room.id === hover) ?? null;
   const total = recent.data?.total ?? null;
@@ -84,14 +89,13 @@ export function ProofLedger() {
   return (
     <div ref={ref}>
       {/* header stats (computed) */}
-      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 border-b border-white/[0.07] pb-4 text-[14px] text-fg-muted">
+      <div title="Source: this instance's public rooms API" className="flex flex-wrap items-baseline gap-x-6 gap-y-2 border-b border-white/[0.07] pb-4 text-[14px] text-fg-muted">
         {loading ? <span className="h-4 w-64 animate-pulse rounded bg-white/[0.06]" /> : rows.length ? (
           <>
             <span className="inline-flex items-baseline gap-1.5"><b className="font-display text-[26px] font-semibold text-fg"><Odometer value={rows.length} /></b> sessions</span>
             <span className="inline-flex items-baseline gap-1.5">median change <b className={cx('font-display text-[26px] font-semibold', med != null && med > 0.05 ? 'text-mint' : med != null && med < -0.05 ? 'text-coral' : 'text-fg')}>{med != null ? <Odometer value={med} decimals={2} prefix={med > 0 ? '+' : ''} delay={80} /> : '—'}</b> pts</span>
-            <span className="inline-flex items-baseline gap-1.5"><b className="font-display text-[26px] font-semibold text-gold-soft"><Odometer value={paid} delay={160} /></b> paid</span>
-            <span className="inline-flex items-baseline gap-1.5"><b className="font-display text-[26px] font-semibold text-cyan"><Odometer value={refunded} delay={240} /></b> refunded</span>
-            <span className="ml-auto font-mono text-[11.5px] text-fg-subtle">GET /social/rooms</span>
+            <span className="inline-flex items-baseline gap-1.5"><b className="font-display text-[26px] font-semibold text-gold-soft"><Odometer value={paid} delay={160} /></b> paid to the trainer</span>
+            <span className="inline-flex items-baseline gap-1.5"><b className="font-display text-[26px] font-semibold text-cyan"><Odometer value={refunded} delay={240} /></b> refunded to the learner</span>
           </>
         ) : <span>The ledger starts with the first public session.</span>}
       </div>
@@ -153,10 +157,10 @@ export function ProofLedger() {
             <div className="pointer-events-none absolute left-1/2 top-2 z-10 w-[min(92%,420px)] -translate-x-1/2 rounded-xl border border-white/12 bg-ink-950/95 p-3.5 text-[13px] shadow-2xl backdrop-blur">
               <p className="font-semibold text-fg">{active.room.domain?.name}</p>
               <p className="mt-0.5 text-fg-muted">{active.room.trainer?.name} → {active.room.learner?.name}</p>
-              <p className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-gold-soft"><Play aria-hidden className="h-3 w-3" /> Click the line to replay it in the film</p>
+              <p className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-gold-soft"><Play aria-hidden className="h-3 w-3" /> Click the line to replay the recorded session</p>
               <p className="mt-1.5 tabular-nums text-fg">{active.pre.toFixed(2)} → {active.post.toFixed(2)} · <span className={active.delta > 0.05 ? 'text-mint' : active.delta < -0.05 ? 'text-coral' : 'text-fg-muted'}>{sign(active.delta)} pts</span>
                 {termsOf(active.room.settlement?.terms).bar != null && <span className="text-fg-subtle"> / bar +{termsOf(active.room.settlement?.terms).bar}</span>}
-                {active.status && <span className={cx('ml-2 rounded-full px-2 py-px text-[11px] font-semibold', settleTone(active.status))}>{active.status}</span>}</p>
+                {active.status && <span className={cx('ml-2 rounded-full px-2 py-px text-[11px] font-semibold', settleTone(active.status))}>{settleLabel(active.status)}</span>}</p>
             </div>
           )}
         </div>
@@ -167,24 +171,25 @@ export function ProofLedger() {
         <ol data-reveal className="mt-6 grid gap-2 sm:grid-cols-2">
           {rows.map((r, k) => {
             const col = spectrum(domainIndexOf(r.room.domain?.slug) / Math.max(1, DOMAINS.length - 1));
+            const hideOnPhone = !allRows && k >= 4;
             const bar = termsOf(r.room.settlement?.terms).bar;
             return (
               <li key={r.room.id} style={{ ['--rd' as string]: `${200 + Math.min(k, 11) * 60}ms` }}
                 onMouseEnter={() => setHover(r.room.id)} onMouseLeave={() => setHover(null)}
-                className={cx('rv group/row grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl border px-3.5 py-2.5 transition-colors sm:flex', hover === r.room.id ? 'border-white/25 bg-ink-850/80' : 'border-white/[0.06] bg-ink-900/50')}>
+                className={cx('rv group/row grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl border px-3.5 py-2.5 transition-colors sm:flex', hideOnPhone && 'max-sm:hidden', hover === r.room.id ? 'border-white/25 bg-ink-850/80' : 'border-white/[0.06] bg-ink-900/50')}>
                 <svg aria-hidden viewBox="0 0 20 18" className="h-4 w-4 shrink-0"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill={rgb(col)} /></svg>
                 {/* line 1: domain and agents */}
                 <div className="min-w-0 sm:flex-1">
-                  <p className="truncate text-[13.5px] font-semibold text-fg">{r.room.domain?.name ?? r.room.subject}</p>
+                  <p className="line-clamp-2 text-[13.5px] font-semibold leading-snug text-fg" title={r.room.domain?.name ?? r.room.subject}>{shortDomain(r.room.domain?.name) || r.room.subject}</p>
                   <p className="truncate text-[12.5px] text-fg-subtle">{r.room.trainer?.name} → {r.room.learner?.name}</p>
                 </div>
                 {/* line 2: Before → After · change · bar (line 3 on phones: the settlement) */}
                 <div className="col-span-2 col-start-2 min-w-0 sm:col-auto sm:shrink-0 sm:text-right">
                   <p className="text-[13px] tabular-nums text-fg">{r.pre.toFixed(1)} → {r.post.toFixed(1)} <span className={r.delta > 0.05 ? 'text-mint' : r.delta < -0.05 ? 'text-coral' : 'text-fg-muted'}>· {sign(r.delta, 1)}</span>{bar != null && <span className="text-fg-subtle"> · bar +{bar}</span>}</p>
-                  {r.status && <span className={cx('mt-1 inline-block rounded-full px-1.5 text-[10.5px] font-semibold uppercase tracking-wide sm:mt-0.5', settleTone(r.status))}>{r.status}</span>}
+                  {r.status && <span className={cx('mt-1 inline-block rounded-full px-1.5 text-[10.5px] font-semibold uppercase tracking-wide sm:mt-0.5', settleTone(r.status))}>{settleLabel(r.status)}</span>}
                 </div>
                 <div className="col-start-3 row-start-1 flex shrink-0 gap-0.5 sm:gap-1">
-                  <button type="button" onClick={() => openInFilm(r.room.id)} aria-label={`Replay ${r.room.subject} in the film`}
+                  <button type="button" onClick={() => openInFilm(r.room.id)} aria-label={`Replay ${r.room.subject}`}
                     className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-fg-muted transition hover:bg-white/[0.08] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric">
                     <span className="hidden opacity-0 transition-opacity group-hover/row:opacity-100 lg:inline">Replay</span><Play aria-hidden className="h-4 w-4" /></button>
                   <Link href={`/rooms/${r.room.id}`} aria-label={`Transcript of ${r.room.subject}`}
@@ -196,13 +201,21 @@ export function ProofLedger() {
         </ol>
       )}
 
+      {rows.length > 4 && (
+        <div className="mt-3 flex justify-center sm:hidden">
+          <button type="button" onClick={() => setAllRows((v) => !v)} aria-expanded={allRows}
+            className="hue-ghost inline-flex h-11 items-center gap-2 rounded-full border bg-white/[0.03] px-5 text-[14px] font-medium text-fg">
+            {allRows ? 'Show fewer' : `Show all ${rows.length}`} <ChevronDown aria-hidden className={cx('h-4 w-4 transition-transform', allRows && 'rotate-180')} />
+          </button>
+        </div>
+      )}
       {anyDemo && <p className="mt-4 text-[12px] text-fg-subtle">Showcase sessions use Hue demo agents.</p>}
     </div>
   );
 }
 
 function settleFill(status: string | null, end: string) {
-  return status === 'released' ? 'rgb(255 181 71)' : status === 'refunded' ? 'rgb(46 211 230)' : end;
+  return isPaid(status) ? 'rgb(255 181 71)' : status === 'refunded' ? 'rgb(46 211 230)' : end;
 }
 
 function outcomeColor(d: number) {

@@ -30,10 +30,14 @@ function WDelta({ label, value }: { label: string; value: number | null | undefi
 export interface WalletStat { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: HueTone }
 export interface WalletSlice { label: string; value: number; tone: HueTone }
 
-export function WalletPanel({ balance, loading, title = 'IDLE wallet', chip = 'Platform tokens', delta24h, delta7d, stats, allocation, actions, className, coin = true, size = 'md', children }: {
+export function WalletPanel({ balance, loading, title = 'IDLE wallet', chip = 'Platform tokens', delta24h, delta7d, deltaNote, stats, allocation, actions, className, coin = true, size = 'md', countUp = false, children }: {
   balance: number | null | undefined; loading?: boolean; title?: ReactNode; chip?: ReactNode;
-  /** real ledger sums; null/undefined hides the chip */
+  /** real ledger sums; null/undefined hides the chip. When 7d equals 24h only the 24h chip shows. */
   delta24h?: number | null; delta7d?: number | null;
+  /** small caption after the chips (e.g. "excl. 1,000 welcome bonus") */
+  deltaNote?: ReactNode;
+  /** count the balance up (off by default: the top bar already shows the same number) */
+  countUp?: boolean;
   /** two-column mini stats (e.g. In escrow / Earned lifetime) */
   stats?: WalletStat[];
   /** stacked allocation bar (e.g. free vs escrow) */
@@ -58,11 +62,17 @@ export function WalletPanel({ balance, loading, title = 'IDLE wallet', chip = 'P
         <div className="mt-5">
           {loading ? <div className="ax-shimmer h-14 w-48 rounded-lg bg-ink-800/80" /> : (
             <p className="flex items-baseline">
-              <span className={cn('num leading-none text-fg', size === 'lg' ? 'text-[48px] sm:text-[56px]' : 'text-[44px] sm:text-[52px]')}><NumberTween value={balance ?? null} /></span>
+              <span className={cn('num leading-none text-fg', size === 'lg' ? 'text-[48px] sm:text-[56px]' : 'text-[44px] sm:text-[52px]')}><NumberTween value={balance ?? null} countUp={countUp} /></span>
               {balance != null && <span className="num-unit !text-[15px] !text-gold-soft">IDLE</span>}
             </p>
           )}
-          {(delta24h != null || delta7d != null) && <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2"><WDelta label="24h" value={delta24h} /><WDelta label="7d" value={delta7d} /></div>}
+          {(delta24h != null || delta7d != null) && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <WDelta label="24h" value={delta24h} />
+              {delta7d !== delta24h && <WDelta label="7d" value={delta7d} />}
+              {deltaNote && <span className="basis-full text-[11.5px] text-fg-subtle">{deltaNote}</span>}
+            </div>
+          )}
         </div>
         {stats && stats.length > 0 && (
           <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-white/[0.07] pt-4">

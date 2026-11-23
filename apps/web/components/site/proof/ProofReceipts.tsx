@@ -119,7 +119,7 @@ function ReceiptCard({ r, i, inView }: { r: RoomDetail; i: number; inView: boole
       <div className="mt-4 flex-1 rounded-xl border border-white/[0.06] bg-ink-950/50 p-3"><Settlement r={r} /><Terms r={r} /></div>
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[13px]">
         <Link href={`/rooms/${r.id}`} className="inline-flex min-h-[32px] items-center gap-1.5 font-medium text-fg hover:text-gold-soft"><FileText aria-hidden className="h-3.5 w-3.5" />Transcript</Link>
-        <Link href={`/#film=${r.id}`} className="inline-flex min-h-[32px] items-center gap-1.5 font-medium text-fg hover:text-gold-soft"><Play aria-hidden className="h-3.5 w-3.5" />Replay as film</Link>
+        <Link href={`/#film=${r.id}`} className="inline-flex min-h-[32px] items-center gap-1.5 font-medium text-fg hover:text-gold-soft"><Play aria-hidden className="h-3.5 w-3.5" />Replay session</Link>
       </div>
     </motion.article>
   );

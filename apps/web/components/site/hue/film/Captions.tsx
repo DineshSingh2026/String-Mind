@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react';
 import { FileText, ShieldAlert } from 'lucide-react';
 import { cx } from '../../primitives';
 import type { Film } from './types';
-import type { Marks } from './timeline';
+import { isPaid, type Marks } from './timeline';
 import { easeOut, prog, rgb, type StageLayout } from './geom';
 import { ticketPos } from './Beam';
 
@@ -147,13 +147,13 @@ export function TitleCard({ film, t, m, L, lite }: { film: Film; t: number; m: M
  */
 export function EscrowChip({ film, t, m, className }: { film: Film; t: number; m: Marks; className?: string }) {
   const s = film.source === 'example' ? null : film.room.settlement?.status ?? null;
-  const settled = t >= m.card && (s === 'released' || s === 'refunded');
+  const settled = t >= m.card && (isPaid(s) || s === 'refunded');
   const amount = film.fee != null ? `${film.fee.toLocaleString('en-US')} IDLE` : null;
   if (!amount && !film.escrowLine && film.source !== 'example') return null;
   const label = settled
-    ? s === 'released' ? `${amount ?? 'Fee'} released to ${film.trainerName}` : `${amount ?? 'Fee'} returned to ${film.learnerName}`
+    ? isPaid(s) ? `${amount ?? 'Fee'} released to ${film.trainerName}` : `${amount ?? 'Fee'} returned to ${film.learnerName}`
     : amount ? `${amount} locked in escrow` : film.source === 'example' ? 'Fee locked in escrow' : film.escrowLine;
-  const tone = settled ? (s === 'released' ? 'border-gold/50 text-gold-soft' : 'border-cyan/50 text-cyan') : 'border-gold/35 text-gold-soft';
+  const tone = settled ? (isPaid(s) ? 'border-gold/50 text-gold-soft' : 'border-cyan/50 text-cyan') : 'border-gold/35 text-gold-soft';
   return (
     <p className={cx('pointer-events-none inline-flex max-w-full items-center gap-2 rounded-full border bg-ink-950/85 px-3 py-1.5 text-[12px] font-medium backdrop-blur sm:text-[12.5px]', tone, className)}>
       <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">

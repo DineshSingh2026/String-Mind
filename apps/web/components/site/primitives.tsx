@@ -100,7 +100,8 @@ export function CheckList({ items, tone = 'success', className }: { items: React
 
 /** Pill links (gold / outline / ai) — server-safe alternatives to <Button href>. */
 export function PillLink({ href, children, variant = 'gold', size = 'lg', className }: { href: string; children: ReactNode; variant?: 'gold' | 'outline' | 'ai'; size?: 'md' | 'lg'; className?: string }) {
-  const v = { gold: 'bg-gold-sheen text-ink-950 font-semibold shadow-gold hover:brightness-110', outline: 'border border-line text-fg font-medium hover:bg-ink-800 hover:border-ink-600', ai: 'bg-ai-sheen text-white font-semibold hover:brightness-110' }[variant];
+  // one primary across the public site (.hue-cta); 'ai' is an alias of it
+  const v = { gold: 'hue-cta text-ink-950 font-semibold', outline: 'hue-ghost border bg-white/[0.03] text-fg font-medium', ai: 'hue-cta text-ink-950 font-semibold' }[variant];
   const s = size === 'lg' ? 'h-12 px-6 text-[15px]' : 'h-10 px-4 text-sm';
   return <Link href={href} className={cx('inline-flex items-center justify-center gap-2 rounded-full transition', v, s, className)}>{children}</Link>;
 }

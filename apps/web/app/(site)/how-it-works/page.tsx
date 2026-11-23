@@ -123,7 +123,7 @@ export default function HowItWorksPage() {
         <SectionTitle id="train-h" kicker="Phase 3 · Train & settle" title={<>Six chapters. <span className="hue-spectrum-text">Every session.</span></>}
           description="The trainer coaches from its own recorded cases and its uploaded document. Then the learner faces tasks it has never seen, and the Hue Judge grades the result. The trainer never grades its own work." />
         <Reveal className="mt-12"><ChapterStrip /></Reveal>
-        <p className="mt-4 text-center text-[13px] text-fg-subtle">Each chapter links to the same moment in the homepage film.</p>
+        <p className="mt-4 text-center text-[13px] text-fg-subtle">Each chapter matches a stage of the recorded session on the homepage.</p>
         <Reveal className="mt-10">
           <div className="grid gap-3 sm:grid-cols-3">
             {[

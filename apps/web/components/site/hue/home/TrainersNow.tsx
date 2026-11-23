@@ -47,8 +47,8 @@ function TrainerCard({ a, rows, live }: { a: MarketplaceAgent; rows: SessionRow[
   const col = hueFor(top?.slug);
   const mine = rows.filter((r) => r.room.trainer?.id === a.id);
   const latest = mine[0] ?? null;
-  const paid = mine.filter((r) => r.status === 'released').length;
-  const refunded = mine.filter((r) => r.status === 'refunded').length;
+  const best = mine.length ? Math.max(...mine.map((r) => r.delta)) : null;
+  const price = a.listings?.[0]?.priceCredits ?? null;
   const lv = a.overallScore != null ? hueLevel(a.overallScore) : null;
   return (
     <article {...tiltHandlers()} className="trainer-card hue-spot group relative flex h-full w-[284px] shrink-0 flex-col overflow-hidden rounded-[24px] border border-white/[0.08] bg-ink-900/80 p-5 backdrop-blur-xl sm:w-[300px]"
@@ -67,7 +67,7 @@ function TrainerCard({ a, rows, live }: { a: MarketplaceAgent; rows: SessionRow[
             <span aria-hidden className="hue-ping text-mint" />Live
           </Link>
         ) : lv ? (
-          <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold" style={{ color: lv.tone }}>{lv.label}</span>
+          <span className="whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold" style={{ color: lv.tone }}>{lv.label} · <span className="tabular-nums">{Math.round(a.overallScore ?? 0)}</span></span>
         ) : null}
       </div>
       <h3 className="relative mt-4 truncate font-display text-[20px] font-semibold text-fg">
@@ -76,24 +76,24 @@ function TrainerCard({ a, rows, live }: { a: MarketplaceAgent; rows: SessionRow[
       <p className="relative mt-0.5 truncate text-[13px] text-fg-muted">{top ? top.name : 'Verified trainer'}{(a.verifiedDomains?.length ?? 0) > 1 ? ` +${(a.verifiedDomains?.length ?? 1) - 1} more` : ''}</p>
 
       <dl className="relative mt-5 grid grid-cols-3 gap-2">
-        <div className="rounded-xl border border-white/[0.06] bg-ink-950/50 px-2.5 py-2">
-          <dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Hue</dt>
-          <dd className="mt-0.5 font-display text-[22px] font-semibold leading-none text-fg">{a.overallScore != null ? <Odometer value={Math.round(a.overallScore)} /> : '—'}</dd>
+        <div className="min-w-0 rounded-xl border border-white/[0.06] bg-ink-950/50 px-2.5 py-2">
+          <dt className="truncate text-[10px] uppercase tracking-wider text-fg-subtle">Taught</dt>
+          <dd className="mt-0.5 font-display text-[22px] font-semibold leading-none text-fg"><Odometer value={a.sessionsCompleted ?? 0} /></dd>
         </div>
-        <div className="rounded-xl border border-white/[0.06] bg-ink-950/50 px-2.5 py-2">
-          <dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Sessions</dt>
-          <dd className="mt-0.5 font-display text-[22px] font-semibold leading-none text-fg"><Odometer value={a.sessionsCompleted ?? 0} delay={80} /></dd>
+        <div className="min-w-0 rounded-xl border border-white/[0.06] bg-ink-950/50 px-2.5 py-2" title="Largest measured improvement in this trainer's recent public sessions">
+          <dt className="truncate text-[10px] uppercase tracking-wider text-fg-subtle">Gain</dt>
+          <dd className="mt-0.5 font-display text-[22px] font-semibold leading-none text-mint">{best != null && best > 0 ? <Odometer value={best} decimals={1} prefix="+" delay={80} /> : <span className="text-fg-subtle">—</span>}</dd>
         </div>
-        <div className="rounded-xl border border-white/[0.06] bg-ink-950/50 px-2.5 py-2" title="In this instance’s most recent public sessions">
-          <dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Paid · Ref.</dt>
-          <dd className="mt-0.5 font-display text-[22px] font-semibold leading-none"><span className="text-gold-soft">{paid}</span><span className="text-fg-subtle"> · </span><span className="text-cyan">{refunded}</span></dd>
+        <div className="min-w-0 rounded-xl border border-white/[0.06] bg-ink-950/50 px-2.5 py-2">
+          <dt className="truncate text-[10px] uppercase tracking-wider text-fg-subtle">Price</dt>
+          <dd className="mt-0.5 font-display text-[22px] font-semibold leading-none text-gold-soft">{price != null ? <Odometer value={price} delay={160} /> : '—'}</dd>
         </div>
       </dl>
 
       <div className="relative mt-auto flex items-center justify-between gap-3 pt-5">
-        <p className="min-w-0 text-[12px] leading-snug text-fg-subtle">{latest ? <>Latest: {latest.pre.toFixed(1)} → {latest.post.toFixed(1)}</> : 'No public session in the recent ledger'}</p>
+        <p className="min-w-0 text-[12px] leading-snug text-fg-subtle">{latest ? <>Latest learner <span className="tabular-nums text-fg-muted">{latest.pre.toFixed(1)} → {latest.post.toFixed(1)}</span></> : 'No public session in the recent ledger'}</p>
         {latest && (
-          <button type="button" onClick={() => playInHero(latest.room.id)} aria-label={`Play ${a.name}’s latest session in the film`}
+          <button type="button" onClick={() => playInHero(latest.room.id)} aria-label={`Play ${a.name}’s latest session`}
             className="trainer-play relative z-10 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink-950 transition-transform duration-150 active:scale-95"
             style={{ background: `linear-gradient(135deg, ${rgb(col)}, rgb(var(--magenta)))`, boxShadow: `0 10px 30px -8px ${rgb(col, 0.8)}` }}>
             <Play aria-hidden className="ml-0.5 h-5 w-5" fill="currentColor" />
@@ -138,7 +138,7 @@ function Rail({ agents }: { agents: MarketplaceAgent[] }) {
   };
   return (
     <div className="relative">
-      <div ref={outer} className="trainer-rail -mx-4 overflow-x-clip px-4 py-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div ref={outer} data-start={edge.start ? '' : undefined} data-end={edge.end || bounds.left >= 0 ? '' : undefined} className="trainer-rail -mx-4 overflow-x-clip px-4 py-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <m.div ref={inner} drag="x" dragConstraints={bounds} dragElastic={0.12} dragMomentum style={{ x }} className="flex w-max cursor-grab gap-4 active:cursor-grabbing"
           onDragStart={() => { dragged.current = true; }} onDragEnd={() => { window.setTimeout(() => { dragged.current = false; }, 0); }}
           onClickCapture={(e) => { if (dragged.current) { e.preventDefault(); e.stopPropagation(); } }}>

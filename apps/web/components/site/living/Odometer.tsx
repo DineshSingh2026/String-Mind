@@ -49,20 +49,21 @@ export function Odometer({ value, decimals = 0, prefix = '', suffix = '', classN
     if (!el || value == null || started.current) return;
     const reduced = living.reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) { started.current = true; setCounting(false); setShown(value); return; }
+    let off: (() => void) | null = null;
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting || started.current) return;
       started.current = true; io.disconnect();
       let t = -delay / 1000;
-      const off = onTick((_n, dt) => {
+      off = onTick((_n, dt) => {
         t += dt;
         const k = expoOut(Math.max(0, t) / (duration / 1000));
         const end = target.current ?? 0;
         setShown(k >= 1 ? end : end * k);
-        if (k >= 1) { off(); setCounting(false); }
+        if (k >= 1) { off?.(); off = null; setCounting(false); }
       });
     }, { threshold: 0.35 });
     io.observe(el);
-    return () => io.disconnect();
+    return () => { io.disconnect(); if (off) { off(); off = null; started.current = false; } };
   }, [value, delay, duration]);
 
   // after the count-up, live changes roll

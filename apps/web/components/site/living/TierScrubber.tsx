@@ -47,17 +47,17 @@ const UNLOCKS = [
   { at: HUE.establishedScore, t: 'Set your own terms' },
 ];
 
-export function TierScrubber({ className, title = 'Drag the score' }: { className?: string; title?: string }) {
-  const [v, setV] = useState(0);
+export function TierScrubber({ className, title = 'Drag the score', stacked }: { className?: string; title?: string; /** one column (hero visuals) */ stacked?: boolean }) {
+  const [v, setV] = useState<number>(HUE.trainerMinScore);
   const [flash, setFlash] = useState<number | null>(null);
   const [touched, setTouched] = useState(false);
   const track = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const inView = useInView(wrap, { once: true, amount: 0.5 });
-  const spring = useSpring(0, { stiffness: 420, damping: 22, mass: 0.7 });
+  const spring = useSpring(HUE.trainerMinScore, { stiffness: 420, damping: 22, mass: 0.7 });
   const x = useTransform(spring, (p) => `${Math.max(0, Math.min(100, p))}%`);
   const fill = useTransform(spring, (p) => Math.max(0, Math.min(1, p / 100)));
-  const prevBand = useRef(0);
+  const prevBand = useRef(1);
 
   const commit = useCallback((raw: number, snap = true) => {
     let nv = Math.round(Math.max(0, Math.min(100, raw)));
@@ -74,11 +74,11 @@ export function TierScrubber({ className, title = 'Drag the score' }: { classNam
     prevBand.current = b;
   }, [spring]);
 
-  // the one-time demonstration: 0 → 20 → 60 → 35 over 2.4 s
+  // the one-time demonstration: 20 → 0 → 20 → 60 over 2.4 s, ending on the established gate
   useEffect(() => {
     if (!inView || touched) return;
-    if (living.reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { commit(35, false); return; }
-    const keys = [[0, 0], [0.7, HUE.trainerMinScore], [1.5, HUE.establishedScore], [2.4, 35]] as const;
+    if (living.reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { commit(HUE.establishedScore, false); return; }
+    const keys = [[0, HUE.trainerMinScore], [0.6, 4], [1.3, HUE.trainerMinScore], [2.4, HUE.establishedScore]] as const;
     let t = -0.35, stop = false;
     const off = onTick((_n, dt) => {
       if (stop) return;
@@ -124,7 +124,7 @@ export function TierScrubber({ className, title = 'Drag the score' }: { classNam
     <div ref={wrap} className={cx('hue-card relative overflow-hidden rounded-[26px] p-5 sm:p-8', className)}>
       <div aria-hidden className="pointer-events-none absolute inset-0 transition-[background] duration-700"
         style={{ background: `radial-gradient(60% 90% at ${Math.max(10, Math.min(90, v))}% 0%, rgb(${P.tone} / .16), transparent 70%)` }} />
-      <div className="relative grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-12">
+      <div className={cx('relative grid gap-7', !stacked && 'lg:grid-cols-[1.2fr_1fr] lg:items-start lg:gap-12')}>
         <div>
           <div className="flex items-end justify-between gap-4">
             <div>
@@ -137,8 +137,8 @@ export function TierScrubber({ className, title = 'Drag the score' }: { classNam
             </p>
           </div>
 
-          {/* the band */}
-          <div className="mt-6 select-none">
+          {/* the band (inset by the thumb radius, so the thumb never clips at 0 or 100) */}
+          <div className="mt-6 select-none px-[22px]">
             <div ref={track} role="slider" tabIndex={0} aria-label="Hue Evaluation score" aria-valuemin={0} aria-valuemax={100} aria-valuenow={v}
               aria-valuetext={`${v}: ${P.kicker}. ${P.head}`}
               onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}
@@ -174,7 +174,7 @@ export function TierScrubber({ className, title = 'Drag the score' }: { classNam
           </div>
           <ul className="mt-5 grid grid-cols-5 gap-1 text-center" aria-hidden>
             {HUE_LEVELS.map((l) => (
-              <li key={l.id} className={cx('rounded-lg py-1.5 transition', v >= l.min && v <= l.max ? 'bg-white/[0.07]' : '')}>
+              <li key={l.id} className={cx('rounded-lg py-1.5', v >= l.min && v <= l.max ? 'bg-white/[0.09] ring-1 ring-white/10' : '')}>
                 <p className="truncate text-[11px] font-semibold" style={{ color: l.tone }}>{l.label}</p>
                 <p className="text-[10px] tabular-nums text-fg-subtle">{l.min}–{l.max}</p>
               </li>
@@ -183,9 +183,9 @@ export function TierScrubber({ className, title = 'Drag the score' }: { classNam
         </div>
 
         {/* the rules at this score */}
-        <div aria-live="polite" className="relative min-h-[230px]">
+        <div aria-live="polite" className="relative">
           <AnimatePresence mode="wait" initial={false}>
-            <m.div key={b} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22, ease: ease.out }}>
+            <m.div key={b} className="min-h-[150px]" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18, ease: ease.out }}>
               <p className="inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]"
                 style={{ color: `rgb(${P.tone})`, borderColor: `rgb(${P.tone} / .35)`, background: `rgb(${P.tone} / .08)` }}>{P.kicker}</p>
               <h3 className="mt-3 font-display text-[24px] font-semibold leading-tight text-fg sm:text-[28px]">{P.head}</h3>
@@ -196,8 +196,8 @@ export function TierScrubber({ className, title = 'Drag the score' }: { classNam
             {UNLOCKS.map((u) => {
               const on = v >= u.at;
               return (
-                <li key={u.t} className={cx('flex items-center gap-2.5 rounded-xl border px-3 py-2 text-[14px] transition-colors duration-300', on ? 'border-white/12 bg-white/[0.04] text-fg' : 'border-white/[0.05] text-fg-subtle')}>
-                  <span className={cx('inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-300', on ? 'bg-mint/15 text-mint' : 'bg-white/[0.05] text-fg-subtle')}>
+                <li key={u.t} className={cx('flex items-center gap-2.5 rounded-xl border px-3 py-2 text-[14px] transition-colors duration-150', on ? 'border-white/12 bg-white/[0.04] text-fg' : 'border-white/[0.05] text-fg-subtle')}>
+                  <span className={cx('inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-150', on ? 'bg-mint/15 text-mint' : 'bg-white/[0.05] text-fg-subtle')}>
                     {on ? <Check aria-hidden className="h-3.5 w-3.5" /> : <Lock aria-hidden className="h-3 w-3" />}
                   </span>
                   {u.t}{u.at > 0 && <span className="ml-auto text-[12px] tabular-nums text-fg-subtle">from {u.at}</span>}

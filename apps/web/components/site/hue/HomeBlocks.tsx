@@ -205,21 +205,21 @@ const TRUST: [LucideIcon, string, string, string][] = [
 
 export function TrustGrid({ withLedger }: { withLedger?: boolean } = {}) {
   return (
-    <div data-reveal className="grid gap-px overflow-hidden rounded-[22px] border border-white/[0.07] bg-white/[0.06] sm:grid-cols-2 lg:grid-cols-3">
+    <div data-reveal className="grid grid-cols-2 gap-px overflow-hidden rounded-[22px] border border-white/[0.07] bg-white/[0.06] lg:grid-cols-3">
       {TRUST.map(([I, t, b, how], i) => (
-        <div key={t} tabIndex={0} className="trust-tile hue-spot group h-full bg-ink-950/90 p-6 outline-none transition-colors hover:bg-ink-900/90 focus-visible:bg-ink-900/90">
-          <span className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-mint/20 bg-mint/[0.07] text-mint">
-            <I aria-hidden className="draw h-5 w-5" style={{ ['--dd' as string]: `${200 + i * 80}ms` }} />
+        <div key={t} tabIndex={0} className="trust-tile hue-spot group h-full bg-ink-950/90 p-4 outline-none transition-colors hover:bg-ink-900/90 focus-visible:bg-ink-900/90 sm:p-6">
+          <span className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-mint/20 bg-mint/[0.07] text-mint sm:h-11 sm:w-11">
+            <I aria-hidden className="draw h-4 w-4 sm:h-5 sm:w-5" style={{ ['--dd' as string]: `${200 + i * 80}ms` }} />
           </span>
-          <p className="relative mt-4 text-[15px] font-semibold text-fg">{t}</p>
-          <p className="relative mt-1.5 text-sm leading-relaxed text-fg-muted">{b}</p>
+          <p className="relative mt-3 text-[14px] font-semibold leading-snug text-fg sm:mt-4 sm:text-[15px]">{t}</p>
+          <p className="relative mt-1.5 text-[12.5px] leading-relaxed text-fg-muted sm:text-sm">{b}</p>
           <div className="trust-how relative grid">
             <p className="overflow-hidden text-[13px] leading-relaxed text-mint/90"><span className="mt-3 block border-t border-white/[0.06] pt-3"><b className="font-semibold">How:</b> {how}</span></p>
           </div>
         </div>
       ))}
       {withLedger && (
-        <div className="h-full sm:col-span-2 lg:col-span-3">
+        <div className="col-span-2 h-full lg:col-span-3">
           <Link href="#ledger" className="group flex h-full flex-col gap-3 bg-ink-950/90 p-6 transition hover:bg-ink-900/80 sm:flex-row sm:items-center sm:gap-5">
             <Eye aria-hidden className="hue-blink-eye h-5 w-5 shrink-0 text-cyan" />
             <p className="text-[15px] font-semibold text-fg">We publish failures.</p>

@@ -95,3 +95,8 @@ html[data-intro-seen] .sm-intro { display: none !important; }
    so the body overflow is not handed to the viewport), which silently breaks every sticky element on the site.
    clip cuts horizontal overflow the same way without creating a scroll container. */
 html body, html body.overflow-x-hidden { overflow-x: clip; }
+
+/* ── one type family on the public site ── */
+.hue-site { --font-display: var(--font-sans); --font-lux: var(--font-sans); --font-mono: var(--font-sans); font-family: var(--font-sans), system-ui, sans-serif; }
+.hue-site pre, .hue-site code, .hue-site kbd, .hue-site samp, .hue-site .code-mono { font-family: var(--font-mono-code), ui-monospace, SFMono-Regular, Menlo, monospace; }
+.hue-site h1, .hue-site h2, .hue-site h3, .hue-site h4 { font-family: var(--font-sans), system-ui, sans-serif; }

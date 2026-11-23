@@ -36,6 +36,9 @@ export interface TimelineOpts {
   excerptLen?: number;
 }
 
+/** A settlement that paid the trainer. The API reports it as 'settled' (older records: 'released'). */
+export const isPaid = (s: string | null | undefined): boolean => s === 'released' || s === 'settled';
+
 export function sign(n: number, d = 2) { return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(d)}`; }
 
 export function deltaText(delta: number | null): { text: string; tone: 'up' | 'flat' | 'down' | 'none' } {
@@ -66,11 +69,11 @@ function buildVerdict(room: FilmRoom, delta: number | null, source: FilmSource):
   const s = room.settlement;
   const dt = deltaText(delta);
   if (source === 'example') {
-    if (s?.status === 'released') return { kind: 'released', text: `Learner improved ${delta != null ? sign(delta) : ''} → the trainer would be paid`, sub: 'Example wording only — no real IDLE moved.' };
+    if (isPaid(s?.status)) return { kind: 'released', text: `Learner improved ${delta != null ? sign(delta) : ''} → the trainer would be paid`, sub: 'Example wording only — no real IDLE moved.' };
     return { kind: 'refunded', text: 'Below the improvement bar → the fee would go back to the learner. The trainer earns nothing.', sub: 'Example wording only — no real IDLE moved.' };
   }
   if (!s || !s.status) return { kind: 'graded', text: `Graded by the Hue Judge · ${dt.text}`, sub: null };
-  if (s.status === 'released') {
+  if (isPaid(s.status)) {
     return {
       kind: 'released',
       text: `Learner improved ${delta != null ? sign(delta) : ''} → trainer paid ${s.trainerEarningsIdle ?? '—'} IDLE · Hue commission ${s.commissionIdle ?? '—'} IDLE`,

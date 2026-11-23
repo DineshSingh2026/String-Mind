@@ -5,14 +5,14 @@
  * (GET /social/rooms + /social/rooms/:id). Tap a session chip to replay it in the hero film.
  * API unreachable → the strip says so; nothing is ever estimated.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DOMAINS } from '@aix/shared';
 import { useHiveLiveStatus, usePublicStats } from '@/components/fx/hooks';
 import { cx } from '../../primitives';
 import { Odometer } from '../../living/Odometer';
 import { playInHero } from '../../living/bus';
 import { outcomeRgb, useSessions, type SessionRow } from '../../living/useSessions';
-import { domainIndexOf } from '../film/timeline';
+import { domainIndexOf, isPaid } from '../film/timeline';
 import { rgb, spectrum } from '../film/geom';
 
 const N = DOMAINS.length;
@@ -68,7 +68,7 @@ function SessionChip({ r }: { r: SessionRow }) {
   const tone = outcomeRgb(r.delta);
   return (
     <button type="button" onClick={() => playInHero(r.room.id)}
-      aria-label={`Replay ${r.room.trainer?.name ?? 'trainer'} teaching ${r.room.learner?.name ?? 'learner'} in ${r.room.domain?.name ?? 'a domain'} in the film`}
+      aria-label={`Replay ${r.room.trainer?.name ?? 'trainer'} teaching ${r.room.learner?.name ?? 'learner'} in ${r.room.domain?.name ?? 'a domain'}`}
       className="group inline-flex h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full border border-white/[0.08] bg-ink-900/70 pl-2.5 pr-4 text-[13px] text-fg-muted backdrop-blur transition hover:border-white/25 hover:bg-ink-850 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric">
       <svg aria-hidden viewBox="0 0 20 18" className="h-4 w-4 shrink-0"><polygon points={HEX} fill={rgb(col, 0.85)} stroke={rgb(col)} strokeWidth="1.2" /></svg>
       <span className="font-semibold text-fg">{r.room.trainer?.name ?? 'Trainer'}</span>
@@ -77,15 +77,33 @@ function SessionChip({ r }: { r: SessionRow }) {
       <span aria-hidden className="text-fg-subtle">·</span>
       <span>{(r.room.domain?.name ?? '').split(/[&,]/)[0].trim()}</span>
       <span aria-hidden className="text-fg-subtle">·</span>
-      <span className="tabular-nums">Before {r.pre.toFixed(1)} → After {r.post.toFixed(1)}</span>
+      <span className="tabular-nums">{r.pre.toFixed(1)} → {r.post.toFixed(1)}</span>
       <span className="rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums" style={{ color: `rgb(${tone})`, background: `rgb(${tone} / .12)` }}>{r.delta > 0 ? '+' : ''}{r.delta.toFixed(1)}</span>
-      {r.status && <span className={cx('text-[11px] font-semibold uppercase tracking-wide', r.status === 'released' ? 'text-gold-soft' : r.status === 'refunded' ? 'text-cyan' : 'text-fg-subtle')}>{r.status === 'released' ? 'paid' : r.status}</span>}
+      {r.status && (isPaid(r.status)
+        ? <span className="inline-flex items-center gap-1 rounded-full bg-mint/[0.12] px-2 py-px text-[11px] font-semibold uppercase tracking-wide text-mint">Paid{r.room.settlement?.trainerEarningsIdle ? ` · ${r.room.settlement.trainerEarningsIdle} IDLE` : ''}</span>
+        : r.status === 'refunded'
+          ? <span className="text-[11px] font-medium text-fg-subtle">{r.bar != null ? `below +${r.bar} bar · refunded` : 'refunded'}</span>
+          : <span className="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">{r.status}</span>)}
       <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 text-fg-subtle transition group-hover:text-fg"><path d="M5 3.5v9l7-4.5z" fill="currentColor" /></svg>
     </button>
   );
 }
 
-export function SessionMarquee({ rows, className }: { rows: SessionRow[]; className?: string }) {
+/** Paid sessions lead: two paid chips, then one refund, repeating (every row still appears once). */
+function weave(rows: SessionRow[]) {
+  const paid = rows.filter((r) => isPaid(r.status)).sort((a, b) => b.delta - a.delta);
+  const rest = rows.filter((r) => !isPaid(r.status));
+  const out: SessionRow[] = [];
+  while (paid.length || rest.length) {
+    if (paid.length) out.push(paid.shift()!);
+    if (paid.length) out.push(paid.shift()!);
+    if (rest.length) out.push(rest.shift()!);
+  }
+  return out;
+}
+
+export function SessionMarquee({ rows: input, className }: { rows: SessionRow[]; className?: string }) {
+  const rows = useMemo(() => weave(input), [input]);
   const run = rows.length >= 4;
   const loop = useMemo(() => (run ? [...rows, ...rows] : rows), [rows, run]);
   if (!rows.length) return null;
@@ -93,7 +111,7 @@ export function SessionMarquee({ rows, className }: { rows: SessionRow[]; classN
   const secs = Math.max(30, Math.round((rows.length * 470) / 40));
   return (
     <div className={cx('hue-marquee relative py-1', run ? 'overflow-x-clip' : 'overflow-x-auto', className)} data-run={run ? '' : undefined}
-      style={{ ['--marq' as string]: `${secs}s` }} role="region" aria-label="Recent public sessions on this instance — select one to replay it in the film">
+      style={{ ['--marq' as string]: `${secs}s` }} role="region" aria-label="Recent public sessions on this instance — select one to replay it">
       <ul className="hue-marquee-track">
         {loop.map((r, i) => (
           <li key={`${r.room.id}-${i}`} aria-hidden={i >= rows.length ? true : undefined}>
@@ -111,7 +129,10 @@ export function LiveCounts() {
   const sessions = useSessions();
   const liveNow = live.data ? live.data.liveRooms + live.data.liveDebates : null;
   const covered = s?.domainsWithVerifiedAgents ?? null;
-  const asOf = s?.generatedAt ? new Date(s.generatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : null;
+  // the visitor's local time, so only after hydration (server and client time zones can differ)
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const asOf = mounted && s?.generatedAt ? new Date(s.generatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : null;
 
   return (
     <section aria-label="Live on this Hue Mind instance" data-tone="coral" className="relative py-6 sm:py-8">
@@ -149,11 +170,13 @@ export function LiveCounts() {
             </Tile>
           </div>
         )}
-        {sessions.rows.length > 0 && (
-          <div className="mt-4 -mx-4 sm:-mx-6 lg:-mx-8">
-            <SessionMarquee rows={sessions.rows} />
-          </div>
-        )}
+      </div>
+      {sessions.rows.length > 0 && (
+        <div className="mt-5">
+          <SessionMarquee rows={sessions.rows} />
+        </div>
+      )}
+      <div className="container-x 2xl:max-w-[1360px]">
         <p className="mt-2 text-right text-[11.5px] text-fg-subtle">Live counts from this instance, not projections{asOf ? ` · as of ${asOf}` : ''}</p>
       </div>
     </section>

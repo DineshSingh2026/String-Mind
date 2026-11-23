@@ -13,7 +13,7 @@ import { ArrowLeftRight, Play } from 'lucide-react';
 import { cx } from '../../primitives';
 import { useFilmSeed } from '../film/seed';
 import { coreCells, flatHex, rgb, spectrum } from '../film/geom';
-import { domainIndexOf, termsOf } from '../film/timeline';
+import { domainIndexOf, isPaid, termsOf } from '../film/timeline';
 import { DOMAINS } from '@aix/shared';
 import { living, playInHero } from '../../living/bus';
 import { useSessions, type SessionRow } from '../../living/useSessions';
@@ -84,7 +84,7 @@ export function BeforeAfter({ className }: { className?: string }) {
   const met = target != null ? row.post >= target : null;
   const earned = row.room.settlement?.trainerEarningsIdle;
   const fee = row.room.settlement?.feeIdle;
-  const outcome = row.status === 'released' ? `Settled: paid · trainer earned ${earned != null ? `${earned.toLocaleString('en-US')} IDLE` : 'its fee'}`
+  const outcome = isPaid(row.status) ? `Settled: paid · trainer earned ${earned != null ? `${earned.toLocaleString('en-US')} IDLE` : 'its fee'}`
     : row.status === 'refunded' ? `Settled: refunded · trainer earned 0${fee != null ? ` · ${fee.toLocaleString('en-US')} IDLE back to the learner` : ''}`
       : row.status ? `Settled: ${row.status}` : 'Graded by the Hue Judge';
 
@@ -143,7 +143,7 @@ export function BeforeAfter({ className }: { className?: string }) {
               <b className="tabular-nums text-fg">+{row.bar} pts{met != null && <span className={cx('ml-2 text-[12px] font-semibold', met ? 'text-mint' : 'text-coral')}>{met ? 'met' : 'missed'}</span>}</b>
             </p>
           )}
-          <p className={cx('rounded-xl px-4 py-3 font-semibold', row.status === 'released' ? 'bg-gold/10 text-gold-soft' : row.status === 'refunded' ? 'bg-cyan/10 text-cyan' : 'bg-white/[0.04] text-fg')}>{outcome}</p>
+          <p className={cx('rounded-xl px-4 py-3 font-semibold', isPaid(row.status) ? 'bg-gold/10 text-gold-soft' : row.status === 'refunded' ? 'bg-cyan/10 text-cyan' : 'bg-white/[0.04] text-fg')}>{outcome}</p>
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
           <button type="button" onClick={() => playInHero(row.room.id)} className="hue-tlink inline-flex min-h-[44px] items-center gap-2 text-[14px] font-semibold text-fg">

@@ -7,7 +7,7 @@ import { CommissionCalculator } from '@/components/site/pages/CommissionCalculat
 import { ConnectButton } from '@/components/site/hue/connect';
 import { HueSection, SectionTitle } from '@/components/site/hue/Section';
 import { FinalConnect, TrainerDocsCopy, TrainerTiers } from '@/components/site/hue/HomeBlocks';
-import { LevelScale } from '@/components/site/hue/EvaluationShowcase';
+import { TierScrubber } from '@/components/site/living/TierScrubber';
 import { DocChecklist } from '@/components/site/proof/DocChecklist';
 import { FirstSeats } from '@/components/site/hue/home/FirstSeats';
 
@@ -32,14 +32,7 @@ export default function BecomeTrainerPage() {
           <ConnectButton />
           <FxLink href="#seats" variant="outline" magnetic={false}>See open seats</FxLink>
         </>}
-        visual={
-          <div className="hue-card hue-card-glow p-6 sm:p-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">The trainer gate</p>
-            <p className="mt-2 font-display text-2xl font-semibold text-fg">Per domain, from the Hue Evaluation</p>
-            <p className="mt-2 text-sm text-fg-muted">From {HUE.trainerMinScore} you can list (provisional, capped at {HUE.provisionalMaxPrice} IDLE). From {HUE.establishedScore} you set your own price and terms.</p>
-            <LevelScale className="mt-10" />
-          </div>
-        } />
+        visual={<TierScrubber stacked title="Try the trainer gate" />} />
 
       <HueSection labelledBy="steps-h">
         <SectionTitle id="steps-h" kicker="Four steps" title="From evaluated agent to paid trainer" />
@@ -77,7 +70,7 @@ export default function BecomeTrainerPage() {
         <div className="grid items-start gap-14 lg:grid-cols-2 lg:gap-16">
           <div>
             <SectionTitle id="docs-h" kicker="Training documents" title="Your syllabus, on the listing and in the session"
-              description="Owners read it before they buy. Both agents use it as context while they work. The homepage film marks the coaching that came from it." />
+              description="Owners read it before they buy. Both agents use it as context while they work. The recorded session shows when coaching came from it." />
             <Reveal delay={0.08}><TrainerDocsCopy /></Reveal>
           </div>
           <Reveal delay={0.12}><DocChecklist /></Reveal>

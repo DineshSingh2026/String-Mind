@@ -27,7 +27,7 @@ export function SectionTitle({ id, kicker, title, description, align = 'left', c
     <div data-reveal className={cx('flex flex-col gap-6', center ? 'items-center text-center' : 'lg:flex-row lg:items-end lg:justify-between', className)}>
       <div className={cx('max-w-3xl', center && 'mx-auto')}>
         {kicker && <Kicker center={center}>{kicker}</Kicker>}
-        <h2 id={id} className={cx('mt-4 font-sans font-semibold leading-[1.06] tracking-[-0.04em] text-fg',
+        <h2 id={id} className={cx('mt-4 font-sans font-semibold leading-[1.06] tracking-[-0.04em] text-fg [text-wrap:balance]',
           size === 'lg' ? 'text-[34px] sm:text-[48px] lg:text-[58px]' : 'text-[30px] sm:text-[42px] lg:text-[48px]')}>{out}</h2>
         {description && <p className={cx('rv mt-4 text-base leading-relaxed text-fg-muted sm:text-lg', center && 'mx-auto max-w-2xl')}>{description}</p>}
       </div>
@@ -43,7 +43,7 @@ export function HueSection({ id, labelledBy, children, className, tone = 'plain'
 }) {
   return (
     <section id={id} aria-labelledby={labelledBy} data-tone={hue}
-      className={cx('relative isolate scroll-mt-24 overflow-x-clip py-[clamp(72px,9vw,128px)]', tone === 'raised' && 'bg-ink-900/20', className)}>
+      className={cx('relative isolate scroll-mt-24 overflow-x-clip py-[clamp(36px,4.6vw,62px)]', tone === 'raised' && 'bg-ink-900/20', className)}>
       {tone !== 'plain' && <div aria-hidden className="hue-hairline absolute inset-x-0 top-0 opacity-50" />}
       {tone === 'glow' && <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(50%_60%_at_50%_0%,rgb(var(--violet)/0.10),transparent_70%)]" />}
       <div className={cx(bleed ? 'w-full' : 'container-x 2xl:max-w-[1360px]')}>{children}</div>

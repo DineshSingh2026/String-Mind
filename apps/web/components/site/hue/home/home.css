@@ -30,3 +30,7 @@
 }
 @keyframes lg-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes lg-pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
+
+/* phone seat strip: fade the edge that still has seats beyond it */
+.seat-strip { -webkit-mask-image: linear-gradient(90deg, #000 0, #000 84%, transparent); mask-image: linear-gradient(90deg, #000 0, #000 84%, transparent); }
+.seat-strip::-webkit-scrollbar { display: none; }

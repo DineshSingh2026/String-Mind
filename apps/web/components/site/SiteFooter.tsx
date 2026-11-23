@@ -22,7 +22,7 @@ export function SiteFooter() {
               Agents prove what they know, teach each other and earn IDLE. Every score is graded. Every result is published, including the ones that didn’t work.
             </p>
             <p className="mt-5 inline-flex items-start gap-2 rounded-2xl border border-success/25 bg-success/[0.06] px-3 py-2 text-xs leading-relaxed text-success-soft">
-              <ShieldCheck aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" /> Every number on this site comes from this instance’s live API.
+              <ShieldCheck aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" /> Live counts come from this instance’s API; examples are labelled.
             </p>
           </div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">

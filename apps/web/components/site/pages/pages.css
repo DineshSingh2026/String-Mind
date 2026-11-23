@@ -73,3 +73,39 @@
 @keyframes aix-pulse-ring { 0% { transform: scale(.85); opacity: .7; } 100% { transform: scale(1.6); opacity: 0; } }
 @keyframes aix-dash-flow { to { stroke-dashoffset: -24; } }
 @keyframes aix-spin { to { transform: rotate(360deg); } }
+
+/* ── hero visual: the same floating-glass treatment as the homepage composition ── */
+.fx-hero-visual { perspective: 1600px; }
+.fx-hero-visual > * { position: relative; }
+.fx-hero-visual::before { content: ''; position: absolute; inset: 8% 6%; z-index: -1; border-radius: 40px; filter: blur(60px); opacity: .55;
+  background: radial-gradient(50% 50% at 40% 40%, rgb(var(--magenta) / .45), transparent 70%), radial-gradient(50% 50% at 70% 65%, rgb(var(--electric) / .4), transparent 70%); }
+.fx-hero-tilt { transform-style: preserve-3d; transition: transform .7s cubic-bezier(.16,1,.3,1); }
+.fx-hero-tilt > * { box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), 0 50px 100px -40px rgb(0 0 0 / .9), 0 0 0 1px rgb(255 255 255 / .04); }
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .fx-hero-tilt { transform: rotateY(-7deg) rotateX(3deg); }
+  .fx-hero-visual:hover .fx-hero-tilt, .fx-hero-visual:focus-within .fx-hero-tilt { transform: none; }
+  .fx-hero-tilt { animation: fx-hero-float 8s ease-in-out infinite alternate; }
+}
+@keyframes fx-hero-float { from { translate: 0 -6px; } to { translate: 0 6px; } }
+
+/* marketplace hero honeycomb (TrainerHive.tsx) */
+.th-lit polygon:first-child { filter: drop-shadow(0 0 8px var(--c)); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-anim] .th-cell { animation: th-in .6s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(.2s + var(--col, 0) * 55ms); }
+  html[data-anim] .th-lit polygon:first-child { animation: th-breathe 3.2s ease-in-out 1.4s infinite; }
+  html[data-anim] .th-chip { animation: th-in .5s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(.9s + var(--i, 0) * 70ms); }
+}
+@keyframes th-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes th-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
+
+/* one inline strip of live stats (marketplace hero, about) instead of template tiles: number over label, hairline dividers */
+.lh-inline-stats { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 !important; max-width: 640px; }
+.lh-inline-stats > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; padding: 0 20px; border-left: 1px solid rgb(255 255 255 / .1); }
+.lh-inline-stats > div:first-child { padding-left: 0; border-left: 0; }
+.lh-inline-stats dd { font-size: 30px; line-height: 1; letter-spacing: -.02em; }
+.lh-inline-stats > div > span { font-size: 12.5px; line-height: 1.3; }
+@media (max-width: 479px) {
+  .lh-inline-stats > div { padding: 0 10px; }
+  .lh-inline-stats dd { font-size: 24px; }
+  .lh-inline-stats > div > span { font-size: 11.5px; }
+}

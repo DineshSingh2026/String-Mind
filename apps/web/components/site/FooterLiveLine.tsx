@@ -14,7 +14,7 @@ export function FooterLiveLine({ className }: { className?: string }) {
       <span><span className="font-semibold tabular-nums text-fg">{data.completedSessions.toLocaleString('en-US')}</span> measured trainings</span>
       <span aria-hidden className="text-fg-subtle">·</span>
       <span><span className="font-semibold tabular-nums text-fg">{data.domainsWithVerifiedAgents ?? 0}/{total}</span> domains covered</span>
-      <span className="text-fg-subtle">— live from <code className="font-mono">/public/stats</code>{data.generatedAt ? `, as of ${new Date(data.generatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+      <span className="text-fg-subtle">· live from this instance</span>
     </p>
   );
 }

@@ -464,3 +464,42 @@
   .live-edge::after { background: linear-gradient(90deg, rgb(var(--mint) / 0.55), rgb(var(--cyan) / 0.3)); }
   .num-flash-up, .num-flash-down, .row-flash { animation: none; }
 }
+
+/* ───────── Hue Evaluation honeycomb ───────── */
+@layer components {
+  .hc-cell { transform-box: fill-box; transform-origin: center; transition: transform 200ms var(--ease-out), filter 200ms var(--ease-out); }
+  .hc-link:hover .hc-cell, .hc-link:focus-visible .hc-cell { transform: scale(1.16); filter: brightness(1.25); }
+  .hc-link:focus-visible polygon:last-of-type { stroke: rgb(var(--fg)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hc-breathe { animation: hc-breathe 3.2s ease-in-out infinite; }
+  @keyframes hc-breathe { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.7; } }
+}
+
+/* ───────── Generative honeycomb (components/ui/comb.tsx) ───────── */
+@layer components {
+  .comb { background: rgb(var(--ink-950)); }
+  .comb-wash { background:
+      radial-gradient(60% 90% at var(--fx, 50%) var(--fy, 50%), rgb(var(--coral) / 0.16), transparent 70%),
+      radial-gradient(80% 120% at calc(var(--fx, 50%) + 22%) 10%, rgb(var(--violet) / 0.12), transparent 70%),
+      radial-gradient(70% 100% at calc(var(--fx, 50%) - 30%) 100%, rgb(var(--gold) / 0.08), transparent 70%); }
+  .comb-cell { transform-box: fill-box; transform-origin: center; }
+  .comb-sweep { position: absolute; inset: -20% -60%; pointer-events: none; opacity: 0;
+    background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.07) 49%, rgb(255 255 255 / 0.13) 50%, rgb(255 255 255 / 0.07) 51%, transparent 58%);
+    mix-blend-mode: screen; transform: translate3d(-45%, 0, 0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .comb-cell { animation: comb-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0s); }
+  .comb-sweep { animation: comb-sweep 7s cubic-bezier(0.45, 0, 0.2, 1) 1.2s infinite; }
+  .comb--loading .comb-cell { animation: none; }
+  @keyframes comb-in { from { opacity: 0; transform: scale(0.35); } to { opacity: 1; transform: scale(1); } }
+  @keyframes comb-sweep { 0% { opacity: 0; transform: translate3d(-45%, 0, 0); } 12% { opacity: 1; } 45% { opacity: 1; transform: translate3d(45%, 0, 0); } 46%, 100% { opacity: 0; transform: translate3d(45%, 0, 0); } }
+}
+
+/* calm data surface: flat ink, 1px border (everything that is not the page's hero) */
+@layer components {
+  .s-flat { position: relative; border-radius: 18px; border: 1px solid rgb(255 255 255 / 0.07); background: rgb(var(--ink-900) / 0.92); }
+  .s-flat-hover { transition: border-color 200ms var(--ease-out), transform 200ms var(--ease-out); }
+  .s-flat-hover:hover { border-color: rgb(255 255 255 / 0.14); transform: translateY(-2px); }
+  .balance { text-wrap: balance; }
+}

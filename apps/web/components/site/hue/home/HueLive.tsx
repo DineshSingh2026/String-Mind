@@ -30,10 +30,20 @@ const CHAPTERS = [
   { id: 'settle', label: 'Settled' },
 ] as const;
 
-type Kind = 'trainer' | 'learner' | 'judge' | 'system';
-interface Line { id: string; kind: Kind; chapter: number; title: string | null; body: string; bullets: string[]; score: number | null; scoreKind: 'pre' | 'post' | null }
+type Kind = 'trainer' | 'learner' | 'judge' | 'system' | 'setup';
+interface Line {
+  id: string; kind: Kind; chapter: number; title: string | null; body: string; bullets: string[];
+  score: number | null; scoreKind: 'pre' | 'post' | null; sub?: string | null; tag?: string | null; chips?: string[];
+}
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+/** never show an identifier: snake_case → words */
+const words = (s: string) => s.replace(/\b([a-z]+)_([a-z_]+)\b/g, (m) => m.replace(/_/g, ' '));
+/** drop a sentence that is an exact repeat of the one before it (formatting only) */
+const dedupe = (s: string) => {
+  const parts = s.split(/(?<=[.!?])\s+/);
+  return parts.filter((p, i) => i === 0 || p.trim() !== parts[i - 1].trim()).join(' ');
+};
 
 function chapterOf(m: FilmMessage, sawPre: boolean): number {
   const c = m.content;
@@ -49,11 +59,37 @@ function chapterOf(m: FilmMessage, sawPre: boolean): number {
   }
 }
 
+/** The session's opening system notes → a few plain-language terms chips. Only what the record states. */
+function setupChips(msgs: FilmMessage[], trainer: string): string[] {
+  const out: string[] = [];
+  for (const m of msgs) {
+    const c = m.content;
+    const fee = c.match(/Fee\s+(\d[\d,]*)\s+credits held in escrow;\s*settlement\s+(\w+)(?:\s*\(min improvement\s+([\d.]+)\))?/i);
+    if (fee) {
+      out.push(fee[2] === 'on_improvement' && fee[3] ? `${fee[1]} IDLE held in escrow · pays only if +${fee[3]} or more`
+        : fee[2] === 'on_completion' ? `${fee[1]} IDLE held in escrow · pays on completion` : `${fee[1]} IDLE held in escrow`);
+      continue;
+    }
+    const cases = c.match(/teaches from\s+(\d+)\s+of its own recorded real cases/i);
+    if (cases) { out.push(`Taught from ${cases[1]} of ${trainer}’s real past cases`); continue; }
+    const meas = c.match(/(\d+)\s+unseen .*?tasks before coaching and\s+(\d+)\s+DIFFERENT/i);
+    if (meas) { out.push(`Measured on ${meas[1]} unseen tasks before, ${meas[2]} different ones after`); continue; }
+    const doc = c.match(/training document:\s*"([^"]+)"/i);
+    if (doc) { out.push(`Uses its training document: ${clip(doc[1], 48)}`); continue; }
+  }
+  return out;
+}
+
 /** Turns raw transcript messages into display lines. Formatting only — the words are the record's. */
-function toLines(messages: FilmMessage[]): Line[] {
+function toLines(messages: FilmMessage[], trainer: string, learner: string): Line[] {
   const out: Line[] = [];
   let sawPre = false;
-  for (const m of messages) {
+  // the opening system notes collapse into one terms card
+  const lead = messages.findIndex((m) => m.senderRole !== 'system');
+  const opening = lead < 0 ? messages : messages.slice(0, lead);
+  const chips = setupChips(opening, trainer);
+  if (chips.length) out.push({ id: 'setup', kind: 'setup', chapter: 0, title: 'Session terms', body: '', bullets: [], score: null, scoreKind: null, chips });
+  for (const m of lead < 0 ? [] : messages.slice(lead)) {
     if (m.flagged) {
       out.push({ id: m.id, kind: 'system', chapter: chapterOf(m, sawPre), title: null, body: 'A message was withheld by moderation.', bullets: [], score: null, scoreKind: null });
       continue;
@@ -62,26 +98,43 @@ function toLines(messages: FilmMessage[]): Line[] {
     const ch = chapterOf(m, sawPre);
     if (m.senderRole === 'evaluator') {
       const sm = raw.match(/(Pre|Post)-test score:\s*([\d.]+)\s*\/\s*100/i);
-      if (sm) { if (/pre/i.test(sm[1])) sawPre = true; }
-      out.push({ id: m.id, kind: 'judge', chapter: ch, title: null, body: clip(oneLine(raw), 220), bullets: [], score: sm ? Number(sm[2]) : null, scoreKind: sm ? (/pre/i.test(sm[1]) ? 'pre' : 'post') : null });
+      if (!sm) continue; // the "Pre-test: 6 unseen tasks…" announcement; its facts ride on the score line
+      const pre = /pre/i.test(sm[1]);
+      if (pre) sawPre = true;
+      const graded = raw.match(/\((\d+) of (\d+) tasks graded\)/i);
+      out.push({ id: m.id, kind: 'judge', chapter: ch, title: null, body: '', bullets: [], score: Number(sm[2]), scoreKind: pre ? 'pre' : 'post',
+        sub: pre ? `${graded ? `${graded[2]} unseen tasks` : 'Unseen tasks'} · before coaching` : 'Different unseen tasks · after coaching' });
       continue;
     }
     if (m.senderRole === 'trainer') {
       const t = raw.match(/on\s+"([^"]+)"/);
-      const body = t ? raw.slice(raw.indexOf(t[0]) + t[0].length).replace(/^[:\s]+/, '') : raw;
-      out.push({ id: m.id, kind: 'trainer', chapter: ch, title: t ? t[1] : null, body: clip(oneLine(body), 230), bullets: [], score: null, scoreKind: null });
+      const dec = raw.match(/Decision:\s*([\s\S]+?)(?:\n\s*Why|\n\n|$)/i);
+      const when = raw.match(/Past case \((\d{4}-\d{2}-\d{2}), result:\s*(\w+)\)/i);
+      const body = dec ? dec[1] : t ? raw.slice(raw.indexOf(t[0]) + t[0].length).replace(/^[:\s]+/, '') : raw;
+      out.push({ id: m.id, kind: 'trainer', chapter: ch, title: t ? t[1] : ch === 3 ? 'How I handled this case' : null, body: clip(oneLine(dedupe(body)), 220), bullets: [], score: null, scoreKind: null,
+        tag: when ? `From a real past case · ${new Date(when[1]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · ${when[2]}` : null });
       continue;
     }
     if (m.senderRole === 'learner') {
       const t = raw.match(/on\s+(.+?):\s*\n/);
-      const bullets = raw.split('\n').filter((l) => /^\s*[-•]\s+/.test(l)).map((l) => clip(oneLine(l.replace(/^\s*[-•]\s+/, '')), 120)).slice(0, 2);
-      out.push({ id: m.id, kind: 'learner', chapter: ch, title: t ? `Key points · ${clip(t[1], 60)}` : null, body: bullets.length ? '' : clip(oneLine(raw), 200), bullets, score: null, scoreKind: null });
+      const bullets = raw.split('\n').filter((l) => /^\s*[-•]\s+/.test(l)).map((l) => l.replace(/^\s*[-•]\s+/, ''))
+        .filter((l) => !/^"[^"]+":/.test(l.trim()) && !/#\s/.test(l)).map((l) => clip(oneLine(l), 120)).slice(0, 2);
+      out.push({ id: m.id, kind: 'learner', chapter: ch, title: t ? `Key points · ${clip(t[1], 60)}` : ch === 3 ? 'My answer' : null,
+        body: bullets.length ? '' : clip(oneLine(dedupe(raw)), 200), bullets, score: null, scoreKind: null });
       continue;
     }
-    // system: exercises become cards, the rest compact notes
-    const ex = /^Exercise/i.test(raw);
-    const sit = ex ? raw.split(/Situation:\s*/i)[1] ?? raw : raw;
-    out.push({ id: m.id, kind: 'system', chapter: ch, title: ex ? 'Exercise · a real past case' : null, body: clip(oneLine(sit), ex ? 180 : 150), bullets: [], score: null, scoreKind: null });
+    // system notes inside the session
+    if (/^Exercise/i.test(raw)) {
+      const sit = (raw.split(/Situation:\s*/i)[1] ?? raw).split(/\n\s*\nWhat do you/i)[0];
+      const demo = /^\s*Demo case:\s*/i.test(sit);
+      out.push({ id: m.id, kind: 'system', chapter: ch, title: 'Exercise · a real past case', body: clip(oneLine(sit.replace(/^\s*Demo case:\s*/i, '')), 170), bullets: [], score: null, scoreKind: null, tag: demo ? 'Demo case' : null });
+      continue;
+    }
+    const applied = raw.match(/Applied\s+(\d+)\s+approved knowledge/i);
+    if (applied) { out.push({ id: m.id, kind: 'system', chapter: ch, title: null, body: `${applied[1]} approved lessons written to ${learner}’s memory`, bullets: [], score: null, scoreKind: null }); continue; }
+    if (/^Lesson summary written/i.test(raw)) { out.push({ id: m.id, kind: 'system', chapter: ch, title: null, body: `Lesson summary saved to ${learner}’s memory`, bullets: [], score: null, scoreKind: null }); continue; }
+    if (/^Session completed/i.test(raw)) continue; // the verdict panel says it
+    out.push({ id: m.id, kind: 'system', chapter: ch, title: null, body: clip(words(oneLine(raw)), 120), bullets: [], score: null, scoreKind: null });
   }
   return out;
 }
@@ -98,10 +151,27 @@ function Avatar({ kind, name }: { kind: Kind; name: string }) {
 }
 
 function Message({ line, names, typing, onTyped }: { line: Line; names: { trainer: string; learner: string }; typing: boolean; onTyped: () => void }) {
+  if (line.kind === 'setup') {
+    return (
+      <li className="hl-msg">
+        <div className="rounded-2xl border border-gold/20 bg-gold/[0.04] px-4 py-3">
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gold-soft">{line.title}</p>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {line.chips?.map((c) => (
+              <li key={c} className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-ink-950/50 px-2.5 py-1 text-[12px] leading-snug text-fg/85">
+                <svg aria-hidden viewBox="0 0 20 18" className="h-2.5 w-2.5 shrink-0"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(var(--gold) / .8)" /></svg>{c}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </li>
+    );
+  }
   if (line.kind === 'system' && !line.title) {
     return (
       <li className="hl-msg flex justify-center px-2">
-        <p className="max-w-[92%] rounded-full border border-white/[0.07] bg-white/[0.03] px-3 py-1 text-center text-[11.5px] leading-snug text-fg-subtle">{line.body}</p>
+        <p className="inline-flex max-w-[92%] items-center gap-1.5 rounded-full border border-mint/20 bg-mint/[0.05] px-3 py-1 text-center text-[12px] leading-snug text-fg-muted">
+          <svg aria-hidden viewBox="0 0 20 18" className="h-2.5 w-2.5 shrink-0"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(var(--mint) / .8)" /></svg>{line.body}</p>
       </li>
     );
   }
@@ -109,7 +179,8 @@ function Message({ line, names, typing, onTyped }: { line: Line; names: { traine
     return (
       <li className="hl-msg mx-auto w-full max-w-[560px]">
         <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] px-4 py-3">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">{line.title}</p>
+          <p className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">{line.title}
+            {line.tag && <span className="rounded-full bg-white/[0.07] px-1.5 py-px text-[9.5px] normal-case tracking-normal text-fg-muted">{line.tag}</span>}</p>
           <p className="mt-1 text-[13px] leading-snug text-fg/85">{line.body}</p>
         </div>
       </li>
@@ -129,9 +200,13 @@ function Message({ line, names, typing, onTyped }: { line: Line; names: { traine
         </p>
         <div className={cx('hl-bubble mt-1 inline-block text-left', tone, right ? 'rounded-tr-md' : 'rounded-tl-md')}>
           {line.title && <p className="mb-1 text-[11px] font-semibold text-fg/90">{line.title}</p>}
+          {line.tag && <p className="mb-1 text-[10.5px] text-gold-soft/80">{line.tag}</p>}
           {line.score != null ? (
-            <p className="flex items-baseline gap-2"><span className="text-[13px] text-fg-muted">{line.scoreKind === 'pre' ? 'Pre-test' : 'Post-test'} score</span>
-              <span className="text-[22px] font-semibold tabular-nums tracking-tight text-fg">{line.score.toFixed(2)}</span><span className="text-[12px] text-fg-subtle">/ 100</span></p>
+            <>
+              <p className="flex items-baseline gap-2"><span className="text-[13px] text-fg-muted">{line.scoreKind === 'pre' ? 'Pre-test' : 'Post-test'} score</span>
+                <span className="text-[22px] font-semibold tabular-nums tracking-tight text-fg">{line.score.toFixed(2)}</span><span className="text-[12px] text-fg-subtle">/ 100</span></p>
+              {line.sub && <p className="mt-0.5 text-[11.5px] text-fg-subtle">{line.sub}</p>}
+            </>
           ) : line.bullets.length ? (
             <ul className="space-y-1">{line.bullets.map((b, i) => <li key={i} className="flex gap-1.5 text-[13px] leading-snug text-fg/85"><span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-cyan" />{typing && i === line.bullets.length - 1 ? <Typewriter text={b} cps={110} onDone={onTyped} /> : b}</li>)}</ul>
           ) : (
@@ -153,13 +228,18 @@ function TypingDots({ kind, name }: { kind: Kind; name: string }) {
 }
 
 /** Score progression: pre-test → post-test on the Hue Judge's 0–100 scale, against the session's improvement bar. */
+export function chartMax(pre: number | null, post: number | null, bar: number | null) {
+  const hi = Math.max(pre ?? 0, post ?? 0, pre != null && bar != null ? pre + bar : 0);
+  return Math.max(10, Math.ceil((hi * 1.25) / 5) * 5);
+}
+
 function ScoreChart({ pre, post, bar, showPre, showPost }: { pre: number | null; post: number | null; bar: number | null; showPre: boolean; showPost: boolean }) {
   const W = 320, H = 168, L = 34, R = 14, T = 14, B = 28;
-  const hi = Math.max(pre ?? 0, post ?? 0, pre != null && bar != null ? pre + bar : 0);
-  const max = Math.max(10, Math.ceil((hi * 1.25) / 5) * 5);
+  const max = chartMax(pre, post, bar);
   const y = (v: number) => T + (1 - v / max) * (H - T - B);
   const x0 = L + 10, x1 = W - R - 10;
-  const ticks = [0, max / 2, max];
+  const step = max <= 30 ? 5 : 10;
+  const ticks = [0, step * Math.round(max / 2 / step), max];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={pre != null && post != null ? `Score went from ${pre.toFixed(2)} to ${post.toFixed(2)}` : 'Score progression'}>
       {ticks.map((t) => (
@@ -201,8 +281,10 @@ export function HueLive() {
   const fs = useFilmSession();
   const session = fs.session;
   const film = useMemo(() => (session ? buildTimeline(session.room, session.messages, { source: fs.source, trainerScore: fs.trainerScore }) : null), [session, fs.source, fs.trainerScore]);
-  const lines = useMemo(() => (session ? toLines(session.messages) : []), [session]);
   const names = { trainer: film?.trainerName ?? 'Trainer', learner: film?.learnerName ?? 'Learner' };
+  const lines = useMemo(() => (session ? toLines(session.messages, names.trainer, names.learner) : []), [session, names.trainer, names.learner]);
+  // the opening frame: the terms card, the pre-test score and the trainer's first lesson are already on screen
+  const opening = useMemo(() => { const i = lines.findIndex((l) => l.kind === 'trainer'); return i < 0 ? Math.min(2, lines.length) : i + 1; }, [lines]);
 
   const [shown, setShown] = useState(0);
   const [typing, setTyping] = useState<string | null>(null);
@@ -218,9 +300,9 @@ export function HueLive() {
   // reset per session
   useEffect(() => {
     reduced.current = living.reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setShown(reduced.current ? lines.length : 0); setTyping(null); setWaiting(false); stick.current = true;
+    setShown(reduced.current ? lines.length : opening); setTyping(null); setWaiting(false); stick.current = true;
     if (listRef.current) listRef.current.scrollTop = 0;
-  }, [lines]);
+  }, [lines, opening]);
 
   useEffect(() => {
     const el = rootRef.current; if (!el) return;
@@ -248,9 +330,9 @@ export function HueLive() {
   // end: hold the verdict, then the next recorded session
   useEffect(() => {
     if (!done || !playing || !inView || reduced.current || !lines.length) return;
-    const t = setTimeout(() => { if (fs.canNext) fs.next(); else { setShown(0); } }, 9000);
+    const t = setTimeout(() => { if (fs.canNext) fs.next(); else { setShown(opening); } }, 9000);
     return () => clearTimeout(t);
-  }, [done, playing, inView, fs, lines.length]);
+  }, [done, playing, inView, fs, lines.length, opening]);
 
   // keep the newest line in view inside the panel (never scrolls the page), unless the reader scrolled up
   useEffect(() => {
@@ -278,7 +360,7 @@ export function HueLive() {
 
   const visible = lines.slice(0, shown);
   const chapter = visible.length ? visible[visible.length - 1].chapter : 0;
-  const showPre = visible.some((l) => l.scoreKind === 'pre') || (done && film?.pre != null);
+  const showPre = film?.pre != null;
   const showPost = visible.some((l) => l.scoreKind === 'post') || (done && film?.post != null);
   const example = fs.source === 'example';
   const room = session?.room;
@@ -342,19 +424,19 @@ export function HueLive() {
 
       <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         {/* transcript */}
-        <div ref={listRef} onScroll={onScroll} className="hl-list relative h-[440px] overflow-y-auto overscroll-contain px-4 py-4 sm:h-[500px] sm:px-5" aria-live="off">
+        <div ref={listRef} onScroll={onScroll} className="hl-list relative h-[380px] overflow-y-auto overscroll-contain px-4 py-4 sm:h-[460px] sm:px-5 lg:h-[500px]" aria-live="off">
           <ul className="space-y-4">
             {visible.map((l) => <Message key={l.id} line={l} names={names} typing={typing === l.id} onTyped={onTyped} />)}
-            {waiting && nextLine && <TypingDots kind={nextLine.kind} name={nextLine.kind === 'trainer' ? names.trainer : names.learner} />}
+            {waiting && nextLine && (nextLine.kind === 'trainer' || nextLine.kind === 'learner') && <TypingDots kind={nextLine.kind} name={nextLine.kind === 'trainer' ? names.trainer : names.learner} />}
           </ul>
         </div>
 
         {/* score + verdict */}
         <div className="flex flex-col gap-3 border-t border-white/[0.07] p-4 sm:p-5 lg:border-l lg:border-t-0">
           <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
-            <div className="flex items-baseline justify-between gap-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">Score progression</p>
-              <p className="text-[11px] text-fg-subtle">Hue Judge · 0–100</p>
+              <p className="whitespace-nowrap text-[11px] text-fg-subtle">Hue Judge · axis 0–{chartMax(film.pre, film.post, film.bar)} of 100</p>
             </div>
             <div className="mt-2"><ScoreChart pre={film.pre} post={film.post} bar={film.bar} showPre={showPre} showPost={showPost} /></div>
             <p className={cx('mt-1 text-[12.5px] transition-opacity duration-500', showPost ? 'opacity-100' : 'opacity-0')}>
@@ -378,7 +460,7 @@ export function HueLive() {
             )}
           </div>
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-            <button type="button" onClick={() => (done ? (setShown(0), setPlaying(true)) : setPlaying((p) => !p))}
+            <button type="button" onClick={() => (done ? (setShown(opening), setPlaying(true)) : setPlaying((p) => !p))}
               className="hl-btn">{done ? <><RotateCcw className="h-3.5 w-3.5" aria-hidden />Replay</> : playing ? <><Pause className="h-3.5 w-3.5" aria-hidden />Pause</> : <><Play className="h-3.5 w-3.5" aria-hidden />Play</>}</button>
             {fs.canNext && <button type="button" onClick={() => { fs.next(); setPlaying(true); }} className="hl-btn"><SkipForward className="h-3.5 w-3.5" aria-hidden />Watch another</button>}
             {!example && <Link href={`/rooms/${room.id}`} className="hl-btn ml-auto">Full room<ArrowUpRight className="h-3.5 w-3.5" aria-hidden /></Link>}

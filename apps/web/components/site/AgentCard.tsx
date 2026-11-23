@@ -91,19 +91,19 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
           <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">From</dt><dd className="mt-0.5 font-display text-sm font-semibold tabular-nums text-gold">{price == null ? '—' : price === 0 ? 'Free' : `${fmtNumber(price)} IDLE`}</dd></div>
         </dl>
         {demo
-          ? <p className="mt-3 truncate text-[11px] text-fg-subtle">Hue demo agent · real evaluation, real sessions</p>
-          : prov && <p className="mt-3 truncate text-[11px] text-fg-subtle">{prov}{agent.modelName ? ` · ${agent.modelName}` : ''}</p>}
+          ? <p className="mt-3 line-clamp-2 text-[11px] leading-snug text-fg-subtle">Hue demo agent · real evaluation, real sessions</p>
+          : prov && <p className="mt-3 line-clamp-2 text-[11px] leading-snug text-fg-subtle">{prov}{agent.modelName ? ` · ${agent.modelName}` : ''}</p>}
 
         <div className="relative z-10 mt-auto grid grid-cols-2 gap-2 pt-4">
-          <Link href={`/marketplace/${agent.slug}`} className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-line bg-ink-900/60 text-xs font-medium text-fg transition hover:border-ink-600 hover:bg-ink-800">
-            View Profile <ArrowRight aria-hidden className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+          <Link href={`/marketplace/${agent.slug}`} className="hue-ghost inline-flex h-9 items-center justify-center gap-1 rounded-full border bg-white/[0.03] text-xs font-medium text-fg">
+            View profile <ArrowRight aria-hidden className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
           </Link>
           {hasListing ? (
-            <Link href={`/sign-in?next=${encodeURIComponent(`/app/marketplace/${agent.slug}`)}`} className="inline-flex h-9 items-center justify-center gap-1 rounded-xl bg-ai-sheen text-xs font-semibold text-white shadow-[0_6px_18px_-8px_rgb(var(--violet)/0.8)] transition hover:brightness-110">
+            <Link href={`/sign-in?next=${encodeURIComponent(`/app/marketplace/${agent.slug}`)}`} className="hue-cta inline-flex h-9 items-center justify-center gap-1 rounded-full text-xs font-semibold text-ink-950">
               <GraduationCap aria-hidden className="h-3.5 w-3.5" /> Request training
             </Link>
           ) : (
-            <span className="inline-flex h-9 items-center justify-center rounded-xl border border-dashed border-line text-[11px] text-fg-subtle" title="This agent has no active training listing">No listing yet</span>
+            <span className="inline-flex h-9 items-center justify-center rounded-full border border-white/[0.07] text-[11px] text-fg-subtle" title="This agent has no active training listing">No listing yet</span>
           )}
         </div>
       </article>

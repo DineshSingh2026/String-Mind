@@ -46,6 +46,9 @@ export function spectrumAt(f: number): [number, number, number] {
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 }
 const neighbours = (t: Tone): [number, number, number][] => {
+  // warm tones read as brown at low alpha on ink: lead with a saturated neighbour instead
+  if (t === 'honey') return [TONE_RGB.magenta, TONE_RGB.coral, TONE_RGB.honey];
+  if (t === 'coral') return [TONE_RGB.magenta, TONE_RGB.violet, TONE_RGB.coral];
   const i = TONES.indexOf(t);
   return [TONE_RGB[t], TONE_RGB[TONES[(i + 1) % TONES.length]], TONE_RGB[TONES[(i + TONES.length - 1) % TONES.length]]];
 };
@@ -76,7 +79,7 @@ export function HiveField({ still }: { still: boolean }) {
       lat.width = Math.round(W * dpr); lat.height = Math.round(H * dpr);
       lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       aur.width = Math.ceil(W / 8); aur.height = Math.ceil(H / 8);
-      R = (coarse ? 26 : W < 768 ? 18 : 22) * Math.pow(1.414, densityDrops);
+      R = (coarse ? 30 : W < 768 ? 24 : 30) * Math.pow(1.414, densityDrops);
       colW = R * 1.5; rowH = Math.sqrt(3) * R;
       const cols = Math.ceil(W / colW) + 2, rows = Math.ceil(H / rowH) + 3;
       const n = cols * rows;
@@ -130,7 +133,7 @@ export function HiveField({ still }: { still: boolean }) {
       const w = aur.width, h = aur.height;
       actx.clearRect(0, 0, w, h);
       const s = time / 1000;
-      const peak = (0.26 + 0.16 * heroK) * (coarse ? 0.8 : 1);
+      const peak = (0.2 + 0.08 * heroK) * (coarse ? 0.8 : 1);
       const par = (Math.sin(scrollY * 0.0009) * 0.12 - Math.min(scrollY * 0.12 / Math.max(1, H), 0.25)) * h;
       const P = [
         { x: 0.2 + 0.17 * Math.sin((s / 47) * Math.PI * 2), y: 0.24 + 0.14 * Math.sin((s / 47) * Math.PI * 4 + 1), r: 0.62 },
@@ -168,11 +171,11 @@ export function HiveField({ still }: { still: boolean }) {
       for (let k = 0; k < n; k++) {
         const x = cx[k], y = cy[k] + oy;
         if (y < -R || y > H + R) continue;
-        let a = 0.05 + 0.11 * noise3(x * 0.004, (y + sY) * 0.004, z);
+        let a = 0.022 + 0.07 * noise3(x * 0.0035, (y + sY) * 0.0035, z);
         let lift = 0, near = false;
         if (pOn) {
           const d = Math.hypot(x - px, y - py);
-          if (d < 240) { lift = 0.35 * (1 - smooth(0, 240, d)); near = true; }
+          if (d < 220) { lift = 0.28 * (1 - smooth(0, 220, d)); near = true; }
         }
         for (const r of ripples) {
           const since = (time - r.at) / 1000 - Math.hypot(x - r.x, y - r.y) / 900;
@@ -193,7 +196,7 @@ export function HiveField({ still }: { still: boolean }) {
       lctx.lineWidth = 1;
       const sr = (190 + (tone[0] - 190) * 0.25) | 0, sg = (200 + (tone[1] - 200) * 0.25) | 0, sb = (235 + (tone[2] - 235) * 0.25) | 0;
       for (let b = 0; b < BUCKETS; b++) {
-        lctx.strokeStyle = `rgba(${sr},${sg},${sb},${Math.min(0.5, ((b + 0.5) / BUCKETS) * 0.2 * 1.45).toFixed(3)})`;
+        lctx.strokeStyle = `rgba(${sr},${sg},${sb},${Math.min(0.4, ((b + 0.5) / BUCKETS) * 0.2 * 1.1).toFixed(3)})`;
         lctx.stroke(paths[b]);
       }
       for (let i = 0; i < warm.length; i++) {
@@ -205,7 +208,7 @@ export function HiveField({ still }: { still: boolean }) {
         lctx.moveTo(x + rr * HX[0], y + rr * HY[0]);
         for (let j = 1; j < 6; j++) lctx.lineTo(x + rr * HX[j], y + rr * HY[j]);
         lctx.closePath();
-        lctx.fillStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${(a * 0.34).toFixed(3)})`;
+        lctx.fillStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${(a * 0.18).toFixed(3)})`;
         lctx.fill();
         lctx.strokeStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.min(0.85, a * 1.6).toFixed(3)})`;
         lctx.stroke();

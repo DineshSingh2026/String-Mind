@@ -7,13 +7,16 @@
 import Link from 'next/link';
 import type { PointerEvent as RPointerEvent, ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { useApi } from '@/lib/api';
+import useSWR from 'swr';
 import { CONNECT_PATH, REGISTER_CONNECT_HREF } from '../content';
 import { cx } from '../primitives';
 
+/** Signed in? Asks the site's own /session-hint (never the API's /auth/me, which 401s for every signed-out visitor). */
 export function useSignedIn() {
-  const { data, error } = useApi<{ user: { name: string } }>('/auth/me', { shouldRetryOnError: false, revalidateOnFocus: false });
-  return { signedIn: !!data && !error, name: data?.user?.name };
+  const { data } = useSWR<{ signedIn: boolean; name?: string | null }>('/session-hint',
+    (u: string) => fetch(u, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : { signedIn: false })),
+    { shouldRetryOnError: false, revalidateOnFocus: false });
+  return { signedIn: !!data?.signedIn, name: data?.name ?? undefined };
 }
 
 export function useConnectHref() {

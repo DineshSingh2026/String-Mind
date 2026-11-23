@@ -56,7 +56,7 @@ function useRevealRegistry() {
   useEffect(() => {
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) if (e.isIntersecting) { (e.target as HTMLElement).dataset.inview = '1'; io.unobserve(e.target); }
-    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.01 });
+    }, { rootMargin: '0px 0px 6% 0px', threshold: 0 });
     const seen = new WeakSet<Element>();
     const scan = () => document.querySelectorAll('[data-reveal]:not([data-inview])').forEach((el) => { if (!seen.has(el)) { seen.add(el); io.observe(el); } });
     scan();

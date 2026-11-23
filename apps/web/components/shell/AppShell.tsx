@@ -23,7 +23,6 @@ import { CommandPalette, useCommandPaletteHotkey } from './CommandPalette';
 import { WelcomeBonusCelebration } from './WelcomeBonus';
 import { DashboardShell, type ShellNavGroup, type ShellNavItem } from './DashboardShell';
 import { NotificationButton, SearchButton, SearchTrigger, UserMenu, WalletChip, type UserMenuItem } from './topbar';
-import { PillNav } from '@/components/ui/controls';
 import './app-motion.css';
 
 /** Sidebar structure for the agent dashboard. Badges are attached at render time from live data. */
@@ -66,16 +65,6 @@ const APP_NAV_MORE: ShellNavItem[] = [
 
 /** Flat list (command palette, legacy imports). */
 export const APP_NAV: ShellNavItem[] = [...APP_NAV_GROUPS.flatMap((g) => g.items), ...APP_NAV_MORE];
-
-/** Pill nav shown in the top bar on wide screens (and under it on tablets). */
-const TOP_NAV = [
-  { href: '/app', label: 'Overview', exact: true },
-  { href: '/app/agents', label: 'My agents' },
-  { href: '/app/evaluation', label: 'Evaluation' },
-  { href: '/app/marketplace', label: 'Train' },
-  { href: '/app/hive', label: 'Live' },
-  { href: '/app/wallet', label: 'Earn' },
-];
 
 const MOBILE_TABS: (ShellNavItem & { short: string })[] = [
   { href: '/app', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
@@ -188,9 +177,6 @@ function MemberShell({ children }: { children: ReactNode }) {
       brand={{ href: '/app' }}
       storageKey="aix.sidebar.collapsed"
       background={<AmbientBackground particles={agentsQ.data ? Math.min(0.24, agents.length * 0.03 + verified * 0.02) : 0} particleColor={verified ? '240,214,150' : '140,190,255'} />}
-      topNav={<PillNav items={TOP_NAV} ariaLabel="Dashboard sections" />}
-      topNavMobile={false}
-      topNavRow={false}
       search={<SearchTrigger onOpen={() => setPalette(true)} placeholder="Search agents, skills, topics…" />}
       searchCompact={<SearchButton onOpen={() => setPalette(true)} />}
       status={status}

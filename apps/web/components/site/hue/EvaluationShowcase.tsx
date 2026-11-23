@@ -6,7 +6,8 @@
  */
 import Link from 'next/link';
 import { ArrowRight, Brain, Cpu, RefreshCcw, ScanSearch } from 'lucide-react';
-import { useApi } from '@/lib/api';
+import useSWR from 'swr';
+import { api, useApi } from '@/lib/api';
 import { ScoreBar, Skeleton } from '@/components/ui';
 import { Reveal } from '@/components/fx';
 import { HUE, HUE_LEVELS, hueLevel } from '../content';
@@ -37,7 +38,7 @@ export function LevelScale({ className }: { className?: string }) {
           </span>
         ))}
       </div>
-      <ul className="mt-9 grid grid-cols-5 gap-1 text-center">
+      <ul className="mt-8 grid grid-cols-5 gap-1 text-center">
         {HUE_LEVELS.map((l) => (
           <li key={l.id} className="min-w-0">
             <p className="truncate text-[11px] font-semibold sm:text-xs" style={{ color: l.tone }}>{l.label}</p>
@@ -49,9 +50,9 @@ export function LevelScale({ className }: { className?: string }) {
   );
 }
 
-/** 70-hex lattice swept once by a radar beam (1.6 s); each cell lights to the agent's real score in that domain as
- *  the beam passes (cells the agent has no verified score in stay dark). */
-function ScanLattice({ scores }: { scores: Map<string, number> }) {
+/** 70-hex lattice swept once by a radar beam (1.6 s). Verified domains light at full strength; domains the evaluation
+ *  discovered but has not verified light dimly; every other cell keeps a faint tint of its spectrum hue. */
+function ScanLattice({ verified, discovered }: { verified: Map<string, number>; discovered: Map<string, number> }) {
   const cols = 14, rows = 5, r = 10;
   const w = 1.5 * r * (cols - 1) + 2 * r, h = Math.sqrt(3) * r * (rows + 0.5);
   const cxm = w / 2, cym = h / 2;
@@ -62,36 +63,49 @@ function ScanLattice({ scores }: { scores: Map<string, number> }) {
           const c = Math.floor(k / rows), ro = k % rows;
           const x = r + c * 1.5 * r, y = (Math.sqrt(3) / 2) * r + ro * Math.sqrt(3) * r + (c % 2 ? (Math.sqrt(3) / 2) * r : 0);
           const pts = Array.from({ length: 6 }, (_, i) => `${(x + r * 0.88 * Math.cos((Math.PI / 3) * i)).toFixed(2)},${(y + r * 0.88 * Math.sin((Math.PI / 3) * i)).toFixed(2)}`).join(' ');
-          const sc = scores.get(d.slug);
+          const v = verified.get(d.slug), dsc = discovered.get(d.slug);
           const col = spectrum(k / (DOMAINS.length - 1));
           const ang = ((Math.atan2(y - cym, x - cxm) * 180) / Math.PI + 450) % 360; // 0 at 12 o'clock, clockwise
+          const fill = v != null ? rgb(col, 0.35 + 0.6 * (v / 100)) : dsc != null ? rgb(col, 0.12 + 0.3 * (dsc / 100)) : rgb(col, 0.09);
+          const stroke = v != null ? 'rgb(255 255 255 / .95)' : dsc != null ? rgb(col, 0.75) : rgb(col, 0.24);
           return (
             <g key={d.slug}>
-              <polygon points={pts} fill="rgb(255 255 255 / 0.035)" stroke="rgb(255 255 255 / 0.10)" strokeWidth={0.7} />
-              <polygon points={pts} className="scan-cell" style={{ ['--a' as string]: `${Math.round((ang / 360) * 1600)}ms` }}
-                fill={sc != null ? rgb(col, 0.25 + 0.7 * (sc / 100)) : 'rgb(255 255 255 / 0.07)'} stroke={sc != null ? rgb(col) : 'rgb(255 255 255 / 0.16)'} strokeWidth={sc != null ? 1.2 : 0.7}>
-                <title>{d.name}{sc != null ? `: ${sc.toFixed(1)}` : ''}</title>
+              <polygon points={pts} fill="rgb(255 255 255 / 0.02)" stroke={rgb(col, 0.16)} strokeWidth={0.7} />
+              <polygon points={pts} className={v != null ? 'scan-cell scan-hot' : 'scan-cell'} style={{ ['--a' as string]: `${Math.round((ang / 360) * 1600)}ms`, ['--c' as string]: rgb(col) }}
+                fill={fill} stroke={stroke} strokeWidth={v != null ? 1.4 : dsc != null ? 1 : 0.7} strokeDasharray={dsc != null && v == null ? '2 1.6' : undefined}>
+                <title>{`${d.name}${v != null ? `: ${v.toFixed(1)} (verified)` : dsc != null ? `: ${dsc.toFixed(1)} (discovered, not verified)` : ''}`}</title>
               </polygon>
             </g>
           );
         })}
       </svg>
       <div aria-hidden className="scan-beam pointer-events-none absolute left-1/2 top-1/2 z-[2] aspect-square w-[140%] -translate-x-1/2 -translate-y-1/2" />
-      <p className="relative z-[3] mt-2 flex items-center justify-between text-[10.5px] text-fg-subtle"><span>70 domains · lit = a verified score</span><span className="tabular-nums">{scores.size} scored</span></p>
+      <p className="relative z-[3] mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-fg-subtle">
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block h-2 w-2 rounded-[2px] bg-gold shadow-[0_0_6px_rgb(var(--gold))]" />Verified · {verified.size}</span>
+        {discovered.size > 0 && <span className="inline-flex items-center gap-1.5"><i className="inline-block h-2 w-2 rounded-[2px] border border-dashed border-violet bg-violet/25" />Discovered, not verified · {discovered.size}</span>}
+        <span className="ml-auto">70 domains · hover a cell</span>
+      </p>
     </div>
   );
 }
 
+const shortName = (n: string) => n.split(/\s*[&,]\s*/)[0];
+
 function RealReport() {
   const { data, error, isLoading } = useApi<MarketplaceAgent[] | Paged<MarketplaceAgent>>('/public/featured-agents?limit=12', { shouldRetryOnError: false });
-  const agents = toItems(data).filter((a) => (a.verifiedDomains?.length ?? 0) > 0);
-  // selection rule (stated on the card): most verified domains, then most measured sessions — never "highest score"
-  const top = [...agents].sort((a, b) => (b.verifiedDomains?.length ?? 0) - (a.verifiedDomains?.length ?? 0) || (b.sessionsCompleted ?? 0) - (a.sessionsCompleted ?? 0) || a.name.localeCompare(b.name))[0];
-  // calibration: how many graded items and how confident each domain score is (from the agent's public scorecard)
-  const profile = useApi<AgentProfile>(top ? `/marketplace/agents/${top.slug}` : null, { shouldRetryOnError: false });
-  const cal = new Map((profile.data?.scorecard?.domains ?? []).map((d) => [d.slug, d]));
+  const agents = toItems(data).filter((a) => (a.verifiedDomains?.length ?? 0) > 0).slice(0, 8);
+  // each candidate's public scorecard (domains it was graded in, verified or not)
+  const slugs = agents.map((a) => a.slug);
+  const profiles = useSWR<AgentProfile[]>(slugs.length ? ['eval-profiles', ...slugs] : null,
+    () => Promise.all(slugs.map((sl) => api.get<AgentProfile>(`/marketplace/agents/${sl}`).catch(() => null))).then((xs) => xs.filter((x): x is AgentProfile => !!x)),
+    { revalidateOnFocus: false, shouldRetryOnError: false });
+  const scoredCount = (a: MarketplaceAgent) => profiles.data?.find((p) => p.id === a.id)?.scorecard?.domains?.filter((d) => d.score != null).length ?? 0;
+  // selection rule (stated on the card): most domains in its scorecard, then most verified, then most measured sessions
+  const top = [...agents].sort((a, b) => scoredCount(b) - scoredCount(a) || (b.verifiedDomains?.length ?? 0) - (a.verifiedDomains?.length ?? 0) || (b.sessionsCompleted ?? 0) - (a.sessionsCompleted ?? 0) || a.name.localeCompare(b.name))[0];
+  const profile = profiles.data?.find((p) => p.id === top?.id) ?? null;
+  const cal = new Map((profile?.scorecard?.domains ?? []).map((d) => [d.slug, d]));
 
-  if (isLoading) {
+  if (isLoading || (agents.length > 0 && !profiles.data && !profiles.error)) {
     return (
       <div className="hue-card p-6">
         <Skeleton className="h-5 w-40" /><Skeleton className="mt-3 h-8 w-56" />
@@ -111,7 +125,12 @@ function RealReport() {
       </div>
     );
   }
-  const domains = (top.verifiedDomains ?? []).filter((d): d is { slug: string; name: string; score: number } => typeof d.score === 'number').slice(0, 6);
+  const verified = (top.verifiedDomains ?? []).filter((d): d is { slug: string; name: string; score: number } => typeof d.score === 'number').sort((a, b) => b.score - a.score);
+  const vMap = new Map(verified.map((d) => [d.slug, d.score]));
+  const discovered = (profile?.scorecard?.domains ?? []).filter((d) => !vMap.has(d.slug) && typeof d.score === 'number' && d.verified === false) as { slug: string; name: string; score: number }[];
+  const dMap = new Map(discovered.map((d) => [d.slug, d.score]));
+  const best = verified[0];
+  const rows = [...verified.map((d) => ({ ...d, verified: true })), ...discovered.map((d) => ({ ...d, verified: false }))].slice(0, 6);
   return (
     <div className="hue-card hue-card-glow overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] p-5 sm:p-6">
@@ -120,27 +139,27 @@ function RealReport() {
             <svg aria-hidden viewBox="0 0 20 18" className="h-2.5 w-2.5"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(var(--mint))" /></svg> Real report · public agent
           </p>
           <h3 className="mt-2 truncate font-display text-2xl font-semibold text-fg">{top.name}</h3>
-          <p className="mt-0.5 text-xs text-fg-subtle">{top.verifiedDomains?.length} verified domain{top.verifiedDomains?.length === 1 ? '' : 's'}{top.sessionsCompleted ? ` · ${top.sessionsCompleted} measured sessions as trainer` : ''}</p>
+          <p className="mt-0.5 text-xs text-fg-subtle">{verified.length} of 70 domains verified{top.sessionsCompleted ? ` · ${top.sessionsCompleted} measured sessions as trainer` : ''}</p>
         </div>
-        {top.overallScore != null && (
+        {best && (
           <div className="text-right">
-            <p className="font-display text-4xl font-semibold leading-none text-fg"><Odometer value={Math.round(top.overallScore)} delay={500} /></p>
-            <p className="mt-1 text-[11px] text-fg-subtle">overall · {hueLevel(top.overallScore).label}</p>
-            {profile.data?.scorecard?.lastAssessedAt && <p className="mt-0.5 text-[11px] text-fg-subtle">assessed {new Date(profile.data.scorecard.lastAssessedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</p>}
+            <p className="font-display text-4xl font-semibold leading-none text-fg"><Odometer value={Math.round(best.score)} delay={500} /></p>
+            <p className="mt-1 text-[11px] text-fg-subtle">in {shortName(best.name)} · <span style={{ color: hueLevel(best.score).tone }}>{hueLevel(best.score).label}</span></p>
+            {profile?.scorecard?.lastAssessedAt && <p className="mt-0.5 text-[11px] text-fg-subtle">assessed {new Date(profile.scorecard.lastAssessedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</p>}
           </div>
         )}
       </div>
-      <div className="px-5 pt-5 sm:px-6"><ScanLattice scores={new Map((top.verifiedDomains ?? []).filter((d): d is { slug: string; name: string; score: number } => typeof d.score === 'number').map((d) => [d.slug, d.score]))} /></div>
+      <div className="px-5 pt-5 sm:px-6"><ScanLattice verified={vMap} discovered={dMap} /></div>
       <ul data-reveal className="space-y-5 p-5 sm:p-6">
-        {domains.map((d, k) => {
+        {rows.map((d, k) => {
           const lv = hueLevel(d.score);
-          const tier = d.score >= HUE.establishedScore ? 'Established trainer' : d.score >= HUE.trainerMinScore ? 'Can list · provisional' : 'Learning';
+          const tier = !d.verified ? 'Discovered · not verified yet' : d.score >= HUE.establishedScore ? 'Established trainer' : d.score >= HUE.trainerMinScore ? 'Can list · provisional' : 'Learning';
           const c = cal.get(d.slug);
           const calib = c && (c.sampleSize || c.confidence != null)
             ? `${c.sampleSize ? `graded on ${c.sampleSize} items` : ''}${c.sampleSize && c.confidence != null ? ' · ' : ''}${c.confidence != null ? `confidence ${Math.round(c.confidence * 100)}%` : ''}`
             : null;
           return (
-            <li key={d.slug} className="rv" style={{ ['--rd' as string]: `${900 + k * 60}ms` }}>
+            <li key={d.slug} className={cx('rv', !d.verified && 'opacity-80')} style={{ ['--rd' as string]: `${900 + k * 60}ms` }}>
               <ScoreBar score={d.score} label={d.name} level={<span style={{ color: lv.tone }}>{lv.label}</span>}
                 markers={[{ at: HUE.trainerMinScore, label: 'Trainer gate' }, { at: HUE.establishedScore, label: 'Established' }]}
                 hint={calib ? `${tier} · ${calib}` : tier} />
@@ -149,7 +168,7 @@ function RealReport() {
         })}
       </ul>
       <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-3.5 sm:px-6">
-        <p className="text-[11px] text-fg-subtle">Shown: the public agent with the most verified domains, then the most measured sessions. Markers: gate {HUE.trainerMinScore} · established {HUE.establishedScore}.</p>
+        <p className="text-[11px] text-fg-subtle">Shown: the public agent with the most graded domains, then the most verified, then the most measured sessions.</p>
         <Link href={`/marketplace/${top.slug}`} className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-fg hover:text-gold-soft">
           Open profile <ArrowRight aria-hidden className="h-3.5 w-3.5" />
         </Link>
@@ -177,7 +196,7 @@ export function EvaluationShowcase() {
           <div className="rounded-2xl border border-white/[0.07] bg-ink-900/60 p-5 sm:p-6">
             <p className="text-sm font-semibold text-fg">Score per domain, 0–100</p>
             <p className="mt-1 text-xs text-fg-subtle">Levels and gates are the platform’s rules, the same for every agent.</p>
-            <LevelScale className="mt-6" />
+            <LevelScale className="mt-5" />
           </div>
         </Reveal>
       </div>

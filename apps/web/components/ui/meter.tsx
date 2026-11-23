@@ -1,7 +1,7 @@
 'use client';
 /** Score display (Dashboard Language v2 §F8/§F14): MeterRow, ScoreRing, GateProgress. */
 import Link from 'next/link';
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { clsx as cn } from 'clsx';
 import { motion, useReducedMotion } from 'framer-motion';
 import { scoreLevel, scoreTone, toneColor, type HueTone } from './tokens';
@@ -15,16 +15,18 @@ const EASE = [0.22, 1, 0.36, 1] as const;
  * gate (20, labelled) and 60; the fill grows from 0 (scaleX) once in view, staggered by `index`. Within 2 pts under
  * the gate the tip gets a pulsing gold spark. `sub` should differ per row (distance to gate, basis…).
  */
-export function MeterRow({ name, score, gate = 20, established = 60, level, sub, right, href, index = 0, dense, icon, tone, className, onClick, selected }: {
+export function MeterRow({ name, score, gate = 20, established = 60, level, sub, right, href, index = 0, dense, icon, tone, className, onClick, selected, color }: {
   name: ReactNode; score: number | null | undefined; gate?: number; established?: number; level?: string | null; sub?: ReactNode;
   right?: ReactNode; href?: string; index?: number; dense?: boolean; icon?: ReactNode; tone?: HueTone; className?: string;
   onClick?: () => void; selected?: boolean;
+  /** explicit fill colour (e.g. the Hue score ramp); overrides `tone` */
+  color?: string;
 }) {
   const reduce = useReducedMotion();
   const has = typeof score === 'number' && Number.isFinite(score);
   const pct = has ? Math.max(0, Math.min(100, score)) : 0;
   const t = tone ?? scoreTone(has ? pct : null);
-  const c = toneColor[t];
+  const c = color ?? toneColor[t];
   const near = has && pct < gate && gate - pct <= 2;
   const lvl = level ?? (has ? scoreLevel(pct) : null);
   const inner = (
@@ -58,54 +60,55 @@ export function MeterRow({ name, score, gate = 20, established = 60, level, sub,
 
 /* ───────── ScoreRing ───────── */
 /**
- * 0–100 ring: track white/.06, spectrum stroke up to the score, a gate tick at 20, centre number (+ level chip on
- * large sizes). Animates once from 0 when it enters the viewport. `score=null` renders "—" and "Not assessed".
+ * 0–100 ring: track white/.06, a stroke in the agent's Hue level colour (Novice honey, Emerging violet, Proficient
+ * blue, Advanced cyan, Expert mint) up to the score, the trainer gate as a small dot ON the track, the score in the
+ * centre with a "/100" scale (≥56px) and, when asked, the level chip. Animates once from 0 when it enters the viewport.
+ * `score=null` renders "—".
  */
-export function ScoreRing({ score, size = 64, label, verified, gate = 20, level, thickness, tone, children, className, showGate = true }: {
+export function ScoreRing({ score, size = 64, label, verified, gate = 20, level, thickness, tone, children, className, showGate = true, scale }: {
   score: number | null | undefined; size?: number; label?: string; verified?: boolean; gate?: number;
-  /** show the level chip under the number (default on for size ≥ 110) */
+  /** show the level chip under the number (default off; pass true or a label) */
   level?: boolean | string; thickness?: number;
-  /** single-tone stroke instead of the spectrum */
+  /** override the level colour */
   tone?: HueTone; children?: ReactNode; className?: string; showGate?: boolean;
+  /** show the "/100" micro-label (default: size >= 56) */
+  scale?: boolean;
 }) {
   const reduce = useReducedMotion();
-  const gid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const sw = thickness ?? (size >= 110 ? 10 : size >= 64 ? 6 : size >= 44 ? 4.5 : 3.5);
+  const sw = thickness ?? (size >= 110 ? 10 : size >= 64 ? 5 : size >= 44 ? 4 : 3);
   const r = size / 2 - sw / 2 - 1; const c = 2 * Math.PI * r;
   const has = typeof score === 'number' && Number.isFinite(score);
   const pct = has ? Math.max(0, Math.min(100, score)) : 0;
   const a = (gate / 100) * 2 * Math.PI;
-  const showLevel = level === undefined ? size >= 110 : !!level;
+  const showLevel = !!level;
   const lvl = typeof level === 'string' ? level : scoreLevel(pct);
-  const lc = toneColor[scoreTone(pct)];
-  const fs = Math.max(11, Math.round(size * (size >= 110 ? 0.3 : 0.32)));
+  const col = toneColor[tone ?? scoreTone(has ? pct : null)];
+  const fs = Math.max(11, Math.round(size * (size >= 110 ? 0.28 : 0.3)));
+  const showScale = (scale ?? size >= 56) && has && !children;
   return (
     <div className={cn('relative inline-flex shrink-0 items-center justify-center', className)} style={{ width: size, height: size }} role="img"
-      aria-label={has ? `${label ?? 'Score'} ${fmtScore1(pct)} out of 100${verified ? ', verified' : ''}` : `${label ?? 'Score'}: not assessed`}>
+      aria-label={has ? `${label ?? 'Score'} ${fmtScore1(pct)} out of 100${lvl ? `, ${lvl}` : ''}${verified ? ', verified' : ''}` : `${label ?? 'Score'}: not assessed`}>
       <svg width={size} height={size} className="-rotate-90 overflow-visible" aria-hidden>
-        <defs>
-          <linearGradient id={`sr${gid}`} x1="1" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="rgb(var(--gold))" /><stop offset="0.3" stopColor="rgb(var(--coral))" /><stop offset="0.55" stopColor="rgb(var(--magenta))" /><stop offset="0.8" stopColor="rgb(var(--violet))" /><stop offset="1" stopColor="rgb(var(--cyan))" />
-          </linearGradient>
-        </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgb(255 255 255 / 0.06)" strokeWidth={sw} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgb(255 255 255 / 0.07)" strokeWidth={sw} fill="none" />
         {has && pct > 0 && (
-          <motion.circle cx={size / 2} cy={size / 2} r={r} stroke={tone ? toneColor[tone] : `url(#sr${gid})`} strokeWidth={sw} fill="none" strokeLinecap="round" strokeDasharray={c}
+          <motion.circle cx={size / 2} cy={size / 2} r={r} stroke={col} strokeWidth={sw} fill="none" strokeLinecap="round" strokeDasharray={c}
             initial={reduce ? false : { strokeDashoffset: c }} whileInView={{ strokeDashoffset: c - (pct / 100) * c }} viewport={{ once: true }}
-            transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 40, damping: 16, mass: 1 }}
-            style={size >= 64 ? { filter: `drop-shadow(0 0 ${Math.round(sw * 0.7)}px rgb(var(--magenta) / 0.45))` } : undefined} />
+            transition={reduce ? { duration: 0 } : { duration: 0.9, ease: EASE }}
+            style={size >= 64 ? { filter: `drop-shadow(0 0 ${Math.round(sw * 0.8)}px color-mix(in srgb, ${col} 55%, transparent))` } : undefined} />
         )}
-        {showGate && size >= 40 && (
-          <line x1={size / 2 + (r - sw / 2 - 1.5) * Math.cos(a)} y1={size / 2 + (r - sw / 2 - 1.5) * Math.sin(a)} x2={size / 2 + (r + sw / 2 + 1.5) * Math.cos(a)} y2={size / 2 + (r + sw / 2 + 1.5) * Math.sin(a)}
-            stroke="rgb(var(--fg))" strokeOpacity={0.85} strokeWidth={size >= 110 ? 2.5 : 1.5} strokeLinecap="round" />
+        {showGate && size >= 40 && pct < gate && (
+          <circle cx={size / 2 + r * Math.cos(a)} cy={size / 2 + r * Math.sin(a)} r={Math.max(1.4, sw * 0.28)} fill="rgb(var(--fg))" fillOpacity={0.75}>
+            <title>Trainer gate {gate}</title>
+          </circle>
         )}
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
         {children ?? (
           <>
             <span className="num text-fg" style={{ fontSize: fs }}>{has ? fmtScore1(pct) : '—'}</span>
+            {showScale && <span className="mt-[3px] font-mono font-medium tracking-[0.04em] text-fg-subtle" style={{ fontSize: Math.max(8.5, Math.round(size * 0.1)) }}>/100</span>}
             {showLevel && has && lvl && (
-              <span className="mt-1.5 rounded-full border px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: lc, borderColor: `color-mix(in srgb, ${lc} 40%, transparent)` }}>{lvl}</span>
+              <span className="mt-1.5 rounded-full border px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: col, borderColor: `color-mix(in srgb, ${col} 40%, transparent)` }}>{lvl}</span>
             )}
           </>
         )}

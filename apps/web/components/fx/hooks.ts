@@ -1,6 +1,7 @@
 'use client';
 /** Shared hooks for the FX library: live data, reduced motion, and a battery-friendly canvas loop. */
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useSWRConfig } from 'swr';
 import { useApi } from '@/lib/api';
 import type { NetworkData, PublicStatsData } from './types';
 
@@ -10,9 +11,15 @@ export function useNetworkData() {
   return { data: data ?? null, error, isLoading };
 }
 
-/** SWR fetch of GET /public/stats (refreshes every 30s). */
+/**
+ * SWR fetch of GET /public/stats (refreshes every 30s). When the page seeded a server snapshot (StatsProvider), the
+ * first refresh waits for the interval: a refetch during hydration would let late-hydrating parts render a newer
+ * value than the server HTML (a hydration mismatch), and every consumer must show the same number.
+ */
 export function usePublicStats() {
-  const { data, error, isLoading } = useApi<PublicStatsData>('/public/stats', { refreshInterval: 30_000, shouldRetryOnError: false });
+  const { fallback } = useSWRConfig();
+  const seeded = !!(fallback as Record<string, unknown> | undefined)?.['/public/stats'];
+  const { data, error, isLoading } = useApi<PublicStatsData>('/public/stats', { refreshInterval: 30_000, shouldRetryOnError: false, ...(seeded ? { revalidateOnMount: false } : {}) });
   return { data: data ?? null, error, isLoading };
 }
 

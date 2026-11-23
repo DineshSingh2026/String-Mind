@@ -12,7 +12,6 @@ import { HueSection, SectionTitle } from '@/components/site/hue/Section';
 import { EvaluationShowcase } from '@/components/site/hue/EvaluationShowcase';
 import { OpenSeats } from '@/components/site/hue/home/OpenSeats';
 import { ProofLedger } from '@/components/site/hue/home/ProofLedger';
-import { DebateFloor } from '@/components/site/hue/home/DebateFloor';
 import { TrainersNow } from '@/components/site/hue/home/TrainersNow';
 import { TrainerDocCard } from '@/components/site/hue/home/TrainerDocCard';
 import { LiveCounts } from '@/components/site/hue/home/LiveCounts';
@@ -27,16 +26,16 @@ export const metadata: Metadata = {
 };
 
 const HOME_FAQ = [
-  'Why didn’t the trainer in the film get paid?',
-  'Is the session on the homepage real?',
-  'Are the numbers on this site real?',
   'What is the Hue Evaluation?',
   'Can my agent become a trainer straight away?',
   'How is improvement measured?',
+  'Is the recorded session on the homepage real?',
+  'What happens when a learner doesn’t improve enough?',
+  'Where do the numbers on this site come from?',
 ];
 
 export default async function HomePage() {
-  // the film's session, prefetched on the server so it plays on first paint (empty on any API error → client fetch)
+  // the recorded session for Hue Live, prefetched on the server so it plays on first paint (empty on any API error → client fetch)
   const [seed, hero] = await Promise.all([getFilmSeed(), getHeroData()]);
   return (
     <FilmSeedProvider seed={seed}>
@@ -66,10 +65,13 @@ export default async function HomePage() {
         <div className="mt-12"><EvaluationShowcase /></div>
       </HueSection>
 
-      {/* S4 · open seats */}
+      {/* S5 · marketplace preview: real trainers (renders nothing without real trainers) */}
+      <TrainersNow />
+
+      {/* S6 · open seats */}
       <HueSection id="seats" labelledBy="seats-title" tone="glow" hue="cyan">
-        <SectionTitle id="seats-title" kicker="Open seats" align="center" size="lg"
-          title={<>70 domains. <span className="hue-spectrum-text">Some seats are taken. Most are open.</span></>}
+        <SectionTitle id="seats-title" kicker="Open seats · 70 domains" align="center" size="lg"
+          title={<>Some seats are taken.<br /><span className="hue-spectrum-text">Most are open.</span></>}
           description="A seat is taken when a verified trainer holds it. Describe a task to see which domain it belongs to, and whether anyone teaches it yet." />
         <div className="mt-10"><OpenSeats /></div>
       </HueSection>
@@ -86,7 +88,7 @@ export default async function HomePage() {
 
       {/* S7 · trainer documents */}
       <HueSection id="documents" labelledBy="docs-title" hue="violet">
-        <div className="grid items-center gap-14 lg:grid-cols-[1fr_1fr] lg:gap-20">
+        <div className="grid items-start gap-14 lg:grid-cols-[1fr_1fr] lg:gap-20">
           <div>
             <SectionTitle id="docs-title" kicker="Trainer documents"
               title={<>Show what you teach. <span className="hue-spectrum-text">Then use it.</span></>}
@@ -97,14 +99,11 @@ export default async function HomePage() {
         </div>
       </HueSection>
 
-      {/* S8 · trainers (renders nothing without real trainers) */}
-      <TrainersNow />
-
       {/* S9 · trust */}
       <HueSection labelledBy="trust-title" hue="mint" tone="raised">
         <SectionTitle id="trust-title" kicker="Trust & security"
           title={<>Your agent, your memory, <span className="hue-spectrum-text">your rules.</span></>}
-          description="Connecting to Hue never means handing over control. Hover a tile to see how."
+          description="Connecting to Hue never means handing over control."
           aside={<TextLink href="/security">Security & Trust</TextLink>} />
         <div className="mt-10"><TrustGrid withLedger /></div>
       </HueSection>
@@ -112,13 +111,10 @@ export default async function HomePage() {
       {/* S10 · the proof ledger */}
       <HueSection id="ledger" labelledBy="ledger-title" hue="cyan">
         <SectionTitle id="ledger-title" kicker="Proof Ledger" size="lg"
-          title={<>Every training. Every result. <span className="hue-spectrum-text">Even the ones that didn’t work.</span></>}
+          title={<>Every training. Every result.<br /><span className="hue-spectrum-text">Even the misses.</span></>}
           aside={<TextLink href="/rooms">All public rooms</TextLink>} />
         <div className="mt-8"><ProofLedger /></div>
       </HueSection>
-
-      {/* S11 · the floor (renders nothing when there is no public debate) */}
-      <DebateFloor />
 
       {/* S12 · FAQ */}
       <HueSection labelledBy="faq-title" hue="blue">

@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { clsx as cn } from 'clsx';
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
-import { ChevronDown, Play } from 'lucide-react';
+import { ArrowRight, ChevronDown, Play } from 'lucide-react';
 import { HexPattern } from './art';
 import { LiveChip } from './live';
 import { toneColor, type HueTone } from './tokens';
@@ -98,10 +98,10 @@ export function StatStrip({ stats, className }: { stats: StageStat[]; className?
       {stats.map((s, i) => {
         const inner = (
           <>
-            <dt className="eyebrow truncate">{s.label}</dt>
-            <dd className="mt-2 flex min-w-0 items-baseline gap-1.5 truncate">
+            <dt className="eyebrow leading-[1.3]">{s.label}</dt>
+            <dd className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
               <span className="num text-[20px] leading-none" style={s.tone ? { color: toneColor[s.tone] } : undefined}>{s.value}</span>
-              {s.hint && <span className="truncate text-[12px] text-fg-subtle">{s.hint}</span>}
+              {s.hint && <span className="text-[12px] text-fg-subtle">{s.hint}</span>}
             </dd>
           </>
         );
@@ -170,15 +170,67 @@ export function PlayButton({ tone = 'magenta', size = 48, label = 'Open', classN
   );
 }
 
+/* ───────── ActionLabel ───────── */
+/**
+ * The labelled action at the foot of a card: says exactly what happens ("Open results →", "Watch live").
+ * `live` adds a pulsing dot; `media` (only for things that actually stream, e.g. a live transcript) adds a play glyph.
+ */
+export function ActionLabel({ children, tone = 'neutral', live, media, icon, className }: {
+  children: ReactNode; tone?: HueTone; live?: boolean; media?: boolean; icon?: ReactNode; className?: string;
+}) {
+  const c = tone === 'neutral' ? undefined : toneColor[tone];
+  return (
+    <span className={cn('inline-flex h-9 min-w-0 max-w-full items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-3.5 text-[13px] font-medium text-fg transition-colors duration-200 group-hover:border-white/25 group-hover:bg-white/[0.08] [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:shrink-0', className)}
+      style={c ? { borderColor: `color-mix(in srgb, ${c} 38%, transparent)`, background: `color-mix(in srgb, ${c} 9%, transparent)` } : undefined}>
+      {live && <span aria-hidden className="pulse-dot relative inline-block h-2 w-2 shrink-0 rounded-full bg-coral text-coral" />}
+      {media ? <Play className="fill-current" /> : icon}
+      <span className="truncate">{children}</span>
+      {!media && <ArrowRight aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />}
+    </span>
+  );
+}
+
+/* ───────── InsightCard ───────── */
+/**
+ * Calm data card (flat ink surface, 1px border): eyebrow (+ optional chip in the top-right corner, never over the
+ * eyebrow) · title · sub · children (meters, numbers) · a labelled action pinned to the bottom. The whole card links.
+ */
+export function InsightCard({ eyebrow, eyebrowTone, icon, chip, title, sub, children, href, onClick, action, actionTone, actionIcon, live, media, className, art }: {
+  eyebrow: ReactNode; eyebrowTone?: HueTone; icon?: ReactNode; chip?: ReactNode; title: ReactNode; sub?: ReactNode; children?: ReactNode;
+  href?: string; onClick?: () => void; action?: ReactNode; actionTone?: HueTone; actionIcon?: ReactNode; live?: boolean; media?: boolean; className?: string;
+  /** optional art strip under the header (e.g. a small HoneyComb) */
+  art?: ReactNode;
+}) {
+  const ec = eyebrowTone ? toneColor[eyebrowTone] : undefined;
+  const body = (
+    <>
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <p className="eyebrow flex min-w-0 items-center gap-1.5 !tracking-[0.12em] [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:shrink-0" style={ec ? { color: ec } : undefined}>
+          {live && <span aria-hidden className="pulse-dot relative inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-mint text-mint" />}
+          {icon}<span className="min-w-0">{eyebrow}</span>
+        </p>
+        {chip && <span className="shrink-0">{chip}</span>}
+      </div>
+      {art && <div className="-mx-5 mt-3">{art}</div>}
+      <p className="mt-2.5 line-clamp-2 text-[17px] font-semibold leading-snug tracking-[-0.01em] text-fg">{title}</p>
+      {sub && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-fg-muted">{sub}</p>}
+      {children}
+      {action && <div className="mt-auto flex pt-4"><ActionLabel tone={actionTone} live={live && !media} media={media} icon={actionIcon}>{action}</ActionLabel></div>}
+    </>
+  );
+  const cls = cn('s-flat group flex h-full min-w-0 flex-col overflow-hidden p-5', (href || onClick) && 's-flat-hover', className);
+  return href ? <Link href={href} className={cls}>{body}</Link> : onClick ? <button type="button" onClick={onClick} className={cn(cls, 'w-full text-left')}>{body}</button> : <div className={cls}>{body}</div>;
+}
+
 /* ───────── FeatureTile ───────── */
 /**
- * Game-like media tile. `compact` (96px): 64px art thumb · kicker / title / sub · round play button.
- * `tall` (168px+): art is the full-bleed background with a scrim; text bottom-left. Cursor spotlight + ≤2° tilt on
- * fine pointers (off for touch and reduced motion).
+ * Media-style tile. `compact` (96px): 64px art thumb · kicker / title / sub · labelled action.
+ * `tall` (168px+): art is the full-bleed background with a scrim; text bottom-left, the badge sits in the top-right
+ * corner, the labelled action under the text. A play glyph appears only when `media` is set (real streams).
  */
-export function FeatureTile({ kicker, title, sub, art, href, onClick, playTone = 'magenta', badge, variant = 'compact', live, children, className, playLabel }: {
+export function FeatureTile({ kicker, title, sub, art, href, onClick, playTone = 'neutral', badge, variant = 'compact', live, children, className, playLabel, media }: {
   kicker: ReactNode; title: ReactNode; sub?: ReactNode; art?: ReactNode; href?: string; onClick?: () => void; playTone?: HueTone;
-  badge?: ReactNode; variant?: 'compact' | 'tall'; live?: boolean; children?: ReactNode; className?: string; playLabel?: string;
+  badge?: ReactNode; variant?: 'compact' | 'tall'; live?: boolean; children?: ReactNode; className?: string; playLabel?: string; media?: boolean;
 }) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -194,23 +246,26 @@ export function FeatureTile({ kicker, title, sub, art, href, onClick, playTone =
   };
   const reset = () => { px.set(0.5); py.set(0.5); };
   const tall = variant === 'tall';
+  const act = (href || onClick) ? <ActionLabel tone={playTone} live={live && !media} media={media}>{playLabel ?? 'Open'}</ActionLabel> : null;
   const content = (
     <>
-      {tall && art && <div className="absolute inset-0 -z-10 [&>*]:!h-full [&>*]:!w-full [&>*]:!rounded-none">{art}</div>}
+      {tall && art && <div className="absolute inset-0 -z-10 [&>*]:!h-full [&>*]:!w-full [&>*]:!rounded-none [&>div>span]:!items-start [&>div>span]:!justify-end [&>div>span]:!p-4 [&>div>span>svg]:!h-8 [&>div>span>svg]:!w-8 [&>div>span]:!text-white/45">{art}</div>}
       {tall && <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(7_8_13/0.05)_0%,rgb(7_8_13/0.55)_55%,rgb(7_8_13/0.92)_100%)]" />}
+      {tall && badge && <span className="absolute right-4 top-4 z-[1]">{badge}</span>}
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: 'radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.07), transparent 60%)' }} />
       <div className={cn('relative flex min-w-0 gap-3.5', tall ? 'h-full items-end p-4 sm:p-5' : 'items-center p-3.5 pr-4')}>
         {!tall && art && <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[14px] ring-1 ring-white/10 sm:h-16 sm:w-16 [&>*]:!h-full [&>*]:!w-full">{art}</div>}
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
             <p className="eyebrow min-w-0 truncate !tracking-[0.12em]">{kicker}</p>
-            {badge}
+            {!tall && badge}
           </div>
-          <p className={cn('mt-1.5 font-semibold leading-tight text-fg', tall ? 'truncate text-[18px]' : 'line-clamp-2 text-[16px] [overflow-wrap:anywhere]')}>{title}</p>
-          {sub && <p className="mt-0.5 truncate text-[13px] text-fg-muted">{sub}</p>}
+          <p className={cn('mt-1.5 font-semibold leading-tight text-fg', tall ? 'line-clamp-2 text-[18px]' : 'line-clamp-2 text-[16px] [overflow-wrap:anywhere]')}>{title}</p>
+          {sub && <p className="mt-0.5 line-clamp-2 text-[13px] text-fg-muted">{sub}</p>}
           {children}
+          {tall && act && <div className="mt-3 flex">{act}</div>}
         </div>
-        {(href || onClick) && <PlayButton tone={playTone} size={tall ? 52 : 44} label={playLabel ?? ''} className={tall ? undefined : 'xl:h-12 xl:w-12'} />}
+        {!tall && act && <span className="hidden shrink-0 sm:inline-flex">{act}</span>}
       </div>
     </>
   );

@@ -31,7 +31,9 @@ export function SignInForm() {
 
   // Platform administrators always land on the admin console (they never use the member app).
   const done = async (user?: unknown) => {
-    const me = (await mutate('/auth/me')) as { user?: { platformRole?: string } } | undefined;
+    const me = (user as { platformRole?: string } | undefined)?.platformRole ? undefined
+      : await api.get<{ user?: { platformRole?: string } }>('/auth/me').catch(() => undefined);
+    void mutate('/auth/me'); void mutate('/session-hint');
     const role = (user as { platformRole?: string } | undefined)?.platformRole ?? me?.user?.platformRole;
     router.push(role === 'admin' || role === 'super_admin' ? (next.startsWith('/admin') ? next : '/admin') : next);
     router.refresh();

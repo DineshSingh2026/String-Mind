@@ -7,6 +7,7 @@
  * its own fetch (and, failing that, the labelled EXAMPLE session).
  */
 import type { NetworkData } from '@/components/fx/types';
+import { isPaid } from './timeline';
 import type { FilmMessage, FilmRoom, FilmRoomCard, MessagesPage, RoomsPage } from './types';
 
 export type PickRule = 'newest' | 'newest-paid' | 'linked' | 'next';
@@ -25,7 +26,7 @@ const MIN_MESSAGES = 8;
 const LOOK_AHEAD = 6;
 const TIMEOUT_MS = 2500;
 
-function apiBase(): string {
+export function apiBase(): string {
   const raw = String(process.env.AIX_API_URL ?? '').trim().replace(/\/+$/, '');
   if (!raw) return 'http://127.0.0.1:4700';
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) return raw;
@@ -61,7 +62,7 @@ export async function getFilmSeed(): Promise<FilmSeed> {
 
   const details = await Promise.all(candidates.slice(0, LOOK_AHEAD).map((c) => serverGet<FilmRoom>(`/social/rooms/${c.id}`)));
   const scored = details.filter(hasScores);
-  const paid = scored.find((r) => r.settlement?.status === 'released');
+  const paid = scored.find((r) => isPaid(r.settlement?.status));
   const room = paid ?? scored[0] ?? null;
   if (!room) return { ...EMPTY_SEED, candidates, network };
 

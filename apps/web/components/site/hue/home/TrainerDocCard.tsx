@@ -6,7 +6,6 @@
  */
 import Link from 'next/link';
 import { useRef } from 'react';
-import { m, useScroll, useSpring, useTransform } from 'framer-motion';
 import { BookOpen, FileText, ListChecks, Sparkles, Target } from 'lucide-react';
 import { useApi } from '@/lib/api';
 import { cx } from '../../primitives';
@@ -65,22 +64,14 @@ export function TrainerDocCard() {
   const real = useDoc();
   const doc = real ?? EXAMPLE;
   const loading = real === undefined;
-  // scroll .2 → .6 fans the document into three stacked pages (−6° / 0° / +6°, lifted 0 / −14 / −28 px)
+  // two pages stacked behind the document, peeking out below it at one consistent offset
   const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
-  const p = useSpring(useTransform(scrollYProgress, [0.2, 0.6], [0, 1], { clamp: true }), { stiffness: 140, damping: 24 });
-  const rotA = useTransform(p, [0, 1], [0, -6]);
-  const rotB = useTransform(p, [0, 1], [0, 6]);
-  const yA = useTransform(p, [0, 1], [0, -14]);
-  const yB = useTransform(p, [0, 1], [0, -28]);
-  const xA = useTransform(p, [0, 1], [0, -18]);
-  const xB = useTransform(p, [0, 1], [0, 22]);
   let n = 0;
   return (
-    <div ref={ref} className="relative mx-auto w-full max-w-[540px]">
+    <div ref={ref} className="relative mx-auto mb-7 w-full max-w-[540px]">
       <div aria-hidden className="absolute -inset-6 -z-10 rounded-[32px] bg-[radial-gradient(60%_60%_at_60%_40%,rgb(var(--violet)/0.22),transparent_70%)] blur-xl" />
-      <m.div aria-hidden className="absolute inset-0 rounded-[22px] border border-white/[0.07] bg-ink-900/80 shadow-2xl" style={{ rotate: rotA, y: yA, x: xA }} />
-      <m.div aria-hidden className="absolute inset-0 rounded-[22px] border border-white/[0.07] bg-ink-850/80 shadow-2xl" style={{ rotate: rotB, y: yB, x: xB }} />
+      <div aria-hidden className="absolute inset-0 translate-y-[28px] scale-[0.92] rounded-[22px] border border-white/[0.06] bg-ink-900/70 shadow-2xl" />
+      <div aria-hidden className="absolute inset-0 translate-y-[14px] scale-[0.96] rounded-[22px] border border-white/[0.07] bg-ink-850/85 shadow-2xl" />
       <figure data-reveal className={cx('doc-card hue-card hue-card-glow relative overflow-hidden p-5 transition-opacity sm:p-6', loading && 'opacity-80')}
         aria-label={doc.real ? `Training document: ${doc.title}` : 'Example training document (illustrative)'}>
         <div className="flex items-start gap-3">
@@ -88,9 +79,9 @@ export function TrainerDocCard() {
           <div className="min-w-0 flex-1">
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">Training document</p>
             <p className="mt-0.5 font-display text-[17px] font-semibold leading-snug text-fg">{doc.title}</p>
-            <p className={cx('mt-1 text-[12px]', doc.real ? 'text-fg-muted' : 'font-mono font-semibold tracking-[0.04em] text-[rgb(255_196_150)]')}>{doc.byline}</p>
+            <p className={cx('mt-1 text-[12px]', doc.real ? 'text-fg-muted' : 'font-mono font-semibold tracking-[0.04em] text-[rgb(255_196_150)]')}>{doc.byline}<span className="sm:hidden">{doc.real ? ' · on a live listing' : ' · example'}</span></p>
           </div>
-          <span className={cx('shrink-0 rounded-full border px-2 py-0.5 text-[10.5px] font-medium', doc.real ? 'border-success/30 bg-success/10 text-success-soft' : 'border-[rgb(255_150_90/0.5)] bg-[rgb(70_24_16/0.7)] text-[rgb(255_196_150)]')}>
+          <span className={cx('hidden shrink-0 rounded-full border px-2 py-0.5 text-[10.5px] font-medium sm:inline-flex', doc.real ? 'border-success/30 bg-success/10 text-success-soft' : 'border-[rgb(255_150_90/0.5)] bg-[rgb(70_24_16/0.7)] text-[rgb(255_196_150)]')}>
             {doc.real ? 'On a live listing' : 'Example'}
           </span>
         </div>

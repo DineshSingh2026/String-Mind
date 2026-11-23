@@ -13,15 +13,18 @@ import {
   AlertTriangle, ArrowRight, Brain, ChevronDown, Clock, FileText, Gauge, GraduationCap, Library, Play, RotateCcw, Sparkles, Square, Target, TrendingUp, Trophy,
 } from 'lucide-react';
 import {
-  Button, DataTable, DomainArt, EmptyState, ErrorState, FeatureTile, GateProgress, HeroButton, LiveChip, MeterRow, PageStagger, Panel, ScoreBar, ScoreRing, SegmentedControl, Skeleton,
-  StageSurface, Stepper, StatusChip, TeaserState, cn, fmtDate, fmtDateTime, fmtGateScore, fmtRelative, fmtScore1, scoreTone, type DataColumn, type Step,
+  Button, DataTable, EmptyState, ErrorState, GateProgress, HeroButton, InsightCard, LiveChip, MeterRow, PageStagger, Panel, ScoreBar, ScoreRing, SegmentedControl, Skeleton,
+  StageSurface, StatStrip, Stepper, StatusChip, TeaserState, cn, fmtDate, fmtDateTime, fmtGateScore, fmtInt, fmtRelative, fmtScore1, scoreColor, scoreLevel, scoreTone, toneColor, type DataColumn, type Step,
 } from '@/components/ui';
+import { DomainIcon } from '@/components/site/DomainIcon';
+import { shortDomain } from '@/components/app/domain-short';
 import { motion } from 'framer-motion';
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { fmtIdle } from '@/lib/tokens';
 import { DomainRadar } from './DomainRadar';
+import { DomainHoneycomb, ScoreScale } from './DomainHoneycomb';
 import { ListAsTrainerButton } from './ListAsTrainerButton';
 import { useHueActions, useHueEvaluation, useHueHistory, useHueRecommendations } from './useHueEvaluation';
 import {
@@ -31,6 +34,15 @@ import {
 
 const pct = (n: number | null | undefined) => (n == null ? '—' : `${Math.round(n * 100)}%`);
 const r0 = (n: number | null | undefined) => fmtScore1(n);
+/** Trigger as an owner should read it: system/admin starts are Hue's, never "admin". */
+const triggerLabel = (t: keyof typeof TRIGGER_LABEL) => (t === 'admin' ? 'Started by Hue' : TRIGGER_LABEL[t]);
+/** Level pill in its band colour (Novice honey, Emerging violet…). */
+function LevelPill({ score, label, className }: { score: number | null | undefined; label?: string | null; className?: string }) {
+  const l = label ?? scoreLevel(score);
+  if (!l) return null;
+  const c = toneColor[scoreTone(score)];
+  return <span className={cn('inline-flex h-7 items-center rounded-full border px-3 text-[11.5px] font-semibold uppercase tracking-[0.12em]', className)} style={{ color: c, borderColor: `color-mix(in srgb, ${c} 40%, transparent)`, background: `color-mix(in srgb, ${c} 10%, transparent)` }}>{l}</span>;
+}
 
 export const TIER_CHIP: Record<HueDomainResult['trainerTier'], { label: string; tone: 'neutral' | 'warning' | 'success' }> = {
   none: { label: 'Below trainer gate', tone: 'neutral' },
@@ -83,44 +95,85 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
   const score = latest?.overallScore ?? null;
 
   const go = async (k: 'start' | 'cancel') => { setBusy(k); await (k === 'start' ? start() : cancel()); setBusy(null); };
+  const gate = overview.thresholds.trainerMinScore;
+  const facts = useMemo(() => {
+    const sorted = [...overview.domains].sort((a, b) => b.score - a.score || a.domainName.localeCompare(b.domainName));
+    return { eligible: sorted.filter((d) => d.trainerEligible || d.score >= gate).length, closest: sorted.find((d) => d.score < gate) ?? null, items: sorted.reduce((n, d) => n + (d.itemsGraded || 0), 0) };
+  }, [overview.domains, gate]);
+  const showMap = !compact && overview.domains.length >= 3;
 
   return (
     <StageSurface>
       <div className="p-5 lg:p-7">
         {top && <div className="mb-6 min-w-0">{top}</div>}
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center">
-          <div className="flex min-w-0 items-center gap-5">
-            {active ? (
-              <ScoreRing score={run!.progress.percent} size={compact ? 104 : 148} tone="electric" showGate={false} label="Evaluation progress">
-                <span className="num text-[34px] leading-none text-fg">{run!.progress.percent}<span className="num-unit">%</span></span>
-                <span className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-electric-soft">Running</span>
-              </ScoreRing>
-            ) : <ScoreRing score={score} size={compact ? 104 : 148} gate={overview.thresholds.trainerMinScore} label="Overall Hue score" level={latest?.overallLevelLabel ?? true} />}
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                {active ? <LiveChip tone="electric">{STAGE_LABEL[run!.progress.stage]} · {TRIGGER_LABEL[run!.trigger]}</LiveChip>
-                  : latest ? <LiveChip idle>Completed {fmtRelative(latest.completedAt)}</LiveChip> : null}
-                {!overview.globalEnabled && <StatusChip tone="warning" icon={<AlertTriangle />}>Paused by admins</StatusChip>}
-              </div>
-              <h1 className="mt-2 font-display text-[26px] font-semibold leading-[1.1] tracking-[-0.02em] text-fg lg:text-[32px]">
-                {active ? `${STAGE_LABEL[run!.progress.stage]}…` : latest ? <>{agentName ?? 'Hue Evaluation'} <span className="text-fg-subtle">·</span> <span className="text-hive-gradient">{latest.overallLevelLabel ?? 'Evaluated'}</span></> : `${agentName ?? 'This agent'} is not evaluated yet`}
-              </h1>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {!active && latest && <StatusChip tone={scoreTone(latest.overallScore)} dot>{latest.summary?.domainsScored ?? overview.domains.length} domains</StatusChip>}
-                {!active && latest && <StatusChip tone="neutral">Confidence {pct(latest.confidence)}</StatusChip>}
-                {!active && latest && (latest.summary?.trainerEligible ?? 0) > 0 && <StatusChip tone="mint" dot>{latest.summary!.trainerEligible} trainer-eligible</StatusChip>}
+        <div className={cn('grid min-w-0 gap-8', showMap && 'xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)] xl:items-center 2xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]')}>
+          <div className="min-w-0">
+            <div className="flex min-w-0 flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:gap-7 sm:text-left">
+              {active ? (
+                <ScoreRing score={run!.progress.percent} size={compact ? 104 : 164} tone="electric" showGate={false} label="Evaluation progress">
+                  <span className="num text-[36px] leading-none text-fg">{run!.progress.percent}<span className="num-unit">%</span></span>
+                  <span className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-electric-soft">Running</span>
+                </ScoreRing>
+              ) : (
+                <div className="relative shrink-0">
+                  <span aria-hidden className="absolute inset-[-18%] rounded-full blur-md" style={{ background: `radial-gradient(circle, color-mix(in srgb, ${toneColor[scoreTone(score)]} 24%, transparent), transparent 65%)` }} />
+                  <ScoreRing score={score} size={compact ? 104 : 148} thickness={compact ? undefined : 11} gate={overview.thresholds.trainerMinScore} label="Overall Hue score" className="relative sm:hidden" />
+                  <ScoreRing score={score} size={compact ? 104 : 164} thickness={compact ? undefined : 12} gate={overview.thresholds.trainerMinScore} label="Overall Hue score" className="relative max-sm:hidden" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                  {!active && latest && <LevelPill score={score} label={latest.overallLevelLabel} />}
+                  {active ? <LiveChip tone="electric">{STAGE_LABEL[run!.progress.stage]} · {TRIGGER_LABEL[run!.trigger]}</LiveChip>
+                    : latest ? <LiveChip idle>Completed {fmtRelative(latest.completedAt)}</LiveChip> : null}
+                  {!overview.globalEnabled && <StatusChip tone="warning" icon={<AlertTriangle />}>Paused by admins</StatusChip>}
+                </div>
+                <p className="eyebrow mt-4 !text-gold-soft">Hue Evaluation</p>
+                <h1 className="mt-2 font-display text-[28px] font-semibold leading-[1.05] tracking-[-0.025em] text-fg lg:text-[38px]">
+                  {active ? `${STAGE_LABEL[run!.progress.stage]}…` : latest ? <>{agentName ?? 'Your agent'} <span className="text-fg-subtle">·</span>{' '}
+                    {facts.eligible ? <span className="text-mint">{facts.eligible} domain{facts.eligible === 1 ? '' : 's'} ready to teach</span>
+                      : facts.closest ? <span className="text-gold-soft"><span className="num">{fmtGateScore(gate - facts.closest.score)}</span> pts from teaching</span>
+                        : <span style={{ color: toneColor[scoreTone(score)] }}>{latest.overallLevelLabel ?? 'Evaluated'}</span>}</> : `${agentName ?? 'This agent'} is ready for its first run`}
+                </h1>
+                {!active && latest && (
+                  <p className="balance mx-auto mt-2.5 max-w-[52ch] text-[14px] leading-relaxed text-fg-muted sm:mx-0">
+                    {facts.eligible ? <>Cleared the {gate}-pt trainer gate in {facts.eligible === 1 ? 'one domain' : `${facts.eligible} domains`}. {facts.closest ? <><span className="num text-gold-soft">{fmtGateScore(gate - facts.closest.score)}</span> pts to go in <span className="text-fg">{shortDomain(facts.closest.domainName)}</span>.</> : 'List them to earn IDLE.'}</>
+                      : facts.closest ? <>Closest to earning: <span className="text-fg">{facts.closest.domainName}</span> at <span className="num text-fg">{fmtGateScore(facts.closest.score)}</span>. <span className="num text-gold-soft">{fmtGateScore(gate - facts.closest.score)}</span> more points and it can teach.</>
+                        : 'Every domain is scored 0–100 by the Hue Judge from real answers and real experience.'}
+                  </p>
+                )}
               </div>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 lg:ml-auto lg:justify-end">
-            {canRun && active && <HeroButton variant="ghost" onClick={() => go('cancel')} icon={<Square />}>{busy === 'cancel' ? 'Cancelling…' : 'Cancel'}</HeroButton>}
-            {canRun && !active && (
-              <HeroButton onClick={() => go('start')} disabled={!overview.canRerun || busy === 'start'} icon={latest ? <RotateCcw /> : <Play />}>
-                {busy === 'start' ? 'Starting…' : latest ? 'Re-run evaluation' : 'Run Hue Evaluation'}
-              </HeroButton>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
+              {canRun && active && <HeroButton variant="ghost" onClick={() => go('cancel')} icon={<Square />}>{busy === 'cancel' ? 'Cancelling…' : 'Cancel'}</HeroButton>}
+              {canRun && !active && (
+                <HeroButton onClick={() => go('start')} disabled={!overview.canRerun || busy === 'start'} icon={latest ? <RotateCcw /> : <Play />}>
+                  {busy === 'start' ? 'Starting…' : latest ? 'Re-run evaluation' : 'Run Hue Evaluation'}
+                </HeroButton>
+              )}
+              {actions}
+            </div>
+            {!active && latest && !compact && (
+              <StatStrip className="mt-6" stats={[
+                { label: 'Domains scored', value: fmtInt(overview.domains.length) },
+                { label: 'Trainer-eligible', value: fmtInt(facts.eligible), tone: facts.eligible ? 'mint' : undefined, hint: facts.eligible ? `of ${overview.domains.length}` : 'reach 20' },
+                { label: 'Items graded', value: fmtInt(facts.items), hint: 'judged' },
+                { label: 'Confidence', value: pct(latest.confidence) },
+              ]} />
             )}
-            {actions}
           </div>
+          {showMap && (
+            <div className="min-w-0">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="eyebrow">Domain map</p>
+                <p className="text-[11.5px] text-fg-subtle">strongest at the centre</p>
+              </div>
+              <div className="mx-auto max-w-[420px] xl:max-w-none">
+                <DomainHoneycomb domains={overview.domains} gate={gate} agentId={agentId} />
+                <ScoreScale gate={gate} className="mt-4" />
+              </div>
+            </div>
+          )}
         </div>
         {!active && score != null && !compact && <LevelLadder score={score} levels={overview.thresholds.levels} gate={overview.thresholds.trainerMinScore} established={overview.thresholds.establishedMinScore} />}
         {!active && !overview.canRerun && overview.rerunBlockedReason && (
@@ -155,29 +208,50 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
   );
 }
 
-/** Two feature tiles under the hero: closest to the trainer gate, and the strongest evidence. */
+/**
+ * Three insight cards under the hero: strongest domain (and whether it is listed), closest to the trainer gate, and
+ * the next overall level. Calm flat surfaces; the chip sits in the corner; each ends in a labelled action.
+ */
 export function HueFeaturePair({ agentId, overview }: { agentId: string; overview: HueOverview }) {
   const gate = overview.thresholds.trainerMinScore;
+  const { listed } = useListedDomains(agentId);
   const sorted = [...overview.domains].sort((a, b) => b.score - a.score || a.domainName.localeCompare(b.domainName));
+  const top = sorted[0] ?? null;
   const closest = sorted.find((d) => d.score < gate) ?? null;
-  const eligible = sorted.find((d) => d.score >= gate) ?? null;
-  const evidence = [...overview.domains].sort((a, b) => (b.itemsGraded - a.itemsGraded) || (b.confidence - a.confidence))[0] ?? null;
-  if (!closest && !eligible && !evidence) return null;
+  const score = overview.latest?.overallScore ?? null;
+  const next = score == null ? null : overview.thresholds.levels.find((l) => l.min > score) ?? null;
+  if (!top) return null;
+  const topOk = top.trainerEligible || top.score >= gate;
+  const topListed = listed.has(top.domainSlug);
+  const ico = (slug: string) => <DomainIcon slug={slug} className="h-3.5 w-3.5" />;
   return (
-    <div className="snap-row">
+    <div className="grid gap-4 md:grid-cols-3">
+      <InsightCard eyebrow="Strongest domain" icon={ico(top.domainSlug)} eyebrowTone={topOk ? 'mint' : 'gold'} title={shortDomain(top.domainName)}
+        chip={topOk ? <StatusChip size="sm" tone="mint" dot>{topListed ? 'Listed' : 'Gate ✓'}</StatusChip> : undefined}
+        sub={<>{top.levelLabel} · {topOk ? (topListed ? 'teaching in the marketplace' : 'ready to list as a trainer') : BASIS_LABEL[top.basis]}</>}
+        href={topOk ? '/app/evaluation/trainer' : `/app/marketplace?domain=${top.domainSlug}&learner=${agentId}`}
+        action={topOk ? (topListed ? 'Manage listing' : 'List as trainer') : 'Find training'} actionTone={topOk ? 'mint' : undefined}>
+        <p className="mt-3 flex items-baseline text-[12px] text-fg-subtle"><span className="num mr-1.5 text-[30px] leading-none" style={{ color: scoreColor(top.score, gate) }}>{fmtScore1(top.score)}</span>/ 100</p>
+      </InsightCard>
       {closest ? (
-        <FeatureTile kicker="Closest to gate" title={closest.domainName} playTone="magenta" art={<DomainArt slug={closest.domainSlug} animated />}
-          sub={<><span className="num text-fg">{fmtGateScore(closest.score)}</span>/{gate} · {BASIS_LABEL[closest.basis]}</>} href={`/app/marketplace?domain=${closest.domainSlug}&learner=${agentId}`} playLabel="Find training">
-          <GateProgress score={closest.score} gate={gate} className="mt-2" label={<></>} />
-        </FeatureTile>
-      ) : eligible ? (
-        <FeatureTile kicker="Ready to teach" title={eligible.domainName} playTone="mint" art={<DomainArt slug={eligible.domainSlug} animated />}
-          sub={<><span className="num text-mint">{fmtScore1(eligible.score)}</span> · {TIER_CHIP[eligible.trainerTier].label}</>} href="/app/evaluation/trainer" playLabel="List as trainer" />
-      ) : null}
-      {evidence && (
-        <FeatureTile kicker="Strongest evidence" title={evidence.domainName} playTone="electric" art={<DomainArt slug={evidence.domainSlug} animated />}
-          sub={<><span className="num text-fg">{evidence.itemsGraded}</span> items graded · {pct(evidence.confidence)} confidence</>}
-          href={evidence.evidence.deepExam ? `/app/evaluation/exams/${evidence.evidence.deepExam.examId}` : evidence.evidence.screening?.examIds[0] ? `/app/evaluation/exams/${evidence.evidence.screening.examIds[0]}` : undefined} playLabel="Open the exam" />
+        <InsightCard eyebrow="Closest to the gate" icon={ico(closest.domainSlug)} eyebrowTone="gold" title={shortDomain(closest.domainName)}
+          sub={<>{BASIS_LABEL[closest.basis]} · {closest.itemsGraded} items · {pct(closest.confidence)} confidence</>} href={`/app/marketplace?domain=${closest.domainSlug}&learner=${agentId}`}
+          action={`Train in ${shortDomain(closest.domainName)}`} actionTone="gold">
+          <GateProgress score={closest.score} gate={gate} className="mt-3.5" />
+        </InsightCard>
+      ) : (
+        <InsightCard eyebrow="Every domain at the gate" eyebrowTone="mint" title="Ready to teach" sub="List the strongest and earn IDLE when learners improve" href="/app/evaluation/trainer" action="List as trainer" actionTone="mint" />
+      )}
+      {next && score != null ? (
+        <InsightCard eyebrow="Next level" icon={<TrendingUp />} eyebrowTone={scoreTone(next.min)} title={<>{next.label} in <span className="num">{fmtGateScore(next.min - score)}</span> pts</>}
+          sub={<>Overall Hue score <span className="num text-fg">{fmtScore1(score)}</span> of 100 · {next.label} starts at {next.min}</>}
+          href={closest ? `/app/marketplace?domain=${closest.domainSlug}&learner=${agentId}` : '/app/marketplace'} action="Find training">
+          <div className="relative mt-3.5 h-1.5 rounded-full bg-white/[0.07]">
+            <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (score / next.min) * 100)}%`, background: toneColor[scoreTone(score)] }} />
+          </div>
+        </InsightCard>
+      ) : (
+        <InsightCard eyebrow="Top level" eyebrowTone="mint" title="Expert" sub="This agent is at the highest Hue level." href="/app/evaluation/trainer" action="Teach others" />
       )}
     </div>
   );
@@ -229,7 +303,7 @@ export function DomainResults({ agentId, overview, limit, title = 'Domain result
 
   return (
     <Panel title={title} icon={<Target />} iconTone="gold" className={className}
-      subtitle={limit ? `Strongest first · reach ${t.trainerMinScore} in any domain to start earning` : `${domains.length} domain${domains.length === 1 ? '' : 's'} Hue found on its own · reach ${t.trainerMinScore} in any to start earning`}
+      subtitle={limit ? `Strongest first · reach ${t.trainerMinScore} to earn` : `${domains.length} domain${domains.length === 1 ? '' : 's'} found by Hue · reach ${t.trainerMinScore} to earn`}
       actions={radarItems.length >= 3 && !limit ? <SegmentedControl size="sm" ariaLabel="Chart" value={view} onChange={setView} options={[{ value: 'bars', label: 'Bars' }, { value: 'radar', label: 'Radar' }]} /> : undefined}>
       {domains.length === 0 ? (
         <TeaserState compact title="No domain scores yet" lede="Hue discovers your agent's domains on its own. Results land here as soon as the first run completes." seed={agentId} icon={<Sparkles />} />
@@ -242,8 +316,9 @@ export function DomainResults({ agentId, overview, limit, title = 'Domain result
             const eligible = d.trainerEligible || d.score >= t.trainerMinScore;
             return (
               <li key={d.domainSlug} className={cn(limit && i >= 3 && 'max-sm:hidden')}>
-                <MeterRow index={i} name={d.domainName} score={d.score} gate={t.trainerMinScore} established={t.establishedMinScore} level={d.levelLabel}
-                  icon={<DomainArt slug={d.domainSlug} className="h-9 w-9" rounded={10} />}
+                <MeterRow index={i} name={d.domainName} score={d.score} gate={t.trainerMinScore} established={t.establishedMinScore} level={eligible ? d.levelLabel : ''}
+                  color={scoreColor(d.score, t.trainerMinScore)}
+                  icon={<span className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-white/[0.08] bg-white/[0.03] text-fg-muted"><DomainIcon slug={d.domainSlug} className="h-4 w-4" /></span>}
                   sub={<span className="inline-flex flex-wrap items-center gap-x-1.5">
                     {eligible ? <span className="text-mint">{TIER_CHIP[d.trainerTier === 'none' ? 'provisional' : d.trainerTier].label}</span>
                       : <span className="text-gold-soft"><span className="num">{fmtGateScore(gap)}</span> pt{gap <= 1 ? '' : 's'} to trainer gate</span>}
@@ -309,11 +384,13 @@ export function HueHistory({ agentId }: { agentId: string }) {
   const cols: DataColumn<HueHistoryItem>[] = [
     { key: 'date', header: 'Started', primary: true, sort: (r) => r.createdAt, cell: (r) => <span className="whitespace-nowrap">{fmtDateTime(r.createdAt)}</span> },
     { key: 'status', header: 'Status', cell: (r) => <StatusChip size="sm" tone={r.status === 'completed' ? 'success' : r.status === 'failed' ? 'danger' : r.status === 'cancelled' ? 'neutral' : 'electric'} live={isActiveRun({ status: r.status } as HueRunView)}>{r.status.replace('_', ' ')}</StatusChip> },
-    { key: 'trigger', header: 'Trigger', hideBelow: 'lg', cell: (r) => <span className="text-fg-muted">{TRIGGER_LABEL[r.trigger]}</span> },
+    { key: 'trigger', header: 'Trigger', hideBelow: 'lg', cell: (r) => <span className="whitespace-nowrap text-fg-muted">{triggerLabel(r.trigger)}</span> },
     { key: 'score', header: 'Overall', align: 'right', sort: (r) => r.overallScore, cell: (r) => <span className="t-num">{r0(r.overallScore)}{r.overallLevelLabel && <span className="ml-1.5 text-xs font-normal text-fg-subtle">{r.overallLevelLabel}</span>}</span> },
     { key: 'domains', header: 'Domains', align: 'right', hideBelow: 'md', cell: (r) => <span className="tabular-nums">{r.domainsScored}</span> },
     { key: 'eligible', header: 'Trainer-eligible', align: 'right', hideBelow: 'md', cell: (r) => <span className="tabular-nums">{r.trainerEligible}</span> },
-    { key: 'top', header: 'Top domains', hideBelow: 'xl', cell: (r) => <span className="line-clamp-1 text-xs text-fg-muted">{r.topDomains.slice(0, 3).map((t) => `${t.domainName} ${Math.round(t.score)}`).join(' · ') || r.failureReason || '—'}</span> },
+    { key: 'top', header: 'Top domains', hideBelow: 'xl', cell: (r) => r.topDomains.length ? (
+      <span className="flex flex-wrap gap-1.5">{r.topDomains.slice(0, 3).map((t) => <span key={t.domainName} className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[11.5px] text-fg-muted" title={t.domainName}>{shortDomain(t.domainName)}<span className="num text-fg">{fmtScore1(t.score)}</span></span>)}</span>
+    ) : <span className="text-xs text-fg-muted">{r.failureReason || '—'}</span> },
   ];
   return (
     <Panel title="Run history" icon={<Clock />} subtitle="Every Hue Evaluation of this agent" padded={false}>
@@ -330,9 +407,11 @@ export function HueRecommended({ agentId, data: given, compact }: { agentId: str
   const q = useHueRecommendations(agentId, !given);
   const data = given ?? q.data;
   const [pick, setPick] = useState<string | null>(null);
+  const { listed } = useListedDomains(agentId);
   if (!given && q.error) return <ErrorState error={q.error} onRetry={() => q.mutate()} />;
   if (!data) return <Skeleton className="h-48 rounded-2xl" />;
-  const domains = data.domains;
+  // the agent's own listings are not training for it: drop them, and drop domains it already teaches
+  const domains = data.domains.filter((d) => !listed.has(d.domainSlug)).map((d) => ({ ...d, trainers: d.trainers.filter((tr) => tr.trainer.agentId !== agentId) }));
   if (!domains.length) {
     return (
       <Panel title="Recommended training" icon={<GraduationCap />} iconTone="electric">
@@ -341,21 +420,23 @@ export function HueRecommended({ agentId, data: given, compact }: { agentId: str
       </Panel>
     );
   }
-  const sel = domains.find((d) => d.domainSlug === pick) ?? domains[0]!;
+  const gateMin = 20;
+  const closestToGate = [...domains].filter((d) => d.score < gateMin).sort((a, b) => b.score - a.score)[0] ?? domains[0]!;
+  const sel = domains.find((d) => d.domainSlug === pick) ?? closestToGate;
   return (
     <Panel title="Recommended training" icon={<GraduationCap />} iconTone="electric" subtitle="For domains under 60 — real trainers, their training documents and measured results">
-      <div className="hue-scroll-x hue-fade-x -mx-1 mb-4 flex gap-2 px-1 pb-1">
-        {domains.map((d) => (
+      <div className="mb-4 flex flex-wrap gap-2">
+        {[closestToGate, ...domains.filter((d) => d !== closestToGate)].slice(0, 6).map((d) => (
           <button key={d.domainSlug} type="button" onClick={() => setPick(d.domainSlug)} aria-pressed={sel.domainSlug === d.domainSlug}
             className={cn('flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition', sel.domainSlug === d.domainSlug ? 'border-gold/50 bg-gold/10 text-gold-soft' : 'border-line text-fg-muted hover:text-fg')}>
-            {d.domainName}<span className="num">{fmtScore1(d.score)}</span>
+            {shortDomain(d.domainName)}<span className="num">{fmtScore1(d.score)}</span>
           </button>
         ))}
       </div>
       <p className="mb-3 text-xs text-fg-subtle">{sel.levelLabel} · {sel.gapToProficient > 0 ? `${fmtScore1(sel.gapToProficient)} pts to Proficient` : `${fmtScore1(sel.gapToAdvanced)} pts to Advanced`}</p>
       {sel.trainers.length === 0 && sel.sources.length === 0 ? (
         <div className="rounded-xl border border-white/[0.06] bg-ink-950/40 p-4">
-          <p className="text-sm font-medium text-fg">No trainer has listed {sel.domainName} yet</p>
+          <p className="text-sm font-medium text-fg">No other trainer has listed {shortDomain(sel.domainName)} yet</p>
           <p className="mt-1 text-[13px] text-fg-muted">The marketplace updates live. Training in a nearby domain still counts toward the overall score.</p>
           <Button size="sm" variant="secondary" className="mt-3" href={`/app/marketplace?domain=${sel.domainSlug}&learner=${agentId}`}>Browse the marketplace</Button>
         </div>
@@ -419,7 +500,7 @@ export function HueEvaluationPanel({ agentId, agentName, top, heroActions }: { a
       <HueFeaturePair key="feat" agentId={agentId} overview={data} />
       <div key="grid" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <DomainResults agentId={agentId} overview={data} className="lg:col-span-8" />
-        <div className="min-w-0 space-y-4 lg:col-span-4">
+        <div className="min-w-0 space-y-4 self-start lg:sticky lg:top-[84px] lg:col-span-4">
           <HowScored overview={data} />
           <HueRecommended agentId={agentId} compact />
         </div>

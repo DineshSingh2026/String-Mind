@@ -13,13 +13,17 @@ export const EASE_HUE = [0.22, 1, 0.36, 1] as const;
 const intFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 /**
- * The one animated number. Counts up from 0 the first time it scrolls into view (800–1200ms by magnitude,
- * easeOutExpo); on a later value change it tweens from the old value (600ms) and flashes mint (up) / coral (down).
+ * The one animated number. Counts up from 0 the first time it scrolls into view — ONE shared timing for every
+ * number on a page (700ms, ease-out cubic) so a row of KPIs lands together; on a later value change it tweens from
+ * the old value (500ms) and flashes mint (up) / coral (down). `countUp={false}` fades the final value in instead
+ * (use it for a value already shown elsewhere on screen, e.g. the wallet balance that the top bar also shows).
  * `null` renders `empty` (never a fake 0).
  */
-export function NumberTween({ value, format, decimals = 0, className, empty = '—', flash = true, duration }: {
+export const COUNT_UP_MS = 700;
+const EASE_OUT_CUBIC = [0.33, 1, 0.68, 1] as const;
+export function NumberTween({ value, format, decimals = 0, className, empty = '—', flash = true, duration, countUp = true }: {
   value: number | null | undefined; format?: (n: number) => ReactNode; decimals?: number; className?: string; empty?: ReactNode;
-  flash?: boolean; duration?: number;
+  flash?: boolean; duration?: number; countUp?: boolean;
 }) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
@@ -32,24 +36,28 @@ export function NumberTween({ value, format, decimals = 0, className, empty = '�
 
   useEffect(() => {
     if (value == null || !Number.isFinite(value)) return;
-    if (reduce) { cur.current = value; setShown(value); return; }
+    if (reduce || (!countUp && !started.current)) { started.current = true; cur.current = value; setShown(value); return; }
     if (!inView) return;
     const first = !started.current;
     started.current = true;
     const from = first ? 0 : cur.current ?? 0;
     if (!first && from === value) return;
-    const mag = Math.abs(value);
-    const d = duration ?? (first ? (mag < 100 ? 0.8 : mag < 10_000 ? 1 : 1.2) : 0.6);
+    const d = duration ?? (first ? COUNT_UP_MS / 1000 : 0.5);
     const c = animate(from, value, {
-      duration: d, ease: EASE_OUT_EXPO,
+      duration: d, ease: first ? EASE_OUT_CUBIC : EASE_OUT_EXPO,
       onUpdate: (v) => { cur.current = v; setShown(v); },
       onComplete: () => { cur.current = value; if (!first && flash) { setFl(value > from ? 'up' : 'down'); window.setTimeout(() => setFl(null), 620); } },
     });
     return () => c.stop();
-  }, [value, inView, reduce, duration, flash]);
+  }, [value, inView, reduce, duration, flash, countUp]);
 
   if (value == null || !Number.isFinite(value)) return <span ref={ref} className={className}>{empty}</span>;
-  const v = shown ?? (reduce ? value : 0);
+  // before the count-up starts the final value is laid out but invisible: never a visible "0" that disagrees
+  if (shown == null && countUp && !reduce) return <span ref={ref} className={cn('tabular-nums opacity-0', className)}>{fmt(value)}</span>;
+  const v = shown ?? value;
+  if (!countUp && !reduce) {
+    return <motion.span ref={ref} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE_HUE }} className={cn('inline-block tabular-nums', fl === 'up' && 'num-flash-up', fl === 'down' && 'num-flash-down', className)}>{fmt(v)}</motion.span>;
+  }
   return <span ref={ref} className={cn('tabular-nums', fl === 'up' && 'num-flash-up', fl === 'down' && 'num-flash-down', className)}>{fmt(v)}</span>;
 }
 

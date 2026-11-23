@@ -67,7 +67,7 @@ const PLACEHOLDERS = ['renegotiate a SaaS contract', 'audit a Solidity contract'
 
 /** Rotating example tasks, typed into the placeholder (stops while the field has focus or text). */
 function useTypedPlaceholder(active: boolean) {
-  const [text, setText] = useState('Describe a task… e.g. ' + PLACEHOLDERS[0]);
+  const [text, setText] = useState('Describe a task…');
   useEffect(() => {
     if (!active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let i = 0, k = PLACEHOLDERS[0].length, phase: 'hold' | 'erase' | 'type' = 'hold', t = 0;
@@ -77,7 +77,7 @@ function useTypedPlaceholder(active: boolean) {
       if (phase === 'hold') { if (t >= 2800) { phase = 'erase'; t = 0; } return; }
       if (phase === 'erase') { k = Math.max(0, k - 2); if (k === 0) { phase = 'type'; i = (i + 1) % PLACEHOLDERS.length; } }
       else { k = Math.min(PLACEHOLDERS[i].length, k + 1); if (k === PLACEHOLDERS[i].length) { phase = 'hold'; t = 0; } }
-      setText('Describe a task… e.g. ' + (phase === 'erase' ? word : PLACEHOLDERS[i]).slice(0, k));
+      setText((window.innerWidth < 480 ? 'e.g. ' : 'Describe a task… e.g. ') + (phase === 'erase' ? word : PLACEHOLDERS[i]).slice(0, k));
     }, 50);
     return () => window.clearInterval(id);
   }, [active]);
@@ -247,16 +247,17 @@ export function OpenSeats({ compact }: { compact?: boolean }) {
                       <svg viewBox="0 0 100 86.6" className="h-full w-full overflow-visible" aria-hidden>
                         {occ && <polygon points="25,1 75,1 99,43.3 75,85.6 25,85.6 1,43.3" fill="none" stroke={rgb(col)} strokeWidth={8} className="hue-breathe" style={{ ['--k' as string]: slot, filter: 'blur(6px)' }} />}
                         <polygon points="25,1 75,1 99,43.3 75,85.6 25,85.6 1,43.3"
-                          fill={occ ? rgb(col, fill) : lit ? rgb(col, 0.22) : dh === 0 ? rgb(col, 0.1) : 'rgb(255 255 255 / 0.02)'}
-                          stroke={occ || lit || isSel || dh === 0 ? rgb(col, occ ? 0.95 : 0.9) : dh <= 2 ? rgb(col, 0.45) : 'rgb(255 255 255 / 0.24)'}
-                          strokeWidth={isSel || lit ? 3.6 : 1.6} strokeDasharray={occ ? undefined : '6 5'}
+                          fill={occ ? rgb(col, fill) : lit ? rgb(col, 0.24) : dh === 0 ? rgb(col, 0.18) : isSel ? rgb(col, 0.14) : rgb(col, 0.07)}
+                          stroke={occ || lit || isSel || dh === 0 ? rgb(col, occ ? 0.95 : 0.9) : dh <= 2 ? rgb(col, 0.5) : rgb(col, 0.28)}
+                          strokeWidth={isSel || lit ? 3.6 : 1.4}
                           style={lit ? { filter: `drop-shadow(0 0 14px ${rgb(col, 0.8)})` } : undefined} />
+                        {!occ && <polygon points="28,6 72,6 93,43.3 72,80.6 28,80.6 7,43.3" fill="none" stroke="rgb(255 255 255 / .06)" strokeWidth={1.2} />}
                         <polygon points="25,1 75,1 99,43.3 75,85.6 25,85.6 1,43.3" fill="none" stroke="rgb(var(--magenta))" strokeWidth={5} className="opacity-0 group-focus-visible:opacity-100" />
                       </svg>
                       <span className={cx('pointer-events-none absolute inset-x-[14%] inset-y-[16%] flex items-center justify-center text-center font-semibold leading-[1.05] tracking-tight hyphens-auto',
                         cols === 10 ? 'text-[clamp(11px,0.8vw,12.5px)]' : 'text-[clamp(11px,1.4vw,12.5px)]', occ ? 'text-ink-950' : lit || isSel || dh === 0 ? 'text-fg' : 'text-fg-muted')}
                         style={occ && fill < 0.5 ? { color: 'rgb(var(--fg))' } : undefined}>
-                        {d.name.split(/[&,]/)[0].trim()}
+                        <span className={cx('line-clamp-3', d.name.split(/[&,]/)[0].trim().length > 16 && 'text-[0.88em]')}>{d.name.split(/[&,]/)[0].trim()}</span>
                       </span>
                     </span>
                   </span>
@@ -276,7 +277,7 @@ export function OpenSeats({ compact }: { compact?: boolean }) {
 
         {/* phone: rows of hexes that scroll sideways with snap points + a bottom sheet */}
         <div className="sm:hidden">
-          <ul className="-mx-4 grid snap-x snap-mandatory auto-cols-[76px] grid-flow-col grid-rows-3 gap-x-1.5 gap-y-1 overflow-x-auto px-4 pb-6" aria-label={`${N} Hue Evaluation domains`}>
+          <ul className="seat-strip -mx-4 grid snap-x snap-mandatory auto-cols-[76px] grid-flow-col grid-rows-3 gap-x-1.5 gap-y-1 overflow-x-auto px-4 pb-6 [scrollbar-width:none]" aria-label={`${N} Hue Evaluation domains`}>
             {phoneOrder.map((i, k) => {
               const d = DOMAINS[i];
               const c = bySlug.get(d.slug);
@@ -288,15 +289,16 @@ export function OpenSeats({ compact }: { compact?: boolean }) {
                   <button type="button" onClick={() => { setSel(i); setSheet(true); }} aria-label={`${d.name}: ${occ ? 'seat taken' : 'open seat'}`}
                     className="relative block h-[66px] w-[76px] transition-transform duration-150 active:scale-95">
                     <svg viewBox="0 0 100 86.6" aria-hidden className="absolute inset-0 h-full w-full">
-                      <polygon points="25,1 75,1 99,43.3 75,85.6 25,85.6 1,43.3" fill={occ ? rgb(col, 0.8) : lit ? rgb(col, 0.25) : 'rgb(255 255 255 / 0.03)'}
-                        stroke={occ || lit ? rgb(col) : 'rgb(255 255 255 / 0.25)'} strokeWidth={lit ? 4 : 2} strokeDasharray={occ ? undefined : '6 5'} />
+                      <polygon points="25,1 75,1 99,43.3 75,85.6 25,85.6 1,43.3" fill={occ ? rgb(col, 0.8) : lit ? rgb(col, 0.25) : rgb(col, 0.08)}
+                        stroke={occ || lit ? rgb(col) : rgb(col, 0.32)} strokeWidth={lit ? 4 : 2} />
                     </svg>
-                    <span className={cx('absolute inset-x-2 inset-y-3 flex items-center justify-center text-center text-[10.5px] font-semibold leading-tight', occ ? 'text-ink-950' : 'text-fg-muted')}>{d.name.split(/[&,]/)[0].trim()}</span>
+                    <span className={cx('absolute inset-x-1.5 inset-y-3 flex items-center justify-center text-center text-[9.5px] font-semibold leading-[1.1] [overflow-wrap:anywhere] hyphens-auto', occ ? 'text-ink-950' : 'text-fg-muted')}><span className="line-clamp-3">{d.name.split(/[&,]/)[0].trim()}</span></span>
                   </button>
                 </li>
               );
             })}
           </ul>
+          <p className="-mt-2 flex items-center justify-end gap-1.5 text-[12px] text-fg-subtle">Swipe to see all {N} <ArrowRight aria-hidden className="h-3.5 w-3.5" /></p>
           <AnimatePresence>
             {sheet && (
               <>
@@ -327,7 +329,7 @@ export function OpenSeats({ compact }: { compact?: boolean }) {
       {/* legend + tally (real) */}
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-fg-muted">
         <span className="inline-flex items-center gap-2"><svg aria-hidden viewBox="0 0 20 18" className="h-4 w-4"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(var(--violet))" /></svg>Taken · fill = best Hue score</span>
-        <span className="inline-flex items-center gap-2"><svg aria-hidden viewBox="0 0 20 18" className="h-4 w-4"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="none" stroke="currentColor" strokeDasharray="3 2" strokeWidth="1.4" /></svg>Open seat</span>
+        <span className="inline-flex items-center gap-2"><svg aria-hidden viewBox="0 0 20 18" className="h-4 w-4"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(255 255 255 / .06)" stroke="currentColor" strokeOpacity=".5" strokeWidth="1.2" /></svg>Open seat</span>
         {taken != null && !error && <span className="font-semibold text-fg sm:ml-auto">{taken} of {N} domains have a verified trainer.</span>}
         {error && <span className="sm:ml-auto">Live seat data is unavailable right now, so no seat is marked as taken.</span>}
       </div>

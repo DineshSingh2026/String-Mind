@@ -6,20 +6,20 @@ import './pages.css';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { AuroraBackground, GridBackground, GlowDivider, MagneticButton, Reveal, SpotlightCard, WordReveal } from '@/components/fx';
+import { AuroraBackground, GlowDivider, MagneticButton, Reveal, SpotlightCard, WordReveal } from '@/components/fx';
 import { splitWords } from '../living/Words';
 import type { Tone as LivingTone } from '../living/tokens';
 import { cx } from '../primitives';
+import { HeroField } from '../living/HeroField';
 
 type Glow = 'gold' | 'electric' | 'violet';
 type Tone = 'gold' | 'electric' | 'violet' | 'success';
 
 export function HeroEyebrow({ children, tone = 'gold' }: { children: ReactNode; tone?: 'gold' | 'electric' }) {
   return (
-    <span className={cx('inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] backdrop-blur',
-      tone === 'gold' ? 'border-gold/30 bg-gold/[0.07] text-gold-soft' : 'border-electric/30 bg-electric/[0.07] text-electric-soft')}>
-      {/* static hex glyph — the pulsing dot is reserved for things that are actually live */}
-      <svg aria-hidden viewBox="0 0 10 10" className="h-2.5 w-2.5"><polygon points="10,5 7.5,9.33 2.5,9.33 0,5 2.5,0.67 7.5,0.67" fill="currentColor" /></svg>
+    <span data-tone-hint={tone} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-2 pr-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-fg-muted backdrop-blur">
+      {/* static spectrum hex glyph (same mark as the homepage); the pulsing dot is reserved for things that are actually live */}
+      <svg aria-hidden viewBox="0 0 10 10" className="h-3 w-3"><defs><linearGradient id="hx-eb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="rgb(255 181 71)" /><stop offset=".5" stopColor="rgb(255 79 163)" /><stop offset="1" stopColor="rgb(76 141 255)" /></linearGradient></defs><polygon points="10,5 7.5,9.33 2.5,9.33 0,5 2.5,0.67 7.5,0.67" fill="url(#hx-eb)" /></svg>
       {children}
     </span>
   );
@@ -38,19 +38,18 @@ export function FxHero({ eyebrow, title, accent, accentTone = 'gold', descriptio
   const tone: LivingTone = hue ?? (palette === 'gold' ? 'honey' : palette === 'ai' ? 'violet' : 'magenta');
   const { out } = splitWords(<>{title}{accent ? <>{' '}<span className="hue-spectrum-text hue-sweep block pb-1">{accent}</span></> : null}</>);
   return (
-    <header data-tone={tone} className={cx('relative isolate overflow-x-clip border-b border-white/[0.06]', className)}>
-      <GridBackground fade className="-z-10 opacity-40" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[80%] bg-[radial-gradient(55%_70%_at_30%_0%,rgb(var(--tone-rgb)/0.10),transparent_70%)] transition-[background] duration-700" />
+    <header data-tone={tone} className={cx('relative isolate overflow-x-clip', className)}>
+      <HeroField hue={tone} x={visual && !center ? '74%' : '50%'} y={visual && !center ? '48%' : '22%'} className={visual && !center ? '' : 'lh-field--center'} />
       <div className={cx('container-x relative 2xl:max-w-[1360px]', compact ? 'py-12 sm:py-16' : 'py-14 sm:py-20 lg:py-24', visual && !center && 'grid items-center gap-12 lg:grid-cols-[1fr_1fr] lg:gap-14')}>
         <div className={cx(center ? 'mx-auto max-w-3xl text-center' : 'max-w-2xl')}>
           {eyebrow && <div className="hue-fade-in" style={{ ['--d0' as string]: '-260ms' }}><HeroEyebrow tone={accentTone === 'ai' ? 'electric' : 'gold'}>{eyebrow}</HeroEyebrow></div>}
-          <h1 className="hue-words mt-6 font-display text-[40px] font-semibold leading-[1.04] tracking-[-0.03em] text-fg sm:text-6xl lg:text-[64px]">{out}</h1>
+          <h1 className="hue-words mt-6 font-sans text-[42px] font-semibold leading-[1.03] tracking-[-0.045em] text-fg sm:text-[58px] lg:text-[clamp(56px,5vw,72px)]">{out}</h1>
           {description && <p className={cx('hue-fade-in mt-6 text-base leading-relaxed text-fg-muted sm:text-lg', center && 'mx-auto max-w-2xl')} style={{ ['--d0' as string]: '80ms' }}>{description}</p>}
           {actions && <div className={cx('hue-fade-in mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap', center ? 'items-center sm:justify-center' : 'items-start')} style={{ ['--d0' as string]: '200ms' }}>{actions}</div>}
           {children && <div className="hue-fade-in mt-10" style={{ ['--d0' as string]: '300ms' }}>{children}</div>}
         </div>
-        {visual && !center && <div className="hue-fade-in relative min-w-0" style={{ ['--d0' as string]: '120ms' }}>{visual}</div>}
-        {visual && center && <div className="hue-fade-in relative mx-auto mt-14 max-w-5xl" style={{ ['--d0' as string]: '300ms' }}>{visual}</div>}
+        {visual && !center && <div className="hue-fade-in fx-hero-visual relative min-w-0" style={{ ['--d0' as string]: '120ms' }}><div className="fx-hero-tilt">{visual}</div></div>}
+        {visual && center && <div className="hue-fade-in fx-hero-visual relative mx-auto mt-14 max-w-5xl" style={{ ['--d0' as string]: '300ms' }}>{visual}</div>}
       </div>
     </header>
   );
@@ -59,9 +58,10 @@ export function FxHero({ eyebrow, title, accent, accentTone = 'gold', descriptio
 /** CTA pill with magnetic hover. */
 export function FxLink({ href, children, variant = 'gold', className, magnetic = true }: { href: string; children: ReactNode; variant?: 'gold' | 'outline' | 'ai'; className?: string; magnetic?: boolean }) {
   const v = {
-    gold: 'bg-gold-sheen text-ink-950 font-semibold shadow-gold hover:brightness-110',
-    outline: 'border border-line/80 bg-ink-900/40 text-fg font-medium backdrop-blur hover:bg-ink-800 hover:border-ink-600',
-    ai: 'bg-ai-sheen text-white font-semibold shadow-[0_8px_24px_-10px_rgb(var(--violet)/0.7)] hover:brightness-110',
+    // one primary across the public site: the warm spectrum pill (.hue-cta); 'ai' is kept as an alias of it
+    gold: 'hue-cta text-ink-950 font-semibold',
+    outline: 'hue-ghost border bg-white/[0.03] text-fg font-medium backdrop-blur',
+    ai: 'hue-cta text-ink-950 font-semibold',
   }[variant];
   const link = <Link href={href} className={cx('group inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] transition', v, className)}>{children}</Link>;
   return magnetic ? <MagneticButton strength={0.25}>{link}</MagneticButton> : link;
@@ -110,7 +110,7 @@ export function FxSection({ id, eyebrow, title, description, align = 'left', chi
   tone?: 'plain' | 'raised' | 'deep'; headingId?: string; aside?: ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={title ? headingId : undefined} className={cx('relative scroll-mt-24 py-20 sm:py-28',
+    <section id={id} aria-labelledby={title ? headingId : undefined} className={cx('relative scroll-mt-24 py-[clamp(64px,7vw,104px)]',
       tone === 'raised' && 'border-y border-line/40 bg-ink-900/40', tone === 'deep' && 'overflow-hidden border-y border-line/40 bg-[radial-gradient(60%_80%_at_50%_0%,rgb(var(--electric)/0.08),transparent_70%)]', className)}>
       <div className="container-x">
         {title && (
@@ -118,12 +118,11 @@ export function FxSection({ id, eyebrow, title, description, align = 'left', chi
             <div className={cx('flex flex-col gap-6', align === 'center' ? 'items-center text-center' : 'lg:flex-row lg:items-end lg:justify-between')}>
               <div className={cx('max-w-3xl', align === 'center' && 'mx-auto')}>
                 {eyebrow && (
-                  <p className={cx('inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold', align === 'center' && 'justify-center')}>
-                    <span aria-hidden className="h-px w-6 bg-gradient-to-r from-transparent to-gold/70" />{eyebrow}
-                    {align === 'center' && <span aria-hidden className="h-px w-6 bg-gradient-to-l from-transparent to-gold/70" />}
+                  <p className={cx('inline-flex items-center gap-2.5 text-[11.5px] font-semibold uppercase tracking-[0.18em] text-fg-muted', align === 'center' && 'justify-center')}>
+                    <span aria-hidden className="hue-spectrum-bg h-[3px] w-5 rounded-full" />{eyebrow}
                   </p>
                 )}
-                <h2 id={headingId} className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] text-fg sm:text-[44px]">{title}</h2>
+                <h2 id={headingId} className="mt-4 font-sans text-[30px] font-semibold leading-[1.06] tracking-[-0.04em] text-fg sm:text-[42px] lg:text-[48px]">{title}</h2>
                 {description && <p className="mt-4 text-base leading-relaxed text-fg-muted sm:text-lg">{description}</p>}
               </div>
               {aside}

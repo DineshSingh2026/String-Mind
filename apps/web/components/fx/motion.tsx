@@ -22,7 +22,7 @@ export function Reveal({ children, delay = 0, y = 18, className, as = 'div' }: {
       // place when it scrolls into view (a stuck or skipped observer can't leave a section blank)
       initial={reduced ? false : { y }}
       whileInView={{ y: 0 }}
-      viewport={{ once: true, amount: 0.1 }}
+      viewport={{ once: true, amount: 0, margin: '0px 0px 8% 0px' }}
       transition={reduced ? { duration: 0 } : { duration: 0.6, delay, ease: EASE }}
     >
       {children}
@@ -43,7 +43,7 @@ export function Stagger({ children, className, gap = 0.08 }: { children: ReactNo
       className={className}
       initial={reduced ? false : 'hidden'}
       whileInView="show"
-      viewport={{ once: true, amount: 0.1 }}
+      viewport={{ once: true, amount: 0, margin: '0px 0px 8% 0px' }}
       variants={{ hidden: {}, show: { transition: { staggerChildren: reduced ? 0 : gap } } }}
     >
       {children}
@@ -63,7 +63,7 @@ export function CountUp({ value, decimals = 0, prefix = '', suffix = '', duratio
   value: number | null; decimals?: number; prefix?: string; suffix?: string; duration?: number; className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: '0px 0px -5% 0px' });
+  const inView = useInView(ref, { once: true, margin: '0px 0px 8% 0px' });
   const reduced = usePrefersReducedMotion();
   const [shown, setShown] = useState(0);
   const from = useRef(0);

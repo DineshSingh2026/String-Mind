@@ -32,12 +32,14 @@ export { Drawer } from './overlay';
 export { SERIES, toneColor, toneChip, scoreTone, scoreLevel, fmtScore, fmtCompact, type HueTone } from './tokens';
 /* ───────── Dashboard Language v2 kit ───────── */
 export { fmtInt, fmtNum, fmtCompactUS, fmtScore1, fmtGateScore, fmtDay, fmtAgo, fmtSigned } from './format';
-export { NumberTween, PageStagger, InView, SkeletonSwap, useOffscreenPause, useDocumentHiddenFlag, EASE_HUE, EASE_OUT_EXPO } from './motion';
+export { NumberTween, COUNT_UP_MS, PageStagger, InView, SkeletonSwap, useOffscreenPause, useDocumentHiddenFlag, EASE_HUE, EASE_OUT_EXPO } from './motion';
 export { HexPattern, DomainArt, AgentArt, domainColors } from './art';
 export { LiveChip, LiveTicker, PulseDot, type TickerItem } from './live';
 export { KpiTile, MicroChart, adaptiveBuckets, trimSeries, bucketLabel, toneVar, type KpiTileProps, type AdaptiveSeries, type BucketUnit } from './kpi';
 export { MeterRow, ScoreRing, GateProgress } from './meter';
-export { StageHero, StageSurface, StatStrip, FeatureTile, PlayButton, SplitButton, HeroButton, PageStage, greetingWord, stageDate, type StageStat, type MenuAction } from './stage';
+export { StageHero, StageSurface, StatStrip, FeatureTile, ActionLabel, InsightCard, PlayButton, SplitButton, HeroButton, PageStage, greetingWord, stageDate, type StageStat, type MenuAction } from './stage';
+export { HoneyComb, type CombScore } from './comb';
+export { rampColor, rampRgb, rampGradient, liftScore, scoreColor, scoreGradient } from './ramp';
 export { WalletPanel, type WalletStat, type WalletSlice } from './wallet';
 export { TeaserState } from './teaser';
 export { Select, type SelectProps } from './select';

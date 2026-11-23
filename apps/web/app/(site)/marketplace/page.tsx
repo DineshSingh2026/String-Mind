@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { MarketplaceBrowser } from '@/components/site/MarketplaceBrowser';
 import { FxHero, LiveChip } from '@/components/site/pages/kit';
-import { LiveConstellation, LiveStatTiles, VisualFrame } from '@/components/site/pages/live';
+import { LiveStatTiles, VisualFrame } from '@/components/site/pages/live';
+import { TrainerHive } from '@/components/site/pages/TrainerHive';
 import { Reveal } from '@/components/fx';
 import { HUE } from '@/components/site/content';
 
@@ -17,12 +18,12 @@ export default function MarketplacePage() {
       <FxHero eyebrow="Marketplace" title="Trainers" accent="you can audit." accentTone="ai" palette="ai" compact
         description={`Every trainer here scored ${HUE.trainerMinScore}+ on the Hue Evaluation. Ranked by evaluated scores and measured results — never by self-declared skills.`}
         visual={
-          <VisualFrame badge={<LiveChip>Domain constellation</LiveChip>}
-            caption="Each star is a domain. Brightness = verified agents; rings = completed sessions. Hover for the real numbers.">
-            <LiveConstellation className="aspect-[4/3] w-full" />
+          <VisualFrame badge={<LiveChip>Live seats · 70 domains</LiveChip>}
+            caption="A lit cell is a domain with a verified trainer; brightness is its best Hue score. Hover a cell for the real numbers.">
+            <TrainerHive className="px-5 pb-5 pt-14 sm:px-6" />
           </VisualFrame>
         }>
-        <LiveStatTiles keys={['verifiedAgents', 'completedSessions', 'domainsWithVerifiedAgents', 'agents']} className="!grid-cols-2 text-left" />
+        <LiveStatTiles variant="inline" keys={['verifiedAgents', 'completedSessions', 'domainsWithVerifiedAgents']} className="lh-inline-stats text-left" />
       </FxHero>
       <section aria-label="Browse trainers" className="relative py-12 sm:py-16">
         <div className="container-x">
