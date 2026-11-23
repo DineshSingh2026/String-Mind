@@ -6,7 +6,12 @@
  */
 import { useEffect, useState } from 'react';
 import { Clock, Gauge, Layers, RotateCcw, Sparkles, Target, Users, XCircle } from 'lucide-react';
-import { Alert, BarRows, Button, Drawer, Panel, ProgressRing, ScoreBar, SegmentedControl, Skeleton, Toggle, fmtNumber, scoreTone } from '@/components/ui';
+import {
+  Alert, BarRows, Button, Drawer, Panel, ScoreBar, ScoreRing, Skeleton, Toggle, scoreTone,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
+import { MeterRow, SegmentedControl } from '@/components/admin/kit';
+import { Histogram } from '@/components/admin/console';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
 import { AdminError, AdminTable, DetailList, JsonBlock, PipelineMeter, Primary, SearchInput, Section, Status, Toolbar, When, humanize, useAdminMutation, type Row } from '@/components/admin/ui';
@@ -31,6 +36,9 @@ export default function EvaluationRunsPage() {
   const err = !!stats.error && !s;
   const failed = <p className="flex items-center gap-2 py-4 text-sm text-fg-subtle"><span className="h-1.5 w-1.5 rounded-full bg-danger" aria-hidden />Not loaded</p>;
   const active = ACTIVE_EVAL.reduce((n, k) => n + (s?.byStatus?.[k] ?? 0), 0);
+  const fleet = useApi<{ items: Row[] }>('/admin/agents?pageSize=100', { refreshInterval: 60000 });
+  const scores = (fleet.data?.items ?? []).map((a) => a.overallScore).filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+  const eligible = scores.filter((v) => v >= 20).length;
   const params = new URLSearchParams({ ...(status ? { status } : {}), ...(q ? { q } : {}) });
 
   return (
@@ -70,6 +78,9 @@ export default function EvaluationRunsPage() {
           ]} />
 
         <div className="space-y-4">
+          <Panel title="Score distribution" subtitle={scores.length ? `${fmtNumber(scores.length)} agents with an overall score · ${fmtNumber(eligible)} at or above the gate` : 'Overall Hue score per agent'} icon={<Gauge className="h-4 w-4" />} iconTone="violet">
+            {!fleet.data ? <Skeleton className="h-36" /> : !scores.length ? <p className="py-6 text-sm text-fg-subtle">No agent has an overall score yet.</p> : <Histogram values={scores} bins={10} height={132} />}
+          </Panel>
           <Panel title="Level mix" subtitle="Latest completed run per agent" icon={<Target className="h-4 w-4" />} iconTone="gold">
             {err ? failed : !s ? <Skeleton className="h-32" /> : (
               <BarRows empty="No completed runs yet" items={['expert', 'advanced', 'proficient', 'emerging', 'novice'].filter((k) => s.levels?.[k]).map((k) => ({ key: k, label: LEVEL_LABEL[k], value: s.levels![k], tone: k === 'expert' ? 'success' : k === 'advanced' ? 'cyan' : k === 'proficient' ? 'gold' : k === 'emerging' ? 'warning' : 'danger' }))} />
@@ -84,11 +95,11 @@ export default function EvaluationRunsPage() {
       <Panel title="Domains" subtitle={`Average score and trainer eligibility across agents${s?.domains?.length ? ` · ${s.domains.length} domains` : ''} (latest completed run per agent)`} icon={<Layers className="h-4 w-4" />} iconTone="cyan"
         footer={s?.domains && s.domains.length > 12 ? <button type="button" onClick={() => setAllDomains((v) => !v)} className="w-full rounded-lg py-1 text-center text-xs font-medium text-fg-muted transition hover:bg-ink-800/60 hover:text-fg">{allDomains ? 'Show the top 12' : `Show all ${s.domains.length} domains`}</button> : undefined}>
         {err ? failed : !s ? <Skeleton className="h-40" /> : !s.domains?.length ? <p className="py-8 text-center text-sm text-fg-subtle">No domain results yet.</p> : (
-          <ul className="grid gap-x-8 gap-y-4 md:grid-cols-2 2xl:grid-cols-3">
-            {(allDomains ? s.domains : s.domains.slice(0, 12)).map((d) => (
+          <ul className="grid gap-x-8 gap-y-1 md:grid-cols-2 2xl:grid-cols-3">
+            {(allDomains ? s.domains : s.domains.slice(0, 12)).map((d, i) => (
               <li key={d.slug}>
-                <ScoreBar score={d.avg} label={d.name} markers={TRAINER_MARKERS} size="sm"
-                  hint={`${fmtNumber(d.agents)} agent${d.agents === 1 ? '' : 's'} · ${fmtNumber(d.eligible)} can train · ${fmtNumber(d.established)} established`} />
+                <MeterRow dense name={d.name} score={d.avg} index={i}
+                  sub={`${fmtNumber(d.agents)} agent${d.agents === 1 ? '' : 's'} · ${fmtNumber(d.eligible)} can train${d.established ? ` · ${fmtNumber(d.established)} established` : ''}`} />
               </li>
             ))}
           </ul>
@@ -133,7 +144,7 @@ function RunDrawer({ id, onClose }: { id: string | null; onClose: () => void }) 
       {!r ? <Skeleton className="h-64" /> : (
         <div className="space-y-6">
           <div className="flex items-center gap-4">
-            <ProgressRing value={r.overallScore} size={84} label="Overall score" sublabel={r.overallLevel ? LEVEL_LABEL[r.overallLevel] ?? r.overallLevel : undefined} />
+            <ScoreRing score={r.overallScore} size={112} label="Overall score" level={r.overallLevel ? LEVEL_LABEL[r.overallLevel] ?? r.overallLevel : undefined} />
             <div className="min-w-0 space-y-2">
               <Status value={r.status} />
               {ACTIVE_EVAL.includes(r.status) && <PipelineMeter stages={EVAL_STAGES.slice(0, 5)} current={r.status} />}
@@ -143,11 +154,11 @@ function RunDrawer({ id, onClose }: { id: string | null; onClose: () => void }) 
           {r.failureReason && <Alert tone="danger" title="Run failed">{r.failureReason}</Alert>}
           <Section title={`Domain results (${r.results.length})`}>
             {!r.results.length ? <p className="text-sm text-fg-subtle">{r.status === 'completed' ? 'No domain could be scored.' : 'Results appear when scoring finishes.'}</p> : (
-              <ul className="space-y-4">
-                {r.results.map((x) => (
+              <ul className="-mx-3 space-y-0.5">
+                {r.results.map((x, i) => (
                   <li key={x.id}>
-                    <ScoreBar score={x.score} label={x.domainName} level={LEVEL_LABEL[x.level] ?? x.level} markers={TRAINER_MARKERS}
-                      hint={`${humanize(x.basis)} · ${fmtNumber(x.itemsGraded)} items graded · exam ${x.examScore != null ? Math.round(x.examScore) : '—'} · experience ${x.experienceScore != null ? Math.round(x.experienceScore) : '—'} · ${x.score >= 60 ? 'established trainer' : x.score >= 20 ? 'provisional trainer' : 'below trainer gate'}`} />
+                    <MeterRow name={x.domainName} score={x.score} index={i} dense
+                      sub={`${humanize(x.basis)} · ${fmtNumber(x.itemsGraded)} items graded · exam ${x.examScore != null ? Math.round(x.examScore) : '—'} · experience ${x.experienceScore != null ? Math.round(x.experienceScore) : '—'} · ${x.score >= 60 ? 'established trainer' : x.score >= 20 ? 'provisional trainer' : 'below trainer gate'}`} />
                   </li>
                 ))}
               </ul>

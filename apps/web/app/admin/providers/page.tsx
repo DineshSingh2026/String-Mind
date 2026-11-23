@@ -2,7 +2,10 @@
 /** Providers: model provider adapters. Disabling stops new connections for that provider. */
 import { useState } from 'react';
 import { Plug } from 'lucide-react';
-import { DataTable, ErrorState, Panel, Select, fmtNumber } from '@/components/ui';
+import {
+  DataTable, ErrorState, Panel, Select,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';

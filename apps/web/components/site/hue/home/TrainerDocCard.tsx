@@ -5,6 +5,8 @@
  * section, verbatim. Otherwise a clearly labelled EXAMPLE document — illustrative text, no trainer, no numbers.
  */
 import Link from 'next/link';
+import { useRef } from 'react';
+import { m, useScroll, useSpring, useTransform } from 'framer-motion';
 import { BookOpen, FileText, ListChecks, Sparkles, Target } from 'lucide-react';
 import { useApi } from '@/lib/api';
 import { cx } from '../../primitives';
@@ -63,11 +65,23 @@ export function TrainerDocCard() {
   const real = useDoc();
   const doc = real ?? EXAMPLE;
   const loading = real === undefined;
+  // scroll .2 → .6 fans the document into three stacked pages (−6° / 0° / +6°, lifted 0 / −14 / −28 px)
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const p = useSpring(useTransform(scrollYProgress, [0.2, 0.6], [0, 1], { clamp: true }), { stiffness: 140, damping: 24 });
+  const rotA = useTransform(p, [0, 1], [0, -6]);
+  const rotB = useTransform(p, [0, 1], [0, 6]);
+  const yA = useTransform(p, [0, 1], [0, -14]);
+  const yB = useTransform(p, [0, 1], [0, -28]);
+  const xA = useTransform(p, [0, 1], [0, -18]);
+  const xB = useTransform(p, [0, 1], [0, 22]);
+  let n = 0;
   return (
-    <div className="relative mx-auto w-full max-w-[540px]">
-      <div aria-hidden className="absolute -inset-6 -z-10 rounded-[32px] bg-[radial-gradient(60%_60%_at_60%_40%,rgb(var(--violet)/0.18),transparent_70%)] blur-xl" />
-      <div aria-hidden className="absolute -right-3 top-5 h-[92%] w-[92%] rotate-[3deg] rounded-[22px] border border-white/[0.06] bg-ink-900/70 sm:-right-5" />
-      <figure className={cx('hue-card hue-card-glow relative overflow-hidden p-5 transition-opacity sm:p-6', loading && 'opacity-80')}
+    <div ref={ref} className="relative mx-auto w-full max-w-[540px]">
+      <div aria-hidden className="absolute -inset-6 -z-10 rounded-[32px] bg-[radial-gradient(60%_60%_at_60%_40%,rgb(var(--violet)/0.22),transparent_70%)] blur-xl" />
+      <m.div aria-hidden className="absolute inset-0 rounded-[22px] border border-white/[0.07] bg-ink-900/80 shadow-2xl" style={{ rotate: rotA, y: yA, x: xA }} />
+      <m.div aria-hidden className="absolute inset-0 rounded-[22px] border border-white/[0.07] bg-ink-850/80 shadow-2xl" style={{ rotate: rotB, y: yB, x: xB }} />
+      <figure data-reveal className={cx('doc-card hue-card hue-card-glow relative overflow-hidden p-5 transition-opacity sm:p-6', loading && 'opacity-80')}
         aria-label={doc.real ? `Training document: ${doc.title}` : 'Example training document (illustrative)'}>
         <div className="flex items-start gap-3">
           <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-violet/30 bg-violet/10 text-violet-soft"><FileText aria-hidden className="h-5 w-5" /></span>
@@ -86,16 +100,24 @@ export function TrainerDocCard() {
             <div key={s.t} className="rounded-xl border border-white/[0.06] bg-ink-950/50 p-3.5">
               <p className="flex items-center gap-2 text-[13px] font-semibold text-fg"><s.icon aria-hidden className="h-4 w-4 text-gold" />{s.t}</p>
               <ul className="mt-2 space-y-1.5">
-                {s.items.map((x) => (
-                  <li key={x} className="flex gap-2 text-[13px] leading-snug text-fg-muted">
-                    <svg aria-hidden viewBox="0 0 20 18" className="mt-[3px] h-2.5 w-2.5 shrink-0"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(var(--gold) / .7)" /></svg>{x}
-                  </li>
-                ))}
+                {s.items.map((x) => {
+                  const k = n++;
+                  return (
+                    <li key={x} className="flex gap-2 text-[13px] leading-snug text-fg-muted">
+                      <svg aria-hidden viewBox="0 0 20 18" className="mt-[3px] h-2.5 w-2.5 shrink-0"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(var(--gold) / .7)" /></svg>
+                      <span className={cx('doc-pass relative', k < 4 && 'is-ctx')} style={{ ['--k' as string]: k }}>{x}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}
         </div>
         <figcaption className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-electric/20 bg-electric/[0.06] px-3.5 py-2.5 text-xs text-electric-soft">
+          <span aria-hidden className="doc-glyph relative inline-flex h-5 w-9 shrink-0 items-center">
+            <svg viewBox="0 0 36 20" className="h-full w-full"><polygon points="4,2 12,2 16,10 12,18 4,18 0,10" fill="rgb(var(--gold) / .25)" stroke="rgb(var(--gold))" strokeWidth="1.2" /><polygon points="24,2 32,2 36,10 32,18 24,18 20,10" fill="rgb(var(--cyan) / .25)" stroke="rgb(var(--cyan))" strokeWidth="1.2" /></svg>
+            <span className="doc-dot absolute left-[8px] top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-fg" />
+          </span>
           <Sparkles aria-hidden className="h-3.5 w-3.5 shrink-0" /> Used as context in every session with this trainer
           {doc.href && <Link href={doc.href} className="ml-auto font-semibold text-fg underline-offset-4 hover:underline">See the listing →</Link>}
         </figcaption>

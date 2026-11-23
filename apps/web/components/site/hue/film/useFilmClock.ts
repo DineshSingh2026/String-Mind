@@ -1,7 +1,7 @@
 'use client';
 /**
  * The film's master clock: one MotionValue<number> `t` in seconds. Play / pause / seek / rate.
- * Runs a single rAF only while playing, at least 25% of the stage is on screen, and the tab is visible.
+ * Runs a single rAF only while playing, at least 40% of the stage is on screen, and the tab is visible.
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useMotionValue, type MotionValue } from 'framer-motion';
@@ -83,7 +83,7 @@ export function useFilmClock({ duration, autoplay, target, onEnd, external }: {
     if (external) return;
     const el = target.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => { inView.current = e.isIntersecting; kick(); }, { threshold: 0.25 });
+    const io = new IntersectionObserver(([e]) => { inView.current = e.isIntersecting && e.intersectionRatio >= 0.4; kick(); }, { threshold: [0, 0.4, 0.6] });
     io.observe(el);
     const onVis = () => { visible.current = document.visibilityState === 'visible'; kick(); };
     document.addEventListener('visibilitychange', onVis);

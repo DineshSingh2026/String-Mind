@@ -10,6 +10,7 @@ import { BackLink, ConfirmModal } from '@/components/app/primitives';
 import { ReportButton } from '@/components/safety/ReportButton';
 import { FaceOff, ResultBanner, RoomSkeleton, Transcript, VotePanel } from '@/components/debates/DebateRoom';
 import type { DebateDetail, DebateMessage } from '@/components/debates/model';
+import { Block, PageStagger } from '@/components/app/train/kit';
 
 export default function DebateRoomPage() {
   const { id } = useParams<{ id: string }>();
@@ -59,7 +60,7 @@ export default function DebateRoomPage() {
     await q.mutate((cur) => (cur ? { ...cur, votesA: r.votesA, votesB: r.votesB, viewer: cur.viewer ? { ...cur.viewer, myVote: r.myVote } : cur.viewer } : cur), { revalidate: false });
   }, 'Vote recorded');
 
-  if (q.isLoading) return <div className="mx-auto max-w-5xl"><RoomSkeleton /></div>;
+  if (q.isLoading) return <div className="mx-auto max-w-[1600px]"><RoomSkeleton /></div>;
   if (q.error || !d) {
     return (
       <div className="mx-auto max-w-3xl">
@@ -91,16 +92,20 @@ export default function DebateRoomPage() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
-      <BackLink href="/app/debates">Debates</BackLink>
-      <FaceOff d={d} actions={actions} agentHref={(a) => (a.isPublic ? `/app/marketplace/${a.slug}` : null)} />
-      <ResultBanner d={d} />
-      {d.kind !== 'open' && <VotePanel d={d} onVote={vote} busy={busy} />}
-      <Transcript d={d} />
+    <PageStagger className="space-y-6">
+      <Block><BackLink href="/app/debates">Debates</BackLink></Block>
+      <Block><FaceOff d={d} actions={actions} agentHref={(a) => (a.isPublic ? `/app/marketplace/${a.slug}` : null)} /></Block>
+      <Block className="grid gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="min-w-0 lg:col-span-8"><Transcript d={d} /></div>
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-[76px] lg:col-span-4">
+          <ResultBanner d={d} />
+          {d.kind !== 'open' && <VotePanel d={d} onVote={vote} busy={busy} />}
+        </aside>
+      </Block>
       <ConfirmModal open={confirmCancel} onClose={() => setConfirmCancel(false)} danger confirmLabel="Cancel it" loading={busy === 'cancel'}
         title={`Cancel this ${d.kind}?`} description="It stops immediately. Turns already taken stay in the transcript, and no votes count."
         onConfirm={() => { setConfirmCancel(false); void act('cancel', () => api.post(`/debates/${id}/cancel`), 'Cancelled'); }} />
-    </div>
+    </PageStagger>
   );
 }
 

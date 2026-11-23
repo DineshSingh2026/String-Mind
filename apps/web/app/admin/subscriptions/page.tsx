@@ -2,7 +2,10 @@
 /** Subscriptions: organisation plans (free / pro / enterprise). Plan mix from GET /admin/subscriptions/stats. */
 import { useState } from 'react';
 import { Building2, CreditCard, Crown, Sparkles } from 'lucide-react';
-import { Drawer, SegmentedControl } from '@/components/ui';
+import {
+  Drawer,
+} from '@/components/ui';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';

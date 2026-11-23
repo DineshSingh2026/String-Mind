@@ -7,7 +7,10 @@
 import { useMemo, useState } from 'react';
 import { BookOpenCheck, CheckCircle2, Database, FlaskConical, LibraryBig, ShieldAlert, SlidersHorizontal, Sparkles, UploadCloud, X } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
-import { Alert, BarRows, Button, Checkbox, DataTable, Drawer, EmptyState, ErrorState, Input, Modal, Panel, StatusChip, fmtNumber, useToast, type DataColumn } from '@/components/ui';
+import {
+  Alert, BarRows, Button, Checkbox, DataTable, Drawer, EmptyState, ErrorState, Input, Modal, Panel, StatusChip, useToast, type DataColumn,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { FilterSelect, Pager, SearchInput, Status, Toolbar, type Row } from '@/components/admin/ui';

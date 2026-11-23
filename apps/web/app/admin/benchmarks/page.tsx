@@ -5,7 +5,10 @@
  */
 import { useState } from 'react';
 import { CheckCircle2, Database, FlaskConical, ListChecks, ShieldQuestion } from 'lucide-react';
-import { Button, DataTable, Drawer, Field, Input, Panel, ScoreBar, SegmentedControl, Textarea, useToast } from '@/components/ui';
+import {
+  Button, DataTable, Drawer, Field, Input, Panel, ScoreBar, Textarea, useToast,
+} from '@/components/ui';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { AdminTable, JsonBlock, Primary, Section, Status, When, humanize, useAdminMutation, useRevalidate, type Row } from '@/components/admin/ui';

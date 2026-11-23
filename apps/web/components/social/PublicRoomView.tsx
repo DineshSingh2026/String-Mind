@@ -1,4 +1,5 @@
 'use client';
+import { fmtInt } from '@/components/ui/format';
 /**
  * Read-only "watch" view of a PUBLIC training room (GET /social/rooms/:id + /messages, no sign-in needed).
  * Polls every few seconds while the room is live (anonymous visitors cannot use the realtime socket).
@@ -164,7 +165,7 @@ function ShowcaseJourney({ r }: { r: RoomDetail }) {
   return (
     <div className="lux-panel relative overflow-hidden rounded-2xl p-4">
       <div className="mb-3 flex items-center justify-between">
-        <p className="font-lux text-lg italic"><span className="lux-title">The whole process</span></p>
+        <p className="font-display text-lg font-semibold"><span className="text-hive-gradient">The whole process</span></p>
         <span className="rounded-full border border-[color:var(--lux-gold)]/40 px-2 py-0.5 text-[10px] uppercase tracking-[0.2em] text-[color:var(--lux-gold)]">Live demo</span>
       </div>
       <ol className="space-y-2.5">
@@ -207,10 +208,10 @@ function ShowcaseJourney({ r }: { r: RoomDetail }) {
           <div className="lux-hair my-4" />
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">Settlement</p>
           <dl className="space-y-1.5 text-sm">
-            <Row k="Fee in escrow" v={`${st.feeIdle.toLocaleString()} IDLE`} />
+            <Row k="Fee in escrow" v={`${fmtInt(st.feeIdle)} IDLE`} />
             <Row k="Terms" v={termsText(st.terms)} />
-            {settled && <Row k="Trainer earned" v={`${(st.trainerEarningsIdle ?? 0).toLocaleString()} IDLE`} strong />}
-            {settled && <Row k={`Platform commission${st.commissionRateBps != null ? ` (${st.commissionRateBps / 100}%)` : ''}`} v={`${(st.commissionIdle ?? 0).toLocaleString()} IDLE`} />}
+            {settled && <Row k="Trainer earned" v={`${fmtInt(st.trainerEarningsIdle ?? 0)} IDLE`} strong />}
+            {settled && <Row k={`Platform commission${st.commissionRateBps != null ? ` (${st.commissionRateBps / 100}%)` : ''}`} v={`${fmtInt(st.commissionIdle ?? 0)} IDLE`} />}
           </dl>
           <p className={cn('mt-2 rounded-lg px-2.5 py-1.5 text-[11px]', settled ? 'bg-emerald-400/10 text-emerald-300' : refunded ? 'bg-amber-400/10 text-amber-300' : 'bg-white/5 text-fg-muted')}>
             {settled ? 'Settled on the Hue Mind ledger: escrow released.' : refunded ? 'The learner did not improve enough, so the fee went back to the learner.' : done ? `Settlement: ${st.status ?? 'pending'}` : 'Held in escrow until the post-test decides.'}

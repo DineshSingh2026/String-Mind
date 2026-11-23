@@ -143,6 +143,7 @@ function MobileSheet({ open, onClose, signedIn, onAir, returnFocus }: {
 export function SiteNav() {
   const [mobile, setMobile] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [hover, setHover] = useState<string | null>(null);
   const pathname = usePathname();
   const { signedIn } = useSignedIn();
   const onAir = useOnAir();
@@ -154,22 +155,8 @@ export function SiteNav() {
 
   useEffect(() => { setMobile(false); }, [pathname]);
 
-  // on the homepage the hero carries the primary CTA; the nav's copy appears once that one has scrolled away
-  const [heroCta, setHeroCta] = useState(false);
   useEffect(() => {
-    if (pathname !== '/') { setHeroCta(false); return; }
-    const els = Array.from(document.querySelectorAll<HTMLElement>('[data-hero-cta]'));
-    if (!els.length) { setHeroCta(false); return; }
-    const seen = new Map<Element, boolean>();
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) seen.set(e.target, e.isIntersecting && (e.target as HTMLElement).offsetParent !== null);
-      setHeroCta([...seen.values()].some(Boolean));
-    });
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [pathname]);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -178,28 +165,30 @@ export function SiteNav() {
   return (
     <>
       <a href="#main" className="sr-only z-[80] rounded-lg bg-gold px-4 py-2 font-semibold text-ink-950 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
-      <header
-        data-site-nav
-        className={cx(
-          'sticky top-0 z-40 border-b transition-[background-color,border-color,backdrop-filter,box-shadow] duration-300',
-          scrolled ? 'border-white/[0.08] bg-ink-950/70 shadow-[0_10px_40px_-20px_rgb(0_0_0/0.9)] backdrop-blur-2xl backdrop-saturate-150' : 'border-transparent bg-ink-950/20 backdrop-blur-sm',
-        )}
-      >
-        <div className={cx('container-x flex items-center gap-3 transition-[height] duration-300 2xl:max-w-[1360px]', scrolled ? 'h-14 lg:h-[60px]' : 'h-16 lg:h-[72px]')}>
+      <header data-site-nav className="sticky top-0 z-40 h-16 lg:h-[72px]">
+        {/* glass panel: shrinks 72 → 60 with transform only (no layout change), blur fades in after 40 px of scroll */}
+        <div aria-hidden className={cx('absolute inset-x-0 top-0 h-full origin-top border-b transition-[transform,opacity,background-color,border-color] duration-300 [transition-timing-function:cubic-bezier(.16,1,.3,1)]',
+          scrolled ? 'scale-y-[0.875] border-white/[0.08] bg-ink-950/70 shadow-[0_10px_40px_-20px_rgb(0_0_0/0.9)] backdrop-blur-2xl backdrop-saturate-150 lg:scale-y-[0.8333]' : 'border-transparent bg-ink-950/10')} />
+        <div className={cx('container-x relative flex h-full items-center gap-3 transition-transform duration-300 [transition-timing-function:cubic-bezier(.16,1,.3,1)] 2xl:max-w-[1360px]', scrolled && '-translate-y-1 lg:-translate-y-1.5')}>
           <span className="shrink-0">
             <span className="sm:hidden"><BrandLink size={30} /></span>
             <span className="hidden sm:block"><BrandLink /></span>
           </span>
           <nav aria-label="Main" className="ml-2 hidden lg:block xl:ml-6">
-            <ul className="flex items-center">
+            <ul className="flex items-center" onMouseLeave={() => setHover(null)}>
               {PRIMARY_NAV.map((l) => {
                 const on = isActive(l.href, pathname);
+                const lit = hover ? hover === l.href : on;
                 return (
                   <li key={l.href} className="flex items-center">
-                    <Link href={l.href} aria-current={on ? 'page' : undefined}
-                      className={cx('relative inline-flex h-10 items-center rounded-full px-3 text-sm transition xl:px-3.5', on ? 'text-fg' : 'text-fg-muted hover:text-fg')}>
-                      {l.label}
-                      {on && <span aria-hidden className="absolute inset-x-3 -bottom-0.5 h-px bg-gradient-to-r from-transparent via-gold to-transparent" />}
+                    <Link href={l.href} aria-current={on ? 'page' : undefined} onMouseEnter={() => setHover(l.href)} onFocus={() => setHover(l.href)}
+                      className={cx('relative inline-flex h-10 items-center rounded-full px-3 text-sm transition-colors xl:px-3.5', on || lit ? 'text-fg' : 'text-fg-muted hover:text-fg')}>
+                      {lit && (
+                        <motion.span layoutId="nav-pill" aria-hidden transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                          className={cx('absolute inset-0 -z-10 rounded-full border', on ? 'border-white/[0.12] bg-white/[0.08]' : 'border-white/[0.06] bg-white/[0.04]')} />
+                      )}
+                      <span className="relative">{l.label}</span>
+                      {on && <span aria-hidden className="absolute inset-x-4 -bottom-[3px] h-[2px] rounded-full bg-[rgb(var(--tone-rgb))] opacity-90 shadow-[0_0_10px_rgb(var(--tone-rgb))] transition-colors duration-500" />}
                     </Link>
                   </li>
                 );
@@ -217,10 +206,9 @@ export function SiteNav() {
             ) : (
               <Link href="/sign-in" className="hidden shrink-0 px-1 text-sm font-medium text-fg-muted transition hover:text-fg sm:inline">Sign in</Link>
             )}
-            <div className={cx('transition-[opacity,transform] duration-200', heroCta ? 'pointer-events-none -translate-y-1 opacity-0' : 'opacity-100')} inert={heroCta}>
-              <ConnectButton size="sm" icon={false} className="hidden sm:inline-flex" />
-              <ConnectButton size="sm" icon={false} label="Connect" className="sm:hidden" />
-            </div>
+            {/* always visible — the primary action never flickers away */}
+            <ConnectButton size="sm" icon={false} className="hidden sm:inline-flex" />
+            <ConnectButton size="sm" icon={false} label="Connect" className="sm:hidden" />
             {onAir.n > 0 && onAir.href && <OnAirPill n={onAir.n} href={onAir.href} className="hidden min-[400px]:inline-flex sm:hidden" />}
             <button
               ref={menuBtn} type="button" onClick={() => setMobile(true)} aria-label="Open menu" aria-expanded={mobile} aria-controls="mobile-menu"
@@ -230,7 +218,9 @@ export function SiteNav() {
             </button>
           </div>
         </div>
-        <motion.div aria-hidden style={{ scaleX: progress }} className="hue-spectrum-bg absolute inset-x-0 bottom-[-1px] h-[2px] origin-left opacity-80" />
+        <div aria-hidden className={cx('absolute inset-x-0 top-[63px] h-[2px] transition-transform duration-300 [transition-timing-function:cubic-bezier(.16,1,.3,1)] lg:top-[71px]', scrolled && '-translate-y-2 lg:-translate-y-3')}>
+          <motion.div style={{ scaleX: progress }} className="hue-spectrum-bg h-full origin-left opacity-90 shadow-[0_0_14px_rgb(var(--tone-rgb)/0.9)]" />
+        </div>
       </header>
       <MobileSheet open={mobile} onClose={closeMobile} signedIn={signedIn} onAir={onAir} returnFocus={returnFocus} />
     </>

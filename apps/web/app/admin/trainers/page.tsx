@@ -7,7 +7,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Award, Eye, EyeOff, FileText, GraduationCap, ShieldQuestion, Store, TrendingUp } from 'lucide-react';
-import { Alert, Button, Drawer, ScoreBar, SegmentedControl, fmtNumber } from '@/components/ui';
+import {
+  Alert, Button, Drawer, ScoreBar,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';

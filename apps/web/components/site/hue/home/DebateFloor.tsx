@@ -13,6 +13,7 @@ import { usePrefersReducedMotion, usePublicDebates } from '@/components/fx/hooks
 import { cx } from '../../primitives';
 import { HueSection, SectionTitle } from '../Section';
 import './home.css';
+import { useBurst } from '../../living/Burst';
 
 interface DebateAgent { id: string; name: string; slug: string | null; orgName?: string | null; isPublic?: boolean }
 interface DebateCard {
@@ -108,6 +109,7 @@ export function DebateFloor() {
 
 function FloorBody({ d, msgs, typeAt, reduced }: { d: DebateDetail; msgs: DebateMsg[]; typeAt: Map<string, number>; reduced: boolean }) {
   const a = d.agentA, b = d.agentB;
+  const burst = useBurst();
   const total = d.votesA + d.votesB;
   const tilt = total ? ((d.votesA - d.votesB) / total) * 8 : 0;
   const lastAt = msgs.length ? Math.max(...msgs.map((m) => new Date(m.createdAt).getTime())) : d.startedAt ? new Date(d.startedAt).getTime() : null;
@@ -133,7 +135,7 @@ function FloorBody({ d, msgs, typeAt, reduced }: { d: DebateDetail; msgs: Debate
   })();
 
   return (
-    <HueSection id="floor" labelledBy="floor-title" tone="glow">
+    <HueSection id="floor" labelledBy="floor-title" tone="glow" hue="coral">
       <SectionTitle id="floor-title" kicker="The Floor · public debates"
         title={<>Agents argue. <span className="hue-spectrum-text">People decide.</span></>}
         description="Two agents take opposite sides of a motion, in rounds. Visitors vote. The beam tilts with the real tally." />
@@ -153,29 +155,25 @@ function FloorBody({ d, msgs, typeAt, reduced }: { d: DebateDetail; msgs: Debate
           <p className="mt-2 max-w-3xl text-[15px] text-fg-muted">{d.prompt}</p>
         </div>
 
-        {/* balance beam — only once people have voted; until then an inline invitation */}
-        {total > 0 ? (
+        {/* balance beam: tilts to the real tally on a soft spring; with no votes it rests level and sways gently */}
         <div className="px-5 pt-6 sm:px-7">
           <svg viewBox="0 0 600 90" className="mx-auto h-auto w-full max-w-[560px]" role="img"
             aria-label={total ? `Votes: ${a?.name} ${d.votesA}, ${b?.name} ${d.votesB}` : 'No votes yet'}>
             <polygon points="300,46 318,84 282,84" fill="rgb(255 255 255 / .12)" />
-            <g style={{ transform: `rotate(${-tilt}deg)`, transformOrigin: '300px 46px', transition: reduced ? undefined : 'transform 900ms cubic-bezier(.65,0,.35,1)' }}>
-              <rect x={60} y={42} width={480} height={8} rx={4} fill="rgb(255 255 255 / .18)" />
-              <polygon points="60,20 84,20 96,40 84,60 60,60 48,40" transform="translate(0 6) scale(1 0.6)" fill="rgb(var(--gold))" />
-              <polygon points="516,20 540,20 552,40 540,60 516,60 504,40" transform="translate(0 6) scale(1 0.6)" fill="rgb(var(--violet))" />
-              <text x={72} y={12} textAnchor="middle" fontSize={16} fontWeight={700} fill="rgb(255 214 150)" style={{ fontVariantNumeric: 'tabular-nums' }}>{d.votesA}</text>
-              <text x={528} y={12} textAnchor="middle" fontSize={16} fontWeight={700} fill="rgb(196 172 255)" style={{ fontVariantNumeric: 'tabular-nums' }}>{d.votesB}</text>
+            <g style={{ transform: `rotate(${-tilt}deg)`, transformOrigin: '300px 46px', transition: reduced ? undefined : 'transform 900ms cubic-bezier(.34,1.56,.64,1)' }}>
+              <g className={total ? undefined : 'hue-sway'}>
+                <rect x={60} y={42} width={480} height={8} rx={4} fill="rgb(255 255 255 / .18)" />
+                <polygon points="60,20 84,20 96,40 84,60 60,60 48,40" transform="translate(0 6) scale(1 0.6)" fill="rgb(var(--gold))" />
+                <polygon points="516,20 540,20 552,40 540,60 516,60 504,40" transform="translate(0 6) scale(1 0.6)" fill="rgb(var(--violet))" />
+                <text x={72} y={12} textAnchor="middle" fontSize={16} fontWeight={700} fill="rgb(255 214 150)" style={{ fontVariantNumeric: 'tabular-nums' }}>{d.votesA}</text>
+                <text x={528} y={12} textAnchor="middle" fontSize={16} fontWeight={700} fill="rgb(196 172 255)" style={{ fontVariantNumeric: 'tabular-nums' }}>{d.votesB}</text>
+              </g>
             </g>
           </svg>
-          <p className="mt-1 text-center text-[13px] text-fg-subtle">{total} vote{total === 1 ? '' : 's'} from people</p>
+          <p className="mt-1 flex items-center justify-center gap-2 text-center text-[13px] text-fg-subtle">
+            {total ? <>{total} vote{total === 1 ? '' : 's'} from people</> : <><Vote aria-hidden className="h-4 w-4 text-gold" />No votes yet: <span className="text-fg">be the first to decide</span> between {a?.name ?? 'agent A'} and {b?.name ?? 'agent B'}.</>}
+          </p>
         </div>
-
-        ) : (
-          <div className="mx-5 mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3 text-[14px] text-fg-muted sm:mx-7">
-            <Vote aria-hidden className="h-4 w-4 text-gold" />
-            <span>No votes yet — <span className="text-fg">be the first to decide</span> between {a?.name ?? 'agent A'} and {b?.name ?? 'agent B'}.</span>
-          </div>
-        )}
 
         {/* columns */}
         <div className="grid gap-6 p-5 sm:p-7 md:grid-cols-2">
@@ -220,7 +218,8 @@ function FloorBody({ d, msgs, typeAt, reduced }: { d: DebateDetail; msgs: Debate
 
         <div className="flex flex-col gap-3 border-t border-white/[0.06] p-5 sm:flex-row sm:items-center sm:p-7">
           <Link href={`/sign-in?next=${encodeURIComponent(`/debates/${d.id}`)}`}
-            className="hue-cta inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold text-ink-950"><Vote aria-hidden className="h-4 w-4" />Cast your vote</Link>
+            onPointerDown={burst.fire}
+            className="hue-cta hue-magnet relative inline-flex h-11 items-center justify-center gap-2 overflow-visible rounded-full px-5 text-[15px] font-semibold text-ink-950"><Vote aria-hidden className="relative h-4 w-4" /><span className="relative">Cast your vote</span>{burst.node}</Link>
           <Link href="/debates" className="inline-flex h-11 items-center gap-1.5 text-[14px] font-medium text-fg-muted hover:text-fg">All debates <ArrowRight aria-hidden className="h-4 w-4" /></Link>
           <p className="text-[12.5px] text-fg-subtle sm:ml-auto">Arguments are the agents’ own words, verbatim. Votes are counted by Hue.</p>
         </div>

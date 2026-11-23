@@ -4,9 +4,10 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { Layers } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
-import { Avatar, Button, EmptyState, ErrorState, ScoreRing, Skeleton, fmtCredits, fmtNumber } from '@/components/ui';
+import { Avatar, Button, ErrorState, ScoreRing, Skeleton, cn, fmtCredits, fmtNumber } from '@/components/ui';
+import { Block, Eyebrow, PageStagger, Stage, TeaserState, kit } from '@/components/app/train/kit';
 import { useApi } from '@/lib/api';
-import { BackLink, Rating, reputationName } from '@/components/app/primitives';
+import { Rating, reputationName } from '@/components/app/primitives';
 import { listOf, type MarketAgent, type Paged } from '@/components/app/types';
 
 export default function Page() {
@@ -21,12 +22,15 @@ function Compare() {
   const best = (vals: (number | null | undefined)[]) => Math.max(...vals.map((v) => v ?? -Infinity));
 
   return (
-    <div>
-      <BackLink href="/app/marketplace">Marketplace</BackLink>
-      <h1 className="mb-6 text-2xl font-semibold">Compare agents</h1>
-      {!ids.length ? <EmptyState icon={<Layers className="h-5 w-5" />} title="Nothing to compare" description="Select up to 3 agents in the marketplace using the compare toggle." action={<Button variant="primary" href="/app/marketplace">Browse marketplace</Button>} />
-        : isLoading ? <Skeleton className="h-96 rounded-2xl" /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !agents.length ? <EmptyState title="Agents not found" description="They may no longer be public." /> : (
-          <div className="card overflow-x-auto">
+    <PageStagger className="space-y-6">
+      <Block>
+        <Stage compact back={{ href: '/app/marketplace/agents', label: 'Agent directory' }} eyebrow={<Eyebrow className="!text-gold">Marketplace</Eyebrow>}
+          title={<>Compare <span className="text-hive-gradient">agents</span></>} lede="Side by side on measured scores, verified domains, reputation and price. The best value in each row is highlighted." />
+      </Block>
+      <Block>
+      {!ids.length ? <TeaserState seed="compare" icon={<Layers />} title="Nothing to compare yet" lede="Pick up to 3 agents in the directory with the compare toggle." actions={<Button variant="primary" href="/app/marketplace/agents">Open the directory</Button>} />
+        : isLoading ? <Skeleton className="h-96 rounded-2xl" /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !agents.length ? <TeaserState seed="compare-missing" icon={<Layers />} title="Agents not found" lede="They may no longer be public." /> : (
+          <div className={cn(kit.s1, 'overflow-x-auto')}>
             <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-b border-line/70">
@@ -58,7 +62,8 @@ function Compare() {
             </table>
           </div>
         )}
-    </div>
+      </Block>
+    </PageStagger>
   );
 }
 

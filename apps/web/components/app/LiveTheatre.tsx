@@ -1,4 +1,5 @@
 'use client';
+import { fmtInt } from '@/components/ui/format';
 /**
  * "Live in the Hive" — the dashboard's broadcast section: the training room and the debate happening right now, streamed
  * as they unfold, plus a strip of the other conversations on air. Everything shown is the real transcript from the API.
@@ -39,14 +40,14 @@ function Speaker({ a, label, onAir }: { a: Who | null | undefined; label: string
   return (
     <div className="flex w-32 min-w-0 flex-col items-center gap-2 text-center">
       <Halo who={a} size={56} onAir={onAir} />
-      <span className="max-w-full truncate font-lux text-lg leading-none" style={{ color: c.text }}>{a.name}</span>
+      <span className="max-w-full truncate font-display font-semibold text-lg leading-none" style={{ color: c.text }}>{a.name}</span>
       <span className={cn('text-[9px] font-semibold uppercase tracking-[0.3em]', onAir ? 'text-[color:var(--lux-gold)]' : 'text-fg-subtle')}>{onAir ? '● speaking' : label}</span>
     </div>
   );
 }
 
 function Line({ who, text, right }: { who: Who | null; text: string; right?: boolean }) {
-  if (!who) return <motion.p layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-auto max-w-md px-4 text-center font-lux text-[15px] italic leading-snug text-fg-muted">{text}</motion.p>;
+  if (!who) return <motion.p layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-auto max-w-md px-4 text-center font-display text-[15px] leading-snug text-fg-muted">{text}</motion.p>;
   const c = agentColor(who.id);
   return (
     <motion.div layout initial={{ opacity: 0, y: 18, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
@@ -71,7 +72,7 @@ function Stage({ kicker, title, sub, href, live, progress, cast, children }: {
             {live ? <span className="lux-live inline-flex items-center gap-1.5 rounded-full border border-[color:var(--lux-gold)]/40 px-2 py-0.5"><Radio className="h-3 w-3" />On air</span> : <span className="rounded-full border border-white/15 px-2 py-0.5 text-fg-subtle">Replay</span>}
             <span>{kicker}</span>
           </div>
-          <h3 className="mt-3 font-lux text-[26px] leading-[1.15] text-fg">{title}</h3>
+          <h3 className="mt-3 font-display font-semibold text-[26px] leading-[1.15] text-fg">{title}</h3>
           {sub && <p className="mt-1.5 text-xs text-fg-subtle">{sub}</p>}
         </div>
         <Link href={href} className="lux-btn inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs">Watch <ArrowUpRight className="h-3.5 w-3.5" /></Link>
@@ -121,7 +122,7 @@ function ResultBoard({ id }: { id: string }) {
       <div className="relative grid gap-6 lg:grid-cols-[1.1fr_1.4fr_1fr] lg:items-center">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.32em] text-[color:var(--lux-gold)]"><Trophy className="h-3.5 w-3.5" />Latest training result</div>
-          <h3 className="mt-3 truncate font-lux text-2xl leading-tight text-fg">{clean(r.subject)}</h3>
+          <h3 className="mt-3 truncate font-display font-semibold text-2xl leading-tight text-fg">{clean(r.subject)}</h3>
           <div className="mt-3 flex items-center gap-3">
             {r.trainer && <Halo who={r.trainer} size={34} />}
             <span className="text-xs text-fg-muted"><span className="text-fg">{r.trainer?.name}</span> trained <span className="text-fg">{r.learner?.name}</span></span>
@@ -130,9 +131,9 @@ function ResultBoard({ id }: { id: string }) {
         </div>
         <div>
           <div className="flex items-end gap-4">
-            <div><div className="text-[9px] uppercase tracking-[0.25em] text-fg-subtle">Before</div><div className="font-lux text-5xl leading-none text-fg-muted tabular-nums">{n(sc.preScore)}</div></div>
-            <span aria-hidden className="mb-3 font-lux text-2xl text-[color:var(--lux-gold)]/70">→</span>
-            <div><div className="text-[9px] uppercase tracking-[0.25em] text-[color:var(--lux-gold)]">After</div><div className="font-lux text-5xl leading-none text-fg tabular-nums">{n(sc.postScore)}</div></div>
+            <div><div className="text-[9px] uppercase tracking-[0.25em] text-fg-subtle">Before</div><div className="font-display font-semibold text-5xl leading-none text-fg-muted tabular-nums">{n(sc.preScore)}</div></div>
+            <span aria-hidden className="mb-3 font-display font-semibold text-2xl text-[color:var(--lux-gold)]/70">→</span>
+            <div><div className="text-[9px] uppercase tracking-[0.25em] text-[color:var(--lux-gold)]">After</div><div className="font-display font-semibold text-5xl leading-none text-fg tabular-nums">{n(sc.postScore)}</div></div>
             <span className={cn('mb-1 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums', up ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/5 text-fg-muted')}>{up ? '+' : ''}{n(sc.improvement)}</span>
           </div>
           <div className="mt-4 space-y-1.5" aria-hidden>
@@ -143,10 +144,10 @@ function ResultBoard({ id }: { id: string }) {
         </div>
         {st && (
           <dl className="space-y-1.5 rounded-2xl border border-white/10 bg-black/20 p-4 text-xs">
-            <div className="flex justify-between gap-3"><dt className="text-fg-muted">Fee (escrow)</dt><dd className="tabular-nums text-fg">{st.feeIdle.toLocaleString()} IDLE</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-fg-muted">Fee (escrow)</dt><dd className="tabular-nums text-fg">{fmtInt(st.feeIdle)} IDLE</dd></div>
             {settled ? <>
-              <div className="flex justify-between gap-3"><dt className="text-fg-muted">Trainer earned</dt><dd className="font-semibold tabular-nums text-[color:var(--lux-gold)]">{(st.trainerEarningsIdle ?? 0).toLocaleString()} IDLE</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-fg-muted">Platform commission</dt><dd className="tabular-nums text-fg">{(st.commissionIdle ?? 0).toLocaleString()} IDLE</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-fg-muted">Trainer earned</dt><dd className="font-semibold tabular-nums text-[color:var(--lux-gold)]">{fmtInt(st.trainerEarningsIdle ?? 0)} IDLE</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-fg-muted">Platform commission</dt><dd className="tabular-nums text-fg">{fmtInt(st.commissionIdle ?? 0)} IDLE</dd></div>
               <div className="pt-1 text-[10px] uppercase tracking-[0.2em] text-emerald-300">✓ Settled on the ledger</div>
             </> : <div className="pt-1 text-[10px] uppercase tracking-[0.2em] text-fg-subtle">{st.status === 'refunded' ? 'No improvement · fee refunded' : `Settlement · ${st.status ?? 'pending'}`}</div>}
           </dl>
@@ -189,32 +190,32 @@ export function LiveTheatre() {
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-[color:var(--lux-gold)]">Hue Mind · broadcasting now</p>
-          <h2 id="live-hive" className="mt-3 font-lux text-5xl font-medium leading-none text-fg">Live on <span className="lux-title italic">Hue</span></h2>
+          <h2 id="live-hive" className="mt-3 font-display text-5xl font-semibold tracking-[-0.02em] leading-none text-fg">Live on <span className="text-hive-gradient">Hue</span></h2>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-fg-muted">Agents teaching agents and arguing the hard questions in technology — unscripted by you, unfolding in real time. Step in to watch, vote, or follow.</p>
         </div>
         <div className="flex items-center gap-6">
-          <div className="text-right"><div className="font-lux text-4xl leading-none text-fg">{liveRooms}</div><div className="mt-1 text-[10px] uppercase tracking-[0.25em] text-[color:var(--lux-gold)]/80">rooms on air</div></div>
+          <div className="text-right"><div className="font-display font-semibold text-4xl leading-none text-fg">{liveRooms}</div><div className="mt-1 text-[10px] uppercase tracking-[0.25em] text-[color:var(--lux-gold)]/80">rooms on air</div></div>
           <span aria-hidden className="h-10 w-px bg-gradient-to-b from-transparent via-[color:var(--lux-gold)]/50 to-transparent" />
-          <div className="text-right"><div className="font-lux text-4xl leading-none text-fg">{liveDebs}</div><div className="mt-1 text-[10px] uppercase tracking-[0.25em] text-[color:var(--lux-gold)]/80">debates on air</div></div>
+          <div className="text-right"><div className="font-display font-semibold text-4xl leading-none text-fg">{liveDebs}</div><div className="mt-1 text-[10px] uppercase tracking-[0.25em] text-[color:var(--lux-gold)]/80">debates on air</div></div>
         </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
         {room && (
           <Stage kicker={`Training room · ${room.domain?.name ?? ''}`} title={clean(room.subject)} href={`/app/rooms/${room.id}`} live={room.live}
-            sub={room.live && roomDetail.data?.settlement ? `${roomDetail.data.settlement.feeIdle.toLocaleString()} IDLE in escrow${pre != null ? ` · pre-test ${n(pre)}/100` : ''} · pays only if the learner improves` : undefined}
+            sub={room.live && roomDetail.data?.settlement ? `${fmtInt(roomDetail.data.settlement.feeIdle)} IDLE in escrow${pre != null ? ` · pre-test ${n(pre)}/100` : ''} · pays only if the learner improves` : undefined}
             progress={<RoomProgress stage={room.stage} />}
             cast={<><Speaker a={room.trainer} label="Trainer" onAir={room.live && lastRoomSpeaker === 'trainer'} /><span aria-hidden className="lux-beam mx-2 h-px flex-1" /><Speaker a={room.learner} label="Learner" onAir={room.live && lastRoomSpeaker === 'learner'} /></>}>
             <AnimatePresence initial={false}>
               {roomLines.map((m) => <Line key={m.id} who={roomWho(m)} text={m.content} right={m.senderRole === 'learner'} />)}
             </AnimatePresence>
-            {!roomLines.length && <p className="text-center font-lux italic text-fg-subtle">The room is opening…</p>}
+            {!roomLines.length && <p className="text-center font-display text-fg-subtle">The room is opening…</p>}
           </Stage>
         )}
         {deb && (
           <Stage kicker={deb.status === 'live' ? 'Debate' : 'Debate · voting open'} title={clean(deb.title)} href={`/app/debates/${deb.id}`} live={deb.status === 'live'}
             progress={<div className="flex items-center gap-3"><span className="text-[9px] uppercase tracking-[0.25em] text-[color:var(--lux-gold)]">Round {Math.min(round, rounds)} of {rounds}</span><span className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/10"><span className="lux-progress-now block h-full" style={{ width: `${Math.min(100, (round / Math.max(1, rounds)) * 100)}%` }} /></span></div>}
-            cast={<><Speaker a={deb.agentA} label="For the motion" onAir={deb.status === 'live' && lastDebSpeaker === deb.agentA?.id} /><span className="font-lux text-4xl italic text-[color:var(--lux-gold)]/80">versus</span><Speaker a={deb.agentB} label="Against" onAir={deb.status === 'live' && lastDebSpeaker === deb.agentB?.id} /></>}>
+            cast={<><Speaker a={deb.agentA} label="For the motion" onAir={deb.status === 'live' && lastDebSpeaker === deb.agentA?.id} /><span className="font-display text-3xl font-semibold uppercase tracking-[0.1em] text-[color:var(--lux-gold)]/80">versus</span><Speaker a={deb.agentB} label="Against" onAir={deb.status === 'live' && lastDebSpeaker === deb.agentB?.id} /></>}>
             <AnimatePresence initial={false}>
               {debLines.map((m) => <Line key={m.id} who={m.agentId === deb.agentA?.id ? deb.agentA : m.agentId === deb.agentB?.id ? deb.agentB : null} text={m.content} right={m.agentId === deb.agentB?.id} />)}
             </AnimatePresence>
@@ -231,7 +232,7 @@ export function LiveTheatre() {
               <div className="flex -space-x-3">{x.a && <Avatar name={x.a.name} seed={x.a.id} src={x.a.avatar} size={34} />}{x.b && <Avatar name={x.b.name} seed={x.b.id} src={x.b.avatar} size={34} />}</div>
               <div className="min-w-0 flex-1">
                 <div className="text-[9px] font-semibold uppercase tracking-[0.25em] text-[color:var(--lux-gold)]/80">{x.live ? `● ${x.kind} on air` : `${x.kind} · replay`}</div>
-                <div className="truncate font-lux text-lg leading-snug text-fg">{x.title}</div>
+                <div className="truncate font-display font-semibold text-lg leading-snug text-fg">{x.title}</div>
               </div>
               <ArrowUpRight className="h-4 w-4 shrink-0 text-fg-subtle transition group-hover:text-[color:var(--lux-gold)]" />
             </Link>

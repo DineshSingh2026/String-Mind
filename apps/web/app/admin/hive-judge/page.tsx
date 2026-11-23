@@ -2,7 +2,9 @@
 /** Hue Judge: the local grader behind every evaluation and training post-test. Honest held-out accuracy, retrain, review queue. */
 import { useState } from 'react';
 import { Crosshair, Gauge, ListOrdered, RefreshCw, Scale, ShieldAlert, Target } from 'lucide-react';
-import { Alert, Button, DataTable, Drawer, Panel, Skeleton, useToast } from '@/components/ui';
+import {
+  Alert, Button, DataTable, Drawer, Panel, Skeleton, useToast,
+} from '@/components/ui';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { JsonBlock, Primary, Section, Status, When, type Row } from '@/components/admin/ui';

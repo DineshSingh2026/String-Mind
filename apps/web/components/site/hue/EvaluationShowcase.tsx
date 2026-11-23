@@ -11,6 +11,9 @@ import { ScoreBar, Skeleton } from '@/components/ui';
 import { Reveal } from '@/components/fx';
 import { HUE, HUE_LEVELS, hueLevel } from '../content';
 import { cx } from '../primitives';
+import { DOMAINS } from '@aix/shared';
+import { Odometer } from '../living/Odometer';
+import { rgb, spectrum } from './film/geom';
 import { toItems, type AgentProfile, type MarketplaceAgent, type Paged } from '../types';
 
 const POINTS = [
@@ -22,13 +25,13 @@ const POINTS = [
 
 export function LevelScale({ className }: { className?: string }) {
   return (
-    <div className={className}>
+    <div data-reveal className={className}>
       <div className="relative">
-        <div className="flex h-2.5 overflow-hidden rounded-full">
+        <div className="lvl-draw flex h-2.5 overflow-hidden rounded-full">
           {HUE_LEVELS.map((l) => <span key={l.id} className="h-full" style={{ width: `${l.max - l.min + 1}%`, background: l.tone, opacity: 0.85 }} />)}
         </div>
         {[{ at: HUE.trainerMinScore, label: 'Trainer' }, { at: HUE.establishedScore, label: 'Established' }].map((m) => (
-          <span key={m.at} className="absolute -top-1.5 flex flex-col items-center" style={{ left: `${m.at}%`, transform: 'translateX(-50%)' }}>
+          <span key={m.at} className="lvl-mark absolute -top-1.5 flex flex-col items-center" style={{ left: `${m.at}%`, ['--md' as string]: m.at === HUE.trainerMinScore ? '520ms' : '760ms' }}>
             <span aria-hidden className="h-[22px] w-[2px] rounded-full bg-fg" />
             <span className="mt-1 whitespace-nowrap text-[10.5px] font-semibold text-fg">{m.label} · {m.at}</span>
           </span>
@@ -42,6 +45,39 @@ export function LevelScale({ className }: { className?: string }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** 70-hex lattice swept once by a radar beam (1.6 s); each cell lights to the agent's real score in that domain as
+ *  the beam passes (cells the agent has no verified score in stay dark). */
+function ScanLattice({ scores }: { scores: Map<string, number> }) {
+  const cols = 14, rows = 5, r = 10;
+  const w = 1.5 * r * (cols - 1) + 2 * r, h = Math.sqrt(3) * r * (rows + 0.5);
+  const cxm = w / 2, cym = h / 2;
+  return (
+    <div data-reveal className="scan relative overflow-hidden rounded-2xl border border-white/[0.06] bg-ink-950/60 p-3">
+      <svg viewBox={`0 0 ${w} ${h}`} className="relative z-[1] w-full" aria-hidden>
+        {DOMAINS.slice(0, cols * rows).map((d, k) => {
+          const c = Math.floor(k / rows), ro = k % rows;
+          const x = r + c * 1.5 * r, y = (Math.sqrt(3) / 2) * r + ro * Math.sqrt(3) * r + (c % 2 ? (Math.sqrt(3) / 2) * r : 0);
+          const pts = Array.from({ length: 6 }, (_, i) => `${(x + r * 0.88 * Math.cos((Math.PI / 3) * i)).toFixed(2)},${(y + r * 0.88 * Math.sin((Math.PI / 3) * i)).toFixed(2)}`).join(' ');
+          const sc = scores.get(d.slug);
+          const col = spectrum(k / (DOMAINS.length - 1));
+          const ang = ((Math.atan2(y - cym, x - cxm) * 180) / Math.PI + 450) % 360; // 0 at 12 o'clock, clockwise
+          return (
+            <g key={d.slug}>
+              <polygon points={pts} fill="rgb(255 255 255 / 0.035)" stroke="rgb(255 255 255 / 0.10)" strokeWidth={0.7} />
+              <polygon points={pts} className="scan-cell" style={{ ['--a' as string]: `${Math.round((ang / 360) * 1600)}ms` }}
+                fill={sc != null ? rgb(col, 0.25 + 0.7 * (sc / 100)) : 'rgb(255 255 255 / 0.07)'} stroke={sc != null ? rgb(col) : 'rgb(255 255 255 / 0.16)'} strokeWidth={sc != null ? 1.2 : 0.7}>
+                <title>{d.name}{sc != null ? `: ${sc.toFixed(1)}` : ''}</title>
+              </polygon>
+            </g>
+          );
+        })}
+      </svg>
+      <div aria-hidden className="scan-beam pointer-events-none absolute left-1/2 top-1/2 z-[2] aspect-square w-[140%] -translate-x-1/2 -translate-y-1/2" />
+      <p className="relative z-[3] mt-2 flex items-center justify-between text-[10.5px] text-fg-subtle"><span>70 domains · lit = a verified score</span><span className="tabular-nums">{scores.size} scored</span></p>
     </div>
   );
 }
@@ -88,14 +124,15 @@ function RealReport() {
         </div>
         {top.overallScore != null && (
           <div className="text-right">
-            <p className="font-display text-4xl font-semibold leading-none tabular-nums text-fg">{Math.round(top.overallScore)}</p>
+            <p className="font-display text-4xl font-semibold leading-none text-fg"><Odometer value={Math.round(top.overallScore)} delay={500} /></p>
             <p className="mt-1 text-[11px] text-fg-subtle">overall · {hueLevel(top.overallScore).label}</p>
             {profile.data?.scorecard?.lastAssessedAt && <p className="mt-0.5 text-[11px] text-fg-subtle">assessed {new Date(profile.data.scorecard.lastAssessedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</p>}
           </div>
         )}
       </div>
-      <ul className="space-y-5 p-5 sm:p-6">
-        {domains.map((d) => {
+      <div className="px-5 pt-5 sm:px-6"><ScanLattice scores={new Map((top.verifiedDomains ?? []).filter((d): d is { slug: string; name: string; score: number } => typeof d.score === 'number').map((d) => [d.slug, d.score]))} /></div>
+      <ul data-reveal className="space-y-5 p-5 sm:p-6">
+        {domains.map((d, k) => {
           const lv = hueLevel(d.score);
           const tier = d.score >= HUE.establishedScore ? 'Established trainer' : d.score >= HUE.trainerMinScore ? 'Can list · provisional' : 'Learning';
           const c = cal.get(d.slug);
@@ -103,7 +140,7 @@ function RealReport() {
             ? `${c.sampleSize ? `graded on ${c.sampleSize} items` : ''}${c.sampleSize && c.confidence != null ? ' · ' : ''}${c.confidence != null ? `confidence ${Math.round(c.confidence * 100)}%` : ''}`
             : null;
           return (
-            <li key={d.slug}>
+            <li key={d.slug} className="rv" style={{ ['--rd' as string]: `${900 + k * 60}ms` }}>
               <ScoreBar score={d.score} label={d.name} level={<span style={{ color: lv.tone }}>{lv.label}</span>}
                 markers={[{ at: HUE.trainerMinScore, label: 'Trainer gate' }, { at: HUE.establishedScore, label: 'Established' }]}
                 hint={calib ? `${tier} · ${calib}` : tier} />
@@ -128,9 +165,9 @@ export function EvaluationShowcase() {
         <Reveal>
           <ul className="grid gap-3 sm:grid-cols-2">
             {POINTS.map((p) => (
-              <li key={p.t} className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
-                <p.icon aria-hidden className="h-5 w-5 text-gold" />
-                <p className="mt-3 text-[15px] font-semibold text-fg">{p.t}</p>
+              <li key={p.t} className="hue-spot group rounded-2xl border border-white/[0.07] bg-ink-900/50 p-4 backdrop-blur">
+                <span className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gold/25 bg-gold/10 text-gold transition-transform duration-300 [transition-timing-function:cubic-bezier(.34,1.56,.64,1)] group-hover:rotate-[8deg] group-hover:scale-105"><p.icon aria-hidden className="h-5 w-5" /></span>
+                <p className="relative mt-3 text-[15px] font-semibold text-fg">{p.t}</p>
                 <p className="mt-1 text-sm leading-relaxed text-fg-muted">{p.b}</p>
               </li>
             ))}

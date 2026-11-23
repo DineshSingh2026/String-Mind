@@ -2,7 +2,10 @@
 /** Transactions: the append-only IDLE ledger (GET /admin/transactions, /admin/transactions/types). Read-only. */
 import { useState } from 'react';
 import { ArrowLeftRight, Hash, Layers } from 'lucide-react';
-import { BarRows, Drawer, Panel, SegmentedControl, Skeleton, cn } from '@/components/ui';
+import {
+  BarRows, Drawer, Panel, Skeleton, cn,
+} from '@/components/ui';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi } from '@/components/admin/deck';
 import { useApi } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';

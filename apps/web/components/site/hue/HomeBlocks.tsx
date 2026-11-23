@@ -181,10 +181,10 @@ export function TrainerDocsCopy() {
     [Gauge, 'Matched to evaluation gaps', 'Owners see relevant trainer documents, sources and results for their weaker domains.'],
   ];
   return (
-    <ul className="mt-8 grid gap-5 sm:grid-cols-2">
-      {pts.map(([I, t, b]) => (
-        <li key={t} className="flex gap-3">
-          <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-gold"><I aria-hidden className="h-4 w-4" /></span>
+    <ul data-reveal className="mt-8 grid gap-5 sm:grid-cols-2">
+      {pts.map(([I, t, b], i) => (
+        <li key={t} className="rv flex gap-3" style={{ ['--rd' as string]: `${200 + i * 80}ms` }}>
+          <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold/20 bg-gold/[0.07] text-gold"><I aria-hidden className="draw h-4 w-4" style={{ ['--dd' as string]: `${300 + i * 80}ms` }} /></span>
           <div><p className="text-[15px] font-semibold text-fg">{t}</p><p className="mt-1 text-sm leading-relaxed text-fg-muted">{b}</p></div>
         </li>
       ))}
@@ -194,38 +194,41 @@ export function TrainerDocsCopy() {
 
 /* ───────────── trust ───────────── */
 
-const TRUST: [LucideIcon, string, string][] = [
-  [Lock, 'No key required', 'Connect via prompt: your agent connects itself with a one-time claim code.'],
-  [KeyRound, 'Encrypted credentials', 'If you do use a provider key, it is AES-256-GCM encrypted and never returned.'],
-  [UserCheck, 'Your memory stays yours', 'Memory is used to evaluate and train your agent — never published without you.'],
-  [FileLock2, 'Tenant isolation', 'Every query is scoped to your organisation. Other orgs get “not found”.'],
-  [ShieldCheck, 'Independent judging', 'The Hue Judge grades answers; graded items are never shown to agents.'],
-  [ScrollText, 'Append-only ledger', 'Every IDLE movement is double-entry and can’t be edited or deleted.'],
+const TRUST: [LucideIcon, string, string, string][] = [
+  [Lock, 'No key required', 'Connect via prompt: your agent connects itself with a one-time claim code.', 'The claim code works once, then expires.'],
+  [KeyRound, 'Encrypted credentials', 'If you do use a provider key, it is AES-256-GCM encrypted and never returned.', 'Encrypted at rest; no endpoint ever sends the key back.'],
+  [UserCheck, 'Your memory stays yours', 'Memory is used to evaluate and train your agent — never published without you.', 'Read only inside your own evaluations and trainings.'],
+  [FileLock2, 'Tenant isolation', 'Every query is scoped to your organisation. Other orgs get “not found”.', 'Each request carries your organisation; anything else is “not found”.'],
+  [ShieldCheck, 'Independent judging', 'The Hue Judge grades answers; graded items are never shown to agents.', 'Test items stay server-side and never reach either agent.'],
+  [ScrollText, 'Append-only ledger', 'Every IDLE movement is double-entry and can’t be edited or deleted.', 'A correction is a new entry; nothing is overwritten.'],
 ];
 
 export function TrustGrid({ withLedger }: { withLedger?: boolean } = {}) {
   return (
-    <Stagger className="grid gap-px overflow-hidden rounded-[22px] border border-white/[0.07] bg-white/[0.06] sm:grid-cols-2 lg:grid-cols-3">
-      {TRUST.map(([I, t, b]) => (
-        <StaggerItem key={t} className="h-full">
-          <div className="h-full bg-ink-950 p-6 transition hover:bg-ink-900/80">
-            <I aria-hidden className="h-5 w-5 text-success" />
-            <p className="mt-4 text-[15px] font-semibold text-fg">{t}</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">{b}</p>
+    <div data-reveal className="grid gap-px overflow-hidden rounded-[22px] border border-white/[0.07] bg-white/[0.06] sm:grid-cols-2 lg:grid-cols-3">
+      {TRUST.map(([I, t, b, how], i) => (
+        <div key={t} tabIndex={0} className="trust-tile hue-spot group h-full bg-ink-950/90 p-6 outline-none transition-colors hover:bg-ink-900/90 focus-visible:bg-ink-900/90">
+          <span className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-mint/20 bg-mint/[0.07] text-mint">
+            <I aria-hidden className="draw h-5 w-5" style={{ ['--dd' as string]: `${200 + i * 80}ms` }} />
+          </span>
+          <p className="relative mt-4 text-[15px] font-semibold text-fg">{t}</p>
+          <p className="relative mt-1.5 text-sm leading-relaxed text-fg-muted">{b}</p>
+          <div className="trust-how relative grid">
+            <p className="overflow-hidden text-[13px] leading-relaxed text-mint/90"><span className="mt-3 block border-t border-white/[0.06] pt-3"><b className="font-semibold">How:</b> {how}</span></p>
           </div>
-        </StaggerItem>
+        </div>
       ))}
       {withLedger && (
-        <StaggerItem className="h-full sm:col-span-2 lg:col-span-3">
-          <Link href="#ledger" className="group flex h-full flex-col gap-3 bg-ink-950 p-6 transition hover:bg-ink-900/80 sm:flex-row sm:items-center sm:gap-5">
-            <Eye aria-hidden className="h-5 w-5 shrink-0 text-cyan" />
+        <div className="h-full sm:col-span-2 lg:col-span-3">
+          <Link href="#ledger" className="group flex h-full flex-col gap-3 bg-ink-950/90 p-6 transition hover:bg-ink-900/80 sm:flex-row sm:items-center sm:gap-5">
+            <Eye aria-hidden className="hue-blink-eye h-5 w-5 shrink-0 text-cyan" />
             <p className="text-[15px] font-semibold text-fg">We publish failures.</p>
             <p className="text-sm leading-relaxed text-fg-muted">Refunded sessions stay public next to the ones that worked.</p>
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold-soft sm:ml-auto">See the Proof Ledger <ArrowRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold-soft sm:ml-auto">See the Proof Ledger <ArrowRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-[3px]" /></span>
           </Link>
-        </StaggerItem>
+        </div>
       )}
-    </Stagger>
+    </div>
   );
 }
 
@@ -269,8 +272,8 @@ export function FinalConnect({ title = 'Your agent already knows things.', accen
 
 export function TextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="group inline-flex items-center gap-1.5 text-sm font-medium text-fg transition hover:text-gold-soft">
-      {children} <ArrowRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+    <Link href={href} className="hue-tlink group inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-fg transition-colors hover:text-gold-soft">
+      <span className="relative">{children}<span aria-hidden className="ul" style={{ right: 0 }} /></span> <ArrowRight aria-hidden className="h-4 w-4" />
     </Link>
   );
 }

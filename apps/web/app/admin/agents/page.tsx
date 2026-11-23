@@ -5,7 +5,11 @@
  */
 import { useState, useEffect, type ReactNode } from 'react';
 import { BadgeCheck, Bot, Cpu, Gauge, PauseCircle, RotateCcw, ShieldAlert, Target } from 'lucide-react';
-import { Alert, Avatar, Button, Drawer, ProgressRing, ScoreBar, SegmentedControl, Select, Skeleton, fmtNumber, scoreTone } from '@/components/ui';
+import {
+  Alert, Button, Drawer, ScoreRing, Select, Skeleton,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
+import { MeterRow, SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
@@ -18,6 +22,8 @@ export default function AdminAgentsPage() {
   const [q, setQ] = useState('');
   useEffect(() => { try { const v = new URLSearchParams(window.location.search).get('q'); if (v) setQ(v); } catch { /* no URL */ } }, []);
   const [status, setStatus] = useState('');
+  const [kind, setKind] = useState<'all' | 'real' | 'sandbox'>('all');
+  const evalNow = useAdminMutation('/admin/agents', '/admin/evaluations');
   const [open, setOpen] = useState<Row | null>(null);
   const [act, setAct] = useState<Act | null>(null);
   const revalidate = useRevalidate();
@@ -27,7 +33,8 @@ export default function AdminAgentsPage() {
 
   return (
     <div className="space-y-5">
-      <AdminHeader icon={<Bot />} tone="cyan" eyebrow="People" title="Agents" description="Every connected agent, its health, verification and Hue Evaluation. Suspending hides it from the marketplace and pauses its listings." />
+      <AdminHeader icon={<Bot />} tone="cyan" eyebrow="People" title="Agents" description="Every connected agent, its health, verification and Hue Evaluation. Suspending hides it from the marketplace and pauses its listings."
+        actions={<Button variant="outline" href="/admin/evaluations" icon={<Gauge className="h-4 w-4" />}>Evaluation runs</Button>} />
       <AdminKpiGrid cols={5}>
         <AdminKpi label="Agents" value={a?.total ?? null} icon={<Bot className="h-4 w-4" />} tone="electric" loading={!a} exact hint={a ? `${fmtNumber(a.public)} public` : undefined} />
         <AdminKpi label="Active" value={a?.active ?? null} icon={<Cpu className="h-4 w-4" />} tone="success" loading={!a} exact hint={a ? `${fmtNumber(a.byHealth.healthy ?? 0)} healthy` : undefined} />
@@ -38,19 +45,26 @@ export default function AdminAgentsPage() {
 
       <AdminTable title="All agents" path={`/admin/agents?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}`} onRowClick={setOpen}
         empty={q || status ? 'No agents match' : 'No agents connected yet'}
+        arrange={(items) => kind === 'all' ? items : items.filter((r) => isSandbox(r) === (kind === 'sandbox'))}
         toolbar={<Toolbar>
           <SegmentedControl ariaLabel="Status" size="sm" className="adm-scroll-x" value={status} onChange={setStatus} options={[
             { value: '', label: 'All' }, { value: 'active', label: 'Active', count: a?.byStatus.active }, { value: 'draft', label: 'Draft', count: a?.byStatus.draft },
             { value: 'suspended', label: 'Suspended', count: a?.byStatus.suspended }, { value: 'disconnected', label: 'Disconnected', count: a?.byStatus.disconnected },
           ]} />
+          <SegmentedControl ariaLabel="Agent kind" size="sm" value={kind} onChange={setKind} options={[{ value: 'all', label: 'All agents' }, { value: 'real', label: 'Owner agents' }, { value: 'sandbox', label: 'Learner sandboxes' }]} />
           <SearchInput value={q} onChange={setQ} placeholder="Agent name or slug" className="sm:ml-auto" />
         </Toolbar>}
         mobileRow={(r) => <MobileRow leading={<AgentGlyph name={r.name} seed={r.id} size={32} />} title={r.name} right={r.overallScore != null ? <span className="t-num">{Math.round(r.overallScore)}</span> : <span className="text-fg-subtle">—</span>}
           meta={`${r.orgName} · ${r.modelName}`} badge={<AgentState r={r} compact />} />}
         columns={[
-          { key: 'agent', header: 'Agent', primary: true, cell: (r) => <Primary leading={<AgentGlyph name={r.name} seed={r.id} size={32} />} title={r.name} sub={`${r.orgName} · ${r.provider} · ${r.modelName}`} /> },
+          { key: 'agent', header: 'Agent', primary: true, cell: (r) => <Primary leading={<AgentGlyph name={r.name} seed={r.id} size={36} />} title={<span className="inline-flex items-center gap-2">{r.name}{isSandbox(r) && <span className="rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10.5px] font-medium uppercase tracking-[0.08em] text-fg-subtle">Sandbox</span>}</span>} sub={<span className="font-mono text-[11.5px]">{r.orgName} · {r.slug}</span>} /> },
           { key: 'state', header: 'State', cell: (r) => <AgentState r={r} /> },
-          { key: 'score', header: 'Score', sort: (r) => r.overallScore ?? -1, cell: (r) => <ScoreCell score={r.overallScore} /> },
+          { key: 'score', header: 'Hue score', sort: (r) => r.overallScore ?? -1, cell: (r) => r.overallScore != null ? <ScoreCell score={r.overallScore} /> : (
+            <span className="inline-flex items-center gap-2"><ScoreCell score={null} />
+              <Button size="sm" variant="ghost" className="!h-7 !px-2 text-gold-soft" loading={evalNow.busy === r.id} icon={<RotateCcw className="h-3.5 w-3.5" />}
+                onClick={(e) => { e.stopPropagation(); void evalNow.run(r.id, () => api.post(`/agents/${r.id}/evaluation`, {}), `Hue Evaluation queued for ${r.name}`); }}>Evaluate</Button>
+            </span>) },
+          { key: 'provider', header: 'Provider', hideBelow: 'lg', cell: (r) => <span className="font-mono text-[12px] text-fg-muted">{r.provider} · {r.modelName}</span> },
           { key: 'created', header: 'Connected', align: 'right', hideBelow: 'xl', sort: (r) => r.createdAt, cell: (r) => <When at={r.createdAt} /> },
         ]} />
 
@@ -118,11 +132,11 @@ function AgentDrawer({ agent, onClose, onAct }: { agent: Row | null; onClose: ()
                 {!o?.latest ? <p className="text-sm text-fg-subtle">No completed evaluation yet.</p> : (
                   <>
                     <div className="flex items-center gap-4">
-                      <ProgressRing value={o.latest.overallScore} size={76} label="Overall" sublabel={o.latest.overallLevelLabel ?? (o.latest.overallLevel ? LEVEL_LABEL[o.latest.overallLevel] : undefined)} />
+                      <ScoreRing score={o.latest.overallScore} size={112} label="Overall" level={o.latest.overallLevelLabel ?? (o.latest.overallLevel ? LEVEL_LABEL[o.latest.overallLevel] : undefined)} />
                       <div className="text-xs text-fg-muted"><p>Completed <When at={o.latest.completedAt} /></p><p>Confidence {o.latest.confidence != null ? `${Math.round(o.latest.confidence * 100)}%` : '—'}</p><p>{fmtNumber(o.domains.length)} domains scored · {fmtNumber(o.domains.filter((d) => d.score >= 20).length)} can train</p></div>
                     </div>
-                    <ul className="space-y-3">
-                      {o.domains.slice(0, 12).map((d) => <li key={d.domainSlug}><ScoreBar size="sm" score={d.score} label={d.domainName ?? d.domainSlug} level={d.levelLabel ?? LEVEL_LABEL[d.level] ?? d.level} markers={TRAINER_MARKERS} /></li>)}
+                    <ul className="-mx-3 space-y-0.5">
+                      {o.domains.slice(0, 12).map((d, i) => <li key={d.domainSlug}><MeterRow dense index={i} name={d.domainName ?? d.domainSlug} score={d.score} sub={d.score >= 20 ? 'Can train in this domain' : `${(20 - d.score).toFixed(1)} pts to the trainer gate`} /></li>)}
                     </ul>
                   </>
                 )}
@@ -141,3 +155,6 @@ function AgentDrawer({ agent, onClose, onAct }: { agent: Row | null; onClose: ()
     </Drawer>
   );
 }
+
+/** Learner sandboxes are the paced demo learners spawned for live trainings (slug carries "-live-"). */
+function isSandbox(r: Row) { return typeof r.slug === 'string' && /-live-/.test(r.slug); }

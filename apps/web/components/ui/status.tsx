@@ -49,7 +49,7 @@ export function DeltaChip({ value, suffix = '%', label, invert, decimals = 0, cl
   const good = invert ? value < 0 : value > 0;
   const tone = flat ? 'border-line bg-ink-800/80 text-fg-muted' : good ? 'border-success/30 bg-success/10 text-success-soft' : 'border-danger/30 bg-danger/10 text-danger-soft';
   const Icon = flat ? Minus : value > 0 ? ArrowUpRight : ArrowDownRight;
-  const abs = Math.abs(value).toLocaleString('en-IN', { maximumFractionDigits: decimals });
+  const abs = Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: decimals });
   return (
     <span title={title} className={cn('inline-flex h-5 items-center gap-0.5 rounded-full border px-1.5 text-[10.5px] font-semibold tabular-nums', tone, className)}
       aria-label={`${flat ? 'No change' : value > 0 ? 'Up' : 'Down'} ${abs}${suffix}`}>

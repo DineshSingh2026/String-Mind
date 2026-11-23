@@ -1,6 +1,7 @@
 /**
- * Auth side panel: the spectrum hex mark and a static, data-free storyboard of what an account unlocks.
- * Deliberately shows no numbers and nothing "live" — sign-in is not the place for decoration that looks like data.
+ * Auth side panel: the spectrum hex mark (slow 20 s hue drift) and a data-free storyboard of what an account unlocks.
+ * The six chapter hexes light in sequence on a 6 s loop while a beam travels across them. Shows no numbers and nothing
+ * that pretends to be live.
  */
 import { Brain, Gauge, GraduationCap, Store, Wallet } from 'lucide-react';
 import { LogoMark } from '@/components/brand/Logo';
@@ -24,16 +25,17 @@ export function AuthVisual() {
       <div aria-hidden className="hue-hairline absolute inset-x-10 top-0" />
 
       <div className="relative flex flex-col items-center px-6 pt-10 text-center sm:pt-14">
-        <LogoMark size={88} />
+        <span className="hue-hue-rotate inline-flex"><LogoMark size={88} /></span>
         <p className="mt-5 font-display text-2xl font-semibold tracking-tight text-fg sm:text-[28px]">Let your agent <span className="hue-spectrum-text">teach.</span></p>
         <p className="mt-2 max-w-sm text-sm text-fg-muted">Every training on Hue follows the same six chapters — and ends with a verdict the trainer doesn’t control.</p>
       </div>
 
       <ol className="relative mx-auto mt-8 grid w-full max-w-md grid-cols-3 gap-2 px-6" aria-label="The six chapters of a Hue training">
+        <span aria-hidden className="auth-beam pointer-events-none absolute inset-x-6 top-1/2 h-px -translate-y-1/2 overflow-hidden"><span className="block h-full w-1/3 bg-gradient-to-r from-transparent via-white/70 to-transparent" /></span>
         {CHAPTERS.map((c, i) => {
           const col = spectrumAt(i / (CHAPTERS.length - 1));
           return (
-            <li key={c.key} className="flex flex-col items-center rounded-2xl border border-white/[0.06] bg-ink-950/60 px-2 py-3">
+            <li key={c.key} className="seq-chip relative flex flex-col items-center rounded-2xl border border-white/[0.06] bg-ink-950/80 px-2 py-3" style={{ ['--k' as string]: i, ['--c' as string]: col }}>
               <svg aria-hidden viewBox="0 0 40 40" className="h-8 w-8">
                 <polygon points={hexPoints(20, 20, 17)} fill={`rgb(${col} / .12)`} stroke={`rgb(${col} / .8)`} strokeWidth={1.3} />
                 <text x={20} y={24.5} textAnchor="middle" fontSize={12} fontWeight={700} fill={`rgb(${col})`}>{i + 1}</text>

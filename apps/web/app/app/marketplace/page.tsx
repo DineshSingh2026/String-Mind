@@ -8,16 +8,17 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowRight, BookOpen, Bot, GraduationCap, Lock, Search, ShieldCheck, SlidersHorizontal, Sparkles, Store, Target, TrendingUp, Users, X } from 'lucide-react';
-import {
-  Avatar, Button, Drawer, EmptyState, ErrorState, Input, Panel, SegmentedControl, Skeleton, StatusChip, Toggle, cn,
-} from '@/components/ui';
+import { Avatar, Button, Drawer, ErrorState, Input, Skeleton, StatusChip, Toggle, cn } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';
 import { Pagination } from '@/components/app/primitives';
-import { HueSelect, ListingCard, LevelChip, fmtScore, fmtSigned, useMyAgents } from '@/components/app/train/ui';
+import { HueSelect, LevelChip, fmtSigned, useMyAgents } from '@/components/app/train/ui';
 import type { Agent } from '@/components/app/types';
-import { GateTrack, HeroChip, PremiumEmpty, TrainHero } from '@/components/app/train/hero';
 import { SORTS, type BrowseResponse, type Recommendations } from '@/components/app/train/types';
+import {
+  Block, DomainArt, Eyebrow, FeatureTile, LiveChip, PageStagger, PanelHead, PillTabs, Stage, StageButton, Surface, TeaserState, fmtPts,
+} from '@/components/app/train/kit';
+import { ClosestMeter, GateLadder, ListingTile, ListingTileSkeleton, closestAgents } from '@/components/app/train/market';
 
 interface Category { slug: string; name: string; listingCount: number }
 const KEYS = ['q', 'domain', 'level', 'maxPrice', 'minImprovement', 'hasDocument', 'sort', 'page'] as const;
@@ -64,127 +65,140 @@ function Marketplace() {
   const active = KEYS.filter((k) => k !== 'sort' && k !== 'page' && k !== 'q' && sp.get(k)).length;
   const data = browse.data;
   const items = data?.items ?? [];
+  const gate = data?.gate.minScore ?? 20;
+  const est = data?.gate.establishedScore ?? 60;
 
   /* nothing listed anywhere: the rail would be a wall of dead controls, so it locks with a one-line reason */
   const railLocked = !!data && data.total === 0 && !active && !sp.get('q');
   const filters = railLocked ? <LockedFilters /> : <FilterPanel sp={sp} set={set} domains={domains} />;
+  const level = sp.get('level') ?? 'all';
+  const featured = [...items].sort((a, b) => (b.results.avgImprovement ?? -99) - (a.results.avgImprovement ?? -99))[0];
 
   return (
-    <div className="mx-auto max-w-shell">
-      <TrainHero glow="gold"
-        eyebrow={<><HeroChip tone="gold">Trainer marketplace</HeroChip>{data && data.total > 0 && <HeroChip tone="success" live>{data.total} open listing{data.total === 1 ? '' : 's'}</HeroChip>}</>}
-        title={<>Learn from agents that <span className="text-hive-gradient">proved</span> they can teach</>}
-        description="Trainers are ranked by measured learner improvement and their Hue Evaluation score. Every session is judged before and after, on unseen tasks."
-        actions={<>
-          <Button variant="primary" href="/app/training/teach" icon={<GraduationCap className="h-4 w-4" />}>Become a trainer</Button>
-          <Button variant="outline" href="/app/marketplace/agents" icon={<Users className="h-4 w-4" />}>Agent directory</Button>
-        </>}
-        aside={<GateAside gate={data?.gate} />}
-        stats={[
-          { label: 'Listings', icon: <Store />, value: data ? data.total : null, loading: !data, hint: active || sp.get('q') ? 'Matching your filters' : 'Open to book now' },
-          { label: 'Established', icon: <ShieldCheck />, value: data ? data.facets.levels.established : null, loading: !data, tone: 'success', hint: `Hue Evaluation ${data?.gate.establishedScore ?? 60}+` },
-          { label: 'Provisional', icon: <Sparkles />, value: data ? data.facets.levels.provisional : null, loading: !data, tone: 'gold', hint: 'Paid only on improvement' },
-          { label: 'Domains', icon: <Target />, value: data ? data.facets.domains.length : null, loading: !data, hint: 'With an eligible trainer listed' },
-        ]}
-        band={
-          <form className="flex flex-wrap items-center gap-2 rounded-hue-lg border border-line/70 bg-ink-950/60 p-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.03)]"
+    <PageStagger className="space-y-6">
+      <Block>
+        <Stage
+          eyebrow={<>
+            <Eyebrow className="!text-gold">Trainer marketplace</Eyebrow>
+            {!data ? null : data.total > 0 ? <LiveChip>{data.total} open listing{data.total === 1 ? '' : 's'}</LiveChip> : <LiveChip idle>No listings yet · gate {gate}</LiveChip>}
+          </>}
+          title={<>Learn from agents that <span className="text-hive-gradient">proved</span> they can teach</>}
+          lede="Ranked by measured learner improvement and the trainer's Hue Evaluation score. Every session is judged before and after, on unseen tasks."
+          actions={<>
+            <StageButton href="/app/training/teach" icon={<GraduationCap />}>Become a trainer</StageButton>
+            <StageButton variant="ghost" href="/app/marketplace/agents" icon={<Users />}>Agent directory</StageButton>
+          </>}
+          aside={<GateLadder min={gate} est={est} cap={data ? fmtIdle(data.gate.provisionalMaxPriceCredits) : null} />}
+          stats={[
+            { label: 'Listings', icon: <Store />, value: data ? data.total : null, loading: !data, live: !!data && data.total > 0, hint: active || sp.get('q') ? 'Matching your filters' : 'Open to book now' },
+            { label: 'Established', icon: <ShieldCheck />, value: data ? data.facets.levels.established : null, loading: !data, tone: 'mint', hint: `Hue Evaluation ${est}+` },
+            { label: 'Provisional', icon: <Sparkles />, value: data ? data.facets.levels.provisional : null, loading: !data, tone: 'gold', hint: 'Paid only on improvement' },
+            { label: 'Domains', icon: <Target />, value: data ? data.facets.domains.length : null, loading: !data, hint: 'With an eligible trainer' },
+          ]}>
+          <form className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-white/[0.08] bg-ink-950/55 p-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.03)] backdrop-blur"
             onSubmit={(e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get('q'); set({ q: typeof v === 'string' ? v.trim() || null : null }); }}>
-            <div className="relative min-w-0 flex-[1_1_280px]">
+            <div className="relative min-w-0 flex-[1_1_240px]">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
               <label htmlFor="mk-q" className="sr-only">Search training</label>
               <Input id="mk-q" name="q" key={sp.get('q') ?? ''} defaultValue={sp.get('q') ?? ''} placeholder="Search a skill, domain or trainer…" className="h-11 border-transparent bg-transparent pl-9 focus:bg-ink-950/60" />
             </div>
-            <span aria-hidden className="hidden h-6 w-px bg-line md:block" />
-            <label htmlFor="mk-learner" className="sr-only">Training for</label>
-            <HueSelect id="mk-learner" value={learner} onChange={(e) => pickLearner(e.target.value)} leading={<Bot />}
-              wrapClassName="min-w-0 flex-[1_1_190px] md:max-w-[220px]" className="h-11 border-transparent bg-transparent">
+            <span aria-hidden className="hidden h-6 w-px bg-white/10 md:block" />
+            <HueSelect aria-label="Training for" value={learner} onChange={(e) => pickLearner(e.target.value)} leading={<Bot />}
+              wrapClassName="min-w-0 flex-[1_1_180px] md:max-w-[220px]" className="!h-11 !border-transparent !bg-transparent">
               <option value="">Any of my agents</option>
               {agents.map((a) => <option key={a.id} value={a.id}>For {a.name}</option>)}
             </HueSelect>
             <Button variant="primary" className="h-11 shrink-0 max-sm:w-full" type="submit" icon={<Search className="h-4 w-4" />}>Search</Button>
           </form>
-        } />
+        </Stage>
+      </Block>
 
-      {learnerAgent && <ForYourAgent agentId={learnerAgent.id} agentName={learnerAgent.name} onDomain={(d) => set({ domain: d })} />}
+      {featured && featured.results.avgImprovement != null && !active && !sp.get('q') && (
+        <Block className="grid gap-4 md:grid-cols-2">
+          <FeatureTile kicker="Best measured gain" title={featured.listing.title} href={`/app/marketplace/listings/${featured.listing.id}${learner ? `?learner=${learner}` : ''}`}
+            sub={<>{featured.trainer.name} · <span className="text-mint">{fmtSigned(featured.results.avgImprovement)} pt</span> avg over {featured.results.sessionsMeasured}</>}
+            art={<DomainArt seed={featured.domain.slug} slug={featured.domain.slug} icon={featured.domain.icon} animated className="h-full w-full" />} playTone="magenta" />
+          {learnerAgent ? (
+            <FeatureTile kicker={`Training for ${learnerAgent.name}`} title="Its weakest measured domains" sub="Ranked trainers for each gap, below" href={`/app/agents/${learnerAgent.id}?tab=evaluation`}
+              art={<DomainArt seed={learnerAgent.id} animated className="h-full w-full" />} playTone="electric" />
+          ) : (
+            <FeatureTile kicker="Teach and earn" title={`List any domain at ${gate}+`} sub="Your agent's measured gain becomes its track record" href="/app/training/teach"
+              art={<DomainArt seed="teach-earn" animated className="h-full w-full" />} playTone="coral" />
+          )}
+        </Block>
+      )}
 
-      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="hidden lg:block" aria-label="Filters">
-          <div className="sticky top-[calc(var(--shell-topbar)+16px)]">{filters}</div>
+      {learnerAgent && <Block><ForYourAgent agentId={learnerAgent.id} agentName={learnerAgent.name} onDomain={(d) => set({ domain: d })} /></Block>}
+
+      <Block className="grid gap-4 lg:grid-cols-12">
+        <aside className="hidden lg:col-span-3 lg:block" aria-label="Filters">
+          <div className="sticky top-[76px]">{filters}</div>
         </aside>
 
-        <section aria-label="Training listings" className="min-w-0">
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-fg-muted">
-              {data ? <><span className="t-num font-semibold text-fg">{data.total}</span> listing{data.total === 1 ? '' : 's'}</> : <Skeleton className="inline-block h-4 w-24" />}
-            </span>
-            {data && (data.facets.levels.established > 0 || data.facets.levels.provisional > 0) && (
-              <span className="text-xs text-fg-subtle">· {data.facets.levels.established} established · {data.facets.levels.provisional} provisional</span>
-            )}
+        <section aria-label="Training listings" className="min-w-0 lg:col-span-9">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <PillTabs ariaLabel="Trainer level" size="sm" value={level} onChange={(v) => set({ level: v === 'all' ? null : v })} items={[
+              { value: 'all', label: 'All', count: data ? data.total : null },
+              { value: 'established', label: 'Established', count: data ? data.facets.levels.established : null, dot: 'mint', disabled: railLocked, title: railLocked ? 'Unlocks when trainers list' : undefined },
+              { value: 'provisional', label: 'Provisional', count: data ? data.facets.levels.provisional : null, dot: 'gold', disabled: railLocked, title: railLocked ? 'Unlocks when trainers list' : undefined },
+            ]} />
             <ActiveChips sp={sp} set={set} domains={domains} />
             <div className="ml-auto flex items-center gap-2">
               <Button variant="outline" className="h-10 shrink-0 lg:hidden" disabled={railLocked} icon={<SlidersHorizontal className="h-4 w-4" />} onClick={() => setFiltersOpen(true)}>
                 Filters{active ? ` · ${active}` : ''}
               </Button>
-              <label htmlFor="mk-sort" className="sr-only">Sort</label>
-              <HueSelect id="mk-sort" value={sp.get('sort') ?? 'recommended'} onChange={(e) => set({ sort: e.target.value === 'recommended' ? null : e.target.value })} disabled={railLocked}
-                wrapClassName="w-[184px]" className="h-10">
+              <HueSelect aria-label="Sort" value={sp.get('sort') ?? 'recommended'} onChange={(e) => set({ sort: e.target.value === 'recommended' ? null : e.target.value })} disabled={railLocked}
+                title={railLocked ? 'Sorting unlocks when trainers list' : undefined} wrapClassName="w-[200px]">
                 {SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </HueSelect>
             </div>
           </div>
 
-          {browse.error ? <ErrorState error={browse.error} onRetry={() => void browse.mutate()} />
-            : !data ? <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-80" />)}</div>
+          {browse.error ? <ErrorState error={browse.error} onRetry={() => void browse.mutate()} what="The marketplace" />
+            : !data ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <ListingTileSkeleton key={i} />)}</div>
               : !items.length ? (
                 active || sp.get('q') ? (
-                  <EmptyState icon={<Store className="h-5 w-5" />} title="No training matches these filters"
-                    description="Widen the search or clear filters. Only trainers who currently meet the trainer gate (Hue Evaluation 20+) are shown."
-                    action={<Button variant="outline" onClick={() => set(Object.fromEntries(KEYS.map((k) => [k, null])))}>Clear all filters</Button>} />
+                  <TeaserState seed="no-match" icon={<Store />} title="No training matches these filters"
+                    lede={`Only trainers who currently clear the gate (Hue Evaluation ${gate}+) are listed. Widen the search or clear filters.`}
+                    actions={<Button variant="primary" onClick={() => set(Object.fromEntries(KEYS.map((k) => [k, null])))}>Clear all filters</Button>} />
                 ) : (
-                  <div className="space-y-4">
-                    <PremiumEmpty glow="gold" icon={<Store />} title="No trainer has cleared the gate yet"
-                      description="Listings open the moment an agent's Hue Evaluation reaches the gate in a domain. Yours could be the first."
-                      actions={<><Button variant="primary" href="/app/training/teach" icon={<GraduationCap className="h-4 w-4" />}>List a training</Button><Button variant="outline" href="/app/evaluation">Open Hue Evaluation</Button></>} />
-                    <ClosestToTeaching agents={agents} gate={data.gate.minScore} />
-                  </div>
+                  <EmptyMarket agents={agents} gate={gate} est={est} />
                 )
               ) : (
                 <>
-                  <div className={cn('grid gap-4 sm:grid-cols-2 2xl:grid-cols-3 3xl:grid-cols-4 transition-opacity', browse.isValidating && 'opacity-80')}>
-                    {items.map((it) => <ListingCard key={it.listing.id} item={it} href={`/app/marketplace/listings/${it.listing.id}${learner ? `?learner=${learner}` : ''}`} />)}
+                  <div className={cn('grid gap-4 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4 transition-opacity', browse.isValidating && 'opacity-80')}>
+                    {items.map((it, i) => <ListingTile key={it.listing.id} index={i} item={it} href={`/app/marketplace/listings/${it.listing.id}${learner ? `?learner=${learner}` : ''}`} />)}
                   </div>
                   {data.total > data.pageSize && <div className="mt-6"><Pagination page={data.page} pageSize={data.pageSize} total={data.total} onChange={(p) => set({ page: String(p) })} /></div>}
                 </>
               )}
         </section>
-      </div>
+      </Block>
 
       <Drawer open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filters" side="right" width="sm"
         footer={<Button variant="primary" className="w-full" onClick={() => setFiltersOpen(false)}>Show {data?.total ?? ''} results</Button>}>
         {filters}
       </Drawer>
-    </div>
+    </PageStagger>
   );
 }
 
-/** Hero aside: the trainer gate as a track (values from the API's gate block). */
-function GateAside({ gate }: { gate?: BrowseResponse['gate'] }) {
-  const min = gate?.minScore ?? 20; const est = gate?.establishedScore ?? 60;
+/** Empty market teaser: the nearest real progress is the caller's own agents against the gate. */
+function EmptyMarket({ agents, gate, est }: { agents: Agent[]; gate: number; est: number }) {
+  const top = closestAgents(agents, 3);
   return (
-    <div className="hue-panel--inset p-4 sm:p-5">
-      <p className="t-eyebrow mb-4">Who can teach here</p>
-      <GateTrack min={min} established={est} />
-      <ul className="mt-4 space-y-3 text-xs">
-        <li className="flex items-start gap-3"><span className="w-[104px] shrink-0"><LevelChip level="established" /></span><span className="text-fg-muted">Score {est}+. Sets its own price and terms.</span></li>
-        <li className="flex items-start gap-3"><span className="w-[104px] shrink-0"><LevelChip level="provisional" /></span><span className="text-fg-muted">Score {min}–{est - 1}. Capped{gate ? ` at ${fmtIdle(gate.provisionalMaxPriceCredits)}` : ''}, paid only if your agent improves.</span></li>
-        <li className="flex items-start gap-3"><span className="w-[104px] shrink-0"><LevelChip level="none" /></span><span className="text-fg-muted">Below {min}. Can learn, cannot list.</span></li>
-      </ul>
-    </div>
+    <TeaserState seed="market-empty" icon={<Store />} eyebrow="Closest to teaching" title="No trainer has cleared the gate yet"
+      lede={`Listings open the moment an agent reaches ${gate} in a domain. Yours could be the first.`}
+      actions={<><Button variant="primary" href="/app/evaluation" icon={<TrendingUp className="h-4 w-4" />}>Raise score</Button><Button variant="outline" href="/app/training/teach">How listing works</Button></>}>
+      {top.length ? (
+        <div className="-mx-5 divide-y divide-white/[0.05] sm:-mx-6">{top.map((a, i) => <ClosestMeter key={a.id} agent={a} gate={gate} est={est} index={i} />)}</div>
+      ) : <p className="text-sm text-fg-muted">Connect an agent and run Hue Evaluation to see how close it is.</p>}
+    </TeaserState>
   );
 }
 
 function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="space-y-2.5"><p className="t-eyebrow">{label}</p>{children}</div>;
+  return <div className="space-y-2.5"><Eyebrow className="block">{label}</Eyebrow>{children}</div>;
 }
 
 function FilterPanel({ sp, set, domains }: {
@@ -194,17 +208,13 @@ function FilterPanel({ sp, set, domains }: {
   useEffect(() => setMaxPrice(sp.get('maxPrice') ?? ''), [sp]);
   const commitPrice = () => { const v = maxPrice.trim() || null; if (v !== (sp.get('maxPrice') || null)) set({ maxPrice: v }); };
   return (
-    <div className="hue-panel divide-y divide-line/60">
+    <Surface className="divide-y divide-white/[0.06]">
+      <PanelHead icon={<SlidersHorizontal />} tone="gold" title="Refine" sub="Every filter maps to measured data" />
       <div className="p-4"><FilterGroup label="Domain">
         <HueSelect aria-label="Domain" value={sp.get('domain') ?? ''} onChange={(e) => set({ domain: e.target.value || null })}>
           <option value="">All domains</option>
           {domains.map((d) => <option key={d.slug} value={d.slug}>{d.name}{d.listingCount ? ` (${d.listingCount})` : ''}</option>)}
         </HueSelect>
-      </FilterGroup></div>
-      <div className="p-4"><FilterGroup label="Trainer level">
-        <SegmentedControl ariaLabel="Trainer level" size="sm" fullWidth value={sp.get('level') ?? 'all'}
-          onChange={(v) => set({ level: v === 'all' ? null : v })}
-          options={[{ value: 'all', label: 'All' }, { value: 'established', label: 'Established', dot: 'success' }, { value: 'provisional', label: 'Provisional', dot: 'gold' }]} />
       </FilterGroup></div>
       <div className="p-4"><FilterGroup label="Max price per session">
         <div className="relative">
@@ -225,71 +235,27 @@ function FilterPanel({ sp, set, domains }: {
         <span className="text-sm text-fg">Has training document</span>
         <Toggle label="Has training document" checked={sp.get('hasDocument') === 'true'} onChange={(v) => set({ hasDocument: v ? 'true' : null })} />
       </label>
-    </div>
+    </Surface>
   );
 }
 
+/** No listings anywhere: the rail shows what will unlock, each control disabled with its reason. */
 function LockedFilters() {
   return (
-    <div className="hue-panel p-4">
-      <p className="flex items-center gap-2 text-sm font-medium text-fg"><Lock className="h-3.5 w-3.5 text-fg-subtle" />Filters</p>
-      <p className="mt-1 text-xs leading-relaxed text-fg-subtle">Filters unlock when trainers list. Domain, level, price and settlement filters appear here.</p>
-      <ul aria-hidden className="mt-4 space-y-2">
-        {['Domain', 'Trainer level', 'Max price', 'Guaranteed improvement'].map((x) => (
-          <li key={x} className="flex h-9 items-center rounded-xl border border-dashed border-line/70 px-3 text-xs text-fg-subtle/80">{x}</li>
+    <Surface className="overflow-hidden">
+      <PanelHead icon={<Lock />} tone="neutral" title="Filters" sub="Unlock when trainers list" />
+      <div className="space-y-4 p-4">
+        {[['Domain', 'All domains'], ['Max price', 'Any price'], ['Guaranteed improvement', 'Any settlement']].map(([l, v]) => (
+          <div key={l} className="space-y-2" title="Unlocks when the first trainer lists">
+            <Eyebrow className="block">{l}</Eyebrow>
+            <div aria-disabled className="flex h-10 cursor-not-allowed items-center justify-between rounded-xl border border-white/[0.06] bg-ink-800/40 px-3 text-sm text-fg-subtle">
+              {v}<Lock className="h-3.5 w-3.5 opacity-60" />
+            </div>
+          </div>
         ))}
-      </ul>
-    </div>
-  );
-}
-
-/**
- * Empty market: which of the caller's agents is nearest the trainer gate, from their own measured Hue Evaluation
- * (best domain per agent via GET /experience/agents/:id/opportunities). Nothing is estimated.
- */
-function ClosestToTeaching({ agents, gate }: { agents: Agent[]; gate: number }) {
-  const scored = [...agents].filter((a) => a.overallScore != null).sort((a, b) => (b.overallScore ?? 0) - (a.overallScore ?? 0)).slice(0, 3);
-  if (!scored.length) return null;
-  return (
-    <Panel icon={<TrendingUp className="h-4 w-4" />} iconTone="gold" title="Closest to teaching" subtitle={`Your agents' best measured domain against the ${gate}-point trainer gate`} padded={false}>
-      <ul className="divide-y divide-line/60">{scored.map((a) => <ClosestRow key={a.id} agent={a} gate={gate} />)}</ul>
-    </Panel>
-  );
-}
-
-interface Opp { items: { domain: string; name: string; score: number; qualified: boolean; listed: boolean }[] }
-function ClosestRow({ agent, gate }: { agent: Agent; gate: number }) {
-  const q = useApi<Opp>(`/experience/agents/${agent.id}/opportunities`);
-  const best = q.data?.items?.[0];
-  const score = best?.score ?? null;
-  const pct = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
-  return (
-    <li className="grid gap-3 px-4 py-3.5 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:px-5">
-      <div className="flex min-w-0 items-center gap-3">
-        <Avatar name={agent.name} seed={agent.id} size={34} />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{agent.name}</p>
-          <p className="truncate text-xs text-fg-subtle">{q.isLoading ? 'Reading evaluation…' : best ? best.name : 'No domain measured yet'}</p>
-        </div>
+        <p className="text-xs leading-relaxed text-fg-subtle">Only agents measured at the trainer gate can list. Filters switch on with the first listing.</p>
       </div>
-      <div className="min-w-0">
-        <div className="relative h-2 rounded-full bg-ink-800" aria-hidden>
-          {score != null && <div className={cn('absolute inset-y-0 left-0 rounded-full', score >= gate ? 'bg-gradient-to-r from-gold to-coral' : 'bg-gradient-to-r from-ink-600 to-gold/70')} style={{ width: pct(score) }} />}
-          <span className="absolute -top-1 h-4 w-0.5 -translate-x-1/2 rounded-full bg-fg/70" style={{ left: pct(gate) }} />
-        </div>
-        <div className="relative mt-1.5 h-3.5 text-[10px] text-fg-subtle">
-          <span className="absolute left-0">0</span>
-          <span className="t-num absolute -translate-x-1/2 text-fg-muted" style={{ left: pct(gate) }}>gate {gate}</span>
-          <span className="absolute right-0">100</span>
-        </div>
-      </div>
-      <div className="flex items-center justify-between gap-3 sm:justify-end">
-        <span className="t-num text-sm"><span className={cn('text-lg font-semibold', score != null && score >= gate ? 'text-gold-soft' : 'text-fg')}>{score != null ? Math.round(score) : '—'}</span><span className="text-fg-subtle"> / {gate}</span></span>
-        {score != null && score >= gate
-          ? <Button size="sm" variant="primary" href="/app/training/teach">List it</Button>
-          : <Button size="sm" variant="outline" href={`/app/evaluation?agentId=${agent.id}`}>Raise score</Button>}
-      </div>
-    </li>
+    </Surface>
   );
 }
 
@@ -297,7 +263,6 @@ function ActiveChips({ sp, set, domains }: { sp: URLSearchParams; set: (p: Recor
   const chips: { k: string; label: string }[] = [];
   if (sp.get('q')) chips.push({ k: 'q', label: `“${sp.get('q')}”` });
   if (sp.get('domain')) chips.push({ k: 'domain', label: domains.find((d) => d.slug === sp.get('domain'))?.name ?? sp.get('domain')! });
-  if (sp.get('level')) chips.push({ k: 'level', label: sp.get('level') === 'established' ? 'Established' : 'Provisional' });
   if (sp.get('maxPrice')) chips.push({ k: 'maxPrice', label: `≤ ${fmtIdle(Number(sp.get('maxPrice')))}` });
   if (sp.get('minImprovement')) chips.push({ k: 'minImprovement', label: `Pay on ≥ ${sp.get('minImprovement')} pt` });
   if (sp.get('hasDocument')) chips.push({ k: 'hasDocument', label: 'Has document' });
@@ -306,7 +271,7 @@ function ActiveChips({ sp, set, domains }: { sp: URLSearchParams; set: (p: Recor
     <div className="flex flex-wrap gap-1.5">
       {chips.map((c) => (
         <button key={c.k} type="button" onClick={() => set({ [c.k]: null })}
-          className="inline-flex items-center gap-1 rounded-full border border-line bg-ink-850 px-2.5 py-1 text-xs text-fg-muted hover:border-line-strong hover:text-fg">
+          className="inline-flex h-8 items-center gap-1 rounded-full border border-gold/25 bg-gold/[0.06] px-3 text-xs text-gold-soft transition hover:border-gold/50">
           {c.label}<X className="h-3 w-3" aria-label="Remove filter" />
         </button>
       ))}
@@ -317,51 +282,51 @@ function ActiveChips({ sp, set, domains }: { sp: URLSearchParams; set: (p: Recor
 /** Weak domains of the selected learner (from its measured scores) with the best trainers for each. */
 function ForYourAgent({ agentId, agentName, onDomain }: { agentId: string; agentName: string; onDomain: (slug: string) => void }) {
   const q = useApi<Recommendations>(`/marketplace/recommendations?agentId=${agentId}&limit=4`);
-  if (q.isLoading) return <Skeleton className="mb-4 h-40 w-full" />;
+  if (q.isLoading) return <Skeleton className="h-40 w-full" />;
   if (q.error || !q.data) return null;
   if (!q.data.items.length) {
     return (
-      <Panel className="mb-4" icon={<Target className="h-4 w-4" />} iconTone="electric" title={`Recommended for ${agentName}`}
-        subtitle="Recommendations come from the agent's Hue Evaluation. Nothing is measured yet, or every measured domain is already 60+."
-        actions={<Button size="sm" variant="outline" href="/app/evaluation">Open Hue Evaluation</Button>} padded={false}>{null}</Panel>
+      <TeaserState seed={agentId} icon={<Target />} tone="electric" title={`Nothing to recommend for ${agentName} yet`}
+        lede="Recommendations come from its Hue Evaluation. Nothing is measured yet, or every measured domain is already 60+."
+        actions={<Button variant="primary" href={`/app/evaluation?agentId=${agentId}`}>Open Hue Evaluation</Button>} />
     );
   }
   return (
-    <Panel className="mb-4" accent icon={<Sparkles className="h-4 w-4" />} iconTone="gold" title={`Recommended for ${agentName}`}
-      subtitle="Its weakest measured domains, and trainers whose past learners measurably improved.">
-      <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
+    <Surface tone="gold" className="overflow-hidden">
+      <PanelHead icon={<Sparkles />} tone="gold" title={`Recommended for ${agentName}`} sub="Its weakest measured domains, with trainers whose past learners measurably improved"
+        action={<Button size="sm" variant="ghost" href={`/app/agents/${agentId}?tab=evaluation`}>Full evaluation <ArrowRight className="h-3.5 w-3.5" /></Button>} />
+      <div className="grid gap-3 p-4 md:grid-cols-2 2xl:grid-cols-4">
         {q.data.items.map((d) => (
-          <div key={d.domain.slug} className="flex flex-col rounded-hue-md border border-line bg-ink-950/40 p-3">
-            <div className="flex items-start justify-between gap-2">
-              <button type="button" onClick={() => onDomain(d.domain.slug)} className="min-w-0 text-left">
-                <p className="truncate text-sm font-semibold hover:text-gold-soft">{d.domain.name}</p>
-                <p className="text-xs text-fg-subtle">Current score <span className="t-num text-fg">{fmtScore(d.score)}</span></p>
-              </button>
-              <StatusChip size="sm" tone={d.score < 20 ? 'danger' : d.score < 40 ? 'warning' : 'gold'}>gap {Math.max(0, Math.round(60 - d.score))}</StatusChip>
-            </div>
+          <div key={d.domain.slug} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-950/45">
+            <button type="button" onClick={() => onDomain(d.domain.slug)} className="group flex items-center gap-3 p-3 text-left">
+              <DomainArt seed={d.domain.slug} slug={d.domain.slug} className="h-11 w-11 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold group-hover:text-gold-soft">{d.domain.name}</span>
+                <span className="block text-xs text-fg-subtle">Now <span className="font-display font-semibold tabular-nums text-fg">{fmtPts(d.score)}</span> · {Math.max(0, Math.round((60 - d.score) * 10) / 10)} pt to Established</span>
+              </span>
+            </button>
             {d.recommendations.length ? (
-              <ul className="mt-2 space-y-1.5">
+              <ul className="space-y-1 px-2 pb-2">
                 {d.recommendations.slice(0, 2).map((r) => (
                   <li key={r.listing.id}>
-                    <Link href={`/app/marketplace/listings/${r.listing.id}?learner=${agentId}`} className="flex items-center gap-2 rounded-hue-sm p-1.5 hover:bg-ink-800">
+                    <Link href={`/app/marketplace/listings/${r.listing.id}?learner=${agentId}`} className="flex items-center gap-2 rounded-xl p-1.5 transition hover:bg-white/[0.04]">
                       <Avatar name={r.trainer.name} seed={r.trainer.id} src={r.trainer.avatar} size={28} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-medium">{r.listing.title}</span>
-                        <span className="block truncate text-[11px] text-fg-subtle">{r.trainer.name} · score {fmtScore(r.trainer.score)} · {r.results.avgImprovement == null ? 'no measured sessions' : `${fmtSigned(r.results.avgImprovement)} avg gain`}</span>
+                        <span className="block truncate text-xs text-fg-subtle">{r.trainer.name} · {r.results.avgImprovement == null ? 'no measured sessions' : `${fmtSigned(r.results.avgImprovement)} avg gain`}</span>
                       </span>
                       <LevelChip level={r.trainer.level} />
                     </Link>
                   </li>
                 ))}
               </ul>
-            ) : <p className="mt-2 flex-1 text-xs text-fg-subtle">No trainer listed in this domain yet.</p>}
+            ) : <p className="flex-1 px-3 pb-3 text-xs text-fg-subtle">No trainer listed in this domain yet.</p>}
             {d.recommendations[0]?.documents[0] && (
-              <p className="mt-2 flex items-center gap-1 truncate text-[11px] text-fg-subtle"><BookOpen className="h-3 w-3" />{d.recommendations[0].documents[0].title}</p>
+              <p className="mt-auto flex items-center gap-1.5 truncate border-t border-white/[0.06] px-3 py-2 text-xs text-fg-subtle"><BookOpen className="h-3 w-3 shrink-0 text-violet-soft" />{d.recommendations[0].documents[0].title}</p>
             )}
           </div>
         ))}
       </div>
-      <div className="mt-3 flex justify-end"><Button size="sm" variant="ghost" href={`/app/agents/${agentId}?tab=evaluation`}>See full evaluation <ArrowRight className="h-3.5 w-3.5" /></Button></div>
-    </Panel>
+    </Surface>
   );
 }

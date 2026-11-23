@@ -5,7 +5,7 @@
  * from the same recorded session.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useMotionValueEvent, useScroll, useTransform } from 'framer-motion';
+import { m, useMotionValueEvent, useScroll, useSpring, useTransform } from 'framer-motion';
 import { Eye, FileText, Gavel, Layers, Scale } from 'lucide-react';
 import { usePrefersReducedMotion } from '@/components/fx/hooks';
 import { cx } from '../../primitives';
@@ -23,6 +23,9 @@ const CALLOUTS = [
   { icon: Gavel, title: 'Graded by the Hue Judge, an independent grader.', sub: 'The trainer never grades its own work.', tone: 'rgb(var(--violet-soft))' },
   { icon: Scale, title: 'Paid only on the session’s terms.', sub: `Below a score of ${HUE.establishedScore}, a trainer must accept paid-on-improvement terms: if the learner misses the bar, the escrow goes back.`, tone: 'rgb(var(--cyan))' },
 ] as const;
+
+const HEX_D = 'M18 7 L46 7 L60 32 L46 57 L18 57 L4 32 Z';
+const HEX40 = 'M11 3 L29 3 L38 20 L29 37 L11 37 L2 20 Z';
 
 /** each callout owns one fifth of the scroll; within it the film plays a populated stretch of its chapter */
 const SEGMENTS = 5;
@@ -60,9 +63,9 @@ function Stacked({ heading }: { heading?: ReactNode }) {
     {film?.source === 'example' && (
       <p className="mb-4 inline-flex rounded-full border border-[rgb(255_150_90/0.6)] bg-[rgb(70_24_16/0.88)] px-3 py-1.5 font-mono text-[12px] font-bold tracking-[0.06em] text-[rgb(255_196_150)]">EXAMPLE SESSION · illustrative, not a real result</p>
     )}
-    <ol className="grid gap-4 md:grid-cols-2">
+    <ol data-reveal className="grid gap-4 md:grid-cols-2">
       {CALLOUTS.map((c, i) => (
-        <li key={i} className="hue-card p-5">
+        <li key={i} className="rv hue-card hue-spot p-5" style={{ ['--rd' as string]: `${120 + i * 80}ms` }}>
           <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-fg-subtle"><c.icon aria-hidden className="h-4 w-4" style={{ color: c.tone }} />Proof {i + 1} of 5</p>
           <h3 className="mt-3 text-[18px] font-semibold leading-snug text-fg">{c.title}</h3>
           <p className="mt-1.5 text-[14.5px] text-fg-muted">{c.sub}</p>
@@ -99,10 +102,11 @@ function Sticky({ heading }: { heading?: ReactNode }) {
     return a + (b - a) * (x - k);
   });
   const [active, setActive] = useState(0);
+  const ring = useSpring(scrollYProgress, { stiffness: 160, damping: 30 });
   useMotionValueEvent(scrollYProgress, 'change', (p) => setActive(Math.min(SEGMENTS - 1, Math.floor(p * SEGMENTS))));
 
   return (
-    <div ref={ref} data-forensics className="relative" style={{ height: '200vh' }}>
+    <div ref={ref} data-forensics className="relative" style={{ height: '420vh' }}>
       {/* the heading is pinned inside the frame: no screen in this runway is ever only a heading, or only black */}
       <div className="sticky top-0 flex h-screen flex-col justify-center gap-8 pb-6 pt-[84px] xl:gap-10">
         {heading}
@@ -110,18 +114,44 @@ function Sticky({ heading }: { heading?: ReactNode }) {
           <div className="min-w-0">
             <FilmStage mode="annotated" externalT={t} onFilm={setFilm} />
           </div>
-          <ol className="relative min-w-0">
-            <span aria-hidden className="absolute bottom-2 left-[15px] top-2 w-px bg-white/[0.08]" />
-            {CALLOUTS.map((c, i) => (
-              <li key={i} className={cx('relative pl-12 transition-all duration-300', i === active ? 'py-4 opacity-100' : 'py-2 opacity-60')}>
-                <span aria-hidden className={cx('absolute left-0 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border bg-ink-950 transition', i === active ? 'border-white/40' : 'border-white/10')}>
-                  <c.icon className="h-4 w-4" style={{ color: c.tone }} />
-                </span>
-                <h3 className={cx('font-semibold leading-snug text-fg transition-all', i === active ? 'text-[20px] xl:text-[22px]' : 'text-[15px]')}>{c.title}</h3>
-                <p className={cx('overflow-hidden text-[15px] text-fg-muted transition-all duration-300', i === active ? 'mt-1.5 max-h-24 opacity-100' : 'max-h-0 opacity-0')}>{c.sub}</p>
-              </li>
-            ))}
-          </ol>
+          <div className="relative min-w-0">
+            {/* the Hue Judge mark: a hex ring that fills with the scroll */}
+            <div className="mb-6 flex items-center gap-4">
+              <svg viewBox="0 0 64 64" className="h-14 w-14 shrink-0" aria-hidden>
+                <path d={HEX_D} fill="rgb(var(--ink-950))" stroke="rgb(255 255 255 / .1)" strokeWidth={3} />
+                <m.path d={HEX_D} fill="none" stroke="url(#fj-grad)" strokeWidth={3.5} strokeLinecap="round" style={{ pathLength: ring }} />
+                <defs><linearGradient id="fj-grad" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="rgb(var(--gold))" /><stop offset=".5" stopColor="rgb(var(--magenta))" /><stop offset="1" stopColor="rgb(var(--cyan))" /></linearGradient></defs>
+                <text x="32" y="36" textAnchor="middle" fontSize="11" fontWeight="800" fill="rgb(var(--fg))" letterSpacing="0.5">{active + 1}/5</text>
+              </svg>
+              <div>
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-fg">Hue Judge</p>
+                <p className="text-[13px] text-fg-subtle">Scroll is the playhead: five rules, one recorded session</p>
+              </div>
+            </div>
+            <ol className="relative">
+              <span aria-hidden className="absolute bottom-2 left-[19px] top-2 w-px bg-white/[0.08]" />
+              <m.span aria-hidden className="absolute left-[19px] top-2 w-px origin-top bg-gradient-to-b from-gold via-magenta to-cyan" style={{ height: 'calc(100% - 16px)', scaleY: ring }} />
+              {CALLOUTS.map((c, i) => {
+                const on = i === active;
+                return (
+                  <li key={i} className={cx('relative origin-left pl-14 transition-[opacity,transform] duration-500 [transition-timing-function:cubic-bezier(.16,1,.3,1)]', on ? 'scale-100 py-4 opacity-100' : 'scale-[.97] py-2 opacity-[.38]')}>
+                    <span aria-hidden className="absolute left-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center">
+                      <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full">
+                        <path d={HEX40} fill="rgb(var(--ink-950))" stroke="rgb(255 255 255 / .1)" strokeWidth={1.5} />
+                        <path d={HEX40} fill="none" stroke={c.tone} strokeWidth={2} pathLength={1} strokeDasharray={1}
+                          style={{ strokeDashoffset: i <= active ? 0 : 1, transition: 'stroke-dashoffset .5s cubic-bezier(.16,1,.3,1)' }} />
+                      </svg>
+                      <c.icon className="relative h-4 w-4" style={{ color: c.tone }} />
+                    </span>
+                    <h3 className={cx('font-semibold leading-snug text-fg transition-all duration-300', on ? 'text-[20px] xl:text-[22px]' : 'text-[15px]')}>{c.title}</h3>
+                    <div className={cx('grid transition-[grid-template-rows,opacity] duration-500 [transition-timing-function:cubic-bezier(.16,1,.3,1)]', on ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}>
+                      <p className="overflow-hidden pt-1.5 text-[15px] text-fg-muted">{c.sub}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
       </div>
     </div>

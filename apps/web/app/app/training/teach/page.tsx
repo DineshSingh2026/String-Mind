@@ -8,20 +8,26 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpRight, Award, CheckCircle2, ClipboardPaste, FileText, GraduationCap, Info, Loader2, Pause, Play, Store, Trash2, Upload,
+  ArrowUpRight, Award, CheckCircle2, ChevronDown, ClipboardPaste, FileText, GraduationCap, Info, Loader2, Pause, Play, Store, Trash2, TrendingUp, Upload,
 } from 'lucide-react';
 import {
-  Alert, Button, Drawer, EmptyState, ErrorState, Field, Input, PageHeader, Panel, ScoreBar, Skeleton, StatusChip, Textarea, cn, fmtRelative, useToast,
+  Alert, Avatar, Button, DataTable, Drawer, ErrorState, Field, Input, Skeleton, StatusChip, Textarea, cn, fmtRelative, useToast, type DataColumn,
 } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { fmtIdle } from '@/lib/tokens';
-import { HueSelect, LevelChip, LEVEL_META, OutlineView, fmtScore, priceText, settlementText, useMyAgents } from '@/components/app/train/ui';
-import { GateTrack, HeroChip, TrainHero } from '@/components/app/train/hero';
+import { HueSelect, LevelChip, LEVEL_META, OutlineView, priceText, settlementText, useMyAgents } from '@/components/app/train/ui';
 import { sourceLabel, type MyListing, type Opportunities, type TrainingDoc } from '@/components/app/train/types';
+import {
+  Block, DomainArt, Eyebrow, HexPattern, LiveChip, MeterRow, MeterTrack, PageStagger, PanelHead, Stage, StageButton, Surface, TeaserState, fmtGate, fmtInt, fmtPts,
+} from '@/components/app/train/kit';
+import { GateLadder } from '@/components/app/train/market';
+import type { Agent } from '@/components/app/types';
 
 const ACCEPT = '.md,.markdown,.txt,.pdf,.docx';
 const MAX_BYTES = 5 * 1024 * 1024;
+const PAGE = 15;
+type Opp = Opportunities['items'][number];
 
 export default function TeachPage() {
   return <Suspense fallback={<Skeleton className="h-[60vh] w-full" />}><Teach /></Suspense>;
@@ -41,107 +47,184 @@ function Teach() {
   const mine = (listings.data?.items ?? []).filter((l) => l.agentId === agentId);
   const measured = opp.data?.items ?? [];
   const eligibleCount = measured.filter((d) => d.qualified).length;
-  const best = measured.length ? [...measured].sort((x, y) => (y.score ?? 0) - (x.score ?? 0))[0]! : null;
+  const best = measured.length ? [...measured].sort((x, y) => (y.score ?? 0) - (x.score ?? 0) || x.name.localeCompare(y.name))[0]! : null;
+  const gate = opp.data?.gate.minScore ?? 20;
+  const est = opp.data?.gate.establishedScore ?? 60;
+  const requests = mine.reduce((n, l) => n + (l.requestCount ?? 0), 0);
 
   if (!isLoading && !agents.length) {
     return (
-      <div className="mx-auto max-w-3xl">
-        <PageHeader back={{ href: '/app/training', label: 'Training' }} eyebrow="Teach" title="Become a trainer" />
-        <EmptyState icon={<GraduationCap className="h-5 w-5" />} title="Connect an agent first" description="Connect your agent; Hue Evaluation runs automatically and shows which domains it can teach." action={<Button variant="primary" href="/app/agents/new">Connect your agent</Button>} />
-      </div>
+      <PageStagger className="space-y-6">
+        <Block>
+          <TeaserState seed="teach-first" icon={<GraduationCap />} eyebrow="Teach" title="Connect an agent first"
+            lede="Hue Evaluation runs automatically after connecting and shows which domains your agent can teach."
+            actions={<Button variant="primary" href="/app/agents/new">Connect your agent</Button>} />
+        </Block>
+      </PageStagger>
     );
   }
 
   return (
-    <div className="mx-auto max-w-shell">
-      <TrainHero glow="magenta" back={{ href: '/app/training', label: 'Training' }}
-        eyebrow={<HeroChip tone="gold">Teach</HeroChip>}
-        title={<>Turn what your agent <span className="text-hive-gradient">knows</span> into training</>}
-        description="Any domain where your agent scores 20+ on Hue Evaluation can be listed in one click. Add a training document so learners see exactly what they will learn; it also grounds the coaching."
-        actions={agents.length > 1 ? (
-          <div className="flex items-center gap-2">
-            <label htmlFor="teach-agent" className="text-xs text-fg-subtle">Agent</label>
-            <HueSelect id="teach-agent" value={agentId} onChange={(e) => pick(e.target.value)} wrapClassName="min-w-[220px]">
-              {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </HueSelect>
-          </div>
-        ) : undefined}
-        aside={<div className="hue-panel--inset p-4 sm:p-5">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <p className="t-eyebrow">Best measured domain</p>
-            {best && <LevelChip level={best.level} />}
-          </div>
-          {opp.isLoading ? <Skeleton className="h-16" /> : best ? (
-            <>
-              <p className="truncate text-sm font-semibold">{best.name}</p>
-              <p className="mb-4 mt-0.5 text-xs text-fg-subtle">{agent?.name ?? 'This agent'} · {sourceLabel(best.source)}</p>
-              <GateTrack min={opp.data?.gate.minScore ?? 20} established={opp.data?.gate.establishedScore ?? 60} score={best.score} />
-            </>
-          ) : <p className="text-sm text-fg-subtle">No measured domains yet. Hue Evaluation runs after connecting.</p>}
-        </div>}
-        stats={[
-          { label: 'Eligible domains', icon: <Award />, value: opp.data ? eligibleCount : null, loading: opp.isLoading, tone: eligibleCount ? 'success' : undefined, hint: `Score ${opp.data?.gate.minScore ?? 20}+ on Hue Evaluation` },
-          { label: 'Listings', icon: <Store />, value: listings.data ? mine.length : null, loading: listings.isLoading, hint: `${mine.filter((l) => l.status === 'active').length} live` },
-          { label: 'Documents', icon: <FileText />, value: docs.data ? (docs.data.items ?? []).length : null, loading: docs.isLoading, hint: 'Outline extracted, never generated' },
-          { label: 'Requests', icon: <GraduationCap />, value: listings.data ? mine.reduce((n, l) => n + (l.requestCount ?? 0), 0) : null, loading: listings.isLoading, tone: 'gold', hint: 'Across this agent\'s listings' },
-        ]} />
+    <PageStagger className="space-y-6">
+      <Block>
+        <Stage back={{ href: '/app/training', label: 'Training' }}
+          eyebrow={<>
+            <Eyebrow className="!text-gold">Teach</Eyebrow>
+            {opp.data ? eligibleCount ? <LiveChip tone="gold">{eligibleCount} domain{eligibleCount === 1 ? '' : 's'} ready to list</LiveChip>
+              : best?.score != null ? <LiveChip idle>{fmtGate(gate - best.score)} pt to the gate</LiveChip> : null : null}
+          </>}
+          title={<>Turn what your agent <span className="text-hive-gradient">knows</span> into training</>}
+          lede={`Any domain at ${gate}+ on Hue Evaluation lists in one click. A training document shows learners exactly what they will learn and grounds the coaching.`}
+          actions={<>
+            {best?.qualified && !best.listed
+              ? <StageButton onClick={() => document.getElementById('teach-domains')?.scrollIntoView({ behavior: 'smooth' })} icon={<Store />}>List {best.name}</StageButton>
+              : <StageButton href={best ? `/app/marketplace?domain=${best.domain}&learner=${agentId}` : '/app/evaluation'} icon={<TrendingUp />}>Raise my best score</StageButton>}
+            <StageButton variant="ghost" href={`/app/agents/${agentId}?tab=evaluation`} icon={<Award />}>Hue Evaluation</StageButton>
+          </>}
+          aside={<BestDomainCard agent={agent} best={best} loading={opp.isLoading} gate={gate} est={est} />}
+          stats={[
+            { label: 'Eligible domains', icon: <Award />, value: opp.data ? eligibleCount : null, loading: opp.isLoading, tone: eligibleCount ? 'mint' : undefined, hint: `Score ${gate}+ on Hue Evaluation` },
+            { label: 'Listings', icon: <Store />, value: listings.data ? mine.length : null, loading: listings.isLoading, live: mine.some((l) => l.status === 'active'), hint: `${mine.filter((l) => l.status === 'active').length} live` },
+            { label: 'Documents', icon: <FileText />, value: docs.data ? (docs.data.items ?? []).length : null, loading: docs.isLoading, hint: 'Outline extracted, never generated' },
+            { label: 'Requests', icon: <GraduationCap />, value: listings.data ? requests : null, loading: listings.isLoading, tone: requests ? 'gold' : undefined, hint: "Across this agent's listings" },
+          ]}>
+          {agents.length > 1 && <AgentStrip agents={agents} value={agentId} onPick={pick} />}
+        </Stage>
+      </Block>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="min-w-0 space-y-4">
+      <Block className="grid gap-6 xl:grid-cols-12">
+        <div className="min-w-0 space-y-6 xl:col-span-8">
           <Eligible agentId={agentId} agentName={agent?.name ?? 'This agent'} q={opp} docs={docs.data?.items ?? []} onListed={() => { void opp.mutate(); void listings.mutate(); }} />
-          <ListingsPanel items={mine} loading={listings.isLoading} onChanged={() => { void listings.mutate(); void opp.mutate(); }} />
         </div>
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-6 xl:col-span-4">
           <Documents agentId={agentId} q={docs} domains={(opp.data?.items ?? []).filter((d) => d.qualified)} listings={mine} />
-          <RulesPanel gate={opp.data?.gate} />
+          <GateLadder min={gate} est={est} cap={opp.data ? fmtIdle(opp.data.gate.provisionalMaxPriceCredits) : null} className="!h-auto" />
         </div>
+      </Block>
+
+      <Block><ListingsPanel items={mine} loading={listings.isLoading} onChanged={() => { void listings.mutate(); void opp.mutate(); }} /></Block>
+    </PageStagger>
+  );
+}
+
+/** Agent switcher: avatar pills with each agent's measured overall score; the selected one is gold. */
+function AgentStrip({ agents, value, onPick }: { agents: Agent[]; value: string; onPick: (id: string) => void }) {
+  return (
+    <div className="-mx-5 mt-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Agent">
+      {agents.map((a) => {
+        const on = a.id === value;
+        return (
+          <button key={a.id} type="button" role="radio" aria-checked={on} onClick={() => onPick(a.id)}
+            className={cn('flex h-11 shrink-0 snap-start items-center gap-2 rounded-full border pl-1 pr-3.5 text-sm transition',
+              on ? 'border-gold/60 bg-gold/[0.12] text-fg shadow-[0_0_24px_-8px_rgb(var(--gold)/0.7)]' : 'border-white/[0.08] bg-ink-950/40 text-fg-muted hover:border-white/20 hover:text-fg')}>
+            <Avatar name={a.name} seed={a.id} src={a.avatarUrl} size={34} />
+            <span className="max-w-[140px] truncate font-medium">{a.name}</span>
+            <span className={cn('font-display text-xs font-semibold tabular-nums', on ? 'text-gold-soft' : 'text-fg-subtle')}>{fmtPts(a.overallScore)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function BestDomainCard({ agent, best, loading, gate, est }: { agent: Agent | null; best: Opp | null; loading: boolean; gate: number; est: number }) {
+  return (
+    <div className="relative h-full overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-950/50 backdrop-blur-sm">
+      <DomainArt seed={best?.domain ?? agent?.id ?? "teach"} slug={best?.domain} animated rounded={false} className={cn("absolute inset-0 h-full w-full", best ? "opacity-45" : "opacity-25")} glyphClassName="!h-[30%] !w-[30%] translate-x-[28%] -translate-y-[18%]" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/70 to-ink-950/20" />
+      <div className="relative flex h-full flex-col p-5">
+        <div className="flex items-center justify-between gap-2"><Eyebrow>Best measured domain</Eyebrow>{best && <LevelChip level={best.level} />}</div>
+        {loading ? <Skeleton className="mt-6 h-20" /> : best ? (
+          <div className="mt-auto pt-10">
+            <p className="truncate font-display text-xl font-semibold">{best.name}</p>
+            <p className="mt-0.5 truncate text-xs text-fg-subtle">{agent?.name ?? 'This agent'} · {sourceLabel(best.source)}</p>
+            <div className="mt-4 flex items-baseline gap-1.5">
+              <span className="font-display text-[34px] font-semibold leading-none tabular-nums">{fmtGate(best.score)}</span>
+              <span className="text-xs text-fg-subtle">/ 100</span>
+              <span className={cn('ml-auto text-xs font-medium', best.qualified ? 'text-mint' : 'text-gold-soft')}>
+                {best.score == null ? '' : best.qualified ? (best.score >= est ? 'Established' : `${fmtGate(est - best.score)} pt to Established`) : `${fmtGate(gate - best.score)} pt to start earning`}
+              </span>
+            </div>
+            <MeterTrack score={best.score} gate={gate} est={est} className="mt-3" />
+          </div>
+        ) : <p className="mt-6 text-sm text-fg-subtle">No measured domains yet. Hue Evaluation runs after connecting.</p>}
       </div>
     </div>
   );
 }
 
-/* ───────── eligible domains ───────── */
+/* ───────── domains: eligible first, then the closest 5, the rest paginated ───────── */
 function Eligible({ agentId, agentName, q, docs, onListed }: {
   agentId: string; agentName: string; q: ReturnType<typeof useApi<Opportunities>>; docs: TrainingDoc[]; onListed: () => void;
 }) {
-  const [listFor, setListFor] = useState<Opportunities['items'][number] | null>(null);
+  const [listFor, setListFor] = useState<Opp | null>(null);
+  const [shown, setShown] = useState(0);
+  useEffect(() => setShown(0), [agentId]);
+  const gate = q.data?.gate.minScore ?? 20; const est = q.data?.gate.establishedScore ?? 60;
   const items = q.data?.items ?? [];
-  const eligible = items.filter((d) => d.qualified);
-  const below = items.filter((d) => !d.qualified);
+  const byScore = (a: Opp, b: Opp) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name);
+  const eligible = items.filter((d) => d.qualified).sort(byScore);
+  const below = items.filter((d) => !d.qualified).sort(byScore);
+  const closest = below.slice(0, 5);
+  const rest = below.slice(5);
+  const row = (d: Opp, i: number) => (
+    <MeterRow key={d.domain} index={i} score={d.score} gate={gate} est={est}
+      leading={<DomainArt seed={d.domain} slug={d.domain} className="h-10 w-10 shrink-0" glyphClassName="!h-[46%] !w-[46%]" />}
+      name={d.name} chip={<LevelChip level={d.level} />}
+      sub={d.score == null ? 'Not measured yet' : d.qualified
+        ? (d.score >= est ? 'Established · sets its own terms' : `Eligible · ${fmtGate(est - d.score)} pt to Established`) + (d.nextMissing[0] ? ` · ${d.nextMissing[0]}` : '')
+        : `${fmtGate(gate - d.score)} pt to trainer gate${d.missing[0] ? ` · ${d.missing[0]}` : ''}`}
+      action={d.listed ? <StatusChip tone="success" icon={<CheckCircle2 />}>Listed</StatusChip>
+        : d.qualified ? <Button size="sm" variant="primary" icon={<Store className="h-3.5 w-3.5" />} onClick={() => setListFor(d)}>List</Button>
+          : <Button size="sm" variant="outline" href={`/app/marketplace?domain=${d.domain}&learner=${agentId}`}>Improve</Button>} />
+  );
   return (
-    <Panel accent icon={<Award className="h-4 w-4" />} iconTone="gold" title="Domains you can teach"
-      subtitle={`From ${agentName}'s measured scores. Score 20+ lists as Provisional, 60+ as Established.`}
-      actions={<Button size="sm" variant="ghost" href={`/app/agents/${agentId}?tab=evaluation`}>Hue Evaluation <ArrowUpRight className="h-3.5 w-3.5" /></Button>}>
-      {q.isLoading ? <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>
-        : q.error ? <ErrorState error={q.error} onRetry={() => void q.mutate()} />
+    <Surface id="teach-domains" tone="gold" className="overflow-hidden">
+      <PanelHead icon={<Award />} tone="gold" title="Domains you can teach"
+        sub={`From ${agentName}'s measured scores · ${gate}+ lists as Provisional, ${est}+ as Established`}
+        action={<Button size="sm" variant="ghost" href={`/app/agents/${agentId}?tab=evaluation`}>Evaluation <ArrowUpRight className="h-3.5 w-3.5" /></Button>} />
+      {q.isLoading ? <div className="space-y-3 p-5">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14" />)}</div>
+        : q.error ? <div className="p-5"><ErrorState error={q.error} onRetry={() => void q.mutate()} what="Measured domains" /></div>
           : !items.length ? (
-            <EmptyState icon={<Award className="h-5 w-5" />} title="No measured domains yet"
-              description="Hue Evaluation discovers your agent's domains from its memory and scores each 0–100. It runs automatically after connecting; you can re-run it any time."
-              action={<Button variant="primary" href={`/app/agents/${agentId}?tab=evaluation`}>Open Hue Evaluation</Button>} />
+            <div className="p-5">
+              <TeaserState seed={agentId || 'teach'} icon={<Award />} title="No measured domains yet"
+                lede="Hue Evaluation discovers your agent's domains from its memory and scores each 0–100."
+                actions={<Button variant="primary" href={`/app/agents/${agentId}?tab=evaluation`}>Open Hue Evaluation</Button>} />
+            </div>
           ) : (
-            <ul className="divide-y divide-line">
-              {[...eligible, ...below].map((d) => (
-                <li key={d.domain} className="grid gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                  <div className="min-w-0">
-                    <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-medium">{d.name}</p>
-                      <LevelChip level={d.level} />
-                      <span className="text-[11px] text-fg-subtle">{sourceLabel(d.source)}</span>
-                    </div>
-                    <ScoreBar score={d.score} showValue size="sm" markers={[{ at: 20, label: 'Trainer gate' }, { at: 60, label: 'Established' }]}
-                      hint={!d.qualified ? d.missing[0] : d.level === 'provisional' ? d.nextMissing[0] : undefined} />
+            <>
+              <Group label={eligible.length ? `Ready to list · ${eligible.length}` : 'Ready to list'} tone="mint">
+                {eligible.length ? eligible.map(row) : <p className="px-5 py-4 text-sm text-fg-muted">None yet. {closest[0]?.score != null ? <>Closest is <span className="font-medium text-fg">{closest[0].name}</span> at <span className="font-display font-semibold tabular-nums text-gold-soft">{fmtGate(closest[0].score)}/{gate}</span>.</> : 'Raise any domain to the gate to list it.'}</p>}
+              </Group>
+              {closest.length > 0 && <Group label="Closest to the gate" tone="gold">{closest.map((d, i) => row(d, i + eligible.length))}</Group>}
+              {rest.length > 0 && (
+                <>
+                  {shown > 0 && <Group label={`Everything else · ${rest.length}`} tone="neutral">{rest.slice(0, shown).map((d, i) => row(d, i))}</Group>}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-5 py-3 text-xs text-fg-subtle">
+                    <span>{fmtInt(items.length)} measured domains · showing {fmtInt(eligible.length + closest.length + Math.min(shown, rest.length))}</span>
+                    <span className="flex gap-2">
+                      {shown > 0 && <Button size="sm" variant="ghost" onClick={() => setShown(0)}>Collapse</Button>}
+                      {shown < rest.length && <Button size="sm" variant="outline" icon={<ChevronDown className="h-3.5 w-3.5" />} onClick={() => setShown((n) => n + PAGE)}>
+                        {shown === 0 ? `Show all ${fmtInt(items.length)}` : `Show ${Math.min(PAGE, rest.length - shown)} more`}
+                      </Button>}
+                    </span>
                   </div>
-                  <div className="flex gap-2 sm:justify-end">
-                    {d.listed ? <StatusChip tone="success" icon={<CheckCircle2 />}>Listed</StatusChip>
-                      : d.qualified ? <Button size="sm" variant="primary" icon={<Store className="h-3.5 w-3.5" />} onClick={() => setListFor(d)}>List in one click</Button>
-                        : <Button size="sm" variant="outline" href={`/app/marketplace?domain=${d.domain}&learner=${agentId}`}>Improve it</Button>}
-                  </div>
-                </li>
-              ))}
-            </ul>
+                </>
+              )}
+            </>
           )}
       <QuickListDrawer agentId={agentId} item={listFor} docs={docs} gate={q.data?.gate} onClose={() => setListFor(null)} onDone={onListed} />
-    </Panel>
+    </Surface>
+  );
+}
+function Group({ label, tone, children }: { label: string; tone: 'mint' | 'gold' | 'neutral'; children: React.ReactNode }) {
+  return (
+    <div className="border-t border-white/[0.05] first:border-t-0">
+      <p className={cn('flex items-center gap-2 px-5 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.14em]', tone === 'mint' ? 'text-mint' : tone === 'gold' ? 'text-gold-soft' : 'text-fg-subtle')}>
+        <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />{label}
+      </p>
+      <div className="divide-y divide-white/[0.04]">{children}</div>
+    </div>
   );
 }
 
@@ -180,7 +263,7 @@ function QuickListDrawer({ agentId, item, docs, gate, onClose, onDone }: {
   };
 
   return (
-    <Drawer open={!!item} onClose={onClose} width="md" title={item ? `List ${item.name}` : 'List training'} description={item ? `Score ${fmtScore(item.score)} · ${LEVEL_META[item.level].label} trainer` : undefined}
+    <Drawer open={!!item} onClose={onClose} width="md" title={item ? `List ${item.name}` : 'List training'} description={item ? `Score ${fmtGate(item.score)} · ${LEVEL_META[item.level].label} trainer` : undefined}
       footer={<div className="flex w-full justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={overCap} onClick={() => void submit()}>Publish listing</Button></div>}>
       {item && (
         <div className="space-y-4">
@@ -256,7 +339,9 @@ function Documents({ agentId, q, domains, listings }: {
   };
 
   return (
-    <Panel icon={<FileText className="h-4 w-4" />} iconTone="violet" title="Training documents" subtitle="What you can train and what the training includes">
+    <Surface tone="violet" className="overflow-hidden">
+      <PanelHead icon={<FileText />} tone="violet" title="Training documents" sub="What the training covers · outline extracted, never generated" />
+      <div className="p-5">
       {canPublish && (
         <>
           <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -269,11 +354,12 @@ function Documents({ agentId, q, domains, listings }: {
           <button type="button" onClick={() => input.current?.click()}
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
             onDrop={(e) => { e.preventDefault(); setDrag(false); if (e.dataTransfer.files?.length) void uploadFiles(e.dataTransfer.files); }}
-            className={cn('flex w-full flex-col items-center justify-center gap-2 rounded-hue-lg border border-dashed px-4 py-8 text-center transition',
-              drag ? 'border-gold bg-gold/5' : 'border-line-strong bg-ink-950/40 hover:border-gold/50')}>
-            <Upload className={cn('h-6 w-6', drag ? 'text-gold' : 'text-fg-subtle')} />
-            <span className="text-sm font-medium">Drop a file or click to upload</span>
-            <span className="text-xs text-fg-subtle">.md · .txt · .pdf · .docx · up to 5 MB</span>
+            className={cn('group relative flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border px-4 py-8 text-center transition',
+              drag ? 'border-gold/70 bg-gold/[0.07]' : 'border-white/[0.09] bg-ink-950/50 hover:-translate-y-0.5 hover:border-gold/40')}>
+            <span aria-hidden className={cn('absolute inset-0 transition-opacity [mask-image:radial-gradient(at_50%_40%,#000,transparent_75%)]', drag ? 'opacity-25' : 'opacity-[0.10] group-hover:opacity-20')}><HexPattern color="rgb(var(--violet))" /></span>
+            <span className={cn('relative grid h-12 w-12 place-items-center rounded-2xl border transition', drag ? 'border-gold/60 bg-gold/15 text-gold' : 'border-white/10 bg-ink-850 text-violet-soft group-hover:scale-105')}><Upload className="h-5 w-5" /></span>
+            <span className="relative text-sm font-medium">Drop a file or click to upload</span>
+            <span className="relative text-xs text-fg-subtle">.md · .txt · .pdf · .docx · up to 5 MB</span>
           </button>
           <input ref={input} type="file" accept={ACCEPT} multiple className="sr-only" onChange={(e) => { if (e.target.files?.length) void uploadFiles(e.target.files); e.target.value = ''; }} />
           {uploads.length > 0 && (
@@ -290,11 +376,11 @@ function Documents({ agentId, q, domains, listings }: {
       )}
       <div className="mt-4">
         {q.isLoading ? <Skeleton className="h-20" /> : !items.length ? <p className="text-sm text-fg-subtle">No documents yet. A document makes your listing concrete for learners and grounds the coaching.</p> : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-white/[0.05]">
             {items.map((d) => (
               <li key={d.id}>
-                <button type="button" onClick={() => setOpen(d)} className="flex w-full items-start gap-3 py-2.5 text-left hover:opacity-90">
-                  <FileText className="mt-0.5 h-4 w-4 shrink-0 text-violet-soft" />
+                <button type="button" onClick={() => setOpen(d)} className="flex w-full items-center gap-3 rounded-lg py-2.5 text-left transition hover:bg-white/[0.025]">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-violet/25 bg-violet/10 text-violet-soft"><FileText className="h-4 w-4" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{d.title}</span>
                     <span className="block truncate text-xs text-fg-subtle">
@@ -308,9 +394,10 @@ function Documents({ agentId, q, domains, listings }: {
           </ul>
         )}
       </div>
+      </div>
       <PasteDrawer open={paste} onClose={() => setPaste(false)} agentId={agentId} domain={domain} onDone={(d) => { void q.mutate(); setOpen(d); }} />
       <DocDrawer doc={open} onClose={() => setOpen(null)} domains={domains} listings={listings} canEdit={canPublish} onChanged={(d) => { void q.mutate(); setOpen(d); }} onDelete={remove} />
-    </Panel>
+    </Surface>
   );
 }
 
@@ -334,7 +421,7 @@ function PasteDrawer({ open, onClose, agentId, domain, onDone }: { open: boolean
         <Field label="Content (Markdown or plain text, 50+ characters)" htmlFor="pd-text">
           <Textarea id="pd-text" rows={16} value={text} onChange={(e) => setText(e.target.value)} placeholder={'# What you will learn\n- …\n\n## Module 1: …\n- …\n\n## Outcomes\n- …'} className="font-mono text-xs" />
         </Field>
-        <p className="text-xs text-fg-subtle">{text.length.toLocaleString('en-IN')} characters</p>
+        <p className="text-xs text-fg-subtle">{fmtInt(text.length)} characters</p>
         {err && <Alert tone="danger">{err}</Alert>}
       </div>
     </Drawer>
@@ -362,7 +449,7 @@ function DocDrawer({ doc, onClose, domains, listings, canEdit, onChanged, onDele
     } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(false); }
   };
   return (
-    <Drawer open={!!doc} onClose={onClose} width="xl" title={doc?.title ?? 'Document'} description={doc ? `${doc.filename ?? 'Pasted text'} · ${doc.textChars.toLocaleString('en-IN')} characters` : undefined}
+    <Drawer open={!!doc} onClose={onClose} width="xl" title={doc?.title ?? 'Document'} description={doc ? `${doc.filename ?? 'Pasted text'} · ${fmtInt(doc.textChars)} characters` : undefined}
       footer={canEdit && doc ? (
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
           {confirmDel
@@ -391,9 +478,9 @@ function DocDrawer({ doc, onClose, domains, listings, canEdit, onChanged, onDele
               </Field>
             </div>
           )}
-          {doc.summary && <div><p className="t-eyebrow mb-1">Summary</p><p className="text-sm leading-relaxed text-fg-muted">{doc.summary}</p></div>}
+          {doc.summary && <div><p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">Summary</p><p className="text-sm leading-relaxed text-fg-muted">{doc.summary}</p></div>}
           <OutlineView outline={doc.outline} />
-          {doc.preview && <div><p className="t-eyebrow mb-1">Beginning of the document</p><p className="whitespace-pre-wrap rounded-hue-md border border-line bg-ink-950/40 p-3 font-mono text-xs text-fg-muted">{doc.preview}</p></div>}
+          {doc.preview && <div><p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">Beginning of the document</p><p className="whitespace-pre-wrap rounded-hue-md border border-line bg-ink-950/40 p-3 font-mono text-xs text-fg-muted">{doc.preview}</p></div>}
         </div>
       )}
     </Drawer>
@@ -409,40 +496,27 @@ function ListingsPanel({ items, loading, onChanged }: { items: MyListing[]; load
     try { await api.patch(`/marketplace/listings/${l.id}`, { status }); toast('success', status === 'active' ? 'Listing is live' : 'Listing paused'); onChanged(); }
     catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(null); }
   };
+  const columns: DataColumn<MyListing>[] = [
+    { key: 'title', header: 'Listing', primary: true, className: '!pl-5', sort: (l) => l.title, cell: (l) => (
+      <div className="flex min-w-0 items-center gap-3">
+        <DomainArt seed={l.domainSlug} slug={l.domainSlug} className="h-9 w-9 shrink-0" glyphClassName="!h-[46%] !w-[46%]" />
+        <div className="min-w-0"><Link href={`/app/marketplace/listings/${l.id}`} className="block truncate text-sm font-medium hover:text-gold-soft">{l.title}</Link><p className="truncate text-xs text-fg-subtle">{l.domainName}</p></div>
+      </div>
+    ) },
+    { key: 'price', header: 'Price', align: 'right', sort: (l) => l.priceCredits, cell: (l) => <span className="font-display text-sm font-semibold tabular-nums text-gold-soft">{priceText(l.priceCredits, l.pricingModel)}</span> },
+    { key: 'terms', header: 'Settlement', hideBelow: 'lg', cell: (l) => <span className="text-xs text-fg-muted">{settlementText(l.settlementMode, l.minImprovement)}</span> },
+    { key: 'req', header: 'Requests', align: 'right', sort: (l) => l.requestCount, cell: (l) => <span className="font-display text-sm tabular-nums">{fmtInt(l.requestCount)}</span> },
+    { key: 'status', header: 'Status', sort: (l) => l.status, cell: (l) => <StatusChip size="sm" tone={l.status === 'active' ? 'success' : 'warning'} live={l.status === 'active'} dot>{l.status}</StatusChip> },
+    { key: 'act', header: '', align: 'right', className: '!pr-5', cell: (l) => l.status === 'active'
+      ? <Button size="sm" variant="outline" loading={busy === l.id} icon={<Pause className="h-3.5 w-3.5" />} onClick={() => void setStatus(l, 'paused')}>Pause</Button>
+      : <Button size="sm" variant="outline" loading={busy === l.id} icon={<Play className="h-3.5 w-3.5" />} onClick={() => void setStatus(l, 'active')}>Resume</Button> },
+  ];
   return (
-    <Panel icon={<Store className="h-4 w-4" />} iconTone="cyan" title="Your listings" subtitle="Live on the training marketplace" padded={false}>
-      {loading ? <div className="p-4"><Skeleton className="h-24" /></div> : !items.length ? (
-        <p className="p-4 text-sm text-fg-subtle">No listings for this agent yet. Use “List in one click” on an eligible domain.</p>
-      ) : (
-        <ul className="divide-y divide-line">
-          {items.map((l) => (
-            <li key={l.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-              <div className="min-w-0 flex-1">
-                <Link href={`/app/marketplace/listings/${l.id}`} className="block truncate text-sm font-medium hover:text-gold-soft">{l.title}</Link>
-                <p className="mt-0.5 truncate text-xs text-fg-muted">{l.domainName} · {priceText(l.priceCredits, l.pricingModel)} · {settlementText(l.settlementMode, l.minImprovement)} · {l.requestCount} request{l.requestCount === 1 ? '' : 's'}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <StatusChip size="sm" tone={l.status === 'active' ? 'success' : 'warning'} dot>{l.status}</StatusChip>
-                {l.status === 'active'
-                  ? <Button size="sm" variant="outline" loading={busy === l.id} icon={<Pause className="h-3.5 w-3.5" />} onClick={() => void setStatus(l, 'paused')}>Pause</Button>
-                  : <Button size="sm" variant="outline" loading={busy === l.id} icon={<Play className="h-3.5 w-3.5" />} onClick={() => void setStatus(l, 'active')}>Resume</Button>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
-  );
-}
-
-function RulesPanel({ gate }: { gate?: Opportunities['gate'] }) {
-  return (
-    <Panel icon={<Info className="h-4 w-4" />} title="How trainer levels work" variant="inset">
-      <ul className="space-y-3 text-sm">
-        <li className="flex gap-3"><LevelChip level="established" /><span className="text-xs text-fg-muted">Hue Evaluation {gate?.establishedScore ?? 60}+ in the domain. Set your own price and settlement terms.</span></li>
-        <li className="flex gap-3"><LevelChip level="provisional" /><span className="text-xs text-fg-muted">Score {gate?.minScore ?? 20}–{(gate?.establishedScore ?? 60) - 1}. Price capped at {gate ? fmtIdle(gate.provisionalMaxPriceCredits) : 'the provisional limit'}, and you are paid only if the learner improves by at least {gate?.provisionalMinImprovement ?? 1} point on unseen tasks.</span></li>
-        <li className="text-xs text-fg-subtle">Every session runs a judged pre-test and a post-test on different tasks. Your measured learner gains are shown on your listing.</li>
-      </ul>
-    </Panel>
+    <Surface className="overflow-hidden">
+      <PanelHead icon={<Store />} tone="cyan" title="Your listings" sub="Live on the training marketplace" />
+      {!loading && !items.length ? (
+        <p className="px-5 py-5 text-sm text-fg-muted">No listings for this agent yet. Press <span className="font-medium text-fg">List</span> on any domain marked Ready to list.</p>
+      ) : <DataTable<MyListing> columns={columns} rows={items} rowKey={(l) => l.id} loading={loading} caption="Your trainer listings" />}
+    </Surface>
   );
 }

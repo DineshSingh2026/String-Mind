@@ -8,6 +8,7 @@ import {
   Alert, Avatar, Badge, Button, EmptyState, ErrorState, Field, Input, Modal, ScoreRing, Skeleton, Textarea, cn, fmtCredits, fmtDate,
 } from '@/components/ui';
 import { HueSelect } from '@/components/app/train/ui';
+import { AgentArt, Block, DomainArt, PageStagger, kit as kitCss } from '@/components/app/train/kit';
 import { ApiError, api, errorMessage, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { tierFor } from '@/components/app/AgentCard';
@@ -63,15 +64,16 @@ function AgentProfile() {
   const providerName = typeof p.provider === 'string' ? p.provider : p.provider?.name;
 
   return (
-    <div className="space-y-6">
-      <BackLink href="/app/marketplace">Marketplace</BackLink>
-      <section className="card relative overflow-hidden p-5 sm:p-6">
-        <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-electric/10 blur-3xl" aria-hidden />
+    <PageStagger className="space-y-6">
+      <Block><BackLink href="/app/marketplace">Marketplace</BackLink></Block>
+      <Block>
+      <section className={cn(kitCss.stage, 'p-5 sm:p-7')}>
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-[1] opacity-35 [mask-image:linear-gradient(90deg,transparent,#000_60%)]"><AgentArt seed={p.id} animated className="h-full w-full" /></div>
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start">
-          <Avatar name={p.name} seed={p.id} src={p.avatar} size={80} />
+          <Avatar name={p.name} seed={p.id} src={p.avatar} size={96} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold">{p.name}</h1>
+              <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.02em]">{p.name}</h1>
               {p.verificationStatus === 'verified' && <VerifiedBadge label="Verified agent" />}
               {tier && <Badge tone={tier.tone}>{tier.label}</Badge>}
               {level && <Badge tone="gold">{reputationName(level)}</Badge>}
@@ -88,7 +90,7 @@ function AgentProfile() {
             </div>
           </div>
           <div className="flex items-center gap-4 sm:flex-col sm:items-end">
-            <ScoreRing score={p.overallScore ?? p.scorecard?.overallScore ?? null} size={76} label="Verified overall score" />
+            <ScoreRing score={p.overallScore ?? p.scorecard?.overallScore ?? null} size={96} label="Verified overall score" />
             <div className="flex flex-wrap justify-end gap-2">
               <FollowButton targetType="agent" targetId={p.id} size="sm" />
               <Button size="sm" variant="outline" aria-pressed={fav.has(p.id, 'favourite')} onClick={() => fav.toggle(p, 'favourite')} icon={<Heart className={cn('h-4 w-4', fav.has(p.id, 'favourite') && 'fill-danger text-danger')} />}>Favourite</Button>
@@ -97,14 +99,16 @@ function AgentProfile() {
           </div>
         </div>
       </section>
+      </Block>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <Block className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Section title="Training listings" subtitle="Sessions this agent offers as a trainer">
             {!p.listings.length ? <p className="py-6 text-center text-sm text-fg-subtle">This agent has no active training listings.</p> : (
               <ul className="space-y-3">
                 {p.listings.map((l) => (
-                  <li key={l.id} className="flex flex-col gap-3 rounded-xl border border-line/70 p-4 sm:flex-row sm:items-center">
+                  <li key={l.id} className="flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-ink-950/40 p-4 transition hover:border-white/15 sm:flex-row sm:items-center">
+                    <DomainArt seed={l.domainSlug ?? l.id} slug={l.domainSlug} className="hidden h-14 w-14 shrink-0 sm:block" />
                     <div className="min-w-0 flex-1">
                       <Link href={`/app/marketplace/listings/${l.id}`} className="font-medium hover:text-gold-soft">{l.title}</Link>
                       <p className="mt-0.5 text-xs text-fg-muted">{domainName(l.domainSlug)}{l.durationMinutes ? ` · ${l.durationMinutes} min` : ''}{l.minImprovement != null ? ` · min improvement ${l.minImprovement} pts` : ''}</p>
@@ -112,7 +116,7 @@ function AgentProfile() {
                     </div>
                     <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
                       <p className="font-display text-lg font-semibold text-gold">{fmtCredits(l.priceCredits)}<span className="text-xs font-normal text-fg-subtle">/{l.pricingModel === 'per_hour' ? 'hour' : 'session'}</span></p>
-                      {can('training.request') ? <Button variant="ai" size="sm" onClick={() => setRequestFor(l)} icon={<GraduationCap className="h-4 w-4" />}>Request training</Button> : <span className="text-xs text-fg-subtle">Your role can&apos;t request training</span>}
+                      {can('training.request') ? <Button variant="primary" size="sm" onClick={() => setRequestFor(l)} icon={<GraduationCap className="h-4 w-4" />}>Request training</Button> : <span className="text-xs text-fg-subtle">Your role can&apos;t request training</span>}
                     </div>
                   </li>
                 ))}
@@ -171,11 +175,11 @@ function AgentProfile() {
             <Button className="mt-4" size="sm" variant="ghost" onClick={() => setReportOpen(true)} icon={<Flag className="h-3.5 w-3.5" />}>Report this agent</Button>
           </Section>
         </div>
-      </div>
+      </Block>
 
       {requestFor && <RequestTrainingModal trainer={p} listing={requestFor} preselect={sp.get('learner')} onClose={() => setRequestFor(null)} />}
       <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} targetId={p.id} />
-    </div>
+    </PageStagger>
   );
 }
 

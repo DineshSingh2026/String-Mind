@@ -6,7 +6,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { CheckCircle2, GraduationCap, Percent, RotateCcw, Scale, TrendingUp, Undo2 } from 'lucide-react';
-import { BarChart, BarRows, Drawer, Panel, ScoreBar, SegmentedControl, Skeleton, Stepper, cn, fmtNumber } from '@/components/ui';
+import {
+  BarChart, BarRows, Drawer, Panel, ScoreBar, Skeleton, Stepper, cn,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { useApi } from '@/lib/api';
 import { AdminTable, DetailList, Idle, IdCode, PERIOD_LABEL, PeriodSwitch, PipelineMeter, Primary, Section, Status, Toolbar, When, humanize, usePeriod, type Row } from '@/components/admin/ui';

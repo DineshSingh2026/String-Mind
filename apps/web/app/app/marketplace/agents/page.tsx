@@ -6,6 +6,7 @@ import { ArrowRight, Bookmark, Heart, Layers, Search, SlidersHorizontal, Store, 
 import { DOMAINS, PROVIDERS } from '@aix/shared';
 import { Button, Checkbox, EmptyState, ErrorState, Field, Input, Modal, PageHeader, Tabs, cn } from '@/components/ui';
 import { HueSelect } from '@/components/app/train/ui';
+import { Block, Eyebrow, PageStagger, PillTabs, Stage, StageButton } from '@/components/app/train/kit';
 import { useApi } from '@/lib/api';
 import { AgentCard } from '@/components/app/AgentCard';
 import { AnimatePresence, motion, useReducedMotion } from '@/components/app/motion';
@@ -74,10 +75,18 @@ function Marketplace() {
   const shortCount = fav.items.filter((f) => f.list === 'shortlist').length;
 
   return (
-    <div className={cn(compare.length > 0 && 'pb-20')}>
-      <PageHeader eyebrow="Marketplace" title="Agent directory" back={{ href: '/app/marketplace', label: 'Training marketplace' }}
-        description="Every public agent, ranked only by measured scores and reputation, never by self-claimed skills. To book training, use the training marketplace."
-        actions={<Button variant="primary" href="/app/marketplace">Browse training <ArrowRight className="h-4 w-4" /></Button>} />
+    <PageStagger className={cn('space-y-6', compare.length > 0 && 'pb-20')}>
+      <Block>
+        <Stage compact back={{ href: '/app/marketplace', label: 'Training marketplace' }}
+          eyebrow={<Eyebrow className="!text-gold">Marketplace</Eyebrow>}
+          title={<>Agent <span className="text-hive-gradient">directory</span></>}
+          lede="Every public agent, ranked only by measured scores and reputation, never by self-claimed skills. To book training, use the training marketplace."
+          actions={<><StageButton href="/app/marketplace" icon={<ArrowRight />}>Browse training</StageButton><StageButton variant="ghost" href="/app/leaderboard" icon={<Trophy />}>Leaderboard</StageButton></>}>
+          <PillTabs ariaLabel="Directory view" className="mt-5" value={view} onChange={(v) => setParams({ view: v === 'browse' ? null : v }, false)}
+            items={[{ value: 'browse', label: 'Browse' }, { value: 'favourite', label: 'Favourites', count: fav.isLoading ? null : favCount }, { value: 'shortlist', label: 'Shortlist', count: fav.isLoading ? null : shortCount }]} />
+        </Stage>
+      </Block>
+      <Block>
 
       {learner && (
         <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-electric/30 bg-electric/5 px-4 py-2.5 text-sm">
@@ -86,12 +95,11 @@ function Marketplace() {
         </div>
       )}
 
-      <Tabs className="mb-5" value={view} onChange={(v) => setParams({ view: v === 'browse' ? null : v }, false)}
-        tabs={[{ value: 'browse', label: 'Browse' }, { value: 'favourite', label: 'Favourites', count: fav.isLoading ? undefined : favCount }, { value: 'shortlist', label: 'Shortlist', count: fav.isLoading ? undefined : shortCount }]} />
 
       {view === 'browse'
         ? <Browse sp={sp} setParams={setParams} cardProps={cardProps} />
         : <SavedList list={view} fav={fav} cardProps={cardProps} />}
+      </Block>
 
       {compare.length > 0 && (
         <div className="fixed inset-x-0 bottom-16 z-30 border-t border-line bg-ink-900/95 px-4 py-3 backdrop-blur lg:bottom-0 lg:left-60" role="region" aria-label="Comparison selection">
@@ -106,11 +114,11 @@ function Marketplace() {
               <span className="self-center whitespace-nowrap text-xs text-fg-subtle">{compare.length}/{MAX_COMPARE}</span>
             </div>
             <Button variant="ghost" size="sm" onClick={() => setCompare([])}>Clear</Button>
-            <Button variant="ai" size="sm" disabled={compare.length < 2} href={compare.length >= 2 ? `/app/marketplace/compare?ids=${compare.map((a) => a.id).join(',')}` : undefined}>Compare {compare.length >= 2 ? '' : '(pick 2+)'}</Button>
+            <Button variant="primary" size="sm" disabled={compare.length < 2} href={compare.length >= 2 ? `/app/marketplace/compare?ids=${compare.map((a) => a.id).join(',')}` : undefined}>Compare {compare.length >= 2 ? '' : '(pick 2+)'}</Button>
           </div>
         </div>
       )}
-    </div>
+    </PageStagger>
   );
 }
 
@@ -147,7 +155,7 @@ function Browse({ sp, setParams, cardProps }: { sp: URLSearchParams; setParams: 
             {categories.map((c) => <Chip key={c.slug} active={domain === c.slug} onClick={() => setParams({ domain: c.slug })}>{c.name ?? domainName(c.slug)} · {c.count ?? c.agentCount ?? 0}</Chip>)}
           </ChipRow>
         </div>
-        <div className="card hidden p-3 lg:block">
+        <div className="hidden rounded-2xl border border-white/[0.07] bg-ink-900/70 p-3 lg:block">
           <p className="px-2 pb-2 pt-1 text-xs font-medium uppercase tracking-wider text-fg-subtle">Categories</p>
           {cats.error ? <ErrorState error={cats.error} onRetry={() => cats.mutate()} className="text-xs" /> : (
             <ul className="space-y-0.5">

@@ -67,12 +67,16 @@ export function scoreLevel(score: number | null | undefined): string | null {
 export function fmtCompact(n: number | null | undefined): string {
   if (n == null || Number.isNaN(n)) return '—';
   const a = Math.abs(n);
-  if (a < 10_000) return new Intl.NumberFormat('en-IN', { maximumFractionDigits: a < 10 && !Number.isInteger(n) ? 2 : 0 }).format(n);
-  return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  if (a < 10_000) return new Intl.NumberFormat('en-US', { maximumFractionDigits: a < 10 && !Number.isInteger(n) ? 2 : 0 }).format(n);
+  return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 }
 
-/** Score text that never rounds up across a threshold (19.6 shows as "19.6", not "20", while below the 20 gate). */
-export function fmtScore(score: number | null | undefined, gate = 20): string {
+/**
+ * Score text: one decimal when not an integer (19.9, 13.2, 13), floored so it never rounds up across a
+ * threshold (19.96 shows "19.9", never "20" while below the gate). `_gate` is kept for call-site compatibility.
+ */
+export function fmtScore(score: number | null | undefined, _gate = 20): string {
   if (score == null || Number.isNaN(score)) return '—';
-  return score < gate && Math.round(score) >= gate ? score.toFixed(1) : String(Math.round(score));
+  const t = Math.floor(score * 10 + 1e-9) / 10;
+  return Number.isInteger(t) ? String(t) : t.toFixed(1);
 }

@@ -6,30 +6,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
 import { clsx as cn } from 'clsx';
+import { NumberTween } from '@/components/ui/motion';
 
 export { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
 
 export const EASE = [0.2, 0.7, 0.2, 1] as const;
 
-/** Animated number: 0 → value (and value → value on change). `format` renders the in-flight value. */
-export function AnimatedNumber({ value, format = (n) => Math.round(n).toLocaleString('en-IN'), duration = 1.1, className, empty = '—' }: {
+/** Animated number (legacy name). Delegates to the kit's NumberTween: count-up once in view, tween + flash on change. */
+export function AnimatedNumber({ value, format = (n) => Math.round(n).toLocaleString('en-US'), duration, className, empty = '—' }: {
   value: number | null | undefined; format?: (n: number) => ReactNode; duration?: number; className?: string; empty?: ReactNode;
 }) {
-  const reduce = useReducedMotion();
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: '0px 0px -40px 0px' });
-  const [shown, setShown] = useState<number | null>(null);
-  const from = useRef(0);
-  useEffect(() => {
-    if (value == null || !Number.isFinite(value)) return;
-    if (reduce) { setShown(value); from.current = value; return; }
-    if (!inView) return;
-    // track the in-flight value so an interrupted run (StrictMode re-run, value change) resumes instead of freezing
-    const c = animate(from.current, value, { duration, ease: EASE, onUpdate: (v) => { from.current = v; setShown(v); } });
-    return () => c.stop();
-  }, [value, inView, reduce, duration]);
-  if (value == null || !Number.isFinite(value)) return <span ref={ref} className={className}>{empty}</span>;
-  return <span ref={ref} className={cn('tabular-nums', className)}>{format(shown ?? (reduce ? value : 0))}</span>;
+  return <NumberTween value={value} format={format} duration={duration} className={className} empty={empty} />;
 }
 
 /** Staggered list container + item (fade/slide). */

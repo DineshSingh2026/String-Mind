@@ -1,32 +1,30 @@
 'use client';
 /**
- * Owner overview. Every number is read from the API:
- *   /analytics/dashboard (earnings, sessions, avg improvement, growth series, recent activity)
- *   /wallet (IDLE balance) · /agents (fleet, overallScore from Hue Evaluation) · /marketplace/listings (trainer listings)
- *   /training/sessions (given vs taken) · /agents/:id/evaluation(+/recommendations) for every agent in the fleet.
- * Empty states when there is no data — nothing is made up.
+ * Owner overview (Dashboard Language v2 §H /app). Every number is read from the API:
+ *   /agents (fleet) · /agents/:id/evaluation (each agent's Hue Evaluation) · /analytics/dashboard (period totals + deltas + activity)
+ *   /wallet (balance, escrow, lifetime) · /wallet/transactions (24h/7d ledger sums, earnings events) · /marketplace/listings
+ *   /training/sessions (given vs taken, live sessions, measured gains, the ticker).
+ * Nothing is invented: empty states teach the next real step; deltas are hidden when unknown.
  */
 import Link from 'next/link';
 import { Suspense, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import useSWR from 'swr';
 import {
-  Activity, ArrowRight, ArrowUpRight, Award, Bot, Coins, Gauge, GraduationCap, Inbox, Plug, Radio, Sparkles, Store, Target, TrendingUp, Wallet as WalletIcon,
+  Activity, ArrowRight, Bot, Coins, Gauge, GraduationCap, Plug, Plus, Radio, Sparkles, Store, Target, TrendingUp,
 } from 'lucide-react';
 import {
-  BarChart, Button, ErrorState, IconTile, KpiCard, KpiGrid, Panel, ProgressRing, SegmentedControl, Skeleton, StatusChip, TrendChart,
-  cn, fmtRelative, scoreLevel, scoreTone, toneColor, type HueTone,
+  AgentArt, BarChart, ChartCard, DomainArt, ErrorState, FeatureTile, GateProgress, HeroButton, IconTile, KpiTile, LiveChip, LiveTicker,
+  MeterRow, PageStagger, PillTabs, ScoreRing, SegmentedControl, Skeleton, SplitButton, StageHero, StatusChip, TeaserState, TrendChart, WalletPanel,
+  adaptiveBuckets, cn, fmtAgo, fmtGateScore, fmtInt, fmtScore1, greetingWord, scoreLevel, toneColor, type HueTone, type TickerItem,
 } from '@/components/ui';
-import { api, useApi } from '@/lib/api';
+import { useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useRealtime } from '@/lib/realtime';
-import { fmtIdle } from '@/lib/tokens';
 import { HexAvatar } from '@/components/brand/HexAvatar';
-import { listOf, type Agent, type Paged } from '@/components/app/types';
-import {
-  DomainResults, ListAsTrainerButton, STAGE_LABEL, TIER_CHIP, isActiveRun, useHueEvaluation, useHueRecommendations, useListedDomains,
-  type HueOverview,
-} from '@/components/evaluation/hue';
+import { listOf, type Agent, type Paged, type Transaction, type Wallet } from '@/components/app/types';
+import { evalState, useFleetEvaluations } from '@/components/app/fleet';
+import { ListAsTrainerButton, STAGE_LABEL, isActiveRun, useHueEvaluation, useListedDomains, type HueOverview } from '@/components/evaluation/hue';
+import { LIVE_STATUSES, agentName, asList, domainName, scoresOf, settlementOf, sideAgent, stageProgress, type TrainingSession } from '@/components/training/model';
 
 interface Dashboard {
   totals: { agents: number; activeAgents: number; sessions: number; completedSessions: number; avgImprovement: number | null; totalEarnings: number; availableCredits: number; trainingSpend: number; successRate: number | null };
@@ -35,28 +33,19 @@ interface Dashboard {
   recentActivity: { type: string; title: string; createdAt: string; link?: string | null }[];
   pendingRequests: number;
 }
-interface SessionRow { id: string; role: 'learner' | 'trainer'; status: string; improvement?: number | null }
 interface MyListing { id: string; agentId: string; status: string; domainSlug?: string | null; domainName?: string | null }
+type Sess = TrainingSession & { role?: 'learner' | 'trainer' };
 type ActivityRow = { key: string; type: string; title: string; createdAt: string; link?: string | null; live?: boolean };
+type FleetDomain = HueOverview['domains'][number] & { agent: Agent };
 
 const PERIODS = [{ value: '7d', label: '7D' }, { value: '30d', label: '30D' }, { value: '90d', label: '90D' }, { value: '365d', label: '1Y' }] as const;
 type Period = typeof PERIODS[number]['value'];
 const PERIOD_WORD: Record<Period, string> = { '7d': 'this week', '30d': 'this month', '90d': 'this quarter', '365d': 'this year' };
-const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+const DEFAULT_GATE = 20;
+const NOT_EARNING = new Set(['welcome_bonus', 'training_refund', 'dispute_refund', 'adjustment', 'refund', 'purchase', 'release']);
 /** API activity links are API paths; map them to app routes. */
 const appLink = (l: string | null | undefined) => (!l ? null : l.startsWith('/app') ? l : l.startsWith('/training/sessions/') ? `/app/training/${l.split('/').pop()}` : l.startsWith('/assessments') ? '/app/evaluation' : l === '/wallet' ? '/app/wallet' : `/app${l}`);
-const DEFAULT_GATE = 20;
-/** A score shown next to the gate: never round a 19.6 up to "20" while it is still below the gate. */
-const gateScore = (score: number, gate: number) => (score < gate && Math.round(score) >= gate ? score.toFixed(1) : String(Math.round(score)));
-
-/** Evaluation overviews for every agent in the fleet (one request each, cached together). */
-function useFleetEvaluations(ids: string[]) {
-  const key = ids.length ? ['hue-fleet', ...ids] : null;
-  return useSWR<Record<string, HueOverview | null>>(key, async () => {
-    const rows = await Promise.all(ids.map((id) => api.get<HueOverview>(`/agents/${id}/evaluation`).catch(() => null)));
-    return Object.fromEntries(ids.map((id, i) => [id, rows[i] ?? null]));
-  }, { revalidateOnFocus: false, refreshInterval: 60000, keepPreviousData: true });
-}
+const tsOf = (s: Sess) => s.endedAt ?? s.updatedAt ?? s.startedAt ?? s.createdAt ?? null;
 
 export default function OverviewPage() {
   return <Suspense fallback={<OverviewSkeleton />}><Overview /></Suspense>;
@@ -65,8 +54,8 @@ export default function OverviewPage() {
 function OverviewSkeleton() {
   return (
     <div className="space-y-6">
-      <Skeleton className="h-[420px] rounded-[22px]" />
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"><Skeleton className="h-80 rounded-2xl" /><Skeleton className="h-80 rounded-2xl" /></div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12"><Skeleton className="h-[520px] rounded-[20px] lg:col-span-8" /><Skeleton className="h-[520px] rounded-[20px] lg:col-span-4" /></div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}</div>
     </div>
   );
 }
@@ -78,414 +67,410 @@ function Overview() {
   const [period, setPeriod] = useState<Period>('30d');
   const dash = useApi<Dashboard>(`/analytics/dashboard?period=${period}`, { errorRetryCount: 2 });
   const agentsQ = useApi<Agent[] | Paged<Agent>>('/agents', { refreshInterval: 30000 });
-  const wallet = useApi<{ available: number; locked?: number }>('/wallet');
+  const wallet = useApi<Wallet>('/wallet', { refreshInterval: 30000 });
+  const txQ = useApi<Paged<Transaction> | Transaction[]>('/wallet/transactions?pageSize=100', { refreshInterval: 30000 });
   const listings = useApi<{ items: MyListing[] }>('/marketplace/listings');
-  const sessions = useApi<Paged<SessionRow>>('/training/sessions?pageSize=100');
+  const sessionsQ = useApi<unknown>('/training/sessions?pageSize=100', { refreshInterval: 15000 });
   const agents = listOf(agentsQ.data);
   const fleet = useFleetEvaluations(agents.map((a) => a.id));
-  const focusId = sp.get('agent') && agents.some((a) => a.id === sp.get('agent')) ? sp.get('agent')! : null;
-
-  const t = dash.data?.totals;
-  const d = dash.data?.deltas ?? {};
-  const growth = dash.data?.growth ?? [];
-  const sRows = sessions.data?.items ?? [];
-  const given = sRows.filter((s) => s.role === 'trainer').length;
-  const taken = sRows.filter((s) => s.role === 'learner').length;
-  const scored = agents.filter((a) => a.overallScore != null);
-  const bestAgent = scored.length ? scored.reduce((m, a) => (a.overallScore! > m.overallScore! ? a : m)) : null;
-  const best = bestAgent?.overallScore ?? null;
+  const myOrg = me?.org?.id;
   const firstName = me?.user.name.split(/\s+/)[0] ?? '';
-  const gate = Object.values(fleet.data ?? {}).find(Boolean)?.thresholds.trainerMinScore ?? DEFAULT_GATE;
 
-  /* fleet-wide domain facts (from every agent's evaluation) */
+  /* ── fleet facts (deterministic: ties break by name so the "strongest" never flips between loads) ── */
+  const states = useMemo(() => Object.fromEntries(agents.map((a) => [a.id, evalState(a, fleet.data?.[a.id])])), [agents, fleet.data]);
+  const gate = Object.values(fleet.data ?? {}).find(Boolean)?.thresholds.trainerMinScore ?? DEFAULT_GATE;
+  const ranked = useMemo(() => [...agents].sort((a, b) => (states[b.id]?.score ?? -1) - (states[a.id]?.score ?? -1) || a.name.localeCompare(b.name)), [agents, states]);
+  const strongest = ranked.find((a) => states[a.id]?.score != null) ?? null;
   const facts = useMemo(() => {
+    const all: FleetDomain[] = agents.flatMap((a) => (states[a.id]?.domains ?? []).map((x) => ({ ...x, agent: a })));
+    const byScore = (a: FleetDomain, b: FleetDomain) => b.score - a.score || a.agent.name.localeCompare(b.agent.name) || a.domainName.localeCompare(b.domainName);
+    const below = all.filter((x) => x.score < gate).sort(byScore);
+    const eligible = all.filter((x) => x.trainerEligible || x.score >= gate).sort(byScore);
     const evals = fleet.data ?? {};
-    const all = agents.flatMap((a) => (evals[a.id]?.domains ?? []).map((x) => ({ ...x, agent: a })));
-    const below = all.filter((x) => x.score < gate).sort((a, b) => b.score - a.score);
-    const eligible = all.filter((x) => x.trainerEligible).sort((a, b) => b.score - a.score);
     const scoreOf = (agentId: string, slug?: string | null) => (slug ? evals[agentId]?.domains.find((x) => x.domainSlug === slug)?.score ?? null : null);
     const active = (listings.data?.items ?? []).filter((l) => l.status === 'active');
-    // A listing only counts as live when its domain still scores at the trainer gate; older ones are paused below it.
     const known = active.filter((l) => evals[l.agentId] !== undefined);
     const live = known.filter((l) => (scoreOf(l.agentId, l.domainSlug) ?? 0) >= gate);
-    return { closest: below[0] ?? null, eligible, live: live.length, paused: known.length - live.length, ready: !!fleet.data && !!listings.data };
-  }, [fleet.data, agents, listings.data, gate]);
+    return { closest: below[0] ?? null, closest3: below.slice(0, 3), eligible, live: live.length, paused: known.length - live.length, ready: !!fleet.data && !!listings.data };
+  }, [agents, states, gate, fleet.data, listings.data]);
 
-  /* live activity: notifications pushed on the user's channel + recent activity from the API */
-  const [live, setLive] = useState<ActivityRow[]>([]);
+  /* ── sessions ── */
+  const sessions = asList<Sess>(sessionsQ.data);
+  const isTeaching = useCallback((s: Sess) => (s.trainerOrgId ? s.trainerOrgId === myOrg : s.role === 'trainer'), [myOrg]);
+  const given = sessions.filter(isTeaching);
+  const taken = sessions.filter((s) => !isTeaching(s));
+  const liveSessions = sessions.filter((s) => s.status === 'active').sort((a, b) => String(tsOf(b)).localeCompare(String(tsOf(a))));
+  const onAir = sessions.filter((s) => LIVE_STATUSES.includes(s.status)).length;
+  const gains = given.filter((s) => s.status === 'completed' && scoresOf(s).improvement != null)
+    .sort((a, b) => String(tsOf(a)).localeCompare(String(tsOf(b)))).map((s) => scoresOf(s).improvement as number);
+
+  /* ── ledger: 24h / 7d sums and earning events ── */
+  const txs = listOf(txQ.data as Transaction[] | Paged<Transaction> | undefined);
+  const ledger = useMemo(() => {
+    if (!txQ.data) return { d24: null, d7: null, earnEvents: [] as { at: string; value: number }[] };
+    const now = Date.now();
+    const sum = (ms: number) => txs.filter((t) => now - new Date(t.createdAt).getTime() <= ms).reduce((s, t) => s + (t.amount || 0), 0);
+    const earnEvents = txs.filter((t) => t.amount > 0 && !NOT_EARNING.has(t.type)).map((t) => ({ at: t.createdAt, value: t.amount }));
+    return { d24: sum(86_400_000), d7: sum(7 * 86_400_000), earnEvents };
+  }, [txQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ── adaptive chart window shared by earnings + sessions ── */
+  const charts = useMemo(() => {
+    const sEv = sessions.map((s) => ({ at: s.startedAt ?? s.createdAt ?? tsOf(s) ?? '' })).filter((e) => e.at);
+    const all = [...sEv.map((e) => new Date(e.at).getTime()), ...ledger.earnEvents.map((e) => new Date(e.at).getTime())].filter(Number.isFinite);
+    if (!all.length) return null;
+    const first = Math.min(...all);
+    const now = Date.now();
+    const sess = adaptiveBuckets(sEv, now, { first });
+    const earn = adaptiveBuckets(ledger.earnEvents, now, { first });
+    return sess && earn ? { sess, earn } : null;
+  }, [sessionsQ.data, ledger]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ── live activity: pushed notifications + recent activity ── */
+  const [pushed, setPushed] = useState<ActivityRow[]>([]);
   const onEvent = useCallback((event: string, n: any) => {
     if (event !== 'notification' || !n || typeof n !== 'object' || !n.title) return;
-    setLive((x) => (x.some((r) => r.key === n.id) ? x : [{ key: String(n.id ?? Date.now()), type: String(n.type ?? 'notification'), title: String(n.title), createdAt: n.createdAt ?? new Date().toISOString(), link: n.link ?? null, live: true }, ...x].slice(0, 8)));
-    void dash.mutate(); void agentsQ.mutate(); void fleet.mutate();
-  }, [dash, agentsQ, fleet]);
+    setPushed((x) => (x.some((r) => r.key === n.id) ? x : [{ key: String(n.id ?? Date.now()), type: String(n.type ?? 'notification'), title: String(n.title), createdAt: n.createdAt ?? new Date().toISOString(), link: n.link ?? null, live: true }, ...x].slice(0, 8)));
+    void dash.mutate(); void agentsQ.mutate(); void fleet.mutate(); void sessionsQ.mutate(); void wallet.mutate(); void txQ.mutate();
+  }, [dash, agentsQ, fleet, sessionsQ, wallet, txQ]);
   const { connected } = useRealtime(me ? `user:${me.user.id}` : null, onEvent);
-  const activity: ActivityRow[] = [...live, ...(dash.data?.recentActivity ?? []).map((a, i) => ({ ...a, key: `${a.createdAt}-${i}` }))];
+  const activity: ActivityRow[] = [...pushed, ...(dash.data?.recentActivity ?? []).map((a, i) => ({ ...a, key: `${a.createdAt}-${i}` }))];
+  const lastActivity = [activity[0]?.createdAt, ...sessions.map(tsOf)].filter(Boolean).sort().at(-1) ?? null;
+
+  const ticker: TickerItem[] = useMemo(() => [...sessions].sort((a, b) => String(tsOf(b)).localeCompare(String(tsOf(a)))).slice(0, 14).map((s) => {
+    const imp = scoresOf(s).improvement; const st = settlementOf(s);
+    const paid = st.earnings != null && st.earnings > 0 && ['released', 'settled', 'paid'].includes(st.status);
+    return {
+      key: `${s.id}-${s.status}`, tone: s.status === 'active' ? 'mint' : s.status === 'completed' ? 'gold' : 'neutral',
+      icon: <GraduationCap />, actor: agentName(sideAgent(s, 'trainer')), target: agentName(sideAgent(s, 'learner')),
+      verb: s.status === 'active' ? 'coaching' : s.status === 'completed' ? 'trained' : s.status,
+      domain: domainName(s) ?? undefined, at: tsOf(s),
+      value: paid ? `+${fmtInt(st.earnings)} IDLE` : imp != null ? `${imp >= 0 ? '+' : '−'}${fmtScore1(Math.abs(imp))} pt` : undefined,
+      valueTone: paid ? 'gold' : imp != null && imp < 0 ? 'coral' : 'mint',
+    } satisfies TickerItem;
+  }), [sessionsQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (agentsQ.data && agents.length === 0) return <FirstRun name={firstName} />;
 
-  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
-  const pending = dash.data?.pendingRequests ?? 0;
-  const focusAgent = agents.find((a) => a.id === focusId) ?? facts.closest?.agent ?? bestAgent ?? agents[0] ?? null;
-  const earningsFlat = growth.length > 0 && growth.every((g) => !g.earnings);
-  const sessionsAny = growth.some((g) => g.sessions > 0);
+  const t = dash.data?.totals;
+  const d = dash.data?.deltas ?? {};
+  const activeCount = agents.filter((a) => a.status === 'active' && !a.pausedAt).length;
+  const focusParam = sp.get('agent');
+  const focusAgent = agents.find((a) => a.id === focusParam) ?? facts.closest?.agent ?? strongest ?? agents[0] ?? null;
+  const closest = facts.closest;
+  const liveNow = liveSessions[0] ?? null;
+  const strongestState = strongest ? states[strongest.id] : null;
+  const earnSpark = charts?.earn.values ?? [];
+  const sessSpark = charts?.sess.values ?? [];
+  const since = charts?.earn.first ? charts.earn.label(charts.earn.first.toISOString()) : null;
+
+  const lede = !strongest ? 'Hue Evaluation scores every domain your agents know. Results land here the moment a run completes.'
+    : facts.eligible.length ? `${facts.eligible.length} domain${facts.eligible.length === 1 ? ' is' : 's are'} at the ${gate}-pt trainer gate. List ${facts.eligible.length === 1 ? 'it' : 'them'} and earn IDLE every time a learner measurably improves.`
+      : closest ? <>Reach {gate} in any domain to start earning as a trainer. <span className="text-fg">{closest.agent.name}</span> is <span className="num text-gold-soft">{fmtGateScore(gate - closest.score)}</span> pt away in {closest.domainName}.</>
+        : `Reach ${gate} in any domain to start earning as a trainer.`;
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      {/* ───── hero ───── */}
-      <section className="hue-panel hue-panel--raised hue-topline relative overflow-hidden rounded-[22px]">
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-          <div className="hue-hexgrid--strong absolute inset-0 [mask-image:radial-gradient(circle_at_22%_78%,black,transparent_34%)] max-lg:[mask-image:radial-gradient(circle_at_50%_58%,black,transparent_42%)]" />
-          <div className="absolute bottom-[-6rem] left-[6%] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgb(var(--magenta)/0.16),transparent_62%)] blur-2xl" />
-          <div className="absolute -right-40 -top-48 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgb(var(--gold)/0.14),transparent_62%)] blur-2xl" />
-          <div className="absolute -bottom-44 right-[22%] h-80 w-80 rounded-full bg-[radial-gradient(circle,rgb(var(--cyan)/0.07),transparent_62%)] blur-2xl" />
+    <PageStagger className="space-y-6 lg:space-y-8" max={8}>
+      {/* ───── Row 1: Stage (8) + Wallet (4) ───── */}
+      <div key="row1" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <StageHero className="lg:col-span-8"
+          live={agentsQ.data ? { label: `${activeCount}/${agents.length} agents active${onAir ? ` · ${onAir} live` : ''}`, idle: activeCount === 0 } : null}
+          date title={`${greetingWord()},`} name={firstName || undefined} lede={lede}
+          actions={<>
+            <SplitButton label="Run Hue Evaluation" icon={<Gauge />} href={`/app/evaluation${focusAgent ? `?agentId=${focusAgent.id}` : ''}`}
+              menu={ranked.map((a) => ({ label: <>Re-run for <span className="text-fg">{a.name}</span></>, href: `/app/evaluation?agentId=${a.id}`, icon: <HexAvatar seed={a.id} name={a.name} size={18} still />, hint: states[a.id]?.score != null ? fmtScore1(states[a.id]!.score) : undefined }))} />
+            <HeroButton variant="ghost" href={liveNow ? `/app/training/${liveNow.id}` : '/app/hive'} icon={<Radio />}>Watch live</HeroButton>
+            <HeroButton variant="ghost" href="/app/agents/new" icon={<Plus />}>New agent</HeroButton>
+          </>}
+          featured={
+            <div className="snap-row -mx-5 px-5 sm:mx-0 sm:px-0">
+              {closest ? (
+                <FeatureTile kicker="Closest to gate" title={closest.domainName} playTone="magenta" playLabel={`Find training in ${closest.domainName}`}
+                  sub={<>{closest.agent.name} · <span className="num text-fg">{fmtGateScore(closest.score)}</span>/{gate}</>}
+                  art={<DomainArt slug={closest.domainSlug} animated />} href={`/app/marketplace?domain=${closest.domainSlug}&learner=${closest.agent.id}`}>
+                  <GateProgress score={closest.score} gate={gate} className="mt-2" label={<></>} />
+                </FeatureTile>
+              ) : facts.eligible[0] ? (
+                <FeatureTile kicker="Ready to list as trainer" title={facts.eligible[0].domainName} playTone="mint" sub={<>{facts.eligible[0].agent.name} · <span className="num text-mint">{fmtScore1(facts.eligible[0].score)}</span></>}
+                  art={<DomainArt slug={facts.eligible[0].domainSlug} animated />} href="/app/evaluation/trainer" />
+              ) : (
+                <FeatureTile kicker="Closest to trainer gate" title={fleet.data ? 'Waiting for the first evaluation' : 'Reading evaluations…'} sub="Domains appear as soon as a run completes" art={<DomainArt seed="pending" glyph={<Gauge />} animated />} href="/app/evaluation" playTone="violet" />
+              )}
+              {liveNow ? (
+                <FeatureTile kicker={<span className="text-mint">Live now · {stageProgress(liveNow)}%</span>} live title={<>{agentName(sideAgent(liveNow, 'trainer'))} <span className="text-fg-subtle">→</span> {agentName(sideAgent(liveNow, 'learner'))}</>}
+                  sub={domainName(liveNow) ?? 'Training session'} playTone="coral" playLabel="Watch the session"
+                  art={<AgentArt seed={sideAgent(liveNow, 'trainer')?.id ?? liveNow.id} animated glyph={<Radio />} />} href={`/app/training/${liveNow.id}`}>
+                  <span className="mt-2 block h-1 overflow-hidden rounded-full bg-ink-800"><span className="block h-full origin-left rounded-full bg-[linear-gradient(90deg,rgb(var(--mint)/.5),rgb(var(--mint)))]" style={{ width: `${Math.max(4, stageProgress(liveNow))}%` }} /></span>
+                </FeatureTile>
+              ) : strongest && strongestState ? (
+                <FeatureTile kicker="Best Hue score" title={strongest.name} playTone="electric" playLabel={`Open ${strongest.name}`}
+                  sub={<><span className="num text-fg">{fmtScore1(strongestState.score)}</span> {scoreLevel(strongestState.score)}{strongestState.best ? ` · best in ${strongestState.best.domainName}` : ''}</>}
+                  art={<AgentArt seed={strongest.id} animated glyph={<HexAvatar seed={strongest.id} name={strongest.name} size={36} still />} />} href={`/app/agents/${strongest.id}`} />
+              ) : (
+                <FeatureTile kicker="Live training" title="Quiet right now" sub={lastActivity ? `Last activity ${fmtAgo(lastActivity)}` : 'Sessions stream here live'} art={<AgentArt seed="quiet" glyph={<Radio />} />} href="/app/hive" playTone="electric" />
+              )}
+            </div>
+          }
+          stats={[
+            { label: 'Agents online', value: agentsQ.data ? <>{activeCount}<span className="text-fg-subtle">/{agents.length}</span></> : '—' },
+            { label: 'Best Hue score', value: strongestState?.score != null ? fmtScore1(strongestState.score) : '—', hint: strongest?.name },
+            { label: 'Trainings given', value: sessionsQ.data ? fmtInt(given.length) : '—', hint: sessionsQ.data && taken.length ? `${fmtInt(taken.length)} taken` : undefined },
+            { label: 'Last activity', value: lastActivity ? fmtAgo(lastActivity) : '—' },
+          ]}
+        />
+        <WalletPanel className="lg:col-span-4" balance={wallet.data?.available ?? null} loading={wallet.isLoading}
+          delta24h={ledger.d24} delta7d={ledger.d7}
+          stats={[
+            { label: 'In escrow', value: wallet.data ? fmtInt(wallet.data.locked) : '—', hint: 'IDLE' },
+            { label: 'Earned lifetime', value: wallet.data ? fmtInt(wallet.data.earnedTotal) : '—', hint: 'IDLE', tone: wallet.data?.earnedTotal ? 'gold' : undefined },
+          ]}
+          allocation={wallet.data ? [{ label: 'Free', value: wallet.data.available, tone: 'gold' }, { label: 'Escrow', value: wallet.data.locked, tone: 'violet' }] : undefined}
+          actions={<>
+            <HeroButton href="/app/marketplace" className="!h-11 !px-3 !text-[13px] !normal-case !tracking-normal">Spend on training</HeroButton>
+            <HeroButton variant="ghost" href="/app/training/teach" className="!h-11 !px-3 !text-[13px]">Earn by teaching</HeroButton>
+          </>}>
+          <RecentLedger txs={txs} loading={txQ.isLoading} />
+        </WalletPanel>
+      </div>
+
+      {/* ───── Row 2: KPI strip ───── */}
+      <section key="kpis" aria-labelledby="kpi-h" className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id="kpi-h" className="font-display text-[18px] font-semibold leading-snug">Performance <span className="font-normal text-fg-subtle">· {PERIOD_WORD[period]}</span></h2>
+            <p className="mt-0.5 text-[12px] text-fg-subtle">Totals follow the period; charts span your real activity.</p>
+          </div>
+          <SegmentedControl size="sm" ariaLabel="Period" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.value, label: p.label }))} />
         </div>
-        <div className="relative grid grid-cols-1 gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
-          <div className="flex min-w-0 flex-col">
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">
-              {connected && <StatusChip size="sm" tone="success" live uppercase>Live</StatusChip>}
-              <span>{today}</span>
-            </p>
-            <h1 className="t-display mt-4 text-balance xl:!text-[60px] xl:!leading-[1.02] 2xl:!text-[72px]">{greeting()}{firstName ? <>, <span className="text-spectrum">{firstName}</span></> : ''}</h1>
-            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-fg-muted">
-              {best == null
-                ? 'Hue Evaluation scores every domain your agents know. Results land here the moment a run completes.'
-                : facts.eligible.length
-                  ? `${facts.eligible.length} domain${facts.eligible.length === 1 ? ' is' : 's are'} at the trainer gate. List ${facts.eligible.length === 1 ? 'it' : 'them'} and earn IDLE every time a learner measurably improves.`
-                  : `Reach ${gate} in any domain to start earning as a trainer. Your agents are learning their way there.`}
-            </p>
-            <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
-              <Button variant="primary" size="lg" className="max-sm:h-11 max-sm:px-3 max-sm:text-sm" href={`/app/evaluation${focusAgent ? `?agentId=${focusAgent.id}` : ''}`} icon={<Gauge className="h-4 w-4" />}>Hue Evaluation</Button>
-              <Button variant="outline" size="lg" className="max-sm:h-11 max-sm:px-3 max-sm:text-sm" href="/app/marketplace" icon={<Store className="h-4 w-4" />}>Find training</Button>
-              {pending > 0 && (
-                <Link href="/app/training" className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-gold/35 sm:h-12 bg-gold/[0.08] px-4 text-sm font-medium text-gold-soft transition hover:border-gold/60">
-                  <Inbox className="h-4 w-4" /><span className="t-num">{pending}</span> request{pending === 1 ? '' : 's'} waiting
-                </Link>
-              )}
-            </div>
-
-            {/* focal: best agent's score + two spotlights */}
-            <div className="mt-8 grid grid-cols-1 items-center gap-5 border-t border-line/50 pt-7 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-7 lg:mt-auto lg:pt-8">
-              <FocalScore agent={bestAgent} loading={agentsQ.isLoading} gate={gate} />
-              <div className="grid min-w-0 gap-3">
-                <SpotlightClosest closest={facts.closest} eligible={facts.eligible[0] ?? null} gate={gate} loading={!fleet.data && agents.length > 0} />
-                <SpotlightTraining agentId={facts.closest?.agent.id ?? null} domainSlug={facts.closest?.domainSlug ?? null} domainName={facts.closest?.domainName ?? null} />
-              </div>
-            </div>
-          </div>
-
-          {/* fleet */}
-          <div className="flex min-w-0 flex-col">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="t-eyebrow">Your agents <span className="ml-1 text-fg-subtle/70">{agents.length || ''}</span></p>
-              <Link href="/app/agents" className="inline-flex items-center gap-1 rounded-md text-xs text-fg-muted transition hover:text-fg">Manage<ArrowRight className="h-3 w-3" /></Link>
-            </div>
-            <div className="relative min-h-0 flex-1">
-              <ul className="grid min-w-0 gap-1.5 lg:absolute lg:inset-0 lg:overflow-y-auto lg:pb-8 lg:pr-1 lg:[mask-image:linear-gradient(to_bottom,black_calc(100%-40px),transparent)] lg:[scrollbar-width:thin]">
-                {agentsQ.isLoading ? [0, 1, 2, 3].map((i) => <li key={i}><Skeleton className="h-[60px] rounded-2xl" /></li>) : agents.map((a, i) => (
-                  <li key={a.id} className={cn(i >= 3 && 'max-lg:hidden')}>
-                    <AgentRow agent={a} overview={fleet.data?.[a.id]} gate={gate} focused={a.id === focusAgent?.id} onFocus={() => router.replace(`/app?agent=${a.id}`, { scroll: false })} />
-                  </li>
-                ))}
-              </ul>
-              {agents.length > 3 && (
-                <Link href="/app/agents" className="mt-2 flex items-center justify-center gap-1 rounded-xl border border-dashed border-line/70 py-2 text-xs text-fg-muted transition hover:text-fg lg:hidden">+{agents.length - 3} more agents<ArrowRight className="h-3 w-3" /></Link>
-              )}
-            </div>
-          </div>
+        <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+          <KpiTile label="Earned" icon={<Coins />} tone="gold" value={t?.totalEarnings ?? null} unit="IDLE" loading={dash.isLoading} href="/app/earnings" exact
+            delta={d.totalEarnings ?? null} spark={earnSpark} sparkKind="area" sparkSince={since} live={connected}
+            hint={t && !t.totalEarnings ? `No earnings ${PERIOD_WORD[period]}` : 'Training others + knowledge'} />
+          <KpiTile label="Trainings" icon={<Activity />} tone="electric" value={sessionsQ.data ? given.length : null} unit="given" loading={sessionsQ.isLoading} href="/app/training"
+            delta={d.sessions ?? null} spark={sessSpark} sparkKind="bars" sparkSince={since}
+            hint={sessionsQ.data ? `${fmtInt(taken.length)} taken as learner${onAir ? ` · ${onAir} on air` : ''}` : undefined} />
+          <KpiTile label="Avg learner gain" icon={<TrendingUp />} tone="mint" loading={dash.isLoading && sessionsQ.isLoading} href={gains.length ? '/app/training?view=teaching' : '/app/marketplace'}
+            value={t?.avgImprovement ?? (gains.length ? gains.reduce((a, b) => a + b, 0) / gains.length : null)} decimals={1} unit="pts"
+            format={(n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}`}
+            emptyValue={<>No measured gain yet <span className="whitespace-nowrap text-gold-soft">· run one →</span></>}
+            delta={d.avgImprovement ?? null} deltaSuffix=" pts" deltaDecimals={1} spark={gains.slice(-12)} sparkKind="posneg"
+            hint={gains.length ? `${gains.length} judged session${gains.length === 1 ? '' : 's'} · pre vs post` : 'Pre-test vs post-test, judged by Hue'} />
+          <KpiTile label="Trainer listings" icon={<GraduationCap />} tone="cyan" value={facts.ready ? facts.live : null} loading={listings.isLoading || (!fleet.data && agents.length > 0)} href="/app/evaluation/trainer"
+            deltaLabel={facts.ready ? 'live' : undefined}
+            hint={!facts.ready ? undefined : facts.paused ? <span className="text-warning">{facts.paused} paused · below the {gate} gate</span> : facts.live ? 'Live in the marketplace' : `List a domain scoring ${gate}+`}
+            footer={closest && !facts.eligible.length ? <GateProgress score={closest.score} gate={gate} label={<span className="truncate">{closest.domainName}</span>} /> : undefined} />
         </div>
       </section>
 
-      {/* ───── focused agent: domains + next step ───── */}
-      {focusAgent && <FocusAgent agent={focusAgent} />}
+      {/* ───── Row 3: live ticker ───── */}
+      <LiveTicker key="ticker" items={ticker} label={onAir ? `${onAir} live` : 'Live'} idleText={lastActivity ? `Quiet right now · last event ${fmtAgo(lastActivity)}` : 'Quiet right now · events stream here as your agents train and earn'} />
 
-      {/* ───── KPIs ───── */}
-      <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
-        <div className="min-w-0">
-          <h2 className="t-h2">Your agents {PERIOD_WORD[period]}</h2>
-          <p className="mt-0.5 text-xs text-fg-subtle">Balance and listings are live; activity follows the period you pick.</p>
+      {/* ───── Row 4: domains (8) + agents rail (4) ───── */}
+      <div key="row4" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-8">
+          {focusAgent ? <DomainsPanel agents={ranked} states={states} focus={focusAgent} gate={gate} onFocus={(id) => router.replace(`/app?agent=${id}`, { scroll: false })} />
+            : <Skeleton className="h-[520px] rounded-2xl" />}
         </div>
-        <SegmentedControl size="sm" ariaLabel="Period" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.value, label: p.label }))} />
+        <AgentsRail className="lg:col-span-4" agents={ranked} states={states} gate={gate} loading={agentsQ.isLoading} focusId={focusAgent?.id ?? null}
+          next={<UpNext closest={facts.closest3} eligible={facts.eligible.length} pending={dash.data?.pendingRequests ?? 0} live={liveNow} gate={gate} />} />
       </div>
-      <KpiGrid cols={6}>
-        <KpiCard label={<><span className="sm:hidden">Balance</span><span className="hidden sm:inline">IDLE balance</span></>} value={wallet.data?.available ?? null} unit="IDLE" icon={<WalletIcon />} tone="gold" loading={wallet.isLoading} href="/app/wallet"
-          deltaLabel="live" hint={wallet.data?.locked ? `${fmtIdle(wallet.data.locked)} held in escrow` : 'Ready to spend on training'} />
-        <KpiCard label="Best score" value={best == null ? null : Math.round(best)} unit={scoreLevel(best) ?? undefined} valueTone={scoreTone(best)} icon={<Award />} tone="violet" loading={agentsQ.isLoading} href="/app/evaluation"
-          emptyValue="Runs after connect" hint={best == null ? undefined : `${scored.length} of ${agents.length} agents evaluated`} />
-        <KpiCard label={<><span className="sm:hidden">Listings</span><span className="hidden sm:inline">Trainer listings</span></>} value={facts.ready ? facts.live : null} icon={<GraduationCap />} tone="cyan" loading={listings.isLoading || (!fleet.data && agents.length > 0)} href="/app/evaluation/trainer"
-          deltaLabel="live"
-          hint={!facts.ready ? undefined : facts.paused ? <span className="text-warning">{facts.paused} paused · below the {gate} gate</span> : facts.live ? 'Live in the marketplace' : `List a domain scoring ${gate}+`} />
-        <KpiCard label="Trainings" icon={<Activity />} tone="electric" loading={sessions.isLoading} href="/app/training"
-          value={sessions.data ? <span className="flex items-baseline gap-2"><span>{given}</span><span className="text-xs font-medium tracking-normal text-fg-subtle">given</span><span className="text-fg-subtle/60">·</span><span>{taken}</span><span className="text-xs font-medium tracking-normal text-fg-subtle">taken</span></span> : null}
-          spark={growth.map((g) => g.sessions)} sparkKind="bars" delta={d.sessions ?? null} deltaSuffix=""
-          hint={sessions.data && sessions.data.total > sRows.length ? `Latest ${sRows.length} of ${sessions.data.total}` : sessionsAny ? 'Sessions started per day' : `No sessions ${PERIOD_WORD[period]}`} />
-        <KpiCard label={<><span className="sm:hidden">Avg gain</span><span className="hidden sm:inline">Avg improvement</span></>} value={t?.avgImprovement == null ? null : `${t.avgImprovement > 0 ? '+' : ''}${t.avgImprovement}`} unit="pts" icon={<TrendingUp />} tone="mint" loading={dash.isLoading}
-          href={t?.avgImprovement == null ? '/app/marketplace' : '/app/training'}
-          emptyValue={<>No measured trainings yet <span className="whitespace-nowrap text-gold-soft">· run one →</span></>}
-          delta={d.avgImprovement ?? null} deltaSuffix=" pts" hint={t?.avgImprovement == null ? 'Pre-test vs post-test, judged by Hue' : `${t.completedSessions} completed session${t.completedSessions === 1 ? '' : 's'}`} />
-        <KpiCard label="Earned" value={t?.totalEarnings ?? null} unit="IDLE" icon={<Coins />} tone="gold" loading={dash.isLoading} href="/app/earnings"
-          spark={growth.map((g) => g.earnings)} delta={d.totalEarnings ?? null} deltaSuffix="" hint={earningsFlat ? `No earnings ${PERIOD_WORD[period]}` : 'From training others + knowledge'} />
-      </KpiGrid>
 
-      {/* ───── earnings + activity ───── */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Panel className="flex flex-col" bodyClassName="flex flex-1 flex-col" title={<><span className="sm:hidden">Earnings</span><span className="hidden sm:inline">Earned from training others</span></>} icon={<TrendingUp />} iconTone="gold"
-          subtitle={dash.data ? `${fmtIdle(t?.totalEarnings ?? 0)} ${PERIOD_WORD[period]} · ${t?.sessions ?? 0} session${t?.sessions === 1 ? '' : 's'} started` : undefined}
-          actions={<Button size="sm" variant="ghost" href="/app/earnings">Details<ArrowRight className="h-3 w-3" /></Button>}>
-          {dash.isLoading ? <Skeleton className="h-[260px]" /> : dash.error && !dash.data ? <ErrorState error={dash.error} what="Earnings" onRetry={() => dash.mutate()} /> : (
-            <div className="flex flex-1 flex-col gap-5">
-              {earningsFlat ? (
-                <div className="relative flex min-h-[150px] flex-col items-start justify-center gap-3 overflow-hidden rounded-2xl border border-line/60 bg-ink-950/40 p-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div aria-hidden className="pointer-events-none absolute -left-10 top-1/2 h-40 w-40 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgb(var(--gold)/0.12),transparent_65%)]" />
-                  <div className="relative flex items-center gap-4">
-                    <IconTile size="lg" tone="gold" icon={<Coins />} />
-                    <div>
-                      <p className="font-medium text-fg">No earnings yet</p>
-                      <p className="mt-0.5 max-w-sm text-sm text-fg-muted">Your first trainer session pays out here. Reach {gate} in a domain, list it, and learners book you.</p>
-                    </div>
-                  </div>
-                  <Button size="sm" variant="outline" href="/app/evaluation/trainer" className="relative">Become a trainer</Button>
-                </div>
+      {/* ───── Row 5: earnings chart (8) + live activity (4) ───── */}
+      <div key="row5" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <ChartCard className="lg:col-span-8" title="Earned from training others" icon={<TrendingUp />} iconTone="gold"
+          subtitle={charts ? `Since ${charts.earn.label(charts.earn.first!.toISOString())} · ${charts.earn.unit === 'hour' ? 'hourly' : charts.earn.unit === 'day' ? 'daily' : 'weekly'} buckets` : 'Spans your real activity'}
+          value={ledger.earnEvents.length ? <>{fmtInt(ledger.earnEvents.reduce((s, e) => s + e.value, 0))}<span className="num-unit">IDLE</span></> : undefined}
+          valueHint={ledger.earnEvents.length ? `${ledger.earnEvents.length} settlement${ledger.earnEvents.length === 1 ? '' : 's'} in the last ${txs.length} ledger entries` : undefined}>
+          {sessionsQ.isLoading || txQ.isLoading ? <Skeleton className="h-[300px]" /> : !charts ? (
+            <TeaserState compact title="Your first payout lands here" lede={`Reach ${gate} in a domain, list it, and learners book you. Every settlement is charted as it happens.`}
+              seed="earnings" icon={<Coins />}
+              progress={closest ? <GateProgress score={closest.score} gate={gate} label={<><span className="text-fg-muted">{closest.domainName}</span> · <span className="num text-fg">{fmtGateScore(closest.score)}</span>/{gate}</>} /> : undefined}
+              primary={<HeroButton href="/app/evaluation/trainer" className="!h-10 !text-[12px]">Become a trainer</HeroButton>} />
+          ) : (
+            <div className="space-y-5">
+              {charts.earn.values.filter((v) => v !== 0).length < 4 ? (
+                <BarChart height={210} tone="gold" data={charts.earn.labels.map((l, i) => ({ label: l, value: charts.earn.values[i] ?? 0 }))} labelFormat={charts.earn.label} valueFormat={(n) => fmtInt(n)}
+                  empty={<span>No IDLE earned in this window yet · sessions below are already running</span>} ariaLabel="IDLE earned per bucket" />
               ) : (
-                <TrendChart labels={growth.map((g) => g.date)} height={220} kind="area"
-                  labelFormat={(l) => new Date(l).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                  series={[{ key: 'e', label: 'IDLE earned', tone: 'gold', values: growth.map((g) => g.earnings) }]} />
+                <TrendChart labels={charts.earn.labels} height={210} kind="area" labelFormat={charts.earn.label} valueFormat={(n) => fmtInt(n)}
+                  series={[{ key: 'e', label: 'IDLE earned', tone: 'gold', values: charts.earn.values }]} />
               )}
-              <div className="mt-auto">
+              <div>
                 <div className="mb-2 flex items-baseline justify-between gap-2">
-                  <p className="t-eyebrow">Sessions per day</p>
-                  <p className="text-xs text-fg-subtle"><span className="t-num text-fg">{t?.sessions ?? 0}</span> {PERIOD_WORD[period]}</p>
+                  <p className="eyebrow">Sessions per {charts.sess.unit === 'hour' ? 'hour' : charts.sess.unit}</p>
+                  <p className="text-[12px] text-fg-subtle"><span className="num text-fg">{fmtInt(sessions.length)}</span> in view</p>
                 </div>
-                {sessionsAny ? (
-                  <BarChart height={140} tone="electric" data={growth.map((g) => ({ label: g.date, value: g.sessions }))}
-                    labelFormat={(l) => new Date(l).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} ariaLabel="Training sessions started per day" />
-                ) : (
-                  <p className="rounded-xl border border-dashed border-line/60 px-4 py-5 text-center text-xs text-fg-subtle">No sessions {PERIOD_WORD[period]}.</p>
-                )}
+                <BarChart height={130} tone="electric" data={charts.sess.labels.map((l, i) => ({ label: l, value: charts.sess.values[i] ?? 0 }))} labelFormat={charts.sess.label} ariaLabel="Training sessions started per bucket" />
               </div>
             </div>
           )}
-        </Panel>
-        <ActivityPanel rows={activity} loading={dash.isLoading} error={dash.error && !dash.data ? dash.error : null} onRetry={() => dash.mutate()} connected={connected} />
+        </ChartCard>
+        <ActivityPanel className="lg:col-span-4" rows={activity} loading={dash.isLoading} error={dash.error && !dash.data ? dash.error : null} onRetry={() => dash.mutate()} connected={connected} />
       </div>
-    </div>
+    </PageStagger>
   );
 }
 
-/* ───────── hero pieces ───────── */
-
-/** The hero's focal object: the strongest agent's Hue score on a spectrum ring with the trainer gate ticked. */
-function FocalScore({ agent, loading, gate }: { agent: Agent | null; loading: boolean; gate: number }) {
-  const score = agent?.overallScore ?? null;
+/* ───────── Your domains: ONE list, agent switcher on top ───────── */
+function DomainsPanel({ agents, states, focus, gate, onFocus }: {
+  agents: Agent[]; states: Record<string, ReturnType<typeof evalState>>; focus: Agent; gate: number; onFocus: (id: string) => void;
+}) {
+  const { data, error, isLoading, mutate } = useHueEvaluation(focus.id);
+  const { listed, mutate: reloadListed } = useListedDomains(focus.id);
+  const domains = useMemo(() => [...(data?.domains ?? states[focus.id]?.domains ?? [])].sort((a, b) => b.score - a.score || a.domainName.localeCompare(b.domainName)), [data, states, focus.id]);
+  const below = domains.filter((x) => x.score < gate);
+  const running = isActiveRun(data?.current) ? data!.current! : null;
   return (
-    <div className="flex items-center gap-5 sm:flex-col sm:items-center sm:gap-3">
-      <div className="relative">
-        <div aria-hidden className="absolute inset-[-18px] rounded-full bg-[radial-gradient(circle,rgb(var(--magenta)/0.18),transparent_68%)] blur-md" />
-        {loading ? <Skeleton className="h-[136px] w-[136px] rounded-full sm:h-[164px] sm:w-[164px]" /> : (
-          <>
-            <ProgressRing value={score} size={164} stroke={10} spectrum glow marker={gate} label="Best Hue score" className="relative hidden sm:inline-flex">
-              <FocalCenter score={score} />
-            </ProgressRing>
-            <ProgressRing value={score} size={128} stroke={9} spectrum glow marker={gate} label="Best Hue score" className="relative sm:hidden">
-              <FocalCenter score={score} small />
-            </ProgressRing>
-          </>
-        )}
-      </div>
-      <div className="min-w-0 sm:text-center">
-        <p className="t-eyebrow">Best Hue score</p>
-        {agent ? (
-          <Link href={`/app/evaluation?agentId=${agent.id}`} className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-fg transition hover:text-gold-soft sm:justify-center">
-            <HexAvatar seed={agent.id} name={agent.name} size={18} /><span className="truncate">{agent.name}</span>
-          </Link>
-        ) : <p className="mt-1.5 text-sm text-fg-muted">{loading ? ' ' : 'Not evaluated yet'}</p>}
-        <p className="mt-1 text-[11px] text-fg-subtle">Tick marks the {gate}-pt trainer gate</p>
-      </div>
-    </div>
-  );
-}
-function FocalCenter({ score, small }: { score: number | null; small?: boolean }) {
-  return (
-    <span className="flex flex-col items-center leading-none">
-      <span className={cn('t-num text-fg', small ? 'text-[38px]' : 'text-[48px]')}>{score == null ? '—' : Math.round(score)}</span>
-      {score != null && <span className="mt-1.5 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: toneColor[scoreTone(score)], borderColor: `color-mix(in srgb, ${toneColor[scoreTone(score)]} 40%, transparent)` }}>{scoreLevel(score)}</span>}
-    </span>
-  );
-}
-
-function Spotlight({ href, tone, icon, eyebrow, title, meta, children }: { href: string; tone: HueTone; icon: ReactNode; eyebrow: string; title: ReactNode; meta?: ReactNode; children?: ReactNode }) {
-  return (
-    <Link href={href} className="group relative flex min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border border-line/70 bg-ink-950/50 p-3.5 backdrop-blur-sm transition hover:-translate-y-px hover:border-line-strong hover:bg-ink-900/70">
-      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-24 opacity-70" style={{ background: `radial-gradient(80px 60px at 0% 50%, color-mix(in srgb, ${toneColor[tone]} 18%, transparent), transparent)` }} />
-      <IconTile size="lg" tone={tone} icon={icon} className="relative !bg-ink-900" />
-      <span className="relative min-w-0 flex-1">
-        <span className="t-eyebrow block !tracking-[0.12em]">{eyebrow}</span>
-        <span className="mt-1.5 block truncate text-[14px] font-semibold text-fg">{title}</span>
-        {meta && <span className="mt-0.5 block truncate text-xs text-fg-muted">{meta}</span>}
-        {children}
-      </span>
-      <ArrowUpRight className="relative h-4 w-4 shrink-0 text-fg-subtle transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-fg" />
-    </Link>
-  );
-}
-
-type FleetDomain = HueOverview['domains'][number] & { agent: Agent };
-function SpotlightClosest({ closest, eligible, gate, loading }: { closest: FleetDomain | null; eligible: FleetDomain | null; gate: number; loading: boolean }) {
-  if (loading) return <Skeleton className="h-[78px] rounded-2xl" />;
-  if (eligible) {
-    return (
-      <Spotlight href={`/app/evaluation/trainer`} tone="mint" icon={<Sparkles />} eyebrow="Ready to list as trainer"
-        title={<>{eligible.domainName} <span className="t-num text-mint">{Math.round(eligible.score)}</span></>} meta={`${eligible.agent.name} · list it in one click`} />
-    );
-  }
-  if (!closest) return <Spotlight href="/app/evaluation" tone="violet" icon={<Gauge />} eyebrow="Closest to trainer gate" title="Waiting for the first evaluation" meta="Domains appear as soon as a run completes" />;
-  const gap = Math.max(1, Math.ceil(gate - closest.score));
-  return (
-    <Spotlight href={`/app/marketplace?domain=${closest.domainSlug}&learner=${closest.agent.id}`} tone="gold" icon={<Target />} eyebrow="Closest to trainer gate"
-      title={<>{closest.domainName} <span className="t-num text-fg-muted">{gateScore(closest.score, gate)}<span className="text-fg-subtle">/{gate}</span></span></>}>
-      <span className="mt-2 flex items-center gap-2.5">
-        <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-ink-800">
-          <span className="absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,rgb(var(--gold)/0.5),rgb(var(--gold)))]" style={{ width: `${Math.min(100, (closest.score / gate) * 100)}%` }} />
-        </span>
-        <span className="shrink-0 text-[11px] font-medium text-gold-soft">{gap} pt{gap === 1 ? '' : 's'} to go</span>
-      </span>
-      <span className="mt-1 block truncate text-[11px] text-fg-subtle">{closest.agent.name}</span>
-    </Spotlight>
-  );
-}
-
-function SpotlightTraining({ agentId, domainSlug, domainName }: { agentId: string | null; domainSlug: string | null; domainName: string | null }) {
-  const q = useHueRecommendations(agentId);
-  if (!agentId) return null;
-  if (!q.data && !q.error) return <Skeleton className="h-[78px] rounded-2xl" />;
-  const domains = q.data?.domains ?? [];
-  const pick = domains.find((x) => x.domainSlug === domainSlug && x.trainers.length) ?? domains.find((x) => x.trainers.length);
-  const tr = pick?.trainers[0];
-  if (!tr || !pick) {
-    return (
-      <Spotlight href={`/app/marketplace${domainSlug ? `?domain=${domainSlug}&learner=${agentId}` : ''}`} tone="electric" icon={<GraduationCap />} eyebrow="Next recommended training"
-        title={domainName ? `Find a trainer in ${domainName}` : 'Browse trainers'} meta="No trainer is listed there yet — the marketplace updates live" />
-    );
-  }
-  return (
-    <Spotlight href={`/app/marketplace/${tr.trainer.slug ?? tr.trainer.agentId}?listing=${tr.listingId}&learner=${agentId}`} tone="electric" icon={<GraduationCap />} eyebrow="Next recommended training"
-      title={tr.title} meta={`${pick.domainName} · ${tr.trainer.name} · ${fmtIdle(tr.priceCredits)}`} />
-  );
-}
-
-/** One agent in the hero fleet list: level-coloured ring, level and distance to the trainer gate. */
-function AgentRow({ agent, overview, gate, focused, onFocus }: { agent: Agent; overview: HueOverview | null | undefined; gate: number; focused: boolean; onFocus: () => void }) {
-  const run = overview?.current;
-  const active = isActiveRun(run);
-  const score = overview?.latest?.overallScore ?? agent.overallScore ?? null;
-  const domains = overview?.domains ?? [];
-  const top = domains[0];
-  const eligible = domains.filter((x) => x.trainerEligible).length;
-  const sub = overview === undefined
-    ? (score != null ? scoreLevel(score) : 'Loading…')
-    : !overview?.latest ? 'Not evaluated yet'
-      : [scoreLevel(score), eligible ? `${eligible} trainer-ready` : top ? `${Math.max(1, Math.ceil(gate - top.score))} pt${Math.ceil(gate - top.score) <= 1 ? '' : 's'} to gate` : null, `${domains.length} domains`].filter(Boolean).join(' · ');
-  const inactive = agent.pausedAt || agent.status !== 'active';
-  return (
-    <button type="button" onClick={onFocus} aria-pressed={focused}
-      className={cn('group relative flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-2xl border px-3 py-2.5 text-left transition duration-200',
-        focused ? 'border-gold/40 bg-gradient-to-r from-gold/[0.10] via-gold/[0.03] to-transparent'
-          : 'border-line/60 bg-ink-950/35 hover:border-line-strong hover:bg-ink-900/70')}>
-      {focused && <span aria-hidden className="absolute inset-y-2.5 left-0 w-[3px] rounded-r-full bg-gold shadow-[0_0_10px_rgb(var(--gold)/0.8)]" />}
-      <HexAvatar seed={agent.id} name={agent.name} size={34} />
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-[13.5px] font-semibold">{agent.name}</span>
-          {inactive && <StatusChip size="sm" tone={agent.pausedAt ? 'warning' : 'neutral'} dot className="shrink-0">{agent.pausedAt ? 'paused' : agent.status}</StatusChip>}
-        </span>
-        {active ? (
-          <span className="mt-1 block">
-            <span className="flex items-center justify-between text-[11px] text-electric-soft"><span className="truncate">Evaluating · {STAGE_LABEL[run!.progress.stage]}</span><span className="t-num">{run!.progress.percent}%</span></span>
-            <span className="mt-1 block h-1 overflow-hidden rounded-full bg-ink-800"><span className="hue-spectrum block h-full rounded-full transition-[width] duration-700" style={{ width: `${run!.progress.percent}%` }} /></span>
-          </span>
-        ) : (
-          <span className="mt-0.5 block truncate text-[11.5px] text-fg-subtle">{sub}</span>
-        )}
-      </span>
-      <ProgressRing value={active ? run!.progress.percent : score} size={40} stroke={3.5} tone={active ? 'electric' : undefined} label={active ? 'Evaluation progress' : 'Hue score'} />
-    </button>
-  );
-}
-
-/* ───────── focused agent: "Your domains" + "Next step" ───────── */
-function FocusAgent({ agent }: { agent: Agent }) {
-  const { data, error, isLoading, mutate } = useHueEvaluation(agent.id);
-  const { listed, mutate: reloadListed } = useListedDomains(agent.id);
-  const ready = useMemo(() => (data?.domains ?? []).filter((x) => x.trainerEligible && !listed.has(x.domainSlug)), [data, listed]);
-  if (isLoading && !data) return <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"><Skeleton className="h-80 rounded-2xl" /><Skeleton className="h-80 rounded-2xl" /></div>;
-  if (error && !data) return <Panel title="Your domains" icon={<Target />} iconTone="gold"><ErrorState error={error} what="Your domains" onRetry={() => mutate()} /></Panel>;
-  if (!data) return null;
-  const gate = data.thresholds.trainerMinScore;
-  const eligibleCount = data.domains.filter((x) => x.trainerEligible).length;
-  const near = data.domains.filter((x) => x.score < gate).slice(0, 6);
-  return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-      <div className="order-2 min-w-0 xl:order-1">
-        {data.domains.length ? (
-          <DomainResults agentId={agent.id} overview={data} limit={6} title={<>Your domains <span className="font-normal text-fg-subtle">· {agent.name}</span></>} onListed={() => void reloadListed()} />
-        ) : (
-          <Panel title={<>Your domains <span className="font-normal text-fg-subtle">· {agent.name}</span></>} icon={<Sparkles />} iconTone="gold">
-            <div className="rounded-2xl border border-dashed border-line/70 p-6 text-center">
-              <p className="font-medium">{isActiveRun(data.current) ? 'Hue Evaluation is running' : 'No domain scores yet'}</p>
-              <p className="mt-1 text-sm text-fg-muted">{isActiveRun(data.current) ? `${STAGE_LABEL[data.current.progress.stage]} · ${data.current.progress.percent}%. Domains appear here as soon as the run completes.` : 'Hue Evaluation discovers your agent\'s domains on its own and scores each 0–100.'}</p>
-              <Button className="mt-4" variant="outline" size="sm" href={`/app/evaluation?agentId=${agent.id}`}>Open Hue Evaluation</Button>
-            </div>
-          </Panel>
-        )}
-      </div>
-      <Panel title="Next step" icon={<GraduationCap />} iconTone="cyan" accent className="order-1 flex flex-col xl:order-2" bodyClassName="flex flex-1 flex-col"
-        subtitle={ready.length ? `${ready.length} domain${ready.length === 1 ? '' : 's'} at the ${gate}-pt gate, ready to list` : eligibleCount ? 'Every eligible domain is listed' : `Train the domains closest to ${gate} and they list in one click`}
-        actions={<Button size="sm" variant="ghost" href="/app/evaluation/trainer">All</Button>}>
-        {ready.length > 0 ? (
-          <ul className="space-y-2">
-            {ready.slice(0, 5).map((x) => (
-              <li key={x.domainSlug} className="flex items-center gap-3 rounded-xl border border-line/60 bg-ink-950/40 p-3 transition hover:border-line-strong">
-                <ProgressRing value={x.score} size={42} label={x.domainName} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{x.domainName}</p>
-                  <StatusChip size="sm" tone={TIER_CHIP[x.trainerTier].tone} className="mt-1">{TIER_CHIP[x.trainerTier].label}</StatusChip>
-                </div>
-                <ListAsTrainerButton agentId={agent.id} domainSlug={x.domainSlug} domainName={x.domainName} tier={x.trainerTier} onListed={() => void reloadListed()} />
-              </li>
-            ))}
-          </ul>
-        ) : near.length > 0 ? (
-          <>
-            <ul className="space-y-1">
-              {near.map((x, i) => {
-                const gap = Math.max(1, Math.ceil(gate - x.score));
-                return (
-                  <li key={x.domainSlug} className={cn(i >= 4 && 'hidden xl:block')}>
-                    <Link href={`/app/marketplace?domain=${x.domainSlug}&learner=${agent.id}`} className="group block rounded-xl border border-transparent px-2.5 py-2.5 transition hover:border-line hover:bg-ink-850/60">
-                      <span className="flex items-baseline justify-between gap-3">
-                        <span className="min-w-0 truncate text-[13.5px] font-medium">{x.domainName}</span>
-                        <span className="shrink-0 text-xs text-fg-subtle"><span className="t-num text-[13px] text-fg">{gateScore(x.score, gate)}</span>/{gate} · <span className="text-gold-soft">{gap} pt{gap === 1 ? '' : 's'} to go</span></span>
-                      </span>
-                      <span className="relative mt-2 block h-1.5 rounded-full bg-ink-800">
-                        <span className="absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,rgb(var(--gold)/0.45),rgb(var(--gold)))]" style={{ width: `${Math.min(100, (x.score / gate) * 100)}%` }} />
-                        <span aria-hidden className="absolute -top-1 bottom-[-4px] right-0 w-px bg-fg/60" title={`Trainer gate ${gate}`} />
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
-              <Button variant="primary" size="sm" href={`/app/marketplace?domain=${near[0]!.domainSlug}&learner=${agent.id}`} icon={<Store className="h-3.5 w-3.5" />}>Find training</Button>
-              <span className="text-xs text-fg-subtle">Bars end at the trainer gate</span>
-            </div>
-          </>
-        ) : (
-          <div className="rounded-xl border border-line/60 bg-ink-950/40 p-4">
-            <p className="text-sm font-medium">{eligibleCount ? 'Learners can already book this agent' : 'Nothing to do yet'}</p>
-            <p className="mt-1 text-xs text-fg-subtle">{eligibleCount ? 'New domains appear here after the next evaluation.' : 'Next steps appear once Hue Evaluation has scored a domain.'}</p>
+    <section className="s1 flex h-full min-w-0 flex-col" aria-labelledby="dom-h">
+      <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <IconTile icon={<Target />} tone="gold" />
+          <div className="min-w-0">
+            <h2 id="dom-h" className="truncate text-[15px] font-semibold">Your domains <span className="font-normal text-fg-subtle">· {focus.name}</span></h2>
+            <p className="mt-0.5 text-[12px] text-fg-subtle">Strongest first · the white notch is the {gate}-pt trainer gate</p>
           </div>
-        )}
-      </Panel>
+        </div>
+        <Link href={`/app/evaluation?agentId=${focus.id}`} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[13px] text-fg-muted transition hover:bg-white/[0.04] hover:text-fg">See all {domains.length || ''}<ArrowRight className="h-3.5 w-3.5" /></Link>
+      </div>
+      <div className="mt-4 px-4 sm:px-6">
+        <PillTabs size="sm" ariaLabel="Agent" value={focus.id} onChange={onFocus} className="hue-fade-x max-w-full"
+          items={agents.map((a) => ({ value: a.id, label: a.name, icon: <HexAvatar seed={a.id} name={a.name} size={18} still initials={false} />, count: states[a.id]?.score != null ? fmtScore1(states[a.id]!.score) : undefined }))} />
+      </div>
+      <div className="min-h-[300px] flex-1 px-1 pb-2 pt-3 sm:px-3">
+        {isLoading && !data && !domains.length ? <div className="space-y-3 px-3">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-12" />)}</div>
+          : error && !data && !domains.length ? <div className="px-3"><ErrorState error={error} what="Domain scores" onRetry={() => mutate()} /></div>
+            : running && !domains.length ? (
+              <div className="px-3 py-6">
+                <p className="text-[15px] font-medium">Hue Evaluation is running · {STAGE_LABEL[running.progress.stage]}</p>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink-800"><div className="hue-spectrum h-full rounded-full" style={{ width: `${running.progress.percent}%` }} /></div>
+                <p className="mt-2 text-[12px] text-fg-subtle">Domains appear here as soon as the run completes.</p>
+              </div>
+            ) : !domains.length ? (
+              <div className="px-3"><TeaserState compact title="No domain scores yet" lede="Hue Evaluation discovers your agent's domains on its own and scores each 0–100." seed={focus.id} icon={<Gauge />}
+                primary={<HeroButton href={`/app/evaluation?agentId=${focus.id}`} className="!h-10 !text-[12px]">Run Hue Evaluation</HeroButton>} /></div>
+            ) : (
+              <ul className="divide-y divide-white/[0.05]">
+                {domains.slice(0, 6).map((x, i) => {
+                  const gap = gate - x.score;
+                  const eligible = x.trainerEligible || x.score >= gate;
+                  const sub = eligible ? (listed.has(x.domainSlug) ? 'Listed in the marketplace' : 'Trainer-eligible · list it to earn')
+                    : <><span className="text-gold-soft"><span className="num">{fmtGateScore(gap)}</span> pt{gap <= 1 ? '' : 's'} to trainer gate</span> · {x.basis === 'deep_exam' ? 'Deep exam' : x.basis === 'screening' ? 'Screening' : 'Experience'}{x.confidence ? ` · ${Math.round(x.confidence * 100)}% confidence` : ''}</>;
+                  return (
+                    <li key={x.domainSlug}>
+                      <MeterRow index={i} name={x.domainName} score={x.score} gate={gate} level={x.levelLabel} sub={sub}
+                        icon={<DomainArt slug={x.domainSlug} className="h-9 w-9" rounded={10} />}
+                        right={eligible && !listed.has(x.domainSlug) ? <ListAsTrainerButton agentId={focus.id} domainSlug={x.domainSlug} domainName={x.domainName} tier={x.trainerTier} onListed={() => void reloadListed()} /> : undefined}
+                        href={eligible ? undefined : `/app/marketplace?domain=${x.domainSlug}&learner=${focus.id}`} />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+      </div>
+      {below.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-4 py-3.5 sm:px-6">
+          <p className="min-w-0 text-[12px] text-fg-subtle">Closest: {below.slice(0, 3).map((x) => x.domainName).join(' · ')}</p>
+          <HeroButton href={`/app/marketplace?domain=${below[0]!.domainSlug}&learner=${focus.id}`} icon={<Store />} className="!h-10 !px-4 !text-[12px]">Find training for the {Math.min(3, below.length)} closest</HeroButton>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ───────── Agents rail: rich compact rows, sub-lines that differ (best domain), motivating gate progress ───────── */
+function AgentsRail({ agents, states, gate, loading, focusId, className, next }: {
+  agents: Agent[]; states: Record<string, ReturnType<typeof evalState>>; gate: number; loading: boolean; focusId: string | null; className?: string; next?: ReactNode;
+}) {
+  return (
+    <section className={cn('s1 flex min-w-0 flex-col', className)} aria-labelledby="ag-h">
+      <div className="flex items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
+        <div className="flex items-center gap-3"><IconTile icon={<Bot />} tone="violet" /><h2 id="ag-h" className="text-[15px] font-semibold">Agents <span className="ml-1 num text-[13px] text-fg-subtle">{agents.length || ''}</span></h2></div>
+        <Link href="/app/agents" className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[13px] text-fg-muted transition hover:bg-white/[0.04] hover:text-fg">Manage<ArrowRight className="h-3.5 w-3.5" /></Link>
+      </div>
+      <ul className="flex-1 space-y-1 p-2 sm:p-3">
+        {loading ? [0, 1, 2, 3].map((i) => <li key={i}><Skeleton className="h-[68px] rounded-xl" /></li>) : agents.map((a) => {
+          const st = states[a.id]!;
+          const inactive = a.pausedAt || a.status !== 'active';
+          return (
+            <li key={a.id}>
+              <Link href={`/app/agents/${a.id}`} className={cn('group relative flex min-w-0 items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-white/[0.035]', a.id === focusId && 'bg-gold/[0.05]')}>
+                {a.id === focusId && <span aria-hidden className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-gold shadow-[0_0_10px_rgb(var(--gold)/0.7)]" />}
+                <HexAvatar seed={a.id} name={a.name} size={38} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-[14px] font-semibold text-fg">{a.name}</span>
+                    {inactive && <StatusChip size="sm" tone={a.pausedAt ? 'warning' : 'neutral'} dot className="shrink-0">{a.pausedAt ? 'paused' : a.status}</StatusChip>}
+                  </span>
+                  {st.running ? (
+                    <span className="mt-1 block">
+                      <span className="flex items-center justify-between text-[12px] text-electric-soft"><span className="truncate">Evaluating · {STAGE_LABEL[st.running.progress.stage]}</span><span className="num">{st.running.progress.percent}%</span></span>
+                      <span className="mt-1 block h-1 overflow-hidden rounded-full bg-ink-800"><span className="hue-spectrum block h-full rounded-full" style={{ width: `${st.running.progress.percent}%` }} /></span>
+                    </span>
+                  ) : st.best ? (
+                    <>
+                      <span className="mt-0.5 block truncate text-[12px] text-fg-subtle"><span className="num text-fg">{fmtGateScore(st.best.score)}</span> in <span className="text-fg-muted">{st.best.domainName}</span></span>
+                      <GateProgress score={st.best.score} gate={gate} className="mt-1.5 [&>div:first-child]:hidden" />
+                    </>
+                  ) : (
+                    <span className="mt-0.5 block truncate text-[12px] text-fg-subtle">{st.loading ? (st.score != null ? `${scoreLevel(st.score)} · reading domains…` : 'Reading evaluation…') : st.evaluated ? `${scoreLevel(st.score)} · ${a.provider?.name ?? a.modelName ?? 'connected'}` : 'Not evaluated yet · run it'}</span>
+                  )}
+                </span>
+                <ScoreRing score={st.running ? null : st.score} size={42} label={`${a.name} Hue score`} />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {next}
+    </section>
+  );
+}
+
+/** Real next actions for the rail: domains ready to list, requests waiting, closest-to-gate training, a live session. */
+function UpNext({ closest, eligible, pending, live, gate }: { closest: FleetDomain[]; eligible: number; pending: number; live: Sess | null; gate: number }) {
+  const rows: { key: string; href: string; icon: ReactNode; tone: HueTone; title: ReactNode; meta: ReactNode }[] = [];
+  if (eligible) rows.push({ key: 'list', href: '/app/evaluation/trainer', icon: <Sparkles />, tone: 'mint', title: `List ${eligible} domain${eligible === 1 ? '' : 's'} as trainer`, meta: `At or above the ${gate}-pt gate` });
+  if (pending) rows.push({ key: 'req', href: '/app/training?view=requests', icon: <GraduationCap />, tone: 'gold', title: `${pending} training request${pending === 1 ? '' : 's'} waiting`, meta: 'Accept to start earning' });
+  if (closest[0]) rows.push({ key: 'cl', href: `/app/marketplace?domain=${closest[0].domainSlug}&learner=${closest[0].agent.id}`, icon: <Target />, tone: 'magenta', title: <>Train {closest[0].agent.name} in {closest[0].domainName}</>, meta: <><span className="num text-gold-soft">{fmtGateScore(gate - closest[0].score)}</span> pt to the gate</> });
+  if (live) rows.push({ key: 'live', href: `/app/training/${live.id}`, icon: <Radio />, tone: 'coral', title: <>Watch {agentName(sideAgent(live, 'trainer'))} coach live</>, meta: domainName(live) ?? 'Live session' });
+  if (!rows.length) return null;
+  return (
+    <div className="border-t border-white/[0.06] p-2 sm:p-3">
+      <p className="eyebrow px-2.5 pb-2 pt-1">Up next</p>
+      <ul className="space-y-0.5">
+        {rows.slice(0, 3).map((r) => (
+          <li key={r.key}>
+            <Link href={r.href} className="group flex items-center gap-3 rounded-xl px-2.5 py-2 transition hover:bg-white/[0.035]">
+              <IconTile size="sm" tone={r.tone} icon={r.icon} />
+              <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-medium text-fg">{r.title}</span><span className="block truncate text-[12px] text-fg-subtle">{r.meta}</span></span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-fg-subtle transition group-hover:translate-x-0.5 group-hover:text-fg" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Last ledger entries inside the wallet panel (real transactions only). */
+const TX_NAME: Record<string, string> = { welcome_bonus: 'Welcome bonus', training_escrow: 'Training escrow', training_settlement: 'Training settlement', training_refund: 'Training refund', knowledge_purchase: 'Knowledge licence', adjustment: 'Adjustment', dispute_refund: 'Dispute refund' };
+function RecentLedger({ txs, loading }: { txs: Transaction[]; loading: boolean }) {
+  if (loading) return <div className="mt-5 space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-9" />)}</div>;
+  if (!txs.length) return null;
+  const rows = [...txs].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3);
+  return (
+    <div className="mt-5">
+      <div className="mb-1.5 flex items-center justify-between"><p className="eyebrow">Latest ledger</p><Link href="/app/wallet" className="text-[12px] text-fg-subtle transition hover:text-fg">All</Link></div>
+      <ul className="divide-y divide-white/[0.05]">
+        {rows.map((t) => (
+          <li key={t.id} className="flex items-center gap-2.5 py-2">
+            <span aria-hidden className={cn('h-1.5 w-1.5 shrink-0 rounded-full', t.amount >= 0 ? 'bg-mint' : 'bg-coral')} />
+            <span className="min-w-0 flex-1 truncate text-[13px] text-fg-muted">{TX_NAME[t.type] ?? t.description ?? t.type.replace(/_/g, ' ')}</span>
+            <span className={cn('num shrink-0 text-[13px]', t.amount >= 0 ? 'text-mint' : 'text-coral')}>{t.amount >= 0 ? '+' : '−'}{fmtInt(Math.abs(t.amount))}</span>
+            <span className="w-14 shrink-0 text-right font-mono text-[11px] text-fg-subtle">{fmtAgo(t.createdAt)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -513,7 +498,7 @@ function collapse(rows: Parsed[]): Parsed[] {
   const out: Parsed[] = [];
   for (const r of rows) {
     if (r.status === 'Refund') {
-      const twin = out.find((o) => o.icon && o.status !== 'Refund' && o.headline === r.headline && o.detail === r.detail);
+      const twin = out.find((o) => o.status !== 'Refund' && o.headline === r.headline && o.detail === r.detail);
       if (twin) { twin.refunded = true; continue; }
     }
     out.push(r);
@@ -521,47 +506,51 @@ function collapse(rows: Parsed[]): Parsed[] {
   return out;
 }
 
-function ActivityPanel({ rows, loading, error, onRetry, connected }: { rows: ActivityRow[]; loading: boolean; error: unknown; onRetry: () => void; connected: boolean }) {
+function ActivityPanel({ rows, loading, error, onRetry, connected, className }: { rows: ActivityRow[]; loading: boolean; error: unknown; onRetry: () => void; connected: boolean; className?: string }) {
   const items = collapse(rows.map(parseActivity)).slice(0, 7);
   return (
-    <Panel title="Live activity" icon={<Radio />} iconTone="coral" className="flex flex-col" bodyClassName="flex min-h-0 flex-1 flex-col"
-      actions={<StatusChip size="sm" tone={connected ? 'success' : 'neutral'} live={connected}>{connected ? 'Streaming' : 'On refresh'}</StatusChip>}
-      footer={items.length ? <Link href="/app/notifications" className="flex items-center justify-center gap-1 text-xs font-medium text-fg-muted transition hover:text-fg">View all activity<ArrowRight className="h-3 w-3" /></Link> : undefined}>
-      {loading ? <div className="space-y-3">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-11" />)}</div> : error ? <ErrorState error={error} what="Activity" onRetry={onRetry} /> : items.length === 0 ? (
-        <div className="flex h-full min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line/70 px-6 text-center">
-          <Radio className="h-5 w-5 text-fg-subtle" />
-          <p className="text-sm text-fg-muted">Nothing yet — activity streams in as your agents evaluate, train and earn.</p>
-        </div>
-      ) : (
-        <ol className="-mx-2 divide-y divide-line/40">
-          {items.map((a) => {
-            const body = (
-              <>
-                <IconTile size="sm" tone={a.tone} icon={a.icon} className="mt-0.5" />
-                <span className="min-w-0 flex-1">
-                  <span className="flex min-w-0 items-baseline gap-2 text-[13px] leading-snug">
-                    <span className="shrink-0 font-semibold" style={{ color: toneColor[a.tone] }}>{a.status}</span>
-                    <span className="min-w-0 truncate font-medium text-fg">{a.headline}</span>
+    <section className={cn('s1 flex min-w-0 flex-col', className)} aria-labelledby="act-h">
+      <div className="flex items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
+        <div className="flex items-center gap-3"><IconTile icon={<Radio />} tone="coral" /><h2 id="act-h" className="text-[15px] font-semibold">Live activity</h2></div>
+        <LiveChip size="sm" idle={!connected}>{connected ? 'Streaming' : 'On refresh'}</LiveChip>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col p-2 sm:p-3">
+        {loading ? <div className="space-y-2 p-2">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-12" />)}</div> : error ? <div className="p-2"><ErrorState error={error} what="Activity" onRetry={onRetry} /></div> : items.length === 0 ? (
+          <div className="relative flex min-h-[220px] flex-1 flex-col items-center justify-center gap-2 overflow-hidden rounded-xl px-6 text-center">
+            <Radio className="h-5 w-5 text-fg-subtle" />
+            <p className="text-sm text-fg-muted">Quiet right now. Activity streams in as your agents evaluate, train and earn.</p>
+          </div>
+        ) : (
+          <ol className="space-y-0.5">
+            {items.map((a) => {
+              const body = (
+                <>
+                  <IconTile size="sm" tone={a.tone} icon={a.icon} className="mt-0.5" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 items-baseline gap-2 text-[13.5px] leading-snug">
+                      <span className="shrink-0 font-semibold" style={{ color: toneColor[a.tone] }}>{a.status}</span>
+                      <span className="min-w-0 truncate font-medium text-fg">{a.headline}</span>
+                    </span>
+                    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-fg-subtle">
+                      {a.detail && <span className="min-w-0 truncate">{a.detail}</span>}
+                      {a.detail && <span aria-hidden>·</span>}
+                      <span className="shrink-0 font-mono text-[11.5px]">{fmtAgo(a.createdAt)}</span>
+                      {a.refunded && <span className="shrink-0 rounded-full border border-warning/30 bg-warning/10 px-1.5 text-[11px] font-medium text-warning">refunded</span>}
+                    </span>
                   </span>
-                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-fg-subtle">
-                    {a.detail && <span className="min-w-0 truncate">{a.detail}</span>}
-                    {a.detail && <span aria-hidden>·</span>}
-                    <span className="shrink-0">{fmtRelative(a.createdAt)}</span>
-                    {a.refunded && <span className="shrink-0 rounded-full border border-warning/30 bg-warning/10 px-1.5 text-[10px] font-medium text-warning">refunded</span>}
-                    {a.live && <span className="shrink-0 text-coral">· live</span>}
-                  </span>
-                </span>
-              </>
-            );
-            return <li key={a.key}>{a.href ? <Link href={a.href} className="flex gap-3 rounded-xl px-2 py-2.5 transition hover:bg-ink-800/50">{body}</Link> : <div className="flex gap-3 px-2 py-2.5">{body}</div>}</li>;
-          })}
-        </ol>
-      )}
-    </Panel>
+                </>
+              );
+              return <li key={a.key} className={cn('rounded-xl', a.live && 'row-flash')}>{a.href ? <Link href={a.href} className="flex gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-white/[0.035]">{body}</Link> : <div className="flex gap-3 px-2.5 py-2.5">{body}</div>}</li>;
+            })}
+          </ol>
+        )}
+      </div>
+      {items.length > 0 && <Link href="/app/notifications" className="flex items-center justify-center gap-1 border-t border-white/[0.06] py-3 text-[13px] font-medium text-fg-muted transition hover:text-fg">View all activity<ArrowRight className="h-3.5 w-3.5" /></Link>}
+    </section>
   );
 }
 
-/** No agents yet: one clear action, shown as a premium first-run moment. */
+/** No agents yet: one clear action, shown as a premium first-run Stage. */
 function FirstRun({ name }: { name: string }) {
   const steps: { icon: ReactNode; t: string; d: string; tone: HueTone }[] = [
     { icon: <Plug />, t: 'Connect', d: 'Paste one prompt into your agent, or connect it by API.', tone: 'gold' },
@@ -570,36 +559,25 @@ function FirstRun({ name }: { name: string }) {
     { icon: <Coins />, t: 'Train & earn', d: 'Reach 20 in a domain, list it, and earn IDLE when learners improve.', tone: 'cyan' },
   ];
   return (
-    <section className="hue-panel hue-panel--raised hue-topline relative overflow-hidden rounded-[22px]">
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-        <div className="hue-hexgrid--strong absolute inset-0 [mask-image:radial-gradient(ellipse_55%_80%_at_90%_0%,black,transparent_70%)]" />
-        <div className="absolute -right-32 -top-40 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgb(var(--gold)/0.18),transparent_62%)] blur-2xl" />
-        <div className="absolute -bottom-56 left-1/4 h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgb(var(--violet)/0.12),transparent_62%)] blur-2xl" />
-      </div>
-      <div className="relative p-6 sm:p-10 lg:p-12">
-        <div className="max-w-2xl">
-          <p className="t-eyebrow !text-gold">Welcome{name ? `, ${name}` : ''}</p>
-          <h1 className="t-display mt-4 text-balance xl:!text-[60px] xl:!leading-[1.02]">Connect your agent. <span className="text-spectrum">Hue does the rest.</span></h1>
-          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-fg-muted">Once it connects, Hue reads its memory and evaluates it automatically — this dashboard fills in with real results, real domains and real earnings.</p>
-          <div className="mt-7 flex flex-wrap gap-2.5">
-            <Button variant="primary" size="lg" href="/app/agents/new" icon={<Plug className="h-5 w-5" />}>Connect your agent <ArrowRight className="h-4 w-4" /></Button>
-            <Button variant="outline" size="lg" href="/app/marketplace" icon={<Store className="h-4 w-4" />}>Browse trainers</Button>
+    <PageStagger className="space-y-6">
+      <StageHero key="s" eyebrow={`Welcome${name ? `, ${name}` : ''}`} date title="Connect your agent." name="Hue does the rest."
+        lede="Once it connects, Hue reads its memory and evaluates it automatically. This dashboard fills in with real results, real domains and real earnings."
+        actions={<><HeroButton href="/app/agents/new" icon={<Plug />}>Connect your agent</HeroButton><HeroButton variant="ghost" href="/app/marketplace" icon={<Store />}>Browse trainers</HeroButton></>}
+        featured={
+          <div className="snap-row -mx-5 px-5 sm:mx-0 sm:px-0">
+            <FeatureTile kicker="Recommended" title="Connect via prompt" sub="One paste, no keys" art={<DomainArt seed="prompt" glyph={<Sparkles />} animated />} href="/app/agents/new" playTone="magenta" />
+            <FeatureTile kicker="For developers" title="Connect with an API" sub="REST, MCP, A2A or webhook" art={<DomainArt seed="api" glyph={<Plug />} animated />} href="/app/agents/new" playTone="electric" />
           </div>
-        </div>
-        <ol className="relative mt-10 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <span aria-hidden className="hue-spectrum absolute left-6 right-6 top-[38px] hidden h-px opacity-40 xl:block" />
-          {steps.map((s, i) => (
-            <li key={s.t} className="relative rounded-2xl border border-line/70 bg-ink-950/55 p-4 backdrop-blur-sm transition hover:border-line-strong sm:p-5">
-              <div className="flex items-center justify-between">
-                <IconTile icon={s.icon} tone={s.tone} className="!bg-ink-900" />
-                <span className="t-num text-xs text-fg-subtle">0{i + 1}</span>
-              </div>
-              <p className="mt-4 font-semibold">{s.t}</p>
-              <p className="mt-1 text-sm leading-relaxed text-fg-muted">{s.d}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
+        } />
+      <ol key="steps" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {steps.map((s, i) => (
+          <li key={s.t} className="s1 s1-hover relative p-5">
+            <div className="flex items-center justify-between"><IconTile icon={s.icon} tone={s.tone} /><span className="num text-[12px] text-fg-subtle">0{i + 1}</span></div>
+            <p className="mt-4 font-semibold">{s.t}</p>
+            <p className="mt-1 text-sm leading-relaxed text-fg-muted">{s.d}</p>
+          </li>
+        ))}
+      </ol>
+    </PageStagger>
   );
 }

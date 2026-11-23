@@ -11,11 +11,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronLeft, ChevronRight, Copy, Inbox, Search, X } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 import {
-  Button, DataTable, Panel, SegmentedControl, StatusChip, cn, fmtDateTime, fmtNumber, fmtRelative, useToast,
+  Button, DataTable, Panel, StatusChip, cn, useToast,
   type DataColumn, type HueTone,
 } from '@/components/ui';
+import { HexAvatar } from '@/components/brand/HexAvatar';
 import { errorMessage, useApi } from '@/lib/api';
-import { fmtIdle } from '@/lib/tokens';
+import { fmtDateTime, fmtIdle, fmtNumber, fmtRelative } from './format';
+import { SegmentedControl, Select, TeaserState } from './kit';
 
 export type Row = Record<string, any>;
 
@@ -76,30 +78,22 @@ export function Primary({ title, sub, leading }: { title: ReactNode; sub?: React
   );
 }
 
-const GLYPH_TONES = ['gold', 'coral', 'magenta', 'violet', 'electric', 'cyan', 'mint'] as const;
-/** Readable agent glyph: one bold initial on a dark tint of a spectrum hue chosen from the id. */
+/** Agent glyph: the agent's own hexagon logo (same seed → same colour and pattern everywhere). */
 export function AgentGlyph({ name, seed, size = 32 }: { name: string; seed?: string; size?: number }) {
-  const key = seed ?? name;
-  let h = 0; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
-  const t = GLYPH_TONES[h % GLYPH_TONES.length];
-  return (
-    <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-[10px] font-display font-bold"
-      style={{ width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.42)), color: `rgb(var(--${t}))`, background: `linear-gradient(180deg, rgb(var(--${t}) / 0.18), rgb(var(--${t}) / 0.08))`, boxShadow: `inset 0 0 0 1px rgb(var(--${t}) / 0.3)` }}>
-      {(name.trim()[0] ?? '?').toUpperCase()}
-    </span>
-  );
+  return <HexAvatar seed={seed ?? name} name={name} size={size} still={size < 30} />;
 }
 
-/** Neutral score cell: number + thin bar with the trainer-gate tick at 20; muted dash when not measured. */
+/** Score meter cell (60px track, gate notch at 20); "Not evaluated" chip when unmeasured. */
 export function ScoreCell({ score, gate = 20 }: { score: number | null | undefined; gate?: number }) {
-  if (score == null) return <span className="flex h-full items-center text-sm text-fg-subtle" title="Not measured yet">—</span>;
+  if (score == null) return <span className="inline-flex h-6 items-center rounded-full border border-white/10 bg-white/[0.03] px-2.5 text-[11px] font-medium text-fg-subtle" title="No completed Hue Evaluation yet">Not evaluated</span>;
   const v = Math.max(0, Math.min(100, Number(score)));
+  const tone = v >= 60 ? 'mint' : v >= gate ? 'success' : v >= gate - 2 ? 'gold' : 'violet';
   return (
-    <div className="flex w-28 items-center gap-2.5" title={`${v.toFixed(1)} / 100 · trainer gate ${gate}`}>
-      <span className="t-num w-8 text-right text-sm leading-none">{v < gate && Math.round(v) >= gate ? v.toFixed(1) : v.toFixed(0)}</span>
-      <span className="relative h-1 flex-1 rounded-full bg-ink-800">
-        <span className={cn('absolute inset-y-0 left-0 rounded-full', v >= gate ? 'bg-success/70' : 'bg-fg-subtle/55')} style={{ width: `${v}%` }} />
-        <span className="absolute -top-1 h-3 w-px bg-fg-subtle/60" style={{ left: `${gate}%` }} aria-hidden />
+    <div className="flex w-32 items-center gap-2.5" title={`${v.toFixed(1)} / 100 · trainer gate ${gate}`}>
+      <span className="adm-num w-9 text-right text-[15px]">{Number.isInteger(v) ? v : v.toFixed(1)}</span>
+      <span className="relative h-1.5 flex-1 rounded-full bg-ink-800">
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${v}%`, background: `linear-gradient(90deg, rgb(var(--${tone}) / .45), rgb(var(--${tone})))`, boxShadow: `0 0 8px rgb(var(--${tone}) / .5)` }} />
+        <span className="absolute -top-1 h-3.5 w-px bg-white/40" style={{ left: `${gate}%` }} aria-hidden />
       </span>
     </div>
   );
@@ -175,19 +169,14 @@ export function SearchInput({ value, onChange, placeholder = 'Search…', classN
     <div role="search" className={cn('relative w-full sm:w-64', className)}>
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" aria-hidden />
       <input aria-label={placeholder} value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder}
-        className="h-9 w-full rounded-hue-md border border-line/80 bg-ink-950/60 pl-9 pr-8 text-sm text-fg placeholder:text-fg-subtle transition focus:border-line-strong focus:outline-none" />
+        className="h-10 w-full rounded-xl border border-white/[0.08] bg-ink-800/80 pl-9 pr-8 text-sm text-fg placeholder:text-fg-subtle transition hover:border-white/[0.16] focus:border-electric/60 focus:outline-none focus:shadow-focus" />
       {v && <button type="button" aria-label="Clear search" onClick={() => { setV(''); onChange(''); }} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-fg-subtle hover:text-fg"><X className="h-3.5 w-3.5" /></button>}
     </div>
   );
 }
 
 export function FilterSelect({ value, onChange, options, label, className }: { value: string; onChange: (v: string) => void; options: [string, string][]; label: string; className?: string }) {
-  return (
-    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}
-      className={cn('h-9 w-full rounded-hue-md border border-line/80 bg-ink-950/60 px-3 text-sm text-fg transition focus:border-line-strong focus:outline-none sm:w-auto', className)}>
-      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-    </select>
-  );
+  return <Select value={value} onChange={onChange} options={options} label={label} className={className} />;
 }
 
 /* ───────────── data ───────────── */
@@ -242,7 +231,7 @@ export function AdminTable<T = Row>({ title, subtitle, icon, iconTone, toolbar, 
       {toolbar && <div className="border-b border-line/50 px-4 py-3 sm:px-5">{toolbar}</div>}
       {q.error ? <div className="p-4 sm:p-5"><AdminError error={q.error} onRetry={() => void q.mutate()} /></div> : (
         q.data && !q.items.length ? <AdminEmpty title={empty ?? 'Nothing here yet'} description={emptyHint} /> : (
-        <div className="p-2 sm:p-3">
+        <div className="adm-dt px-3 pb-2 pt-1 sm:px-5">
           <DataTable<T> columns={columns} rows={arrange ? arrange(q.items) : q.items} rowClassName={rowClassName} rowKey={rowKey} loading={q.isLoading && !q.data} onRowClick={onRowClick} defaultSort={defaultSort} cardsBelow={cardsBelow} dense={dense} renderCard={mobileRow} tableClassName={tableClassName} />
         </div>
         )
@@ -293,18 +282,13 @@ export function MobileRow({ title, right, meta, badge, leading }: { title: React
   );
 }
 
-/** Quiet, premium empty state for admin panels: hexagon badge with a soft glow, title and an optional hint. */
-export function AdminEmpty({ title, description, icon, className }: { title: ReactNode; description?: ReactNode; icon?: ReactNode; className?: string }) {
+/** Premium empty state for admin panels (TeaserState: hex art, title, one line, optional progress + actions). */
+export function AdminEmpty({ title, description, icon, className, actions, children, seed, tone = 'violet' }: {
+  title: ReactNode; description?: ReactNode; icon?: ReactNode; className?: string; actions?: ReactNode; children?: ReactNode; seed?: string; tone?: HueTone;
+}) {
   return (
-    <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center sm:py-14', className)}>
-      <span className="relative mb-4 flex h-14 w-14 items-center justify-center" aria-hidden>
-        <span className="absolute inset-0 rounded-full bg-violet/15 blur-xl" />
-        <svg viewBox="0 0 56 56" className="absolute inset-0 h-full w-full"><defs><linearGradient id="adm-empty-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="rgb(var(--gold))" /><stop offset="0.5" stopColor="rgb(var(--magenta))" /><stop offset="1" stopColor="rgb(var(--cyan))" /></linearGradient></defs>
-          <path d="M28 3 L50 15.5 L50 40.5 L28 53 L6 40.5 L6 15.5 Z" fill="rgb(var(--ink-850))" stroke="url(#adm-empty-g)" strokeOpacity="0.7" strokeWidth="1.25" /></svg>
-        <span className="relative text-fg-muted [&>svg]:h-5 [&>svg]:w-5">{icon ?? <Inbox />}</span>
-      </span>
-      <p className="text-sm font-semibold text-fg">{title}</p>
-      {description && <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-fg-muted">{description}</p>}
+    <div className={cn('p-3 sm:p-4', className)}>
+      <TeaserState compact title={title} lede={description} icon={icon ?? <Inbox />} actions={actions} seed={seed ?? (typeof title === 'string' ? title : 'empty')} tone={tone}>{children}</TeaserState>
     </div>
   );
 }
@@ -332,7 +316,7 @@ export function Metric({ label, value, hint, tone }: { label: ReactNode; value: 
   return (
     <div className="min-w-0 rounded-hue-md border border-line/50 bg-ink-950/40 p-3">
       <p className="t-eyebrow truncate">{label}</p>
-      <p className={cn('t-num mt-1.5 truncate text-xl leading-none', tone === 'danger' ? 'text-danger-soft' : tone === 'warning' ? 'text-warning' : tone === 'success' ? 'text-success-soft' : 'text-fg')}>{value}</p>
+      <p className={cn('adm-num mt-1.5 truncate text-xl', tone === 'danger' ? 'text-danger-soft' : tone === 'warning' ? 'text-warning' : tone === 'success' ? 'text-success-soft' : 'text-fg')}>{value}</p>
       {hint && <p className="mt-1 truncate text-[11px] text-fg-subtle">{hint}</p>}
     </div>
   );
@@ -342,7 +326,7 @@ export function Metric({ label, value, hint, tone }: { label: ReactNode; value: 
 export function bucketLabel(l: string) {
   if (l.includes('T')) return `${l.slice(11, 13)}:00`;
   const d = new Date(`${l}T00:00:00`);
-  return Number.isNaN(d.getTime()) ? l : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return Number.isNaN(d.getTime()) ? l : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
 /** Compact pipeline progress: one segment per stage, the current one highlighted, its label beside it. Fits phones. */
@@ -352,7 +336,7 @@ export function PipelineMeter({ stages, current, failed, tone = 'electric' }: { 
   return (
     <div className="flex min-w-0 items-center gap-2.5" role="img" aria-label={`Stage ${at + 1} of ${stages.length}: ${stages[at]?.label ?? humanize(current)}`}>
       <div className="flex shrink-0 gap-1" aria-hidden>
-        {stages.map((s, i) => <span key={s.key} className={cn('h-1.5 w-5 rounded-full transition-colors', i < at ? `${color} opacity-60` : i === at ? `${color} shadow-[0_0_8px_currentColor]` : 'bg-ink-700')} />)}
+        {stages.map((s, i) => <span key={s.key} className={cn('h-1.5 w-5 rounded-full transition-colors', i < at ? `${color} opacity-60` : i === at ? `${color} adm-shimmer-seg shadow-[0_0_8px_currentColor]` : 'bg-ink-700')} />)}
       </div>
       <span className="truncate text-[11px] text-fg-muted">{stages[at]?.label ?? humanize(current)}</span>
     </div>

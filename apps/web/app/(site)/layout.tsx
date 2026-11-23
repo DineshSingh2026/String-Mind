@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { SiteNav } from '@/components/site/SiteNav';
 import { SiteFooter } from '@/components/site/SiteFooter';
-import { MotionProvider } from '@/components/site/MotionProvider';
+import { LivingRoot } from '@/components/site/living/LivingRoot';
 import '@/components/site/site.css';
 
 /** Every public page is titled "{Page} — Hue Mind". The share image shows the brand mark only — never stats. */
@@ -14,13 +14,14 @@ export const metadata: Metadata = {
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
-    <MotionProvider>
-      {/* no intro splash: the homepage film is the opening sequence, and every other page starts immediately */}
+    <LivingRoot>
+      {/* entrance animations run only when JS is present (set before first paint; without JS everything stays visible) */}
+      <script dangerouslySetInnerHTML={{ __html: "document.documentElement.dataset.anim='1'" }} />
       <div className="flex min-h-screen flex-col">
         <SiteNav />
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter />
       </div>
-    </MotionProvider>
+    </LivingRoot>
   );
 }

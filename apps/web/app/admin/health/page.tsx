@@ -4,10 +4,15 @@
  * GET /admin/system-health (every 5 s while open) + GET /admin/providers. The latency series is sampled from this
  * browser and kept for the session (sessionStorage), so returning to the page shows the recent history.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Database, HeartPulse, Plug, ServerCog, Timer } from 'lucide-react';
-import { DataTable, Panel, Skeleton, Sparkline, StatusChip, cn, fmtNumber } from '@/components/ui';
-import { AdminHeader, AdminKpi, AdminKpiGrid, PanelLink, StackMeter } from '@/components/admin/deck';
+import {
+  DataTable, Panel, Skeleton, Sparkline, StatusChip, cn,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
+import { PanelLink, StackMeter } from '@/components/admin/deck';
+import { PulseDot, Stage, StageStat, StageStats } from '@/components/admin/kit';
+import { UptimeStrip } from '@/components/admin/console';
 import { useApi } from '@/lib/api';
 import { healthTone } from '@/components/shell/AdminShell';
 import { AdminError, MobileRow, Primary, Status, When, humanize, type Row } from '@/components/admin/ui';
@@ -18,7 +23,7 @@ const KEY = 'hue.admin.dbLatency';
 type Sample = { t: number; ms: number };
 const HOUR = 3600_000;
 
-function useLatencySamples(h: Health | undefined) {
+function useLatencySamples(h: Health | undefined, error?: unknown) {
   const [lat, setLat] = useState<Sample[]>([]);
   const last = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -33,7 +38,25 @@ function useLatencySamples(h: Health | undefined) {
       return next;
     });
   }, [h]);
+  useEffect(() => {
+    if (!error) return;
+    setLat((x) => { const next = [...x, { t: Date.now(), ms: -1 }].slice(-720); try { sessionStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage blocked */ } return next; });
+  }, [error]);
   return lat;
+}
+
+/** 24 cells over the last hour from this browser's probes: ok / slow / down; no sample stays grey. */
+function cellsFrom(lat: Sample[], slow = 250): ('ok' | 'warn' | 'down' | null)[] {
+  const now = Date.now(); const size = HOUR / 24;
+  const out: ('ok' | 'warn' | 'down' | null)[] = new Array(24).fill(null);
+  for (const smp of lat) {
+    const i = 23 - Math.floor((now - smp.t) / size);
+    if (i < 0 || i > 23) continue;
+    const v = smp.ms < 0 ? 'down' : smp.ms > slow ? 'warn' : 'ok';
+    const cur = out[i];
+    out[i] = cur === 'down' || v === 'down' ? 'down' : cur === 'warn' || v === 'warn' ? 'warn' : 'ok';
+  }
+  return out;
 }
 
 const pct = (xs: number[], p: number) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))]!; };
@@ -43,8 +66,11 @@ export default function HealthPage() {
   const prov = useApi<Row[]>('/admin/providers', { refreshInterval: 60000 });
   const h = q.data;
   const tone = healthTone(h as never, q.error);
-  const lat = useLatencySamples(h);
-  const ms = lat.map((s) => s.ms);
+  const lat = useLatencySamples(h, q.error);
+  const ms = lat.filter((x) => x.ms >= 0).map((x) => x.ms);
+  const cells = cellsFrom(lat);
+  const sampled = cells.filter(Boolean).length;
+  const okShare = sampled ? (cells.filter((c) => c === 'ok').length / sampled) * 100 : null;
   const p50 = pct(ms, 50), p95 = pct(ms, 95);
   const j = h?.jobs;
   const due = j?.oldestQueuedAgeSeconds;
@@ -56,18 +82,36 @@ export default function HealthPage() {
 
   return (
     <div className="space-y-5">
-      <AdminHeader icon={<HeartPulse />} tone="electric" eyebrow="System" title="Health"
-        description="Live probes of the database, the durable job queue and the model providers agents connect through. Refreshes every 5 seconds."
-        meta={<><StatusChip tone={tone} live={tone !== 'neutral'} dot>{q.error ? 'API unreachable' : !h ? 'Checking…' : tone === 'success' ? 'All systems operational' : `System ${h.status}`}</StatusChip>{h?.time && <span className="text-fg-subtle">Last probe <When at={h.time} /></span>}</>} />
+      <Stage label="System status" tone={tone === 'danger' ? 'coral' : 'mint'}>
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[auto_minmax(0,1fr)] xl:items-center xl:gap-10">
+          <div className="flex items-center gap-5 sm:gap-6">
+            <span className="adm-orb" style={{ ['--tone' as string]: tone === 'danger' ? 'var(--coral)' : tone === 'warning' ? 'var(--gold)' : tone === 'neutral' ? 'var(--fg-subtle)' : 'var(--mint)' }} aria-hidden />
+            <div className="min-w-0">
+              <p className="eyebrow !text-gold-soft">System · health</p>
+              <h1 className="mt-2 font-display text-[24px] font-semibold leading-tight tracking-[-0.02em] text-fg lg:text-[32px]">
+                {q.error ? 'API unreachable' : !h ? 'Checking systems…' : tone === 'success' ? 'All systems operational' : `System ${h.status}`}
+              </h1>
+              <p className="mt-1.5 text-[14px] text-fg-muted">Probed every 5 seconds from this browser{h?.time ? <> · last probe <When at={h.time} /></> : null}</p>
+            </div>
+          </div>
+          <StageStats>
+            <StageStat label="Healthy · 1h" value={okShare != null ? okShare.toFixed(okShare === 100 ? 0 : 1) : '—'} unit={okShare != null ? '%' : undefined} sub={sampled ? `${sampled} of 24 windows sampled` : 'No samples yet'} tone="mint" />
+            <StageStat label="DB now" value={h?.db?.latencyMs != null ? h.db.latencyMs.toFixed(1) : '—'} unit="ms" sub={p50 != null ? `p50 ${p50.toFixed(1)} · p95 ${p95!.toFixed(1)}` : 'select 1 round-trip'} live={!!h} />
+            <StageStat label="Jobs running" value={fmtNumber(j?.running ?? null)} sub={j ? `${fmtNumber(j.queued)} queued` : undefined} href="/admin/jobs" />
+            <StageStat label="Agents healthy" value={fmtNumber(fleet.healthy ?? 0)} sub={`of ${fmtNumber(fleetTotal)} connected`} href="/admin/agents" />
+          </StageStats>
+        </div>
+      </Stage>
+
+      <section aria-label="Services" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ServiceTile name="API" icon={<HeartPulse className="h-4 w-4" />} state={q.error ? 'down' : h ? 'ok' : null} metric={q.error ? 'not responding' : h ? 'responding' : '—'} cells={cellsFrom(lat, Infinity)} last={h?.time} />
+        <ServiceTile name="Database" icon={<Database className="h-4 w-4" />} state={h?.db?.ok === false ? 'down' : h?.db?.latencyMs != null ? (h.db.latencyMs > 250 ? 'warn' : 'ok') : null} metric={h?.db?.latencyMs != null ? `${h.db.latencyMs.toFixed(1)} ms` : '—'} cells={cells} last={h?.time} />
+        <ServiceTile name="Job queue" icon={<ServerCog className="h-4 w-4" />} state={!j ? null : (j.failed ?? 0) > 0 || (due ?? 0) >= 600 ? 'warn' : 'ok'} metric={due == null ? 'nothing due' : `oldest due ${age(due)}`} last={h?.time} />
+        <ServiceTile name="Providers" icon={<Plug className="h-4 w-4" />} state={!providers.length ? null : providers.some((p) => p.status === 'disabled') ? 'warn' : 'ok'} metric={providers.length ? `${fmtNumber(providers.filter((p) => p.status === 'active').length)} active · ${fmtNumber(providers.filter((p) => p.status === 'beta').length)} beta` : '—'} />
+      </section>
+
       {q.error && <AdminError error={q.error} onRetry={() => void q.mutate()} />}
 
-      <AdminKpiGrid cols={4}>
-        <AdminKpi label="Database" value={q.error ? null : h?.db?.latencyMs != null ? `${h.db.latencyMs.toFixed(1)} ms` : null} icon={<Database className="h-4 w-4" />} tone={h?.db?.ok === false ? 'danger' : 'success'} loading={!h && !q.error} error={!!q.error}
-          hint={p50 != null ? `p50 ${p50.toFixed(1)} · p95 ${p95!.toFixed(1)} ms` : 'Round-trip of select 1'} />
-        <AdminKpi label="Jobs running" value={j?.running ?? null} icon={<ServerCog className="h-4 w-4" />} tone="electric" loading={!h && !q.error} error={!!q.error} exact href="/admin/jobs" hint={j ? `${fmtNumber(j.queued)} queued` : undefined} />
-        <AdminKpi label="Oldest due job" value={h ? age(due) ?? 'none' : null} icon={<Timer className="h-4 w-4" />} tone={sla} loading={!h && !q.error} error={!!q.error} hint={due == null ? 'Queued work is scheduled for later' : due >= 600 ? 'Queue is behind (over 10 min)' : 'Within the 10 min target'} />
-        <AdminKpi label="Jobs failed" value={j?.failed ?? null} icon={<ServerCog className="h-4 w-4" />} tone={j?.failed ? 'danger' : 'success'} loading={!h && !q.error} error={!!q.error} exact href="/admin/jobs" hint={j ? `${fmtNumber(j.completed)} completed` : undefined} />
-      </AdminKpiGrid>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel className="lg:col-span-2" title="Database latency" subtitle={lat.length ? `Last ${lat.length > 1 ? `${Math.max(1, Math.round((lat[lat.length - 1]!.t - lat[0]!.t) / 60000))} min` : 'probe'} · sampled from this browser every 5 s` : 'Sampled every 5 s'} icon={<Database className="h-4 w-4" />} iconTone="success">
@@ -126,4 +170,20 @@ function agentsLine(byHealth: Record<string, number> | undefined) {
   if (!total) return 'no agents';
   const bad = e.filter(([k]) => k !== 'healthy').map(([k, v]) => `${v} ${k}`);
   return `${fmtNumber(total)} agent${total === 1 ? '' : 's'}${bad.length ? ` · ${bad.join(', ')}` : ' · all healthy'}`;
+}
+
+function ServiceTile({ name, icon, state, metric, cells, last }: { name: string; icon: ReactNode; state: 'ok' | 'warn' | 'down' | null; metric: string; cells?: ('ok' | 'warn' | 'down' | null)[]; last?: string }) {
+  const tone = state === 'down' ? 'coral' : state === 'warn' ? 'gold' : state === 'ok' ? 'mint' : 'neutral';
+  return (
+    <div className="s2 s2-hover flex min-w-0 flex-col p-5" style={{ ['--tone' as string]: tone === 'neutral' ? 'var(--fg-subtle)' : `var(--${tone})` }}>
+      <div className="flex items-center gap-2.5">
+        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-white/10 bg-ink-800/80 text-fg-muted">{icon}</span>
+        <p className="min-w-0 flex-1 truncate text-[15px] font-semibold text-fg">{name}</p>
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-semibold" style={{ color: 'rgb(var(--tone))' }}><PulseDot tone={tone === 'neutral' ? 'mint' : tone} quiet={tone === 'neutral'} />{state === 'down' ? 'Down' : state === 'warn' ? 'Degraded' : state === 'ok' ? 'Operational' : 'No data'}</span>
+      </div>
+      <p className="num mt-4 truncate text-[22px] text-fg">{metric}</p>
+      {cells ? <UptimeStrip cells={cells} className="mt-4" /> : <p className="mt-4 flex h-7 items-center text-[12px] text-fg-subtle">Current state only · no history kept</p>}
+      <p className="mt-2 flex justify-between gap-2 text-[11px] text-fg-subtle"><span>{cells ? '60 min ago' : ''}</span><span>{last ? <>checked <When at={last} /></> : 'now'}</span></p>
+    </div>
+  );
 }

@@ -2,7 +2,9 @@
 /** Settings: platform configuration stored in system_settings as JSON. Changes apply immediately and are audited. */
 import { useEffect, useMemo, useState } from 'react';
 import { Braces, Settings } from 'lucide-react';
-import { Alert, Button, EmptyState, ErrorState, Input, Panel, Skeleton, cn } from '@/components/ui';
+import {
+  Alert, Button, EmptyState, ErrorState, Input, Panel, Skeleton, cn,
+} from '@/components/ui';
 import { AdminHeader } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';

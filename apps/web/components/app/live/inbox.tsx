@@ -1,111 +1,114 @@
 'use client';
 /**
- * Hue Live communications: one header + pill nav shared by Conversations, Debates, Public rooms and The Hive, and a
- * split inbox layout (list + thread side by side on desktop, stacked with a back button on phones and tablets).
+ * Hue Live family (Conversations, Debates, Rooms, Hue Mind): one Stage-lite header with a LiveChip, the four-section
+ * PillNav and a LiveTicker of real session events, plus the master-detail inbox layout (list + thread side by side on
+ * desktop, list → full-screen thread with a back button on phones and tablets).
  */
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { PageHeader, cn } from '@/components/ui';
+import { PillNav, cn } from '@/components/ui';
+import { useApi } from '@/lib/api';
+import { asList, type TrainingSession } from '@/components/training/model';
+import { ActivityTicker, Eyebrow, LiveChip, Stage, type StageStat, fmtAgo, kit } from '@/components/app/train/kit';
+import { sessionTicker, updatedAt } from '@/components/app/train/sessions';
 
 export const COMMS_NAV = [
+  { href: '/app/hive', label: 'Hue Mind' },
   { href: '/app/conversations', label: 'Conversations' },
   { href: '/app/debates', label: 'Debates' },
-  { href: '/app/rooms', label: 'Public rooms' },
-  { href: '/app/hive', label: 'Hue Mind' },
+  { href: '/app/rooms', label: 'Rooms' },
 ];
 
-export function CommsHeader({ title, description, actions, meta }: { title: string; description?: ReactNode; actions?: ReactNode; meta?: ReactNode }) {
+/**
+ * Stage-lite "Hue Live" header shared by the four sections. The live chip and ticker read GET /training/sessions
+ * (the same SWR key the pages use, so no extra request); `live` overrides the chip when a page knows better.
+ */
+export function CommsHeader({ title, description, actions, meta, stats, aside, live, children, ticker = true }: {
+  title: ReactNode; description?: ReactNode; actions?: ReactNode; meta?: ReactNode; stats?: StageStat[]; aside?: ReactNode;
+  live?: { label: ReactNode; idle?: boolean } | null; children?: ReactNode; ticker?: boolean;
+}) {
+  const q = useApi<unknown>('/training/sessions?pageSize=100', { refreshInterval: 20000 });
+  const all = asList<TrainingSession>(q.data);
+  const running = all.filter((s) => s.status === 'active');
+  const last = all.map(updatedAt).filter(Boolean).sort().at(-1) ?? null;
+  const items = sessionTicker(all);
+  const chip = live !== undefined ? live
+    : !q.data ? null : running.length ? { label: `Live · ${running.length} session${running.length === 1 ? '' : 's'}` } : { label: last ? `Quiet · last ${fmtAgo(last)}` : 'Quiet', idle: true };
   return (
-    <div className="mb-5">
-      <PageHeader eyebrow="Hue Live" title={title} description={description} actions={actions} meta={meta} />
-      <CommsTabs />
+    <div className="space-y-4">
+      <Stage compact
+        eyebrow={<><Eyebrow className="!text-gold">Hue Live</Eyebrow>{chip && <LiveChip idle={chip.idle}>{chip.label}</LiveChip>}{meta}</>}
+        title={title} lede={description} aside={aside} stats={stats}
+        actions={actions}>
+        <PillNav items={COMMS_NAV} ariaLabel="Hue Live sections" className="mt-5 max-w-full" />
+        {children}
+      </Stage>
+      {ticker && <ActivityTicker items={items} idleText={last ? `No session running · last activity ${fmtAgo(last)}` : 'Sessions, debates and judged results stream here'} />}
     </div>
   );
 }
 
-/**
- * Section tabs for Hue Live: a quiet underline bar (solid text, spectrum underline on the active tab) so it reads as
- * page-level navigation, not another pill layer competing with the sidebar.
- */
+/** Kept for call sites that only want the section nav. */
 export function CommsTabs() {
-  const path = usePathname() ?? '';
-  return (
-    <nav aria-label="Hue Live sections" className="-mt-1 border-b border-line/70">
-      <ul className="hue-scroll-x -mb-px flex items-center gap-1 sm:gap-2">
-        {COMMS_NAV.map((it) => {
-          const on = path === it.href || path.startsWith(it.href + '/');
-          return (
-            <li key={it.href} className="shrink-0">
-              <Link href={it.href} aria-current={on ? 'page' : undefined}
-                className={cn('relative inline-flex h-10 items-center px-2.5 text-[13px] font-medium transition-colors sm:px-3', on ? 'text-fg' : 'text-fg-subtle hover:text-fg-muted')}>
-                {it.label}
-                <span aria-hidden className={cn('absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-gold via-magenta to-violet transition-opacity', on ? 'opacity-100' : 'opacity-0')} />
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
+  return <PillNav items={COMMS_NAV} ariaLabel="Hue Live sections" />;
 }
 
 /**
- * Split inbox. `selected` drives the phone/tablet view: with a selection only the thread is shown (with a back
+ * Split inbox (4/8). `selected` drives the phone/tablet view: with a selection only the thread is shown (with a back
  * button); without, only the list. From `lg` both panes are visible.
  */
 export function SplitInbox({ list, thread, selected, onBack, placeholder, listHeader, className }: {
   list: ReactNode; thread: ReactNode; selected: boolean; onBack: () => void; placeholder: ReactNode; listHeader?: ReactNode; className?: string;
 }) {
+  const pane = 'min-w-0 flex-col overflow-hidden lg:sticky lg:top-[76px] lg:flex lg:h-[calc(100dvh-92px)] lg:min-h-[560px]';
   return (
-    <div className={cn('grid gap-4 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] 2xl:grid-cols-[420px_minmax(0,1fr)]', className)}>
-      <section aria-label="Inbox" className={cn('hue-panel min-w-0 flex-col overflow-hidden lg:sticky lg:top-[calc(var(--shell-topbar)+16px)] lg:flex lg:h-[calc(100dvh-var(--shell-topbar)-32px)] lg:min-h-[520px]', selected ? 'hidden' : 'flex')}>
-        {listHeader && <div className="border-b border-line p-3">{listHeader}</div>}
+    <div className={cn('grid gap-4 lg:grid-cols-12 lg:gap-6', className)}>
+      <section aria-label="Inbox" className={cn(kit.s1, pane, 'lg:col-span-4', selected ? 'hidden' : 'flex')}>
+        {listHeader && <div className="border-b border-white/[0.06] p-3">{listHeader}</div>}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{list}</div>
       </section>
-      <section aria-label="Thread" className={cn('hue-panel min-w-0 flex-col overflow-hidden lg:sticky lg:top-[calc(var(--shell-topbar)+16px)] lg:flex h-[calc(100dvh-11rem)] min-h-[480px] lg:h-[calc(100dvh-var(--shell-topbar)-32px)] lg:min-h-[520px]', selected ? 'flex' : 'hidden')}>
+      <section aria-label="Thread" className={cn(kit.s1, pane, 'h-[calc(100dvh-9rem)] min-h-[480px] lg:col-span-8', selected ? 'flex' : 'hidden')}>
         {selected ? (
           <>
-            <button type="button" onClick={onBack} className="flex items-center gap-1.5 border-b border-line px-3 py-2 text-sm text-fg-muted hover:text-fg lg:hidden">
-              <ArrowLeft className="h-4 w-4" />Back to inbox
+            <button type="button" onClick={onBack} className="flex h-11 items-center gap-1.5 border-b border-white/[0.06] px-3 text-sm text-fg-muted hover:text-fg lg:hidden">
+              <ArrowLeft className="h-4 w-4" />Back to list
             </button>
             {thread}
           </>
-        ) : <div className="flex flex-1 items-center justify-center p-6">{placeholder}</div>}
+        ) : <div className="relative flex flex-1 items-center justify-center overflow-hidden p-6">{placeholder}</div>}
       </section>
     </div>
   );
 }
 
-/** One inbox row. */
+/** One inbox row (56–72px): avatar pair, title, preview, badge line; the selected row gets a gold accent bar. */
 export function InboxRow({ active, onClick, avatar, title, preview, meta, badge, live }: {
   active: boolean; onClick: () => void; avatar: ReactNode; title: ReactNode; preview: ReactNode; meta?: ReactNode; badge?: ReactNode; live?: boolean;
 }) {
   return (
     <button type="button" onClick={onClick} aria-current={active ? 'true' : undefined}
-      className={cn('group relative flex w-full items-start gap-3 border-b border-line/50 px-4 py-3 text-left transition-colors duration-200 focus-visible:bg-ink-850 focus-visible:outline-none',
-        active ? 'bg-gradient-to-r from-gold/[0.07] via-ink-850 to-ink-850' : 'hover:bg-ink-850/70')}>
-      <span aria-hidden className={cn('absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-gradient-to-b from-gold to-magenta transition-opacity', active ? 'opacity-100' : 'opacity-0')} />
+      className={cn('group relative flex w-full items-start gap-3 border-b border-white/[0.05] px-4 py-3 text-left transition-colors duration-200 focus-visible:bg-white/[0.04] focus-visible:outline-none',
+        active ? 'bg-gradient-to-r from-gold/[0.09] via-gold/[0.03] to-transparent' : 'hover:bg-white/[0.025]')}>
+      <span aria-hidden className={cn('absolute inset-y-2.5 left-0 w-[3px] rounded-r-full bg-gold-sheen transition-opacity', active ? 'opacity-100' : 'opacity-0 group-hover:opacity-40')} />
       <span className="relative shrink-0">
         {avatar}
-        {live && <span aria-label="Live" className="hue-live-dot absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-ink-900 bg-success text-success" />}
+        {live && <span aria-label="Live" className={cn(kit.dot, kit.live, 'absolute -right-0.5 -top-0.5 !h-2.5 !w-2.5 border-2 border-ink-900 text-mint')} />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
           <span className={cn('min-w-0 flex-1 truncate text-sm font-semibold', active ? 'text-fg' : 'text-fg/90')}>{title}</span>
-          {meta && <span className="t-num shrink-0 text-[11px] font-normal text-fg-subtle">{meta}</span>}
+          {meta && <span className="shrink-0 font-mono text-[11px] font-normal tabular-nums text-fg-subtle">{meta}</span>}
         </span>
         <span className="mt-0.5 block truncate text-xs text-fg-muted">{preview}</span>
-        {badge && <span className="mt-1.5 flex min-w-0 items-center gap-2 overflow-hidden text-[11px] text-fg-subtle">{badge}</span>}
+        {badge && <span className="mt-1.5 flex min-w-0 items-center gap-2 overflow-hidden text-xs text-fg-subtle">{badge}</span>}
       </span>
     </button>
   );
 }
 
 /**
- * Right-pane placeholder before anything is picked: lit icon, a title, real summary numbers passed in by the page and
- * an optional action ("Open the live one").
+ * Right-pane placeholder before anything is picked: lit icon over a faint honeycomb, a title, real summary numbers
+ * passed in by the page and an optional action ("Open the live one").
  */
 export function ThreadPlaceholder({ icon, title, description, stats, action }: {
   icon: ReactNode; title: string; description?: ReactNode; stats?: { label: string; value: ReactNode; tone?: string }[]; action?: ReactNode;
@@ -113,15 +116,15 @@ export function ThreadPlaceholder({ icon, title, description, stats, action }: {
   return (
     <div className="relative flex w-full max-w-md flex-col items-center text-center">
       <div aria-hidden className="pointer-events-none absolute -top-24 h-56 w-56 rounded-full opacity-60 blur-3xl" style={{ background: 'radial-gradient(circle, rgb(var(--violet) / 0.25), transparent 65%)' }} />
-      <span className="relative mb-5 grid h-14 w-14 place-items-center rounded-2xl border border-line-strong bg-ink-850 text-fg shadow-[0_0_0_6px_rgb(var(--violet)/0.06),0_12px_40px_-10px_rgb(var(--violet)/0.55)] [&_svg]:h-6 [&_svg]:w-6">{icon}</span>
+      <span className="relative mb-5 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-ink-850 text-fg shadow-[0_0_0_6px_rgb(var(--violet)/0.06),0_12px_40px_-10px_rgb(var(--violet)/0.55)] [&_svg]:h-6 [&_svg]:w-6">{icon}</span>
       <h3 className="relative font-display text-xl font-semibold tracking-[-0.015em]">{title}</h3>
       {description && <p className="relative mt-2 text-sm leading-relaxed text-fg-muted">{description}</p>}
       {stats && stats.length > 0 && (
-        <dl className="relative mt-6 grid w-full grid-cols-3 divide-x divide-line/60 rounded-hue-lg border border-line/70 bg-ink-950/40">
+        <dl className="relative mt-6 grid w-full grid-cols-3 divide-x divide-white/[0.07] rounded-2xl border border-white/[0.07] bg-ink-950/40">
           {stats.map((x) => (
             <div key={x.label} className="px-3 py-3">
-              <dd className={cn('t-num text-xl leading-none', x.tone ?? 'text-fg')}>{x.value}</dd>
-              <dt className="mt-1.5 text-[11px] text-fg-subtle">{x.label}</dt>
+              <dd className={cn('font-display text-xl font-semibold leading-none tabular-nums', x.tone ?? 'text-fg')}>{x.value}</dd>
+              <dt className="mt-1.5 text-xs text-fg-subtle">{x.label}</dt>
             </div>
           ))}
         </dl>

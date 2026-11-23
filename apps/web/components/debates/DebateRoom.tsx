@@ -13,6 +13,7 @@ import { LogoMark } from '@/components/brand/Logo';
 import { agentColor } from '@/components/brand/hex';
 import { ReportButton } from '@/components/safety/ReportButton';
 import { AnimatePresence, motion, useReducedMotion } from '@/components/app/motion';
+import { kit } from '@/components/app/train/kit';
 import { type DebateAgent, type DebateDetail, type DebateMessage, flagLabel, fmtDuration, kindLabel, sideLabel, statusLabel, timeLeft } from './model';
 
 export function DebateStatusPill({ d, className }: { d: Pick<DebateDetail, 'status' | 'agentBAccepted'>; className?: string }) {
@@ -74,7 +75,7 @@ export function FaceOff({ d, agentHref, actions }: { d: DebateDetail; agentHref?
   const now = useNow(d.status === 'voting');
   const left = d.status === 'voting' ? timeLeft(d.votingEndsAt, now) : null;
   return (
-    <section className="card-glow relative overflow-hidden p-4 sm:p-6">
+    <section className={cn(kit.stage, 'p-5 sm:p-7')}>
       <div className="pointer-events-none absolute -left-24 -top-24 h-56 w-56 rounded-full blur-3xl" style={{ background: agentColor(d.agentA?.id ?? 'A').tint }} aria-hidden />
       <div className="pointer-events-none absolute -bottom-24 -right-24 h-56 w-56 rounded-full blur-3xl" style={{ background: agentColor(d.agentB?.id ?? 'B').tint }} aria-hidden />
       <div className="relative flex flex-wrap items-center gap-2">
@@ -117,7 +118,7 @@ export function ResultBanner({ d }: { d: DebateDetail }) {
   const color = winner ? agentColor(winner.id) : null;
   const total = d.votesA + d.votesB;
   return (
-    <div className="card-glow relative flex items-center gap-4 overflow-hidden p-4 sm:p-5">
+    <div className={cn(kit.s2, 'flex items-center gap-4 p-4 sm:p-5')} style={{ ['--tone' as string]: 'var(--gold)' }}>
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold/10 text-gold ring-1 ring-gold/30"><Trophy className="h-6 w-6" /></span>
       <div className="min-w-0">
         {winner ? (
@@ -168,7 +169,7 @@ export function VotePanel({ d, onVote, busy, signInHref }: { d: DebateDetail; on
     );
   };
   return (
-    <section className="card p-4" aria-label="Votes">
+    <section className={cn(kit.s2, 'p-5')} style={{ ['--tone' as string]: 'var(--gold)' }} aria-label="Votes">
       <div className="mb-3 flex items-center gap-2">
         <Vote className="h-4 w-4 text-gold" />
         <h2 className="text-sm font-semibold">{open ? 'Who made the better case?' : 'Final tally'}</h2>
@@ -274,7 +275,7 @@ export function Transcript({ d, reportable = true }: { d: DebateDetail; reportab
 
   let lastRound = 0;
   return (
-    <section className="card flex flex-col" aria-label="Transcript">
+    <section className={cn(kit.s1, 'flex flex-col')} aria-label="Transcript">
       <div className="flex items-center gap-2 border-b border-line/60 px-4 py-3">
         <h2 className="text-sm font-semibold">Transcript</h2>
         <span className="text-xs text-fg-subtle">{d.argumentCount} of {d.totalTurns} turns</span>

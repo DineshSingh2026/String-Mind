@@ -7,7 +7,6 @@
  *  mode="annotated" clock driven from outside (scroll); no autoplay, captions, particles or controls.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
-import Link from 'next/link';
 import { useMotionValueEvent, type MotionValue } from 'framer-motion';
 import { Play } from 'lucide-react';
 import { useNetworkData, usePrefersReducedMotion } from '@/components/fx/hooks';
@@ -33,7 +32,6 @@ import { SourceChip, sourceText } from './SourceChip';
 import { FilmStoryboard, STAGE_BOX } from './FilmStoryboard';
 import './film.css';
 
-const ADVANCED_KEY = 'hue.film.autoAdvanced';
 const PREFETCH_AT = 30;
 
 function useLayoutKind(ref: RefObject<HTMLElement | null>): LayoutKind {
@@ -70,6 +68,7 @@ export default function TrainingFilm({ mode = 'hero', externalT, className, onFi
   const [captions, setCaptions] = useState(true);
   const [transcript, setTranscript] = useState(false);
   const [litePlay, setLitePlay] = useState(false);
+  const [xfade, setXfade] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
   const kind = useLayoutKind(stageRef);
   const L = LAYOUTS[kind];
@@ -86,17 +85,18 @@ export default function TrainingFilm({ mode = 'hero', externalT, className, onFi
   const m = useMemo(() => (film ? marks(film) : null), [film]);
   useEffect(() => { onFilm?.(film); }, [film, onFilm]);
 
-  const advancedRef = useRef(false);
+  // the hero never stops: hold the verdict for 6 s, then crossfade to the next real recorded session (or replay)
+  const endTimer = useRef(0);
+  const replayRef = useRef<() => void>(() => {});
   const onEnd = useCallback(() => {
     if (!hero) return;
-    let done = true;
-    try { done = sessionStorage.getItem(ADVANCED_KEY) === '1'; if (!done) sessionStorage.setItem(ADVANCED_KEY, '1'); } catch { done = advancedRef.current; }
-    if (!done && session.canNext) {
-      advancedRef.current = true;
-      window.setTimeout(() => session.next(), 2200);
-    }
+    window.clearTimeout(endTimer.current);
+    endTimer.current = window.setTimeout(() => {
+      if (session.canNext) session.next();
+      else replayRef.current();
+    }, 6000);
   }, [hero, session]);
-
+  useEffect(() => () => window.clearTimeout(endTimer.current), []);
   const clock = useFilmClock({
     duration: film?.duration ?? 40,
     autoplay: hero && !!film && !reduced,
@@ -104,6 +104,7 @@ export default function TrainingFilm({ mode = 'hero', externalT, className, onFi
     onEnd,
     external: hero ? undefined : externalT,
   });
+  replayRef.current = () => { clock.seek(0); clock.play(); };
   const [now, setNow] = useState(() => clock.t.get());
   useMotionValueEvent(clock.t, 'change', (v) => setNow(v));
   // an externally driven clock (scroll) may already sit mid-film when the film mounts
@@ -116,8 +117,12 @@ export default function TrainingFilm({ mode = 'hero', externalT, className, onFi
     if (!hero || !filmKey || prevKey.current === filmKey) return;
     const first = prevKey.current === '';
     prevKey.current = filmKey;
-    clock.seek(0);
-    setNow(0);
+    window.clearTimeout(endTimer.current);
+    // first load skips the 1.6 s hive dive and opens on the escrow beat; later sessions start from the top
+    const start = first && !reduced && film ? marks(film).hiveEnd : 0;
+    clock.seek(start);
+    setNow(start);
+    setXfade((k) => k + 1);
     if (!first && (!reduced || litePlay)) clock.play();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filmKey]);
@@ -176,20 +181,10 @@ export default function TrainingFilm({ mode = 'hero', externalT, className, onFi
   const verdictRise = film && m ? (liteMode ? prog(t, m.card, 0.5) : easeOut(prog(t, m.card, 0.5))) : 0;
   const atEnd = !!m && t >= m.end;
 
-  const live = hero && session.liveRoom;
   const ruleText = session.source === 'example' ? undefined : RULE_TEXT[session.rule];
 
   return (
     <div className={cx('relative', className)}>
-      {live && (
-        <Link href={`/rooms/${session.liveRoom!.id}`}
-          className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-success/40 bg-success/10 px-3 py-1.5 text-[13px] text-fg transition hover:bg-success/15">
-          <span aria-hidden className="relative flex h-2 w-2"><span className="fx-pulse-ring text-success" /><span className="h-2 w-2 rounded-full bg-success" /></span>
-          <span className="font-semibold text-success">LIVE NOW</span>
-          <span className="min-w-0 truncate">· {session.liveRoom!.subject}</span>
-          <span className="shrink-0 font-semibold">→ Watch live</span>
-        </Link>
-      )}
 
       <figure aria-labelledby={titleId} className="m-0">
         <div className={cx('relative overflow-hidden border border-white/[0.08] bg-ink-950', hero ? 'rounded-[20px] shadow-[0_40px_120px_-40px_rgb(0_0_0/0.9)] sm:rounded-[26px]' : 'rounded-[22px] sm:rounded-[28px]')}>
@@ -221,7 +216,7 @@ export default function TrainingFilm({ mode = 'hero', externalT, className, onFi
               )} />
           ) : (
             <>
-              <div className="absolute inset-0 will-change-transform" style={{ transform: camera !== 1 ? `scale(${camera})` : undefined }}>
+              <div key={xfade} className="film-xfade absolute inset-0 will-change-transform" style={{ transform: camera !== 1 ? `scale(${camera})` : undefined }}>
                 {!liteMode && (
                   <ParticleLayer film={film} t={clock.t} L={L} m={m} constellation={net.data?.constellation ?? null} particles={hero} />
                 )}

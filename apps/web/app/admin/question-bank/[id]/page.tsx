@@ -7,7 +7,11 @@ import { useParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { AlertTriangle, BookOpenCheck, ClipboardCheck, Eye, EyeOff, FileText, ListChecks, ScrollText, ShieldCheck, Target } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
-import { Alert, Button, ErrorState, Input, Panel, ScoreBar, SegmentedControl, Skeleton, StatusChip, Textarea, cn, fmtNumber, useToast } from '@/components/ui';
+import {
+  Alert, Button, ErrorState, Input, Panel, ScoreBar, Skeleton, StatusChip, Textarea, cn, useToast,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { DetailList, IdCode, JsonBlock, Status, When, type Row } from '@/components/admin/ui';

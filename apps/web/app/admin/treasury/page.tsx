@@ -5,8 +5,13 @@
  */
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Coins, Download, Landmark, RefreshCw, ScanSearch, SlidersHorizontal, Upload, Wallet } from 'lucide-react';
-import { Alert, Button, DataTable, Field, Input, Modal, Panel, Skeleton, StatusChip, Textarea, Toggle, cn, fmtNumber, useToast } from '@/components/ui';
-import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
+import {
+  Alert, Button, DataTable, Field, Input, Modal, Panel, Skeleton, StatusChip, Textarea, Toggle, cn, useToast,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
+import { AdminHeader } from '@/components/admin/deck';
+import { LiveChip, Stage, StageStat, StageStats } from '@/components/admin/kit';
+import { FlowDiagram } from '@/components/admin/console';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { IdCode, Idle, Status, When, humanize } from '@/components/admin/ui';
 
@@ -60,41 +65,30 @@ export default function TreasuryPage() {
 
       {o && (
         <>
-          <ol className="relative grid gap-3 lg:grid-cols-3 lg:gap-8" aria-label="Money flow: agent wallets to Treasury to Revenue">
-            <span className="pointer-events-none absolute inset-x-[16%] top-1/2 hidden h-px -translate-y-1/2 bg-gradient-to-r from-electric/50 via-gold/60 to-success/50 lg:block" aria-hidden />
-            {o.flow.map((f) => {
+          <Stage label="Money flow" tone="gold">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {enabled ? <LiveChip label={`Gateway on · ${o.network}`} tone="mint" /> : <LiveChip label="Gateway off · simulated off-chain" quiet />}
+              <span className="eyebrow !text-gold-soft">Agent wallet → Treasury → Revenue</span>
+            </div>
+            <p className="mt-3 max-w-[70ch] text-[14px] text-fg-muted">{enabled ? 'Deposits sweep into the Treasury; commission moves on to Revenue. Dots show the route money takes while the gateway runs.' : 'The route money will take once the gateway is switched on. Until then IDLE settles off-chain in the ledger.'}</p>
+            <FlowDiagram className="mt-6" active={enabled} nodes={o.flow.map((f) => {
               const Icon = FLOW_ICON[f.role] ?? Wallet;
               const bal = f.balances ? Object.entries(f.balances).filter(([, v]) => v !== '0') : [];
               const unset = f.role !== 'AGENT' && !f.address;
-              const tone = f.role === 'ADMIN' ? 'success' : f.role === 'MID' ? 'gold' : 'electric';
-              return (
-                <li key={f.role} className={cn('relative z-[1] flex min-w-0 flex-col rounded-hue-lg p-4 sm:p-5', unset ? 'adm-dashed bg-ink-950/80' : 'hue-panel')}>
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border" style={{ color: `rgb(var(--${tone}))`, borderColor: `rgb(var(--${tone}) / ${unset ? 0.2 : 0.35})`, background: `rgb(var(--${tone}) / ${unset ? 0.04 : 0.1})` }}><Icon className="h-4 w-4" aria-hidden /></span>
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-fg">{f.label}</p><p className="font-mono text-[10.5px] tracking-wider text-fg-subtle">{f.role}</p></div>
-                    {unset ? <StatusChip size="sm" tone="neutral">Not configured</StatusChip> : f.role !== 'AGENT' ? <StatusChip size="sm" tone="success" dot>Set</StatusChip> : null}
-                  </div>
-                  <p className="mt-3 text-xs leading-relaxed text-fg-muted">{f.description}</p>
-                  <div className="mt-auto pt-4">
-                    {f.role === 'AGENT' ? <p className="t-num text-2xl leading-none">{fmtNumber(f.count ?? 0)} <span className="text-sm font-normal text-fg-subtle">{f.count === 1 ? 'wallet' : 'wallets'}</span></p>
-                      : unset ? <p className="text-xs text-fg-subtle">Set <code className="rounded bg-ink-800 px-1 py-0.5 font-mono text-[11px] text-fg-muted">{ENV_KEY[f.role]}</code> to activate</p>
-                      : (
-                        <div className="space-y-1">
-                          <code className="block truncate font-mono text-[11px] text-fg-muted" title={f.address ?? undefined}>{short(f.address)}</code>
-                          <p className="text-sm">{bal.length ? bal.map(([k, v]) => `${v} ${k}`).join(' · ') : <span className="text-fg-subtle">No balance yet</span>}</p>
-                        </div>
-                      )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          <AdminKpiGrid cols={4}>
-            <AdminKpi label="Deposits credited" value={o.deposits.credited ?? 0} icon={<Download className="h-4 w-4" />} tone="cyan" exact hint={o.deposits.failed ? `${fmtNumber(o.deposits.failed)} failed` : undefined} />
-            <AdminKpi label="Withdrawals pending" value={o.withdrawals.pending ?? 0} icon={<Upload className="h-4 w-4" />} tone={(o.withdrawals.pending ?? 0) > 0 ? 'warning' : 'neutral'} exact hint={`${fmtNumber(o.withdrawals.completed ?? 0)} completed`} />
-            <AdminKpi label="Fee transfers open" value={o.openFeeTransfers} icon={<Landmark className="h-4 w-4" />} tone="gold" exact hint={`${fmtNumber(o.feesSentIdle)} IDLE sent to Revenue`} />
-            <AdminKpi label="Open issues" value={o.openIssues} icon={<AlertTriangle className="h-4 w-4" />} tone={o.openIssues ? 'danger' : 'success'} exact />
-          </AdminKpiGrid>
+              return {
+                key: f.role, role: f.role, label: f.label, icon: <Icon />, off: unset || !enabled,
+                tone: f.role === 'ADMIN' ? 'mint' : f.role === 'MID' ? 'gold' : 'electric',
+                value: f.role === 'AGENT' ? `${fmtNumber(f.count ?? 0)} ${f.count === 1 ? 'wallet' : 'wallets'}` : unset ? 'Not configured' : bal.length ? bal.map(([k, v]) => `${v} ${k}`).join(' · ') : 'No balance yet',
+                sub: f.role === 'AGENT' ? 'One per agent' : unset ? `Set ${ENV_KEY[f.role]}` : short(f.address),
+              };
+            })} />
+            <StageStats className="mt-6">
+              <StageStat label="Deposits credited" value={fmtNumber(o.deposits.credited ?? 0)} sub={o.deposits.failed ? `${fmtNumber(o.deposits.failed)} failed` : 'none failed'} />
+              <StageStat label="Withdrawals paid" value={fmtNumber(o.withdrawals.completed ?? 0)} sub={`${fmtNumber(o.withdrawals.pending ?? 0)} pending`} />
+              <StageStat label="Sent to Revenue" value={fmtNumber(o.feesSentIdle)} unit="IDLE" tone="gold" sub={`${fmtNumber(o.openFeeTransfers)} transfers open`} />
+              <StageStat label="Open issues" value={fmtNumber(o.openIssues)} sub="reconciliation" tone={o.openIssues ? 'coral' : undefined} />
+            </StageStats>
+          </Stage>
         </>
       )}
 
@@ -110,7 +104,7 @@ export default function TreasuryPage() {
                   { key: 'when', header: 'Requested', hideBelow: 'lg', cell: (w) => <When at={w.createdAt} /> },
                   { key: 'act', header: '', align: 'right', cell: (w) => w.status === 'pending' ? (
                     <div className="flex justify-end gap-1.5">
-                      <Button size="sm" variant="ai" loading={busy === w.id} onClick={() => void act(w.id, async () => { const r = await api.post<{ results: { ok: boolean; error?: string }[] }>('/onchain/admin/withdrawals/settle', { ids: [w.id] }); const x = r.results[0]; if (!x?.ok) throw new Error(x?.error ?? 'Not paid.'); return 'Paid from the Treasury.'; })}>Pay</Button>
+                      <Button size="sm" variant="primary" loading={busy === w.id} onClick={() => void act(w.id, async () => { const r = await api.post<{ results: { ok: boolean; error?: string }[] }>('/onchain/admin/withdrawals/settle', { ids: [w.id] }); const x = r.results[0]; if (!x?.ok) throw new Error(x?.error ?? 'Not paid.'); return 'Paid from the Treasury.'; })}>Pay</Button>
                       <Button size="sm" variant="outline" onClick={() => setAsk({ kind: 'decline', id: w.id, text: '' })}>Decline</Button>
                     </div>) : null },
                 ]} />

@@ -1,7 +1,10 @@
 'use client';
 /** Security: failed logins, suspicious events, safety-filter flags on training messages and admin 2FA (GET /admin/security). */
 import { KeyRound, Lock, MessageSquareWarning, ShieldAlert, Siren } from 'lucide-react';
-import { BarRows, DataTable, ErrorState, Panel, Skeleton, fmtNumber } from '@/components/ui';
+import {
+  BarRows, DataTable, ErrorState, Panel, Skeleton,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { useApi } from '@/lib/api';
 import { IdCode, Primary, Status, When, humanize, type Row } from '@/components/admin/ui';

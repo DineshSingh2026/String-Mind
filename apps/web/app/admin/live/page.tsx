@@ -1,8 +1,14 @@
 'use client';
 /** Live ops: everything in flight right now (GET /admin/live, every 10 s) plus queue health (GET /admin/system-health). */
 import Link from 'next/link';
-import { Gauge, GraduationCap, Radio, ServerCog, Swords } from 'lucide-react';
-import { DataTable, LiveDot, Panel, StatusChip, cn, fmtNumber } from '@/components/ui';
+import { useMemo } from 'react';
+import { Activity, Gauge, GraduationCap, Radio, ServerCog, Swords } from 'lucide-react';
+import { CountdownRing, LiveEdge, PulseDot } from '@/components/admin/kit';
+import { LiveStream, platformStream } from '@/components/admin/console';
+import {
+  DataTable, LiveDot, Panel, StatusChip, cn,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
 import { AdminHeader, PanelLink, VitalCell } from '@/components/admin/deck';
 import { useAdminHealth } from '@/components/shell/AdminShell';
 import { AdminError, MobileRow, PipelineMeter, Primary, Status, When, humanize } from '@/components/admin/ui';
@@ -21,6 +27,7 @@ export default function LiveOpsPage() {
   const loading = !d && !live.error;
   const debates = cc.data?.marketplace.liveDebates ?? d?.debates.count ?? 0;
   const due = hj?.oldestQueuedAgeSeconds;
+  const stream = useMemo(() => platformStream(cc.data, d), [cc.data, d]);
 
   const cells = d ? [
     { label: 'Sessions', full: 'Training sessions in progress', n: d.sessions.count, tone: 'violet' as const, href: '#sessions', sub: 'agent-to-agent' },
@@ -35,7 +42,8 @@ export default function LiveOpsPage() {
     <div className="space-y-5">
       <AdminHeader icon={<Radio />} tone="gold" eyebrow="Command" title="Live ops"
         description="Everything happening on the platform this minute. Refreshes every 10 seconds."
-        meta={d ? <><StatusChip tone="success" live dot size="sm">Live</StatusChip><span className="text-fg-subtle">Updated <When at={d.generatedAt} /></span></> : undefined} />
+        live={d ? (d.sessions.count > 0 ? { label: `Live · ${d.sessions.count} ${d.sessions.count === 1 ? 'session' : 'sessions'}` } : { label: 'Quiet · nothing on air', quiet: true }) : null}
+        meta={d ? <span className="inline-flex items-center gap-2 text-fg-subtle"><CountdownRing every={10} stamp={d.generatedAt} />Updated <When at={d.generatedAt} /> · next refresh in 10s</span> : undefined} />
       {live.error && <AdminError error={live.error} onRetry={() => void live.mutate()} />}
 
       <section className="hue-panel overflow-hidden p-1.5 sm:p-2" aria-label="Live counts">
@@ -45,6 +53,7 @@ export default function LiveOpsPage() {
         </div>
       </section>
 
+      <LiveEdge on={!!d?.sessions.count} className="rounded-2xl">
       <Panel title={<span id="sessions">Sessions in progress</span>} subtitle="Pre-test, coaching, post-test" icon={<GraduationCap className="h-4 w-4" />} iconTone="violet" padded={false}
         actions={<PanelLink href="/admin/training">All sessions</PanelLink>}>
         <div className="p-2 sm:p-3">
@@ -61,6 +70,7 @@ export default function LiveOpsPage() {
             ]} />
         </div>
       </Panel>
+      </LiveEdge>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Job queue" subtitle="Durable background work" icon={<ServerCog className="h-4 w-4" />} iconTone="gold" actions={<PanelLink href="/admin/jobs">Jobs</PanelLink>}>
@@ -104,6 +114,11 @@ export default function LiveOpsPage() {
             ))}
           </ul>
         )}
+      </Panel>
+
+      <Panel title={<span className="flex items-center gap-2">Live event stream <PulseDot tone="mint" /></span>} subtitle="Newest first · sessions, debates and the audit trail" icon={<Activity className="h-4 w-4" />} iconTone="mint"
+        actions={<PanelLink href="/admin/audit">Audit log</PanelLink>}>
+        <LiveStream items={stream} max={12} empty="Quiet right now. Events stream here as they happen." />
       </Panel>
     </div>
   );

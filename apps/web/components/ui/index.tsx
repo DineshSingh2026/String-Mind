@@ -9,14 +9,15 @@ import { HexAvatar } from '@/components/brand/HexAvatar';
 import Link from 'next/link';
 import {
   createContext, forwardRef, useCallback, useContext, useEffect, useId, useRef, useState,
-  type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
+  type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
 import { AlertTriangle, CheckCircle2, Info, Loader2, X, XCircle } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { AnimatedNumber } from '@/components/app/motion';
+import { NumberTween } from './motion';
 import { fmtIdle } from '@/lib/tokens';
+import { HexPattern } from './art';
 import '@/components/shell/app-motion.css';
-import { scoreTone, toneColor } from './tokens';
+import { PillTabs } from './controls';
 
 export const cn = clsx;
 
@@ -25,21 +26,35 @@ export { PageHeader, Panel, ChartCard, KpiCard, KpiGrid } from './panel';
 export { StatusChip, LiveDot, DeltaChip, IconTile } from './status';
 export { Sparkline, TrendChart, ChartLegend, BarChart, BarRows, type TrendSeries } from './charts';
 export { DataTable, type DataColumn } from './data-table';
-export { SegmentedControl, PillNav, type PillNavItem } from './controls';
+export { SegmentedControl, PillNav, PillTabs, type PillNavItem } from './controls';
 export { Stepper, ProgressRing, ScoreBar, type Step, type StepStatus } from './progress';
 export { Drawer } from './overlay';
 export { SERIES, toneColor, toneChip, scoreTone, scoreLevel, fmtScore, fmtCompact, type HueTone } from './tokens';
+/* ───────── Dashboard Language v2 kit ───────── */
+export { fmtInt, fmtNum, fmtCompactUS, fmtScore1, fmtGateScore, fmtDay, fmtAgo, fmtSigned } from './format';
+export { NumberTween, PageStagger, InView, SkeletonSwap, useOffscreenPause, useDocumentHiddenFlag, EASE_HUE, EASE_OUT_EXPO } from './motion';
+export { HexPattern, DomainArt, AgentArt, domainColors } from './art';
+export { LiveChip, LiveTicker, PulseDot, type TickerItem } from './live';
+export { KpiTile, MicroChart, adaptiveBuckets, trimSeries, bucketLabel, toneVar, type KpiTileProps, type AdaptiveSeries, type BucketUnit } from './kpi';
+export { MeterRow, ScoreRing, GateProgress } from './meter';
+export { StageHero, StageSurface, StatStrip, FeatureTile, PlayButton, SplitButton, HeroButton, PageStage, greetingWord, stageDate, type StageStat, type MenuAction } from './stage';
+export { WalletPanel, type WalletStat, type WalletSlice } from './wallet';
+export { TeaserState } from './teaser';
+export { Select, type SelectProps } from './select';
 
 /* ───────── Button ───────── */
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'ai' | 'outline';
 type Size = 'sm' | 'md' | 'lg';
+/* One primary style (gold sheen). Ghost/secondary/outline share the ink-800 + white/10 border look. Danger is a coral outline.
+ * `ai` is kept for call-site compatibility and renders as the primary (the magenta→cyan "candy" fill is retired). */
+const primaryCls = 'bg-gold-sheen text-ink-950 font-semibold shadow-gold hover:brightness-[1.08] hover:-translate-y-px active:translate-y-0 active:scale-[0.98]';
 const variants: Record<Variant, string> = {
-  primary: 'bg-gold-sheen text-ink-950 font-semibold shadow-gold hover:brightness-110',
-  secondary: 'bg-ink-800 text-fg border border-line hover:border-line-strong hover:bg-ink-700',
-  outline: 'border border-line bg-ink-900/40 text-fg hover:border-line-strong hover:bg-ink-800',
+  primary: primaryCls,
+  secondary: 'bg-ink-800/80 text-fg border border-white/10 hover:border-white/20 hover:bg-ink-700 hover:-translate-y-px active:scale-[0.98]',
+  outline: 'bg-ink-800/60 text-fg border border-white/10 hover:border-white/20 hover:bg-ink-700 hover:-translate-y-px active:scale-[0.98]',
   ghost: 'text-fg-muted hover:text-fg hover:bg-ink-800',
-  danger: 'bg-danger/90 text-white hover:bg-danger',
-  ai: 'bg-ai-sheen text-white font-semibold hover:brightness-110',
+  danger: 'border border-coral/50 bg-coral/[0.06] text-coral hover:bg-coral/[0.12] hover:border-coral/80 active:scale-[0.98]',
+  ai: primaryCls,
 };
 const sizes: Record<Size, string> = { sm: 'h-8 px-3 text-xs gap-1.5', md: 'h-10 px-4 text-sm gap-2', lg: 'h-12 px-6 text-[15px] gap-2' };
 
@@ -92,15 +107,12 @@ export function Field({ label, hint, error, children, htmlFor, required }: { lab
     </div>
   );
 }
-const inputCls = 'w-full rounded-xl border border-line bg-ink-950/60 px-3 text-sm text-fg placeholder:text-fg-subtle transition focus:border-electric focus:outline-none focus:shadow-focus disabled:opacity-60';
+const inputCls = 'w-full rounded-xl border border-white/[0.08] bg-ink-800/70 px-3 text-sm text-fg placeholder:text-fg-subtle transition hover:border-white/[0.14] focus:border-gold/50 focus:outline-none focus:shadow-ring disabled:opacity-60';
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
   return <input ref={ref} className={cn(inputCls, 'h-10', className)} {...p} />;
 });
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...p }, ref) {
   return <textarea ref={ref} className={cn(inputCls, 'min-h-[96px] py-2.5', className)} {...p} />;
-});
-export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, children, ...p }, ref) {
-  return <select ref={ref} className={cn(inputCls, 'h-10 pr-8', className)} {...p}>{children}</select>;
 });
 export function Checkbox({ label, checked, onChange, id }: { label: ReactNode; checked: boolean; onChange: (v: boolean) => void; id?: string }) {
   const gen = useId(); const cid = id ?? gen;
@@ -121,24 +133,9 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
 }
 
 /* ───────── Tabs ───────── */
+/** In-page tabs. Renders the v2 pill look (PillTabs); the old underline tabs are retired. */
 export function Tabs<T extends string>({ tabs, value, onChange, className }: { tabs: { value: T; label: ReactNode; count?: number }[]; value: T; onChange: (v: T) => void; className?: string }) {
-  const lid = useId();
-  const reduce = useReducedMotion();
-  return (
-    <div role="tablist" className={cn('flex gap-1 overflow-x-auto border-b border-line/70', className)}>
-      {tabs.map((t) => {
-        const on = value === t.value;
-        return (
-          <button key={t.value} role="tab" aria-selected={on} onClick={() => onChange(t.value)}
-            className={cn('relative -mb-px whitespace-nowrap px-3.5 py-2.5 text-sm transition-colors', on ? 'text-fg' : 'text-fg-muted hover:text-fg')}>
-            {t.label}{t.count !== undefined && <span className={cn('ml-1.5 rounded-full px-1.5 text-[10px] transition-colors', on ? 'bg-gold/15 text-gold-soft' : 'bg-ink-800 text-fg-muted')}>{t.count}</span>}
-            {on && <motion.span layoutId={`tab-${lid}`} transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 38 }}
-              className="absolute inset-x-2 -bottom-px h-0.5 rounded bg-gold shadow-[0_0_10px_rgb(var(--gold)/0.7)]" aria-hidden />}
-          </button>
-        );
-      })}
-    </div>
-  );
+  return <PillTabs items={tabs} value={value} onChange={onChange} className={className} />;
 }
 
 /* ───────── Modal ───────── */
@@ -181,12 +178,14 @@ function ModalInner({ onClose, title, description, children, footer, size = 'md'
 export const Spinner = ({ className }: { className?: string }) => <Loader2 className={cn('h-5 w-5 animate-spin text-fg-muted', className)} aria-label="Loading" />;
 export const Skeleton = ({ className }: { className?: string }) => <div className={cn('ax-shimmer rounded-lg bg-ink-800/80', className)} />;
 
+/** Premium empty state (no dashed box): S2 surface, hex texture, icon tile, title, lede, action. For page-level empties prefer TeaserState. */
 export function EmptyState({ icon, title, description, action, className }: { icon?: ReactNode; title: string; description?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn('relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-line px-6 py-12 text-center', className)}>
-      <div className="pointer-events-none absolute left-1/2 top-6 h-32 w-32 -translate-x-1/2 rounded-full bg-electric/10 blur-3xl" aria-hidden />
-      {icon && <div className="ax-float relative mb-3 rounded-xl border border-line/70 bg-gradient-to-b from-ink-700 to-ink-800 p-3 text-fg-muted shadow-card">{icon}</div>}
-      <p className="relative font-medium text-fg">{title}</p>
+    <div className={cn('s2 relative flex flex-col items-center justify-center overflow-hidden px-6 py-10 text-center', className)}>
+      <HexPattern opacity={0.08} mask="center" />
+      <div className="pointer-events-none absolute left-1/2 top-4 h-32 w-32 -translate-x-1/2 rounded-full bg-gold/10 blur-3xl" aria-hidden />
+      {icon && <div className="relative mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-ink-800/80 text-gold-soft shadow-elev-1 [&>svg]:h-5 [&>svg]:w-5">{icon}</div>}
+      <p className="relative text-[15px] font-semibold text-fg">{title}</p>
       {description && <p className="relative mt-1 max-w-md text-sm text-fg-muted">{description}</p>}
       {action && <div className="relative mt-5">{action}</div>}
     </div>
@@ -236,7 +235,7 @@ export function Stat({ label, value, hint, icon, tone = 'neutral', loading }: { 
   return (
     <div className="card ax-spot ax-lift p-4">
       <div className="flex items-center justify-between"><p className="text-xs font-medium text-fg-muted">{label}</p>{icon && <span className={cn('rounded-lg p-1.5', ring)}>{icon}</span>}</div>
-      {loading ? <Skeleton className="mt-3 h-7 w-24" /> : <p className="mt-2 font-display text-2xl font-semibold tabular-nums">{typeof value === 'number' ? <AnimatedNumber value={value} format={(n) => fmtNumber(n, Number.isInteger(value) ? 0 : 2)} /> : value}</p>}
+      {loading ? <Skeleton className="mt-3 h-7 w-24" /> : <p className="mt-2 font-display text-2xl font-semibold tabular-nums">{typeof value === 'number' ? <NumberTween value={value} format={(n) => fmtNumber(n, Number.isInteger(value) ? 0 : 2)} /> : value}</p>}
       {hint && <p className="mt-1 text-xs text-fg-subtle">{hint}</p>}
     </div>
   );
@@ -245,27 +244,7 @@ export function Stat({ label, value, hint, icon, tone = 'neutral', loading }: { 
 export function Progress({ value, max = 100, tone = 'gold', className, label }: { value: number; max?: number; tone?: 'gold' | 'electric' | 'success' | 'violet' | 'danger'; className?: string; label?: string }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   const bar = { gold: 'bg-gold', electric: 'bg-electric', success: 'bg-success', violet: 'bg-violet', danger: 'bg-danger' }[tone];
-  return <div className={cn('h-1.5 w-full overflow-hidden rounded-full bg-ink-800', className)} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={label}><motion.div className={cn('h-full rounded-full', bar)} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.9, ease: [0.2, 0.7, 0.2, 1] }} /></div>;
-}
-
-/** Circular score 0..100. `null` renders "Not assessed" — never invent a score. */
-export function ScoreRing({ score, size = 64, label, verified }: { score: number | null | undefined; size?: number; label?: string; verified?: boolean }) {
-  const reduce = useReducedMotion();
-  const sw = size < 48 ? 3.5 : 5;
-  const r = size / 2 - sw; const c = 2 * Math.PI * r;
-  const has = typeof score === 'number';
-  const pct = has ? Math.max(0, Math.min(100, score!)) : 0;
-  const color = !has ? 'rgb(var(--ink-600))' : toneColor[scoreTone(pct)];
-  const fs = Math.max(10, Math.round(size * (has && Math.round(pct) >= 100 ? 0.26 : 0.3)));
-  return (
-    <div className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }} role="img" aria-label={has ? `${label ?? 'Score'} ${pct.toFixed(1)} out of 100${verified ? ', verified' : ''}` : 'Not assessed'}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden><circle cx={size / 2} cy={size / 2} r={r} stroke="rgb(var(--ink-800))" strokeWidth={sw} fill="none" />
-        {has && <motion.circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={sw} fill="none" strokeLinecap="round" strokeDasharray={c}
-          initial={reduce ? false : { strokeDashoffset: c }} whileInView={{ strokeDashoffset: c - (pct / 100) * c }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.2, 0.7, 0.2, 1] }}
-          style={{ filter: `drop-shadow(0 0 3px ${color})` }} />}</svg>
-      <span className="absolute font-display font-semibold tabular-nums" style={{ fontSize: fs }}>{has ? Math.round(pct) : '—'}</span>
-    </div>
-  );
+  return <div className={cn('h-1.5 w-full overflow-hidden rounded-full bg-ink-800', className)} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={label}><motion.div className={cn('h-full origin-left rounded-full', bar)} style={{ width: `${pct}%` }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.9, ease: [0.2, 0.7, 0.2, 1] }} /></div>;
 }
 
 /** Uploaded image when there is one; otherwise the agent's generated hive-cell avatar (stable per seed). */
@@ -324,10 +303,10 @@ export const useToast = () => useContext(ToastCtx);
 /* ───────── Formatting ───────── */
 /** Token amounts: Hue Mind uses IDLE Tokens only (never fiat). Kept under the legacy name for call-site stability. */
 export const fmtCredits = (n: number | null | undefined) => fmtIdle(n);
-export const fmtNumber = (n: number | null | undefined, d = 0) => (n == null ? '—' : new Intl.NumberFormat('en-IN', { maximumFractionDigits: d }).format(n));
+export const fmtNumber = (n: number | null | undefined, d = 0) => (n == null ? '—' : new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(n));
 export const fmtPct = (n: number | null | undefined, d = 1) => (n == null ? '—' : `${n.toFixed(d)}%`);
-export const fmtDate = (s: string | Date | null | undefined) => (s ? new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
-export const fmtDateTime = (s: string | Date | null | undefined) => (s ? new Date(s).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
+export const fmtDate = (s: string | Date | null | undefined) => (s ? new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+export const fmtDateTime = (s: string | Date | null | undefined) => (s ? new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
 export function fmtRelative(s: string | Date | null | undefined) {
   if (!s) return '—';
   const diff = (Date.now() - new Date(s).getTime()) / 1000;

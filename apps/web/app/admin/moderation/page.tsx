@@ -5,7 +5,10 @@
  */
 import { useState } from 'react';
 import { BookOpen, EyeOff, Flag, ShieldAlert, Store, Trash2 } from 'lucide-react';
-import { Button, Drawer, Field, Input, SegmentedControl } from '@/components/ui';
+import {
+  Button, Drawer, Field, Input,
+} from '@/components/ui';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';

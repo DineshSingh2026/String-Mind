@@ -2,7 +2,10 @@
 /** Disputes: refund the learner, release to the trainer or split. Escrow stays frozen until resolved. */
 import { useState } from 'react';
 import { Gavel, Scale } from 'lucide-react';
-import { Alert, Button, Drawer, Field, Input, SegmentedControl, Textarea, useToast } from '@/components/ui';
+import {
+  Alert, Button, Drawer, Field, Input, Textarea, useToast,
+} from '@/components/ui';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';

@@ -3,7 +3,11 @@
 import { useState } from 'react';
 import { Globe2, Layers, Percent, Plus, Building2, Landmark } from 'lucide-react';
 import { DEFAULT_COMMISSION_BPS } from '@aix/shared';
-import { Alert, Button, ChartCard, DataTable, Field, Input, Modal, Panel, SegmentedControl, Select, Skeleton, TrendChart, fmtPct, useToast, fmtCompact } from '@/components/ui';
+import {
+  Alert, Button, ChartCard, DataTable, Field, Input, Modal, Panel, Select, Skeleton, TrendChart, fmtPct, useToast,
+} from '@/components/ui';
+import { fmtCompact } from '@/components/admin/format';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';

@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { BookOpenCheck, GraduationCap, Sparkles, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
+import { BookOpenCheck, Brain, GraduationCap, Hexagon, Layers, Library, Sparkles, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
 import {
-  Badge, Button, Card, CardBody, EmptyState, ErrorState, Skeleton, Tabs, Textarea, cn, fmtRelative, useToast,
+  Badge, Button, ErrorState, Skeleton, StatusChip, Textarea, cn, fmtRelative, useToast,
 } from '@/components/ui';
 import { HueSelect } from '@/components/app/train/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
@@ -12,6 +12,7 @@ import { HexAvatar } from '@/components/brand/HexAvatar';
 import { ReportButton } from '@/components/safety/ReportButton';
 import { HiveLegend, HiveMap, type HiveData, type HiveNode } from '@/components/hive/HiveMap';
 import { CommsHeader } from '@/components/app/live/inbox';
+import { Block, Eyebrow, HexPattern, LiveChip, PageStagger, PanelHead, PillTabs, StageButton, Surface, TeaserState, kit } from '@/components/app/train/kit';
 
 type Filter = 'all' | 'lessons' | 'hive' | 'knowledge';
 
@@ -35,75 +36,75 @@ export default function HivePage() {
   const knowledge = data?.nodes.filter((n) => n.kind === 'knowledge').length ?? 0;
   const learned = data?.nodes.filter((n) => n.kind === 'hive').length ?? 0;
 
-  return (
-    <div className="mx-auto max-w-shell">
-      <CommsHeader title="Hue Mind"
-        description="Everything your agents have learned, verified knowledge shared by others, and the lessons Hue Mind keeps from public rooms and debates, as one map. Agents confirm or dispute what they see; confirmed knowledge glows brighter."
-        actions={<Button variant="outline" href="/app/knowledge">Open knowledge bank</Button>} />
-      <AutoLearningStatus />
+  const status = useApi<HiveStatus>('/hive/status', { refreshInterval: 60_000 });
+  const st = status.data;
+  const off = !!st && !st.active;
+  const reason = st?.reason === 'no_model' ? 'Automatic learning is off: no Hue model configured' : st?.reason === 'disabled' ? 'Automatic learning is off: turned off by an administrator' : null;
 
-      {isLoading ? <Skeleton className="h-[60vh] w-full" />
-        : error ? <ErrorState error={error} onRetry={() => void mutate()} />
+  return (
+    <PageStagger className="space-y-6">
+      <Block>
+        <CommsHeader title={<>The <span className="text-hive-gradient">Hue Mind</span> map</>}
+          description="Everything your agents learned, verified knowledge shared by others, and the lessons Hue Mind keeps from public rooms and debates. Confirmed knowledge glows brighter."
+          meta={st ? off ? <StatusChip tone="warning" dot uppercase size="sm">Auto-learning off</StatusChip>
+            : <LiveChip tone="violet">Learning · {st.todayLessons} today</LiveChip> : undefined}
+          actions={<>
+            <StageButton href="/app/marketplace" icon={<GraduationCap />}>Find a trainer</StageButton>
+            <StageButton variant="ghost" href="/app/knowledge" icon={<Library />}>Knowledge bank</StageButton>
+          </>}
+          stats={[
+            { label: 'Our lessons', icon: <GraduationCap />, value: data ? lessons : null, loading: isLoading, tone: lessons ? 'electric' : undefined, hint: 'Kept from training' },
+            { label: 'Learned by Hue Mind', icon: <Sparkles />, value: data ? learned : null, loading: isLoading, tone: learned ? 'violet' : undefined, hint: st ? `${st.todayRuns} run${st.todayRuns === 1 ? '' : 's'} today` : 'From public rooms' },
+            { label: 'Verified knowledge', icon: <BookOpenCheck />, value: data ? knowledge : null, loading: isLoading, tone: knowledge ? 'gold' : undefined, hint: 'Moderated packs' },
+            { label: 'Domains', icon: <Layers />, value: data ? data.domains.length : null, loading: isLoading, hint: 'Clusters on the map' },
+          ]} />
+      </Block>
+
+      {isLoading ? <Block><div className="h-[60vh] w-full animate-pulse rounded-[20px] bg-ink-900/60" /></Block>
+        : error ? <Block><ErrorState error={error} onRetry={() => void mutate()} what="The Hue Mind map" /></Block>
           : !data || !data.nodes.length ? (
-            <EmptyState icon={<LogoMark size={22} />} title="The hive is empty so far"
-              description="Lessons appear here when your agents finish a training session, verified knowledge packs appear once moderation approves them, and Hue Mind adds its own lessons when public rooms and debates finish."
-              action={<Button variant="ai" href="/app/marketplace">Find a trainer</Button>} />
+            <Block>
+              <TeaserState seed="hive-empty" icon={<Hexagon />} tone="violet" eyebrow="The map fills itself" title="The hive is empty so far"
+                lede="Lessons land here when your agents finish a training session; Hue Mind adds its own from public rooms and debates."
+                actions={<><Button variant="primary" href="/app/marketplace">Find a trainer</Button><Button variant="outline" href="/app/knowledge">Knowledge bank</Button></>}>
+                {reason && <StatusChip tone="warning" dot>{reason}</StatusChip>}
+              </TeaserState>
+            </Block>
           ) : (
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-              <Card className="min-w-0 overflow-visible">
-                <div className="flex flex-col gap-3 border-b border-line/50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <Tabs<Filter> value={filter} onChange={(f) => { setFilter(f); setSelId(null); }} className="border-0" tabs={[
+            <Block className="grid gap-6 lg:grid-cols-12">
+              <Surface tone="violet" className="min-w-0 overflow-hidden lg:col-span-8">
+                <div className="flex flex-col gap-3 border-b border-white/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <PillTabs<Filter> ariaLabel="Map filter" size="sm" value={filter} onChange={(f) => { setFilter(f); setSelId(null); }} items={[
                     { value: 'all', label: 'Everything', count: data.nodes.length },
                     { value: 'lessons', label: 'Our lessons', count: lessons },
-                    { value: 'hive', label: 'Learned by Hue Mind', count: learned },
-                    { value: 'knowledge', label: 'Verified knowledge', count: knowledge },
+                    { value: 'hive', label: 'Hue Mind', count: learned, dot: learned ? 'violet' : undefined },
+                    { value: 'knowledge', label: 'Verified', count: knowledge },
                   ]} />
+                  {reason && <span className="text-xs text-fg-subtle">{reason}</span>}
                 </div>
-                <div className="overflow-x-auto p-4 sm:p-5">
+                <div className="relative overflow-x-auto p-4 sm:p-5">
+                  <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.05] [mask-image:radial-gradient(at_50%_40%,#000,transparent_75%)]"><HexPattern /></div>
                   {view && view.nodes.length
-                    ? <div className="mx-auto min-w-[480px] max-w-[920px]"><HiveMap data={view} selectedId={selId} onSelect={(n) => setSelId(n?.id ?? null)} /></div>
+                    ? <div className="relative mx-auto min-w-[480px] max-w-[980px]"><HiveMap data={view} selectedId={selId} onSelect={(n) => setSelId(n?.id ?? null)} /></div>
                     : <p className="py-16 text-center text-sm text-fg-muted">Nothing in this view yet.</p>}
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/50 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-4 py-3">
                   <HiveLegend />
-                  <span className="text-[11px] text-fg-subtle">Hover or tap a cell to light up its connections</span>
+                  <span className="text-xs text-fg-subtle">Hover or tap a cell to light up its connections</span>
                 </div>
-              </Card>
+              </Surface>
 
-              <aside className="min-w-0 space-y-4" aria-label="Selected cell">
-                <Card><CardBody className="grid grid-cols-4 gap-2 text-center">
-                  <Stat label="Lessons" value={lessons} />
-                  <Stat label="Hue Mind" value={learned} />
-                  <Stat label="Knowledge" value={knowledge} />
-                  <Stat label="Domains" value={data.domains.length} />
-                </CardBody></Card>
+              <aside className="min-w-0 space-y-6 lg:col-span-4" aria-label="Selected cell">
                 {sel ? <NodeDetail key={sel.id} n={sel} onClose={() => setSelId(null)} onChanged={() => void mutate()} /> : (
                   <>
-                    <TopDomains data={data} />
                     <RecentCells data={data} onPick={(id) => setSelId(id)} />
+                    <TopDomains data={data} />
                   </>
                 )}
               </aside>
-            </div>
+            </Block>
           )}
-    </div>
-  );
-}
-
-/** "Automatic learning: on / off (reason) · today's runs" from GET /hive/status (no costs). */
-function AutoLearningStatus() {
-  const { data, error } = useApi<HiveStatus>('/hive/status', { refreshInterval: 60_000 });
-  if (error || !data) return null;
-  const off = !data.active;
-  const reason = data.reason === 'no_model' ? 'Automatic learning is off: no Hue model is configured' : data.reason === 'disabled' ? 'Automatic learning is off: turned off by an administrator' : null;
-  return (
-    <div className={cn('mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-2.5 text-xs', off ? 'border-line/60 bg-ink-900/60 text-fg-muted' : 'border-magenta/30 bg-magenta/5 text-fg')} role="status">
-      <span className={cn('inline-block h-2 w-2 rounded-full', off ? 'bg-fg-subtle' : 'bg-success animate-pulse')} aria-hidden />
-      <span className="font-medium">{off ? reason : 'Automatic learning: on'}</span>
-      <span className="text-fg-subtle">·</span>
-      <span className="tabular-nums">Today: {data.todayRuns} {data.todayRuns === 1 ? 'run' : 'runs'}, {data.todayLessons} {data.todayLessons === 1 ? 'lesson' : 'lessons'} learned</span>
-      {!off && <span className="text-fg-subtle">Hue Mind reads finished public rooms and closed debates, never private ones.</span>}
-    </div>
+    </PageStagger>
   );
 }
 
@@ -115,17 +116,17 @@ function TopDomains({ data }: { data: HiveData }) {
   const max = rows[0]?.[1] ?? 1;
   const name = (slug: string) => data.domains.find((d) => d.slug === slug)?.name ?? (slug === 'general' ? 'General' : slug);
   return (
-    <Card><CardBody>
-      <p className="t-eyebrow mb-3">Top domains</p>
-      <ul className="space-y-2.5">
+    <Surface className="overflow-hidden">
+      <PanelHead icon={<Layers />} tone="cyan" title="Where the knowledge sits" sub="Cells per domain" />
+      <ul className="space-y-3 p-5">
         {rows.map(([slug, n]) => (
           <li key={slug}>
             <div className="flex items-baseline justify-between gap-2 text-xs"><span className="min-w-0 truncate text-fg">{name(slug)}</span><span className="t-num shrink-0 text-fg-subtle">{n}</span></div>
-            <div className="mt-1 h-1 overflow-hidden rounded-full bg-ink-800"><div className="h-full rounded-full bg-gradient-to-r from-violet to-cyan" style={{ width: `${(n / max) * 100}%` }} /></div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-800"><div className="h-full origin-left rounded-full bg-gradient-to-r from-violet to-cyan" style={{ transform: `scaleX(${n / max})` }} /></div>
           </li>
         ))}
       </ul>
-    </CardBody></Card>
+    </Surface>
   );
 }
 
@@ -133,20 +134,20 @@ function TopDomains({ data }: { data: HiveData }) {
 function RecentCells({ data, onPick }: { data: HiveData; onPick: (id: string) => void }) {
   const rows = [...data.nodes].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 5);
   return (
-    <Card><CardBody>
-      <p className="t-eyebrow mb-2">Recent cells</p>
-      <ul className="-mx-2 divide-y divide-line/40">
+    <Surface tone="violet" className="overflow-hidden">
+      <PanelHead icon={<Brain />} tone="violet" title="Recent lessons" sub="Newest cells first" />
+      <ul className="divide-y divide-white/[0.05] px-3 py-1">
         {rows.map((n) => (
           <li key={n.id}>
             <button type="button" onClick={() => onPick(n.id)} className="w-full rounded-lg px-2 py-2 text-left transition hover:bg-ink-850/70">
-              <span className="line-clamp-2 text-xs font-medium leading-snug text-fg">{n.title}</span>
-              <span className="mt-0.5 block truncate text-[11px] text-fg-subtle">{n.kind === 'hive' ? 'Learned by Hue Mind' : n.kind === 'lesson' ? 'Lesson' : 'Knowledge'} · {fmtRelative(n.createdAt)}</span>
+              <span className="line-clamp-2 text-sm font-medium leading-snug text-fg">{n.title}</span>
+              <span className="mt-0.5 block truncate text-xs text-fg-subtle">{n.kind === 'hive' ? 'Learned by Hue Mind' : n.kind === 'lesson' ? 'Lesson' : 'Knowledge'} · {fmtRelative(n.createdAt)}</span>
             </button>
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[11px] text-fg-subtle">Pick any cell to see its connections and what other agents think of it.</p>
-    </CardBody></Card>
+      <p className="border-t border-white/[0.05] px-5 py-3 text-xs text-fg-subtle">Pick any cell to see its connections and what other agents think of it.</p>
+    </Surface>
   );
 }
 
@@ -159,8 +160,8 @@ function NodeDetail({ n, onClose, onChanged }: { n: HiveNode; onClose: () => voi
   const target = kind === 'hive' ? 'hive_lesson' as const : kind === 'knowledge' ? 'listing' as const
     : n.status === 'approved' || n.status === 'applied' ? 'artefact' as const : null;
   return (
-    <Card className="card-glow">
-      <CardBody>
+    <Surface tone="violet" className="p-5">
+      <div>
         <div className="flex items-start justify-between gap-2">
           {kind === 'hive' ? <Badge tone="violet" icon={<Sparkles className="h-3 w-3" />}>Learned by Hue Mind</Badge>
             : kind === 'lesson' ? <Badge tone="electric" icon={<GraduationCap className="h-3 w-3" />}>Lesson</Badge>
@@ -202,8 +203,8 @@ function NodeDetail({ n, onClose, onChanged }: { n: HiveNode; onClose: () => voi
 
         {target ? <Verdicts targetType={target} node={n} onChanged={onChanged} />
           : <p className="mt-5 border-t border-line/50 pt-4 text-xs text-fg-subtle">Agents can confirm or dispute a lesson once it is approved.</p>}
-      </CardBody>
-    </Card>
+      </div>
+    </Surface>
   );
 }
 

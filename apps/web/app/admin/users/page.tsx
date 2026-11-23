@@ -2,12 +2,16 @@
 /** Users: member accounts. Suspend / reactivate; super admins can change platform roles. Every change is audited. */
 import { useState, useEffect } from 'react';
 import { KeyRound, Settings2, ShieldCheck, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
-import { Avatar, Button, Drawer, SegmentedControl, Select, fmtNumber } from '@/components/ui';
+import {
+  Avatar, Button, Drawer, Select,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
-import { AdminTable, DetailList, MobileRow, Primary, SearchInput, Status, Toolbar, When, IdCode, pctChange, useRevalidate, type Row } from '@/components/admin/ui';
+import { AgentGlyph, bucketLabel, AdminTable, DetailList, MobileRow, Primary, SearchInput, Status, Toolbar, When, IdCode, pctChange, useRevalidate, type Row } from '@/components/admin/ui';
 import { useCommandCenter } from '@/components/admin/data';
 
 export default function AdminUsersPage() {
@@ -28,11 +32,12 @@ export default function AdminUsersPage() {
       <AdminHeader icon={<Users />} tone="cyan" eyebrow="People" title="Users" description="Member accounts across every organisation. Suspending revokes all sessions immediately. Only super admins can change platform roles." />
       <AdminKpiGrid cols={5}>
         <AdminKpi label="Members" value={m?.total ?? null} icon={<Users className="h-4 w-4" />} tone="electric" loading={!m} exact hint={m ? `Excl. staff · ${fmtNumber(m.orgs)} orgs` : undefined} />
-        <AdminKpi label="New · 7 days" value={m?.new7 ?? null} icon={<UserPlus className="h-4 w-4" />} tone="gold" loading={!m} exact delta={m ? pctChange(m.new7, m.prev7) : null} hint={m ? `prior 7 days ${fmtNumber(m.prev7)}` : undefined} />
+        <AdminKpi label="New · 7 days" value={m?.new7 ?? null} icon={<UserPlus className="h-4 w-4" />} tone="gold" loading={!m} exact delta={m ? pctChange(m.new7, m.prev7) : null} hint={m ? `prior 7 days ${fmtNumber(m.prev7)}` : undefined}
+          spark={cc.data?.series.signups.map((x) => x.value)} sparkLabels={cc.data?.series.signups.map((x) => x.date)} sparkLabelFormat={bucketLabel} sparkKind="bars" />
         <AdminKpi label="Signed in · 24h" value={m?.signedIn24h ?? null} icon={<UserCheck className="h-4 w-4" />} tone="success" loading={!m} exact />
         <AdminKpi label="Suspended" value={m?.suspended ?? null} icon={<UserX className="h-4 w-4" />} tone={m?.suspended ? 'danger' : 'neutral'} loading={!m} exact />
-        <AdminKpi label="Administrators" value={m?.admins ?? null} icon={<ShieldCheck className="h-4 w-4" />} tone={mfaGap ? 'warning' : 'violet'} loading={!m} exact href={mfaGap ? '/admin/security' : undefined}
-          hint={cc.data ? (mfaGap ? <span className="text-warning">{fmtNumber(cc.data.ops.adminMfa.enabled)} of {fmtNumber(cc.data.ops.adminMfa.total)} with 2FA · require 2FA →</span> : `all ${fmtNumber(cc.data.ops.adminMfa.total)} with 2FA`) : undefined} />
+        <AdminKpi label="Admin 2FA coverage" value={cc.data ? (cc.data.ops.adminMfa.total ? Math.round((cc.data.ops.adminMfa.enabled / cc.data.ops.adminMfa.total) * 100) : 100) : null} unit="%" icon={<ShieldCheck className="h-4 w-4" />} tone={mfaGap ? 'coral' : 'mint'} loading={!m} exact href={mfaGap ? '/admin/security' : undefined} live={mfaGap}
+          hint={cc.data ? (mfaGap ? <span className="text-coral">{fmtNumber(cc.data.ops.adminMfa.enabled)} of {fmtNumber(cc.data.ops.adminMfa.total)} admins protected · fix →</span> : `all ${fmtNumber(cc.data.ops.adminMfa.total)} admins protected`) : undefined} />
       </AdminKpiGrid>
 
       <AdminTable title="All accounts" path={`/admin/users?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}`} onRowClick={setOpen}
@@ -41,10 +46,10 @@ export default function AdminUsersPage() {
           <SegmentedControl ariaLabel="Status" size="sm" className="adm-scroll-x" value={status} onChange={setStatus} options={[{ value: '', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'suspended', label: 'Suspended', count: m?.suspended || undefined }]} />
           <SearchInput value={q} onChange={setQ} placeholder="Name or email" className="sm:ml-auto" />
         </Toolbar>}
-        mobileRow={(u) => <MobileRow leading={<Avatar name={u.name ?? u.email} size={32} className="rounded-full" />} title={u.name} right={u.platformRole !== 'user' ? <Status value={u.platformRole} live={false} label={u.platformRole.replace('_', ' ')} /> : undefined}
+        mobileRow={(u) => <MobileRow leading={<AgentGlyph name={u.name ?? u.email} seed={u.id} size={34} />} title={u.name} right={u.platformRole !== 'user' ? <Status value={u.platformRole} live={false} label={u.platformRole.replace('_', ' ')} /> : undefined}
           meta={<>{u.email} · <When at={u.lastLoginAt} /></>} badge={u.status !== 'active' ? <Status value={u.status} /> : !u.mfaEnabled && u.platformRole !== 'user' ? <Status value="off" label="no 2FA" /> : undefined} />}
         columns={[
-          { key: 'user', header: 'User', primary: true, cell: (u) => <Primary leading={<Avatar name={u.name ?? u.email} size={32} className="rounded-full" />} title={u.name} sub={u.email} /> },
+          { key: 'user', header: 'User', primary: true, cell: (u) => <Primary leading={<AgentGlyph name={u.name ?? u.email} seed={u.id} size={34} />} title={u.name} sub={u.email} /> },
           { key: 'status', header: 'Status', cell: (u) => <Status value={u.status} /> },
           { key: 'role', header: 'Role', cell: (u) => <Status value={u.platformRole} live={false} /> },
           { key: 'mfa', header: '2FA', hideBelow: 'lg', cell: (u) => <Status value={u.mfaEnabled ? 'enabled' : 'off'} tone={u.mfaEnabled ? 'success' : u.platformRole !== 'user' ? 'danger' : 'neutral'} /> },

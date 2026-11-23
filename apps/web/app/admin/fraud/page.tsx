@@ -2,7 +2,11 @@
 /** Fraud flags raised by automated rules (self-dealing training, wash reviews, IDLE farming…). Confirm or dismiss. */
 import { useState } from 'react';
 import { ScanSearch, ShieldAlert, Siren } from 'lucide-react';
-import { Button, Drawer, SegmentedControl, fmtNumber } from '@/components/ui';
+import {
+  Button, Drawer,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';

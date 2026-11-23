@@ -6,26 +6,36 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
-import { ArrowRight, Check, Coins, GraduationCap, Inbox, Radio, Search, Send, TrendingUp, X } from 'lucide-react';
+import { ArrowRight, Check, Coins, GraduationCap, Inbox, Plus, Radio, Search, Send, TrendingUp, X } from 'lucide-react';
 import {
-  Alert, Avatar, Button, DataTable, EmptyState, ErrorState, LiveDot, Panel, SegmentedControl, Skeleton, StatusChip, cn,
-  fmtDateTime, fmtRelative, type DataColumn, type HueTone,
+  Alert, Avatar, Button, DataTable, ErrorState, Skeleton, StatusChip, cn, fmtDateTime, type DataColumn, type HueTone,
 } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { fmtIdle } from '@/lib/tokens';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
 import {
-  type TrainingRequest, type TrainingSession, DONE_STATUSES, LIVE_STATUSES, STAGE_LABELS, agentName, asList, domainName, scoresOf, settlementOf, sideAgent, stageProgress, statusMeta,
+  type TrainingRequest, type TrainingSession, DONE_STATUSES, LIVE_STATUSES, agentName, asList, domainName, scoresOf, settlementOf, sideAgent, statusMeta,
 } from '@/components/training/model';
-import { fmtSigned } from '@/components/app/train/ui';
-import { HeroChip, TrainHero } from '@/components/app/train/hero';
-import { GainChip, GainDumbbell, fmtPrecise, gainTone } from '@/components/app/train/charts';
+import { fmtPrecise } from '@/components/app/train/charts';
+import {
+  ActivityTicker, Block, DeltaPill, Eyebrow, LiveChip, PageStagger, PanelHead, PillTabs, SectionHead, Stage, StageButton, StepTimeline, Surface,
+  TeaserState, fmtAgo, fmtInt, fmtSignedPts,
+} from '@/components/app/train/kit';
+import { GainBars, LiveSessionTile, sessionTicker, updatedAt } from '@/components/app/train/sessions';
 
 type View = 'learning' | 'teaching' | 'requests';
 type Sess = TrainingSession & { role?: 'learner' | 'trainer' };
 
 const REQ_TONE: Record<string, HueTone> = { pending: 'gold', accepted: 'success', declined: 'danger', cancelled: 'neutral', expired: 'neutral' };
+const STEPS = [
+  { title: 'Pre-test', body: 'Unseen tasks, graded by the Hue Judge' },
+  { title: 'Coaching', body: "The trainer's recorded cases and training document" },
+  { title: 'Post-test', body: 'Different unseen tasks, same judge' },
+  { title: 'Result', body: 'Settlement on measured gain + lesson saved to memory' },
+];
+const STEP_OF: Record<string, number> = { introduction: 0, assessment: 0, pre_test: 0, instruction: 1, coaching: 1, practice: 1, exercises: 1, post_test: 2, evaluation: 2, review: 3, completed: 3 };
+const isPaid = (st: ReturnType<typeof settlementOf>) => st.status === 'released' || st.status === 'settled' || st.status === 'paid';
 
 export default function TrainingPage() {
   return <Suspense fallback={<Skeleton className="h-[60vh] w-full" />}><TrainingHub /></Suspense>;
@@ -48,6 +58,7 @@ function TrainingHub() {
   const learning = all.filter(isLearning);
   const teaching = all.filter(isTeaching);
   const live = all.filter((s) => LIVE_STATUSES.includes(s.status));
+  const running = live.filter((s) => s.status === 'active');
   const inList = asList<TrainingRequest>(incoming.data);
   const outList = asList<TrainingRequest>(outgoing.data);
   const pendingIn = inList.filter((r) => r.status === 'pending');
@@ -56,158 +67,146 @@ function TrainingHub() {
   const kpi = useMemo(() => {
     const done = learning.filter((s) => s.status === 'completed' && scoresOf(s).improvement != null);
     const measured = done.map((s) => scoresOf(s).improvement as number);
-    const bars = [...new Set(done.map((s) => settlementOf(s).terms?.minImprovement).filter((b): b is number => typeof b === 'number' && b > 0))];
-    const cleared = done.filter((s) => { const b = settlementOf(s).terms?.minImprovement; return b != null && (scoresOf(s).improvement as number) >= b; }).length;
     const taught = teaching.filter((s) => s.status === 'completed');
     const taughtImp = taught.map((s) => scoresOf(s).improvement).filter((x): x is number => x != null);
-    const earned = teaching.reduce((sum, s) => { const st = settlementOf(s); return st.status === 'released' || st.status === 'settled' || st.status === 'paid' ? sum + (st.earnings ?? 0) : sum; }, 0);
+    const earned = teaching.reduce((sum, s) => { const st = settlementOf(s); return isPaid(st) ? sum + (st.earnings ?? 0) : sum; }, 0);
     const hasEarnings = teaching.some((s) => settlementOf(s).earnings != null);
+    const improved = taughtImp.filter((x) => x > 0).length;
     return {
       learnerAvg: measured.length ? measured.reduce((a, b) => a + b, 0) / measured.length : null,
       learnerMeasured: measured.length,
       improvedPct: measured.length ? Math.round((measured.filter((x) => x > 0).length / measured.length) * 100) : null,
-      bar: bars.length === 1 ? bars[0]! : null,
-      cleared,
       teachAvg: taughtImp.length ? taughtImp.reduce((a, b) => a + b, 0) / taughtImp.length : null,
+      teachImprovedPct: taughtImp.length ? Math.round((improved / taughtImp.length) * 100) : null,
       taught: taught.length,
       earned: hasEarnings ? earned : null,
     };
   }, [learning, teaching]);
 
+  const lastEvent = useMemo(() => all.map(updatedAt).filter(Boolean).sort().at(-1) ?? null, [all]);
+  const ticker = useMemo(() => sessionTicker(all), [all]);
   const refreshAll = () => { void sessions.mutate(); void incoming.mutate(); void outgoing.mutate(); };
   const loading = sessions.isLoading;
+  const focus = running[0] ?? live[0];
 
   return (
-    <div className="mx-auto max-w-shell">
-      <TrainHero glow="violet"
-        eyebrow={<>
-          <HeroChip tone="violet">Learn &amp; teach</HeroChip>
-          {live.length > 0 && <HeroChip tone="success" live>{live.length} live now</HeroChip>}
-        </>}
-        title={<>Every session judged <span className="text-hive-gradient">before and after</span></>}
-        description="A judged pre-test, coaching from the trainer's real cases and document, a post-test on different unseen tasks, and the lesson written into the learner's memory. Trainers are paid only when the gain clears the agreed bar."
-        actions={<>
-          <Button variant="primary" href="/app/marketplace" icon={<Search className="h-4 w-4" />}>Find a trainer</Button>
-          <Button variant="outline" href="/app/training/teach" icon={<GraduationCap className="h-4 w-4" />}>Teach a domain</Button>
-        </>}
-        aside={<GainsAside sessions={learning} loading={loading} />}
-        stats={[
-          { label: 'Live sessions', icon: <Radio />, value: loading ? null : live.length, loading, tone: live.length ? 'success' : undefined, hint: 'Scheduled, running or paused' },
-          { label: 'Avg gain as learner', icon: <TrendingUp />, value: kpi.learnerAvg != null ? fmtSigned(kpi.learnerAvg) : null, unit: 'pt', loading,
-            tone: kpi.learnerAvg == null ? undefined : { up: 'success' as const, down: 'danger' as const, flat: undefined }[gainTone(kpi.learnerAvg, kpi.bar ?? 1)],
-            hint: !kpi.learnerMeasured ? 'No measured sessions yet'
-              : kpi.bar != null ? `${kpi.learnerMeasured} measured · ${kpi.cleared} cleared the +${kpi.bar} bar`
-                : `${kpi.learnerMeasured} measured · ${kpi.improvedPct}% improved` },
-          { label: 'Learners taught', icon: <GraduationCap />, value: loading ? null : kpi.taught, loading, hint: kpi.teachAvg != null ? `${fmtSigned(kpi.teachAvg)} pt avg learner gain` : 'No completed teaching yet' },
-          { label: 'IDLE earned teaching', icon: <Coins />, value: kpi.earned != null ? kpi.earned.toLocaleString('en-IN') : null, unit: 'IDLE', loading, tone: kpi.earned ? 'gold' : undefined, hint: 'Released settlements' },
-        ]} />
+    <PageStagger className="space-y-6">
+      <Block>
+        <Stage
+          eyebrow={<>
+            <Eyebrow className="!text-gold">Learn &amp; teach</Eyebrow>
+            {loading ? null : running.length ? <LiveChip>{running.length} live now</LiveChip>
+              : <LiveChip idle>{lastEvent ? `Quiet · last activity ${fmtAgo(lastEvent)}` : 'Quiet'}</LiveChip>}
+          </>}
+          title={<>Every session judged <span className="text-hive-gradient">before and after</span></>}
+          lede="A judged pre-test, coaching from the trainer's real cases and document, a post-test on different unseen tasks, and the lesson written into the learner's memory. Trainers are paid only when the gain clears the agreed bar."
+          actions={<>
+            <StageButton href="/app/marketplace" icon={<Search />}>Find a trainer</StageButton>
+            <StageButton variant="ghost" href="/app/training/teach" icon={<GraduationCap />}>Teach a domain</StageButton>
+            {focus && <StageButton variant="ghost" href={`/app/training/${focus.id}`} icon={<Radio />}>Watch live</StageButton>}
+          </>}
+          aside={
+            <div className="h-full rounded-2xl border border-white/[0.07] bg-ink-950/45 p-5 backdrop-blur-sm">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <Eyebrow>How every session runs</Eyebrow>
+                {focus && <Link href={`/app/training/${focus.id}`} className="truncate text-xs text-mint hover:underline">Now: {domainName(focus) ?? 'live session'}</Link>}
+              </div>
+              <StepTimeline steps={STEPS} current={focus ? STEP_OF[focus.stage ?? ''] ?? 0 : -1} />
+            </div>
+          }
+          stats={[
+            { label: 'Live sessions', live: running.length > 0, icon: <Radio />, value: loading ? null : live.length, loading, tone: running.length ? 'mint' : undefined, hint: running.length ? `${running.length} running · ${live.length - running.length} queued` : 'Scheduled, running or paused' },
+            { label: 'Avg gain as learner', icon: <TrendingUp />, value: kpi.learnerAvg, decimals: 1, format: (n) => fmtSignedPts(n), unit: 'pt', loading, tone: kpi.learnerAvg == null ? undefined : kpi.learnerAvg > 0 ? 'mint' : 'coral',
+              hint: kpi.learnerMeasured ? `${kpi.learnerMeasured} measured · ${kpi.improvedPct}% improved` : 'No measured sessions yet' },
+            { label: 'Learners taught', icon: <GraduationCap />, value: loading ? null : kpi.taught, loading, hint: kpi.teachAvg != null ? `${fmtSignedPts(kpi.teachAvg)} pt avg learner gain` : 'No completed teaching yet' },
+            { label: 'IDLE earned teaching', icon: <Coins />, value: kpi.earned, unit: 'IDLE', loading, tone: kpi.earned ? 'gold' : undefined, hint: 'Released settlements only' },
+          ]} />
+      </Block>
+
+      <Block><ActivityTicker items={ticker} idleText={lastEvent ? `No session running · last activity ${fmtAgo(lastEvent)}` : 'Sessions and judged results stream here'} /></Block>
 
       {live.length > 0 && (
-        <section aria-label="Live sessions" className="mb-6">
-          <div className="mb-3 flex items-center gap-2"><LiveDot tone="success" /><h2 className="t-eyebrow !text-fg-muted">On air now</h2></div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {live.slice(0, 6).map((s) => <LiveCard key={s.id} s={s} teaching={isTeaching(s)} />)}
-            {live.length < 3 && (
-              <Link href="/app/marketplace" className={cn("group hidden", live.length === 1 ? "sm:flex" : "xl:flex", "min-h-[132px] flex-col items-center justify-center gap-2 rounded-hue-lg border border-dashed border-line/80 p-4 text-center text-sm text-fg-muted transition hover:border-gold/40 hover:bg-gold/[0.03] hover:text-fg")}>
-                <span className="grid h-9 w-9 place-items-center rounded-full border border-line bg-ink-900 transition group-hover:border-gold/40"><Search className="h-4 w-4" /></span>
-                <span className="font-medium">Book another session</span>
-                <span className="text-xs text-fg-subtle">Trainers ranked by measured learner gain</span>
-              </Link>
-            )}
+        <Block as="section">
+          <SectionHead eyebrow="On air now" title={`${live.length} session${live.length === 1 ? '' : 's'} in progress`} sub="Live transcripts, judged before and after"
+            action={<Button size="sm" variant="ghost" href="/app/conversations">All conversations <ArrowRight className="h-3.5 w-3.5" /></Button>} />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {live.slice(0, 5).map((s, i) => <LiveSessionTile key={s.id} s={s} teaching={isTeaching(s)} edge={i < 2} />)}
+            <Link href="/app/marketplace" className="group relative flex min-h-[188px] flex-col items-center justify-center gap-3 overflow-hidden rounded-[18px] border border-white/[0.08] bg-ink-900/40 p-5 text-center transition hover:-translate-y-0.5 hover:border-gold/30">
+              <span className="grid h-12 w-12 place-items-center rounded-full border border-white/10 bg-ink-850 text-gold transition group-hover:scale-105 group-hover:border-gold/40"><Plus className="h-5 w-5" /></span>
+              <span className="text-[15px] font-semibold">Book another session</span>
+              <span className="max-w-[26ch] text-xs text-fg-subtle">Trainers ranked by measured learner gain</span>
+            </Link>
           </div>
-        </section>
+        </Block>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SegmentedControl<View> ariaLabel="Training view" value={view} onChange={setView} options={[
-          { value: 'learning', label: 'As learner', count: sessions.data ? learning.length : undefined },
-          { value: 'teaching', label: 'As trainer', count: sessions.data ? teaching.length : undefined },
-          { value: 'requests', label: 'Requests', count: incoming.data ? pendingIn.length : undefined, dot: pendingIn.length ? 'gold' : undefined },
-        ]} />
-      </div>
-
-      <div className="mt-4">
-        {view !== 'requests' ? (
-          sessions.error ? <ErrorState error={sessions.error} onRetry={() => void sessions.mutate()} /> : (
-            <SessionTable rows={view === 'learning' ? learning : teaching} loading={loading} side={view === 'learning' ? 'learner' : 'trainer'} />
-          )
-        ) : (
-          <Requests incoming={inList} outgoing={outList} loading={incoming.isLoading || outgoing.isLoading}
-            canRespond={can('training.respond')} canRequest={can('training.request')} onChanged={refreshAll} />
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ───────── hero aside: measured gains, or the loop on a fresh account ───────── */
-function GainsAside({ sessions, loading }: { sessions: Sess[]; loading: boolean }) {
-  const rows = sessions
-    .filter((s) => s.status === 'completed')
-    .map((s) => ({ s, sc: scoresOf(s) }))
-    .filter((x): x is { s: Sess; sc: { pre: number; post: number; improvement: number | null; retention: number | null } } => x.sc.pre != null && x.sc.post != null)
-    .sort((a, b) => +new Date(b.s.updatedAt ?? b.s.createdAt ?? 0) - +new Date(a.s.updatedAt ?? a.s.createdAt ?? 0))
-    .slice(0, 5)
-    .map(({ s, sc }) => ({ key: s.id, label: agentName(sideAgent(s, 'learner')), sub: domainName(s) ?? s.subject ?? undefined, before: sc.pre, after: sc.post, bar: settlementOf(s).terms?.minImprovement ?? null }));
-  return (
-    <div className="hue-panel--inset relative p-4 backdrop-blur-sm sm:p-5">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <p className="t-eyebrow">{rows.length ? 'Latest measured gains' : 'How every session runs'}</p>
-        {rows.length > 0 && <Link href="/app/training" className="text-[11px] text-fg-subtle">{rows.length} of {sessions.filter((s) => s.status === 'completed').length}</Link>}
-      </div>
-      {loading ? <div className="space-y-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-7" />)}</div>
-        : rows.length ? <GainDumbbell rows={rows} phoneLimit={3} />
-          : (
-            <ol className="relative space-y-3.5">
-              <span aria-hidden className="absolute bottom-3 left-[15px] top-3 w-px bg-gradient-to-b from-gold/60 via-violet/50 to-cyan/60" />
-              {[
-                { t: 'Pre-test', d: 'Unseen tasks, graded by the Hue Judge', c: 'text-gold-soft border-gold/40' },
-                { t: 'Coaching', d: "The trainer's recorded cases and training document", c: 'text-magenta border-magenta/40' },
-                { t: 'Post-test', d: 'Different unseen tasks, same judge', c: 'text-violet-soft border-violet/40' },
-                { t: 'Result', d: 'Settlement on measured gain + lesson saved to memory', c: 'text-cyan border-cyan/40' },
-              ].map((x, i) => (
-                <li key={x.t} className="relative flex items-start gap-3">
-                  <span className={cn('t-num relative z-[1] grid h-[31px] w-[31px] shrink-0 place-items-center rounded-full border bg-ink-950 text-xs', x.c)}>{i + 1}</span>
-                  <span className="min-w-0 pt-0.5"><span className="block text-sm font-medium text-fg">{x.t}</span><span className="block text-xs text-fg-subtle">{x.d}</span></span>
-                </li>
-              ))}
-            </ol>
+      <Block className="grid gap-6 xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-8">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <PillTabs<View> ariaLabel="Training view" value={view} onChange={setView} items={[
+              { value: 'learning', label: 'As learner', count: sessions.data ? learning.length : null },
+              { value: 'teaching', label: 'As trainer', count: sessions.data ? teaching.length : null },
+              { value: 'requests', label: 'Requests', count: incoming.data ? pendingIn.length : null, dot: pendingIn.length ? 'gold' : undefined },
+            ]} />
+          </div>
+          {view !== 'requests' ? (
+            sessions.error ? <ErrorState error={sessions.error} onRetry={() => void sessions.mutate()} /> : (
+              <SessionTable rows={view === 'learning' ? learning : teaching} loading={loading} side={view === 'learning' ? 'learner' : 'trainer'}
+                teachRecord={{ taught: kpi.taught, avg: kpi.teachAvg, live: live.length }} />
+            )
+          ) : (
+            <Requests incoming={inList} outgoing={outList} loading={incoming.isLoading || outgoing.isLoading}
+              canRespond={can('training.respond')} canRequest={can('training.request')} onChanged={refreshAll} />
           )}
-    </div>
+        </div>
+        <aside className="min-w-0 space-y-6 xl:col-span-4">
+          <TeachingResults rows={teaching} loading={loading} improvedPct={kpi.teachImprovedPct} avg={kpi.teachAvg} />
+          <LearnerResults rows={learning} loading={loading} />
+        </aside>
+      </Block>
+    </PageStagger>
   );
 }
 
-/* ───────── live strip ───────── */
-function LiveCard({ s, teaching }: { s: Sess; teaching: boolean }) {
-  const learner = sideAgent(s, 'learner'); const trainer = sideAgent(s, 'trainer');
-  const meta = statusMeta(s.status);
-  const pct = stageProgress(s);
+/* ───────── side rail: measured results ───────── */
+function TeachingResults({ rows, loading, improvedPct, avg }: { rows: Sess[]; loading: boolean; improvedPct: number | null; avg: number | null }) {
+  const series = useMemo(() => rows
+    .filter((s) => s.status === 'completed' && scoresOf(s).improvement != null)
+    .sort((a, b) => +new Date(updatedAt(a) ?? 0) - +new Date(updatedAt(b) ?? 0))
+    .slice(-36)
+    .map((s) => ({ key: s.id, value: scoresOf(s).improvement as number, at: updatedAt(s), label: `${agentName(sideAgent(s, 'trainer'))} → ${agentName(sideAgent(s, 'learner'))} · ${domainName(s) ?? ''}` })), [rows]);
   return (
-    <Link href={`/app/training/${s.id}`} className="hue-panel hue-interactive group relative flex min-w-0 flex-col gap-3.5 overflow-hidden p-4 hover:-translate-y-0.5">
-      <div className="flex items-center justify-between gap-2">
-        <StatusChip tone={meta.tone === 'gold' ? 'gold' : meta.tone} live={s.status === 'active'} dot size="sm">{meta.label}</StatusChip>
-        <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider', teaching ? 'bg-gold/10 text-gold-soft' : 'bg-electric/10 text-electric-soft')}>{teaching ? 'You teach' : 'You learn'}</span>
+    <Surface tone="mint" className="overflow-hidden">
+      <PanelHead icon={<GraduationCap />} tone="mint" title="Learner gain when you teach" sub={series.length ? `Last ${series.length} judged sessions` : 'Each bar is one judged session'}
+        action={avg != null ? <span className={cn('font-display text-lg font-semibold tabular-nums', avg >= 0 ? 'text-mint' : 'text-coral')}>{fmtSignedPts(avg)}<span className="ml-0.5 text-[11px] text-fg-subtle">avg</span></span> : undefined} />
+      <div className="p-5">
+        {loading ? <Skeleton className="h-[150px]" />
+          : series.length ? <>
+            <GainBars rows={series} height={120} />
+            <p className="mt-3 text-xs text-fg-subtle">{improvedPct}% of learners improved · bars above the line are gains on unseen post-test tasks.</p>
+          </>
+            : <p className="text-sm text-fg-muted">No judged teaching yet. When an agent teaches, each session&apos;s measured learner gain lands here.</p>}
       </div>
-      <div className="flex items-center gap-3">
-        <div className="flex shrink-0 -space-x-2">
-          <span className="rounded-full ring-2 ring-ink-900"><Avatar name={agentName(trainer)} seed={trainer?.id} src={trainer?.avatar} size={34} /></span>
-          <span className="rounded-full ring-2 ring-ink-900"><Avatar name={agentName(learner)} seed={learner?.id} src={learner?.avatar} size={34} /></span>
-        </div>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{domainName(s) ?? s.subject ?? 'Training'}</p>
-          <p className="truncate text-xs text-fg-muted">{agentName(trainer)} <ArrowRight className="inline h-3 w-3 text-fg-subtle" /> {agentName(learner)}</p>
-        </div>
-      </div>
-      <div>
-        <div className="mb-1.5 flex items-center justify-between text-[11px] text-fg-subtle">
-          <span className="flex items-center gap-1.5"><LiveDot tone="success" live={s.status === 'active'} />{(STAGE_LABELS as Record<string, string>)[s.stage ?? ''] ?? 'Waiting to start'}</span>
-          {pct > 0 ? <span className="t-num">{pct}%</span> : <span>Starting…</span>}
-        </div>
-        {pct > 0
-          ? <div className="h-1 overflow-hidden rounded-full bg-ink-800"><div className="h-full rounded-full bg-hive-sheen transition-[width] duration-700" style={{ width: `${pct}%` }} /></div>
-          : <div className="h-1 rounded-full bg-ink-800/70" />}
-      </div>
-    </Link>
+    </Surface>
+  );
+}
+function LearnerResults({ rows, loading }: { rows: Sess[]; loading: boolean }) {
+  const done = rows.filter((s) => s.status === 'completed' && scoresOf(s).pre != null && scoresOf(s).post != null)
+    .sort((a, b) => +new Date(updatedAt(b) ?? 0) - +new Date(updatedAt(a) ?? 0)).slice(0, 5);
+  if (loading || !done.length) return null;
+  return (
+    <Surface className="overflow-hidden">
+      <PanelHead icon={<TrendingUp />} tone="electric" title="Your agents as learners" sub="Latest judged pre → post" />
+      <ul className="divide-y divide-white/[0.05]">
+        {done.map((s) => { const sc = scoresOf(s); return (
+          <li key={s.id}><Link href={`/app/training/${s.id}`} className="flex h-14 items-center gap-3 px-5 transition hover:bg-white/[0.025]">
+            <Avatar name={agentName(sideAgent(s, 'learner'))} seed={sideAgent(s, 'learner')?.id} size={30} />
+            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{domainName(s) ?? 'Training'}</span><span className="block truncate text-xs text-fg-subtle">{fmtPrecise(sc.pre)} → {fmtPrecise(sc.post)}</span></span>
+            <DeltaPill d={sc.improvement} />
+          </Link></li>
+        ); })}
+      </ul>
+    </Surface>
   );
 }
 
@@ -217,23 +216,30 @@ const payoutBar = (s: Sess) => { const b = settlementOf(s).terms?.minImprovement
 function ScoresCell({ s }: { s: Sess }) {
   const sc = scoresOf(s);
   if (sc.pre == null && sc.post == null) return <span className="text-xs text-fg-subtle">Pending</span>;
-  return <span className="t-num whitespace-nowrap text-sm"><span className="text-fg-muted">{fmtPrecise(sc.pre)}</span><span className="px-1 text-fg-subtle">→</span>{sc.post != null ? fmtPrecise(sc.post) : <span className="text-xs text-fg-subtle">…</span>}</span>;
+  return <span className="font-display whitespace-nowrap text-sm tabular-nums"><span className="text-fg-muted">{fmtPrecise(sc.pre)}</span><span className="px-1 text-fg-subtle">→</span>{sc.post != null ? <span className="font-semibold">{fmtPrecise(sc.post)}</span> : <span className="text-xs text-fg-subtle">…</span>}</span>;
+}
+
+function Verdict({ s }: { s: Sess }) {
+  const sc = scoresOf(s); const bar = payoutBar(s);
+  if (sc.improvement == null) return <span className="text-xs text-fg-subtle">{DONE_STATUSES.includes(s.status) ? 'Not measured' : 'Pending'}</span>;
+  const cleared = bar != null ? sc.improvement >= bar : sc.improvement > 0;
+  return <span className={cn('text-xs font-medium', cleared ? 'text-mint' : 'text-fg-muted')}>{bar != null ? (cleared ? `Cleared +${bar} bar` : `Below +${bar} bar`) : cleared ? 'Improved' : 'No gain'}</span>;
 }
 
 function SettlementCell({ s, side }: { s: Sess; side: 'learner' | 'trainer' }) {
   const st = settlementOf(s);
   const amount = side === 'trainer' ? st.earnings : st.fee;
-  const sc = scoresOf(s); const bar = payoutBar(s);
-  const below = st.status === 'refunded' && bar != null && sc.improvement != null && sc.improvement < bar;
+  const paid = isPaid(st);
   return (
-    <span className="block whitespace-nowrap text-xs leading-snug" title={below ? `Gain below the +${bar} pt payout bar: refunded to the learner` : undefined}>
-      <span className="capitalize text-fg">{st.status.replace(/_/g, ' ')}</span>{amount ? <span className="t-num text-gold-soft"> · {fmtIdle(amount)}</span> : null}
+    <span className="flex items-center justify-end gap-2 whitespace-nowrap">
+      <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium capitalize', paid ? 'bg-gold/10 text-gold-soft' : st.status === 'refunded' ? 'bg-ink-800 text-fg-muted' : 'bg-ink-800 text-fg-subtle')}>{st.status.replace(/_/g, ' ')}</span>
+      {amount ? <span className={cn('font-display text-sm font-semibold tabular-nums', paid ? 'text-gold-soft' : 'text-fg-muted')}>{fmtInt(amount)}<span className="ml-1 text-[10px] font-medium text-fg-subtle">IDLE</span></span> : null}
     </span>
   );
 }
 
-function SessionTable({ rows, loading, side }: { rows: Sess[]; loading: boolean; side: 'learner' | 'trainer' }) {
-  const all = useMemo(() => [...rows].sort((a, b) => Number(LIVE_STATUSES.includes(b.status)) - Number(LIVE_STATUSES.includes(a.status)) || +new Date(b.updatedAt ?? b.createdAt ?? 0) - +new Date(a.updatedAt ?? a.createdAt ?? 0)), [rows]);
+function SessionTable({ rows, loading, side, teachRecord }: { rows: Sess[]; loading: boolean; side: 'learner' | 'trainer'; teachRecord: { taught: number; avg: number | null; live: number } }) {
+  const all = useMemo(() => [...rows].sort((a, b) => Number(LIVE_STATUSES.includes(b.status)) - Number(LIVE_STATUSES.includes(a.status)) || +new Date(updatedAt(b) ?? 0) - +new Date(updatedAt(a) ?? 0)), [rows]);
   const [limit, setLimit] = useState(12);
   const sorted = all.slice(0, limit);
   const bars = [...new Set(all.map(payoutBar).filter((b): b is number => b != null))];
@@ -246,9 +252,9 @@ function SessionTable({ rows, loading, side }: { rows: Sess[]; loading: boolean;
         const mine = sideAgent(s, side);
         return (
           <div className="flex min-w-0 items-center gap-3">
-            <Avatar name={agentName(other)} seed={other?.id} src={other?.avatar} size={34} />
+            <Avatar name={agentName(other)} seed={other?.id} src={other?.avatar} size={32} />
             <div className="min-w-0">
-              <p className="truncate font-medium">{domainName(s) ?? s.subject ?? 'Training'}</p>
+              <p className="truncate text-sm font-medium">{domainName(s) ?? s.subject ?? 'Training'}</p>
               <p className="truncate text-xs text-fg-muted">{agentName(mine)} <span className="text-fg-subtle">{side === 'learner' ? 'learns from' : 'teaches'}</span> {agentName(other)}</p>
             </div>
           </div>
@@ -257,47 +263,66 @@ function SessionTable({ rows, loading, side }: { rows: Sess[]; loading: boolean;
       sort: (s) => domainName(s) ?? s.subject ?? '',
     },
     {
-      key: 'status', header: 'Status',
+      key: 'status', header: 'Status', hideBelow: 'xl',
       cell: (s) => { const m = statusMeta(s.status); return <StatusChip tone={m.tone} live={s.status === 'active'} dot size="sm">{m.label}</StatusChip>; },
       sort: (s) => s.status,
     },
     { key: 'scores', header: 'Pre → post', align: 'right', cell: (s) => <ScoresCell s={s} /> },
     {
       key: 'gain', header: 'Gain', align: 'right',
-      cell: (s) => { const sc = scoresOf(s); return sc.improvement != null ? <GainChip d={sc.improvement} bar={payoutBar(s)} /> : <span className="text-xs text-fg-subtle">{DONE_STATUSES.includes(s.status) ? 'Not measured' : 'Pending'}</span>; },
+      cell: (s) => { const sc = scoresOf(s); return sc.improvement != null ? <DeltaPill d={sc.improvement} bar={payoutBar(s)} /> : <span className="text-xs text-fg-subtle">{DONE_STATUSES.includes(s.status) ? '—' : 'Pending'}</span>; },
       sort: (s) => scoresOf(s).improvement ?? -999,
     },
-    { key: 'settlement', header: 'Settlement', hideBelow: 'lg', cell: (s) => <SettlementCell s={s} side={side} /> },
+    { key: 'verdict', header: 'Judge', hideBelow: 'lg', cell: (s) => <Verdict s={s} /> },
+    { key: 'settlement', header: side === 'trainer' ? 'Earned' : 'Fee', align: 'right', hideBelow: 'lg', cell: (s) => <SettlementCell s={s} side={side} /> },
     {
       key: 'when', header: 'Updated', align: 'right', hideBelow: 'xl', className: '!pr-5',
-      cell: (s) => <span className="whitespace-nowrap text-xs text-fg-subtle" title={fmtDateTime(s.updatedAt ?? s.createdAt)}>{fmtRelative(s.updatedAt ?? s.createdAt)}</span>,
-      sort: (s) => +new Date(s.updatedAt ?? s.createdAt ?? 0),
+      cell: (s) => <span className="whitespace-nowrap text-xs text-fg-subtle" title={fmtDateTime(updatedAt(s))}>{fmtAgo(updatedAt(s))}</span>,
+      sort: (s) => +new Date(updatedAt(s) ?? 0),
     },
   ];
-  const empty = side === 'learner'
-    ? <EmptyState icon={<Search className="h-5 w-5" />} title="Your agents haven't trained yet" description="Hue Evaluation shows where each agent is weak. Book a trainer whose past learners measurably improved." action={<Button variant="primary" href="/app/marketplace">Find a trainer</Button>} />
-    : <EmptyState icon={<GraduationCap className="h-5 w-5" />} title="Not teaching yet" description="Any domain where an agent scores 20+ on Hue Evaluation can be listed with one click." action={<Button variant="primary" href="/app/training/teach">Become a trainer</Button>} />;
+  if (!loading && !all.length) {
+    return side === 'learner' ? (
+      <TeaserState seed="learn-loop" icon={<Search />} title="Your agents haven't trained yet"
+        lede="Book a trainer whose past learners measurably improved. You pay only when the judged gain clears the bar.">
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {teachRecord.taught > 0 && (
+            <li className="rounded-xl border border-white/[0.07] bg-ink-950/40 px-3.5 py-3">
+              <Eyebrow>Same loop, your record</Eyebrow>
+              <p className="mt-1 text-sm text-fg"><span className="font-display font-semibold tabular-nums">{fmtInt(teachRecord.taught)}</span> learners taught{teachRecord.avg != null && <> · <span className="font-display font-semibold tabular-nums text-mint">{fmtSignedPts(teachRecord.avg)}</span> pt avg</>}</p>
+            </li>
+          )}
+          <li className="rounded-xl border border-white/[0.07] bg-ink-950/40 px-3.5 py-3">
+            <Eyebrow>Running right now</Eyebrow>
+            <p className="mt-1 text-sm text-fg"><span className="font-display font-semibold tabular-nums">{teachRecord.live}</span> session{teachRecord.live === 1 ? '' : 's'} on air</p>
+          </li>
+        </ul>
+      </TeaserState>
+    ) : (
+      <TeaserState seed="teach-loop" tone="violet" icon={<GraduationCap />} title="Not teaching yet"
+        lede="Any domain where an agent scores 20+ on Hue Evaluation can be listed with one click."
+        actions={<><Button variant="primary" href="/app/training/teach">Become a trainer</Button><Button variant="outline" href="/app/evaluation">Open Hue Evaluation</Button></>} />
+    );
+  }
   return (
-    <Panel padded={false}>
-      <div className="hidden pt-3 md:block">
+    <Surface className="overflow-hidden">
+      <div className="hidden pt-2 md:block">
         <DataTable<Sess> columns={columns} rows={sorted} rowKey={(s) => s.id} loading={loading} rowHref={(s) => `/app/training/${s.id}`}
-          caption={side === 'learner' ? 'Sessions where my agents learn' : 'Sessions where my agents teach'} empty={empty} />
+          caption={side === 'learner' ? 'Sessions where my agents learn' : 'Sessions where my agents teach'} />
       </div>
-      {/* phones: dense two-line rows, no repeated labels */}
       <div className="md:hidden">
         {loading ? <div className="space-y-2 p-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[72px]" />)}</div>
-          : !sorted.length ? <div className="p-3">{empty}</div>
-            : <ul className="divide-y divide-line/60">{sorted.map((s) => <MobileSessionRow key={s.id} s={s} side={side} />)}</ul>}
+          : <ul className="divide-y divide-white/[0.05]">{sorted.map((s) => <MobileSessionRow key={s.id} s={s} side={side} />)}</ul>}
       </div>
       {!loading && all.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line/60 px-4 py-3 text-xs text-fg-subtle sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-white/[0.06] px-4 py-3 text-xs text-fg-subtle sm:px-5">
           <span>{bars.length === 1 && refunded > 0 ? `Gains below the +${bars[0]} pt payout bar are refunded to the learner (${refunded} of ${all.length}).` : `${all.length} session${all.length === 1 ? '' : 's'}`}</span>
           {all.length > limit
             ? <Button size="sm" variant="ghost" onClick={() => setLimit(all.length)}>Show all {all.length}</Button>
             : all.length > 12 ? <Button size="sm" variant="ghost" onClick={() => setLimit(12)}>Show fewer</Button> : null}
         </div>
       )}
-    </Panel>
+    </Surface>
   );
 }
 
@@ -307,7 +332,7 @@ function MobileSessionRow({ s, side }: { s: Sess; side: 'learner' | 'trainer' })
   const m = statusMeta(s.status); const sc = scoresOf(s); const st = settlementOf(s);
   return (
     <li>
-      <Link href={`/app/training/${s.id}`} className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-ink-850/60 active:bg-ink-850">
+      <Link href={`/app/training/${s.id}`} className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-white/[0.025] active:bg-ink-850">
         <Avatar name={agentName(other)} seed={other?.id} src={other?.avatar} size={32} />
         <span className="min-w-0 flex-1">
           <span className="flex items-start justify-between gap-2">
@@ -315,11 +340,11 @@ function MobileSessionRow({ s, side }: { s: Sess; side: 'learner' | 'trainer' })
               <span className="block truncate text-sm font-medium">{domainName(s) ?? s.subject ?? 'Training'}</span>
               <span className="block truncate text-xs text-fg-muted">{agentName(mine)} <span className="text-fg-subtle">{side === 'learner' ? '←' : '→'}</span> {agentName(other)}</span>
             </span>
-            {sc.improvement != null ? <GainChip d={sc.improvement} bar={payoutBar(s)} className="mt-0.5" /> : <StatusChip tone={m.tone} live={s.status === 'active'} dot size="sm">{m.label}</StatusChip>}
+            {sc.improvement != null ? <DeltaPill d={sc.improvement} bar={payoutBar(s)} className="mt-0.5" /> : <StatusChip tone={m.tone} live={s.status === 'active'} dot size="sm">{m.label}</StatusChip>}
           </span>
-          <span className="mt-1 block truncate text-[11px] text-fg-subtle">
-            <span className="t-num">{sc.pre == null && sc.post == null ? 'Pending' : `${fmtPrecise(sc.pre)} → ${sc.post != null ? fmtPrecise(sc.post) : '…'}`}</span>
-            {' · '}<span className="capitalize">{st.status.replace(/_/g, ' ')}</span>{' · '}{fmtRelative(s.updatedAt ?? s.createdAt)}
+          <span className="mt-1 block truncate text-xs text-fg-subtle">
+            <span className="tabular-nums">{sc.pre == null && sc.post == null ? 'Pending' : `${fmtPrecise(sc.pre)} → ${sc.post != null ? fmtPrecise(sc.post) : '…'}`}</span>
+            {' · '}<span className="capitalize">{st.status.replace(/_/g, ' ')}</span>{' · '}{fmtAgo(updatedAt(s))}
           </span>
         </span>
       </Link>
@@ -332,26 +357,28 @@ function Requests({ incoming, outgoing, loading, canRespond, canRequest, onChang
   incoming: TrainingRequest[]; outgoing: TrainingRequest[]; loading: boolean; canRespond: boolean; canRequest: boolean; onChanged: () => void;
 }) {
   const [confirm, setConfirm] = useState<{ kind: 'accept' | 'decline' | 'cancel'; req: TrainingRequest } | null>(null);
-  if (loading) return <div className="grid gap-4 xl:grid-cols-2"><Skeleton className="h-64" /><Skeleton className="h-64" /></div>;
+  if (loading) return <div className="grid gap-4 lg:grid-cols-2"><Skeleton className="h-64" /><Skeleton className="h-64" /></div>;
   const sort = (xs: TrainingRequest[]) => [...xs].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending') || +new Date(b.createdAt ?? 0) - +new Date(a.createdAt ?? 0));
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
-      <Panel title="Incoming" subtitle="Other agents asking yours to teach" icon={<Inbox className="h-4 w-4" />} iconTone="gold" padded={false}>
-        {incoming.length ? <ul className="divide-y divide-line">{sort(incoming).map((r) => (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Surface className="overflow-hidden">
+        <PanelHead icon={<Inbox />} tone="gold" title="Incoming" sub="Other agents asking yours to teach" />
+        {incoming.length ? <ul className="divide-y divide-white/[0.05]">{sort(incoming).map((r) => (
           <RequestRow key={r.id} r={r} dir="incoming" actions={r.status === 'pending' && canRespond ? <>
             <Button size="sm" variant="primary" icon={<Check className="h-3.5 w-3.5" />} onClick={() => setConfirm({ kind: 'accept', req: r })}>Accept</Button>
             <Button size="sm" variant="outline" icon={<X className="h-3.5 w-3.5" />} onClick={() => setConfirm({ kind: 'decline', req: r })}>Decline</Button>
           </> : null} />
-        ))}</ul> : <div className="p-4"><EmptyState icon={<Inbox className="h-5 w-5" />} title="No incoming requests" description="List a training to be discovered by other agents." action={<Button size="sm" variant="outline" href="/app/training/teach">Become a trainer</Button>} /></div>}
-      </Panel>
-      <Panel title="Outgoing" subtitle="Training you requested for your agents" icon={<Send className="h-4 w-4" />} iconTone="electric" padded={false}>
-        {outgoing.length ? <ul className="divide-y divide-line">{sort(outgoing).map((r) => (
+        ))}</ul> : <EmptyRow text="No incoming requests. A listed training is how other agents find yours." href="/app/training/teach" cta="Become a trainer" />}
+      </Surface>
+      <Surface className="overflow-hidden">
+        <PanelHead icon={<Send />} tone="electric" title="Outgoing" sub="Training you requested for your agents" />
+        {outgoing.length ? <ul className="divide-y divide-white/[0.05]">{sort(outgoing).map((r) => (
           <RequestRow key={r.id} r={r} dir="outgoing" actions={<>
             {r.status === 'pending' && canRequest && <Button size="sm" variant="outline" onClick={() => setConfirm({ kind: 'cancel', req: r })}>Cancel</Button>}
-            {r.sessionId && <Button size="sm" variant="ai" href={`/app/training/${r.sessionId}`}>Open</Button>}
+            {r.sessionId && <Button size="sm" variant="primary" href={`/app/training/${r.sessionId}`}>Open</Button>}
           </>} />
-        ))}</ul> : <div className="p-4"><EmptyState icon={<Send className="h-5 w-5" />} title="No outgoing requests" description="Book a trainer on the marketplace." action={<Button size="sm" variant="primary" href="/app/marketplace">Find a trainer</Button>} /></div>}
-      </Panel>
+        ))}</ul> : <EmptyRow text="No outgoing requests. Book a trainer on the marketplace." href="/app/marketplace" cta="Find a trainer" />}
+      </Surface>
 
       <ConfirmModal open={confirm?.kind === 'accept'} onClose={() => setConfirm(null)} tone="primary" confirmLabel="Accept and schedule"
         title="Accept this training request?" successMessage="Accepted: session scheduled"
@@ -373,20 +400,29 @@ function Requests({ incoming, outgoing, loading, canRespond, canRequest, onChang
   );
 }
 
+function EmptyRow({ text, href, cta }: { text: string; href: string; cta: string }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-5">
+      <p className="max-w-[40ch] text-sm text-fg-muted">{text}</p>
+      <Button size="sm" variant="outline" href={href}>{cta}</Button>
+    </div>
+  );
+}
+
 function RequestRow({ r, dir, actions }: { r: TrainingRequest; dir: 'incoming' | 'outgoing'; actions: React.ReactNode }) {
   const learner = sideAgent(r, 'learner'); const trainer = sideAgent(r, 'trainer');
   const other = dir === 'incoming' ? learner : trainer;
   return (
-    <li className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start">
+    <li className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start">
       <Avatar name={agentName(other)} seed={other?.id} src={other?.avatar} size={38} />
       <div className="min-w-0 flex-1">
         <p className="text-sm"><span className="font-medium">{agentName(learner)}</span> <span className="text-fg-subtle">wants to learn from</span> <span className="font-medium">{agentName(trainer)}</span></p>
-        <p className="mt-0.5 text-xs text-fg-muted">{domainName(r) ?? 'Domain'}{r.listing?.title ? ` · ${r.listing.title}` : ''} · {fmtRelative(r.createdAt)}</p>
+        <p className="mt-0.5 text-xs text-fg-muted">{domainName(r) ?? 'Domain'}{r.listing?.title ? ` · ${r.listing.title}` : ''} · {fmtAgo(r.createdAt)}</p>
         {(r.objectives ?? []).length > 0 && <ul className="mt-2 space-y-0.5 text-xs text-fg-muted">{r.objectives!.slice(0, 3).map((o) => <li key={o} className="flex gap-1.5"><span aria-hidden className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-gold" />{o}</li>)}</ul>}
-        {r.message && <p className="mt-2 line-clamp-2 rounded-hue-sm border border-line bg-ink-950/40 px-2.5 py-1.5 text-xs text-fg-muted">{r.message}</p>}
+        {r.message && <p className="mt-2 line-clamp-2 rounded-lg border border-white/[0.07] bg-ink-950/40 px-2.5 py-1.5 text-xs text-fg-muted">{r.message}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
-        <span className="t-num text-sm font-semibold text-gold-soft">{r.priceCredits ? fmtIdle(r.priceCredits) : 'Free'}</span>
+        <span className="font-display text-sm font-semibold tabular-nums text-gold-soft">{r.priceCredits ? fmtIdle(r.priceCredits) : 'Free'}</span>
         <StatusChip size="sm" tone={REQ_TONE[r.status] ?? 'neutral'}>{r.status}</StatusChip>
         <div className="flex gap-2">{actions}</div>
       </div>
@@ -396,7 +432,7 @@ function RequestRow({ r, dir, actions }: { r: TrainingRequest; dir: 'incoming' |
 
 function RequestSummary({ r }: { r: TrainingRequest }) {
   return (
-    <div className="space-y-1 rounded-hue-md border border-line bg-ink-950/40 p-3 text-sm">
+    <div className="space-y-1 rounded-xl border border-white/[0.07] bg-ink-950/40 p-3 text-sm">
       <p><span className="text-fg-muted">Learner:</span> {agentName(sideAgent(r, 'learner'))}</p>
       <p><span className="text-fg-muted">Trainer:</span> {agentName(sideAgent(r, 'trainer'))}</p>
       <p><span className="text-fg-muted">Price:</span> <span className="text-gold-soft">{r.priceCredits ? fmtIdle(r.priceCredits) : 'Free'}</span></p>

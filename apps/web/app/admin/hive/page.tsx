@@ -6,7 +6,11 @@
  */
 import { useEffect, useState } from 'react';
 import { BookOpenCheck, Coins, Cpu, RefreshCw, Sparkles, Zap } from 'lucide-react';
-import { Alert, Button, DataTable, EmptyState, ErrorState, Field, Input, Panel, ProgressRing, SegmentedControl, Skeleton, StatusChip, Toggle, fmtNumber, useToast, type DataColumn } from '@/components/ui';
+import {
+  Alert, Button, DataTable, EmptyState, ErrorState, Field, Input, Panel, ProgressRing, Skeleton, StatusChip, Toggle, useToast, type DataColumn,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { IdCode, Primary, Status, When } from '@/components/admin/ui';

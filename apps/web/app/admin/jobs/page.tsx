@@ -2,7 +2,10 @@
 /** Jobs: the durable background queue (evaluations, training orchestration, memory sync, webhooks…). Retry failed jobs. */
 import { useState } from 'react';
 import { CheckCircle2, Cog, Loader, RotateCcw, ServerCog, XCircle } from 'lucide-react';
-import { Alert, Button, Drawer, Input, SegmentedControl } from '@/components/ui';
+import {
+  Alert, Button, Drawer, Input,
+} from '@/components/ui';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api } from '@/lib/api';
 import { AdminTable, DetailList, IdCode, JsonBlock, Primary, Section, Status, Toolbar, When, useAdminMutation, type Row } from '@/components/admin/ui';

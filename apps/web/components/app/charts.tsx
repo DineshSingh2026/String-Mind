@@ -31,14 +31,14 @@ const axisProps = { stroke: C.axis, fontSize: 11, tickLine: false, axisLine: fal
 export const fmtAxisDate = (s: string) => {
   const d = new Date(s);
   if (Number.isNaN(d.getTime())) return s;
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 };
 export const fmtAxisMonth = (s: string) => {
   const d = new Date(/^\d{4}-\d{2}$/.test(s) ? `${s}-01` : s);
   if (Number.isNaN(d.getTime())) return s;
-  return d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
+  return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
 };
-const compact = (n: number) => new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const compact = (n: number) => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
 type Fmt = (v: number, key: string) => string;
 
@@ -52,7 +52,7 @@ export function ChartTooltip({ active, payload, label, labelFormatter, valueForm
         <p key={String(p.dataKey)} className="flex items-center gap-2 text-fg-muted">
           <span className="h-2 w-2 rounded-full" style={{ background: (p.color as string) ?? (p.stroke as string) }} aria-hidden />
           <span>{p.name}</span>
-          <span className="ml-auto pl-3 font-semibold tabular-nums text-fg">{typeof p.value === 'number' ? (valueFormatter ? valueFormatter(p.value, String(p.dataKey)) : p.value.toLocaleString('en-IN')) : '—'}</span>
+          <span className="ml-auto pl-3 font-semibold tabular-nums text-fg">{typeof p.value === 'number' ? (valueFormatter ? valueFormatter(p.value, String(p.dataKey)) : p.value.toLocaleString('en-US')) : '—'}</span>
         </p>
       ))}
     </div>
@@ -78,8 +78,8 @@ function GrowthTooltip({ active, payload, label, earningsLabel }: TooltipProps<n
   return (
     <div className="min-w-[180px] rounded-xl border border-line bg-ink-850/95 px-3.5 py-2.5 text-xs shadow-2xl backdrop-blur">
       <p className="mb-1.5 font-medium text-fg">{label != null ? fmtAxisDate(String(label)) : ''}</p>
-      <p className="flex items-center gap-2 text-fg-muted"><span className="h-2 w-2 rounded-full" style={{ background: C.gold, boxShadow: `0 0 8px ${C.gold}` }} aria-hidden />{earningsLabel}<span className="ml-auto pl-3 font-semibold tabular-nums text-gold-soft">{row.earnings.toLocaleString('en-IN')}</span></p>
-      <p className="mt-1 flex items-center gap-2 text-fg-muted"><span className="h-2 w-2 rounded-full" style={{ background: C.electric, boxShadow: `0 0 8px ${C.electric}` }} aria-hidden />Training sessions<span className="ml-auto pl-3 font-semibold tabular-nums text-electric-soft">{row.sessions.toLocaleString('en-IN')}</span></p>
+      <p className="flex items-center gap-2 text-fg-muted"><span className="h-2 w-2 rounded-full" style={{ background: C.gold, boxShadow: `0 0 8px ${C.gold}` }} aria-hidden />{earningsLabel}<span className="ml-auto pl-3 font-semibold tabular-nums text-gold-soft">{row.earnings.toLocaleString('en-US')}</span></p>
+      <p className="mt-1 flex items-center gap-2 text-fg-muted"><span className="h-2 w-2 rounded-full" style={{ background: C.electric, boxShadow: `0 0 8px ${C.electric}` }} aria-hidden />Training sessions<span className="ml-auto pl-3 font-semibold tabular-nums text-electric-soft">{row.sessions.toLocaleString('en-US')}</span></p>
     </div>
   );
 }
@@ -102,7 +102,7 @@ export function GrowthChart({ data, height = 260, earningsLabel = 'IDLE earned' 
     <div role="img" aria-label={`Growth chart with ${data.length} points: ${totals.e} IDLE earned and ${totals.s} training sessions over the period`}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <Legend items={[{ label: earningsLabel, color: C.gold, kind: 'line' }, { label: 'Training sessions', color: C.electric, kind: 'area' }]} />
-        <p className="text-[11px] text-fg-subtle">Period total: <span className="font-medium text-gold-soft">{fmtIdle(totals.e)}</span> · <span className="font-medium text-electric-soft">{totals.s.toLocaleString('en-IN')} sessions</span></p>
+        <p className="text-[11px] text-fg-subtle">Period total: <span className="font-medium text-gold-soft">{fmtIdle(totals.e)}</span> · <span className="font-medium text-electric-soft">{totals.s.toLocaleString('en-US')} sessions</span></p>
       </div>
       <motion.div {...reveal}>
       <ResponsiveContainer width="100%" height={top}>

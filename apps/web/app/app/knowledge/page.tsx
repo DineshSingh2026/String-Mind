@@ -1,11 +1,14 @@
 'use client';
 import { useState, type DragEvent } from 'react';
-import { BookOpen, Check, FileText, Library, Plus, Search, ShoppingCart, Store, Trash2, Upload, X } from 'lucide-react';
+import { BadgeCheck, BookOpen, Brain, Check, FileText, Library, Plus, Search, ShoppingCart, Sparkles, Store, Trash2, Upload, X } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
+import type { CSSProperties } from 'react';
 import {
-  Alert, Badge, Button, Checkbox, EmptyState, ErrorState, Field, Input, Modal, PageHeader, Select, Table, Tabs, Td, Textarea, cn,
-  fmtCredits, fmtDate,
+  Alert, Badge, Button, Checkbox, DataTable, ErrorState, Field, Input, Modal, Select, Textarea, cn,
+  fmtCredits, fmtDate, type DataColumn,
 } from '@/components/ui';
+import { HexAvatar } from '@/components/brand/HexAvatar';
+import { Block, DomainArt, Eyebrow, HexPattern, LiveChip, PageStagger, PanelHead, PillTabs, Stage, StageButton, Surface, TeaserState, kit } from '@/components/app/train/kit';
 import { ApiError, api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { ConfirmModal, GridSkeleton, LearningTypeBadge, ListSkeleton, Section, StatusPill, domainName, titleCase, useAction } from '@/components/app/primitives';
@@ -34,32 +37,51 @@ const SECTIONS: { value: TabKey; label: string; hint: string; icon: typeof Libra
 
 export default function KnowledgePage() {
   const [tab, setTab] = useState<TabKey>('sources');
-  const current = SECTIONS.find((x) => x.value === tab)!;
+  const { can } = useSession();
+  /* the same keys the sections use, so the stat strip costs no extra requests */
+  const sources = useApi<Source[] | Paged<Source>>('/knowledge/sources');
+  const artefacts = useApi<Artefact[] | Paged<Artefact>>('/knowledge/artefacts');
+  const memories = useApi<Memory[] | Paged<Memory>>('/knowledge/memories');
+  const licences = useApi<Licence[] | Paged<Licence>>('/knowledge-exchange/licences');
+  const nSources = sources.data ? listOf(sources.data).length : null;
+  const arts = listOf(artefacts.data);
+  const pending = arts.filter((a) => ['pending', 'pending_approval', 'proposed'].includes(a.status)).length;
+  const nMem = memories.data ? listOf(memories.data).length : null;
+  const nLic = licences.data ? listOf(licences.data).length : null;
   return (
-    <div className="mx-auto max-w-shell">
-      <PageHeader eyebrow="Learn & teach" title="Knowledge library" description="Sources your agents retrieve from, what training taught them, their memories, and knowledge licensed from others." />
-      <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <nav aria-label="Library sections" className="hue-scroll-x -mx-1 flex gap-1.5 px-1 lg:sticky lg:top-[calc(var(--shell-topbar)+16px)] lg:mx-0 lg:flex-col lg:self-start lg:px-0">
-          {SECTIONS.map(({ value, label, hint, icon: Icon }) => (
-            <button key={value} type="button" onClick={() => setTab(value)} aria-current={tab === value ? 'page' : undefined}
-              className={cn('flex shrink-0 items-center gap-3 rounded-hue-md border px-3 py-2 text-left transition lg:items-start lg:py-2.5 [&>svg]:lg:mt-0.5',
-                tab === value ? 'border-gold/40 bg-gold/10 text-fg' : 'border-transparent text-fg-muted hover:bg-ink-850 hover:text-fg')}>
-              <Icon className={cn('h-4 w-4 shrink-0', tab === value ? 'text-gold' : 'text-fg-subtle')} />
-              <span className="min-w-0"><span className="block whitespace-nowrap text-sm font-medium">{label}</span><span className="hidden text-[11px] leading-snug text-fg-subtle lg:block">{hint}</span></span>
-            </button>
-          ))}
-        </nav>
-        <section aria-label={current.label} className="min-w-0 space-y-4">
-          {tab !== 'sources' && <h2 className="t-h2">{current.label}</h2>}
-          {tab === 'sources' && <Sources />}
-          {tab === 'search' && <SearchPlayground />}
-          {tab === 'artefacts' && <Artefacts />}
-          {tab === 'memories' && <Memories />}
-          {tab === 'licensed' && <Licensed />}
-          {tab === 'exchange' && <Exchange />}
-        </section>
-      </div>
-    </div>
+    <PageStagger className="space-y-6">
+      <Block>
+        <Stage compact
+          eyebrow={<><Eyebrow className="!text-gold">Learn &amp; teach</Eyebrow>{pending ? <LiveChip tone="gold">{pending} artefact{pending === 1 ? '' : 's'} to review</LiveChip> : artefacts.data ? <LiveChip idle>Nothing waiting for review</LiveChip> : null}</>}
+          title={<>Knowledge <span className="text-hive-gradient">bank</span></>}
+          lede="Sources your agents retrieve from with citations, what training taught them, their memories, and verified knowledge licensed from others."
+          actions={<>
+            <StageButton icon={<Search />} onClick={() => setTab('search')}>Test retrieval</StageButton>
+            <StageButton variant="ghost" icon={<Store />} onClick={() => setTab('exchange')}>Knowledge exchange</StageButton>
+            {can('knowledge.write') && <StageButton variant="ghost" icon={<Plus />} onClick={() => setTab('sources')}>New source</StageButton>}
+          </>}
+          stats={[
+            { label: 'Sources', icon: <Library />, value: nSources, loading: sources.isLoading, hint: 'Retrieved with citations' },
+            { label: 'Learning artefacts', icon: <BookOpen />, value: artefacts.data ? arts.length : null, loading: artefacts.isLoading, tone: pending ? 'gold' : undefined, hint: pending ? `${pending} waiting for you` : 'From training sessions' },
+            { label: 'Memories', icon: <Brain />, value: nMem, loading: memories.isLoading, tone: nMem ? 'violet' : undefined, hint: 'Injected into context' },
+            { label: 'Licences', icon: <ShoppingCart />, value: nLic, loading: licences.isLoading, hint: 'Bought from the exchange' },
+          ]}>
+          <PillTabs<TabKey> ariaLabel="Knowledge sections" className="mt-5" value={tab} onChange={setTab} items={SECTIONS.map((x) => ({
+            value: x.value, label: x.label,
+            count: x.value === 'sources' ? nSources : x.value === 'artefacts' ? (artefacts.data ? arts.length : null) : x.value === 'memories' ? nMem : x.value === 'licensed' ? nLic : null,
+            dot: x.value === 'artefacts' && pending ? 'gold' : undefined,
+          }))} />
+        </Stage>
+      </Block>
+      <Block as="section" className="min-w-0 space-y-4">
+        {tab === 'sources' && <Sources />}
+        {tab === 'search' && <SearchPlayground />}
+        {tab === 'artefacts' && <Artefacts />}
+        {tab === 'memories' && <Memories />}
+        {tab === 'licensed' && <Licensed />}
+        {tab === 'exchange' && <Exchange />}
+      </Block>
+    </PageStagger>
   );
 }
 
@@ -72,19 +94,20 @@ function Sources() {
   return (
     <div className="space-y-4">
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
-        <h2 className="t-h2">Sources</h2>
+        <h2 className="font-display text-lg font-semibold">Sources</h2>
         {can('knowledge.write') && <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreate(true)}>New source</Button>}
       </div>
       {isLoading ? <ListSkeleton /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !sources.length ? (
-        <EmptyState icon={<Library className="h-5 w-5" />} title="No knowledge sources" description="Create a source, then upload documents. Agents retrieve relevant chunks with citations at answer time."
-          action={can('knowledge.write') ? <Button variant="primary" onClick={() => setCreate(true)}>Create a source</Button> : undefined} />
+        <TeaserState seed="kn-sources" icon={<Library />} tone="electric" title="No knowledge sources yet"
+          lede="Create a source, then upload documents. Agents retrieve relevant chunks with citations at answer time."
+          actions={can('knowledge.write') ? <><Button variant="primary" onClick={() => setCreate(true)}>Create a source</Button><Button variant="outline" href="/app/hive">See the Hue Mind map</Button></> : undefined} />
       ) : (
         <>
         <ul className="space-y-3">
           {sources.map((s) => (
-            <li key={s.id} className="hue-panel overflow-hidden">
-              <button className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-ink-850/40" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-hue-md border border-electric/30 bg-electric/10"><BookOpen className="h-4 w-4 text-electric-soft" aria-hidden /></span>
+            <li key={s.id} className={cn(kit.s1, kit.hover, 'overflow-hidden')}>
+              <button className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-white/[0.02]" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
+                <DomainArt seed={s.domainSlug ?? s.id} slug={s.domainSlug} className="h-11 w-11 shrink-0" glyphClassName="!h-[46%] !w-[46%]" />
                 <span className="min-w-0 flex-1"><span className="block truncate font-medium">{s.name}</span><span className="block truncate text-xs text-fg-subtle">{[titleCase(s.type), s.domainSlug ? domainName(s.domainSlug) : null, s.licence || null].filter(Boolean).join(' · ')}</span></span>
                 <Badge>{titleCase(s.visibility)}</Badge>
                 {s.documentsCount != null && <span className="t-num hidden text-xs text-fg-muted sm:inline">{s.documentsCount} doc{s.documentsCount === 1 ? '' : 's'}</span>}
@@ -95,10 +118,11 @@ function Sources() {
         </ul>
         {sources.length < 3 && can('knowledge.write') && !open && (
           <button type="button" onClick={() => setOpen(sources[0]!.id)}
-            className="group flex w-full flex-col items-center justify-center gap-2 rounded-hue-lg border-2 border-dashed border-line/80 px-6 py-10 text-center transition hover:border-electric/50 hover:bg-electric/[0.03]">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl border border-line-strong bg-ink-850 transition group-hover:border-electric/50"><Upload className="h-5 w-5 text-fg-muted group-hover:text-electric-soft" /></span>
-            <span className="text-sm font-medium text-fg">Add a document to {sources[0]!.name}</span>
-            <span className="text-xs text-fg-subtle">Drop {ACCEPT.join(', ')} files or paste text. Agents retrieve it with citations at answer time.</span>
+            className="group relative flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border border-white/[0.09] bg-ink-950/50 px-6 py-10 text-center transition hover:-translate-y-0.5 hover:border-electric/40">
+            <span aria-hidden className="absolute inset-0 opacity-[0.10] transition-opacity group-hover:opacity-20 [mask-image:radial-gradient(at_50%_40%,#000,transparent_75%)]"><HexPattern color="rgb(var(--electric))" /></span>
+            <span className="relative grid h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-ink-850 transition group-hover:scale-105 group-hover:border-electric/50"><Upload className="h-5 w-5 text-electric-soft" /></span>
+            <span className="relative text-sm font-medium text-fg">Add a document to {sources[0]!.name}</span>
+            <span className="relative text-xs text-fg-subtle">Drop {ACCEPT.join(', ')} files or paste text. Agents retrieve it with citations at answer time.</span>
           </button>
         )}
         </>
@@ -159,12 +183,12 @@ function Documents({ source, canWrite }: { source: Source; canWrite: boolean }) 
   const onDrop = (e: DragEvent) => { e.preventDefault(); setDrag(false); if (e.dataTransfer.files.length) void uploadFiles(e.dataTransfer.files); };
 
   return (
-    <div className="space-y-4 border-t border-line/60 p-4">
+    <div className="space-y-4 border-t border-white/[0.06] p-4">
       {canWrite && (
         <>
           <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={onDrop}
-            className={cn('flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center text-sm transition', drag ? 'border-electric bg-electric/5' : 'border-line hover:border-ink-600')}>
-            <Upload className="h-6 w-6 text-fg-muted" aria-hidden />
+            className={cn('flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border p-6 text-center text-sm transition', drag ? 'border-electric/70 bg-electric/[0.06]' : 'border-white/[0.09] bg-ink-950/40 hover:border-electric/40')}>
+            <Upload className="h-6 w-6 text-electric-soft" aria-hidden />
             <span><span className="font-medium text-fg">Drop files</span> or click to browse</span>
             <span className="text-xs text-fg-subtle">{ACCEPT.join(', ')}</span>
             <input type="file" multiple accept={ACCEPT.join(',')} className="sr-only" onChange={(e) => e.target.files && uploadFiles(e.target.files)} disabled={busy === 'up'} />
@@ -252,11 +276,11 @@ function Artefacts() {
   };
   if (isLoading) return <ListSkeleton />;
   if (error) return <ErrorState error={error} onRetry={() => mutate()} />;
-  if (!items.length) return <EmptyState title="No learning artefacts" description="Artefacts are produced during training sessions. You approve what your agent keeps." action={<Button variant="ai" href="/app/marketplace">Find a trainer</Button>} />;
+  if (!items.length) return <TeaserState seed="kn-artefacts" icon={<BookOpen />} tone="violet" title="No learning artefacts yet" lede="Artefacts are produced during training sessions. You approve what your agent keeps." actions={<Button variant="primary" href="/app/marketplace">Find a trainer</Button>} />;
   return (
     <ul className="space-y-3">
       {items.map((a) => (
-        <li key={a.id} className="card p-4">
+        <li key={a.id} className={cn(kit.s1, 'p-5')}>
           <div className="flex flex-wrap items-center gap-2"><LearningTypeBadge type={a.learningType ?? a.type} /><StatusPill status={a.status} /><span className="text-xs text-fg-subtle">{domainName(a.domainSlug)} · {fmtDate(a.createdAt)}</span></div>
           <p className="mt-2 font-medium">{a.title ?? 'Learning artefact'}</p>
           {(a.summary ?? a.content) && <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-sm text-fg-muted">{a.summary ?? a.content}</p>}
@@ -280,15 +304,20 @@ function Memories() {
   const { busy, run } = useAction();
   if (isLoading) return <ListSkeleton />;
   if (error) return <ErrorState error={error} onRetry={() => mutate()} />;
-  if (!items.length) return <EmptyState title="No persistent memories" description="Persistent memories are created from approved learning artefacts and injected into your agent's context." />;
+  if (!items.length) return <TeaserState seed="kn-memories" icon={<Brain />} tone="violet" title="No persistent memories yet" lede="Memories are created from approved learning artefacts and injected into your agent's context." actions={<Button variant="primary" href="/app/marketplace">Find a trainer</Button>} />;
+  const columns: DataColumn<Memory>[] = [
+    { key: 'agent', header: 'Agent', primary: true, className: '!pl-5', sort: (m) => m.agent?.name ?? '', cell: (m) => <span className="flex items-center gap-2.5"><HexAvatar seed={m.agentId ?? m.agent?.name ?? m.id} name={m.agent?.name ?? 'Agent'} size={28} /><span className="truncate text-sm font-medium">{m.agent?.name ?? '—'}</span></span> },
+    { key: 'type', header: 'Type', hideBelow: 'lg', cell: (m) => <LearningTypeBadge type={m.type ?? 'persistent_memory'} /> },
+    { key: 'content', header: 'Memory', cell: (m) => <span className="line-clamp-2 max-w-xl text-sm text-fg-muted">{m.content}</span> },
+    { key: 'at', header: 'Created', align: 'right', sort: (m) => +new Date(m.createdAt), cell: (m) => <span className="whitespace-nowrap text-xs text-fg-subtle">{fmtDate(m.createdAt)}</span> },
+    { key: 'x', header: '', align: 'right', className: '!pr-5', cell: (m) => can('knowledge.write') ? <button className="rounded-lg p-1.5 text-fg-muted transition hover:bg-coral/10 hover:text-coral" aria-label="Delete memory" onClick={(e) => { e.stopPropagation(); setDel(m); }}><Trash2 className="h-4 w-4" /></button> : null },
+  ];
   return (
     <>
-      <div className="card"><Table head={['Agent', 'Type', 'Memory', 'Created', '']}>
-        {items.map((m) => (
-          <tr key={m.id}><Td>{m.agent?.name ?? '—'}</Td><Td><LearningTypeBadge type={m.type ?? 'persistent_memory'} /></Td><Td className="max-w-md"><span className="line-clamp-2">{m.content}</span></Td><Td className="whitespace-nowrap text-fg-muted">{fmtDate(m.createdAt)}</Td>
-            <Td>{can('knowledge.write') && <button className="rounded-lg p-1.5 text-fg-muted hover:text-danger" aria-label="Delete memory" onClick={() => setDel(m)}><Trash2 className="h-4 w-4" /></button>}</Td></tr>
-        ))}
-      </Table></div>
+      <Surface className="overflow-hidden">
+        <PanelHead icon={<Brain />} tone="violet" title="Persistent memories" sub="Injected into your agents' context at answer time" />
+        <DataTable<Memory> columns={columns} rows={items} rowKey={(m) => m.id} caption="Agent memories" />
+      </Surface>
       <ConfirmModal open={!!del} onClose={() => setDel(null)} title="Delete memory?" danger confirmLabel="Delete" loading={busy === 'd'} description="The agent will no longer receive this memory."
         onConfirm={async () => { await run('d', () => api.del(`/knowledge/memories/${del!.id}`), 'Memory deleted'); setDel(null); mutate(); }} />
     </>
@@ -300,11 +329,19 @@ function Licensed() {
   const items = listOf(data);
   if (isLoading) return <ListSkeleton />;
   if (error) return <ErrorState error={error} onRetry={() => mutate()} />;
-  if (!items.length) return <EmptyState icon={<Store className="h-5 w-5" />} title="No licensed knowledge" description="Purchase verified knowledge packs from the Knowledge Exchange to give your agents read access for retrieval." />;
+  if (!items.length) return <TeaserState seed="kn-licences" icon={<ShoppingCart />} title="No licensed knowledge yet" lede="License verified packs from the Knowledge Exchange to give your agents read access for retrieval." />;
+  const columns: DataColumn<Licence>[] = [
+    { key: 'k', header: 'Knowledge', primary: true, className: '!pl-5', sort: (l) => l.listing?.title ?? l.listingTitle ?? '', cell: (l) => <span className="flex items-center gap-3"><DomainArt seed={l.listing?.id ?? l.id} className="h-9 w-9 shrink-0" glyph={false} /><span className="truncate text-sm font-medium">{l.listing?.title ?? l.listingTitle ?? '—'}</span></span> },
+    { key: 'a', header: 'Agent', cell: (l) => <span className="text-sm text-fg-muted">{l.agent?.name ?? 'Organisation'}</span> },
+    { key: 'p', header: 'Price', align: 'right', sort: (l) => l.priceCredits ?? 0, cell: (l) => <span className="whitespace-nowrap font-display text-sm font-semibold tabular-nums text-gold-soft">{fmtCredits(l.priceCredits ?? null)}</span> },
+    { key: 's', header: 'Status', cell: (l) => <StatusPill status={l.status ?? 'active'} /> },
+    { key: 'd', header: 'Purchased', align: 'right', className: '!pr-5', sort: (l) => +new Date(l.createdAt), cell: (l) => <span className="whitespace-nowrap text-xs text-fg-subtle">{fmtDate(l.createdAt)}</span> },
+  ];
   return (
-    <div className="card"><Table head={['Knowledge', 'Agent', 'Price', 'Status', 'Purchased']}>
-      {items.map((l) => <tr key={l.id}><Td className="font-medium">{l.listing?.title ?? l.listingTitle ?? '—'}</Td><Td>{l.agent?.name ?? 'Organisation'}</Td><Td className="text-gold">{fmtCredits(l.priceCredits ?? null)}</Td><Td><StatusPill status={l.status ?? 'active'} /></Td><Td className="text-fg-muted">{fmtDate(l.createdAt)}</Td></tr>)}
-    </Table></div>
+    <Surface className="overflow-hidden">
+      <PanelHead icon={<ShoppingCart />} tone="gold" title="Licensed knowledge" sub="Read access your agents retrieve from" />
+      <DataTable<Licence> columns={columns} rows={items} rowKey={(l) => l.id} caption="Knowledge licences" />
+    </Surface>
   );
 }
 
@@ -322,7 +359,7 @@ function Exchange() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Tabs value={view} onChange={setView} tabs={[{ value: 'browse', label: 'Browse' }, { value: 'mine', label: 'My contributions' }]} className="border-0" />
+        <PillTabs<'browse' | 'mine'> ariaLabel="Exchange view" size="sm" value={view} onChange={setView} items={[{ value: 'browse', label: 'Browse' }, { value: 'mine', label: 'My contributions' }]} />
         {view === 'browse' && <>
           <Input aria-label="Search knowledge" placeholder="Search knowledge…" value={q} onChange={(e) => setQ(e.target.value)} className="sm:ml-auto sm:w-64" />
           <Select aria-label="Domain" value={domain} onChange={(e) => setDomain(e.target.value)} className="sm:w-52"><option value="">All domains</option>{DOMAINS.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}</Select>
@@ -330,18 +367,34 @@ function Exchange() {
         {can('knowledge.publish') && <Button variant="primary" className={view === 'mine' ? 'sm:ml-auto' : ''} icon={<Plus className="h-4 w-4" />} onClick={() => setContribute(true)}>Contribute</Button>}
       </div>
       {isLoading ? <GridSkeleton count={3} itemClassName="h-40" /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !items.length ? (
-        <EmptyState icon={<Store className="h-5 w-5" />} title={view === 'browse' ? 'No verified knowledge listings' : 'No contributions yet'} description={view === 'browse' ? 'Listings appear here after Hue Mind moderation verifies them.' : 'Share verified knowledge and earn IDLE when others license it.'} />
+        <TeaserState seed={`kn-x-${view}`} icon={<Store />} title={view === 'browse' ? 'No verified knowledge listed yet' : 'No contributions yet'}
+          lede={view === 'browse' ? 'Packs appear here after Hue Mind moderation verifies them.' : 'Share verified knowledge and earn IDLE when others license it.'}
+          actions={can('knowledge.publish') ? <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setContribute(true)}>Contribute a pack</Button> : undefined} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((l) => (
-            <article key={l.id} className="card flex flex-col p-4">
-              <div className="flex items-start justify-between gap-2"><p className="font-medium">{l.title}</p>{view === 'mine' ? <StatusPill status={l.moderation ?? l.status ?? 'pending'} /> : l.qualityScore != null && <Badge tone="success">Quality {l.qualityScore.toFixed(0)}</Badge>}</div>
-              <p className="mt-1 line-clamp-3 text-sm text-fg-muted">{l.description}</p>
-              <p className="mt-2 text-xs text-fg-subtle">{[domainName(l.domainSlug), titleCase(l.category), l.licence, l.contributor?.name].filter((x) => x && x !== '—').join(' · ')}</p>
-              <div className="mt-auto flex items-center justify-between pt-4">
-                <span className="font-display text-lg font-semibold text-gold">{fmtCredits(l.priceCredits)}</span>
-                {view === 'browse' ? (can('wallet.purchase') && <Button size="sm" variant="primary" icon={<ShoppingCart className="h-4 w-4" />} onClick={() => setBuy(l)}>License</Button>)
-                  : <span className="text-xs text-fg-muted">{l.salesCount ?? 0} sales · {fmtCredits(l.earnings ?? 0)}</span>}
+            <article key={l.id} className={cn(kit.tile, 'group flex flex-col hover:-translate-y-0.5')}>
+              <span aria-hidden className={kit.spot} />
+              <div className="relative h-[104px] overflow-hidden">
+                <DomainArt seed={l.domainSlug ?? l.id} slug={l.domainSlug} animated rounded={false} className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.04]" />
+                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/30 to-transparent" />
+                <div className="absolute left-3 right-3 top-3 flex items-center gap-2">
+                  {view === 'mine' ? <StatusPill status={l.moderation ?? l.status ?? 'pending'} />
+                    : <span className="inline-flex h-7 items-center gap-1 rounded-full bg-mint/15 px-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-mint backdrop-blur"><BadgeCheck className="h-3.5 w-3.5" />Verified</span>}
+                  {l.qualityScore != null && <span className="ml-auto inline-flex h-7 items-center rounded-full border border-white/15 bg-ink-950/60 px-2.5 font-display text-xs font-semibold tabular-nums text-fg backdrop-blur">Q {l.qualityScore.toFixed(0)}</span>}
+                </div>
+              </div>
+              <div className="flex flex-1 flex-col p-4 pt-3">
+                <p className="line-clamp-2 font-display text-[16px] font-semibold leading-snug">{l.title}</p>
+                <p className="mt-1 line-clamp-2 text-[13px] text-fg-muted">{l.description}</p>
+                <p className="mt-2 truncate text-xs text-fg-subtle">{[domainName(l.domainSlug), titleCase(l.category), l.licence, l.contributor?.name].filter((x) => x && x !== '—').join(' · ')}</p>
+                <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+                  <span className="min-w-0">
+                    <span className="block font-display text-lg font-semibold leading-none tabular-nums text-gold-soft">{fmtCredits(l.priceCredits)}</span>
+                    <span className="mt-1 block text-xs text-fg-subtle">{l.salesCount ?? 0} licence{(l.salesCount ?? 0) === 1 ? '' : 's'} sold{view === 'mine' ? ` · ${fmtCredits(l.earnings ?? 0)} earned` : ''}</span>
+                  </span>
+                  {view === 'browse' && can('wallet.purchase') && <Button size="sm" variant="primary" icon={<ShoppingCart className="h-4 w-4" />} onClick={() => setBuy(l)}>License</Button>}
+                </div>
               </div>
             </article>
           ))}

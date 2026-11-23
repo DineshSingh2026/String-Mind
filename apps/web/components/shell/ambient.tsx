@@ -7,6 +7,7 @@
 import { useEffect } from 'react';
 import { ParticleField } from '@/components/fx';
 import { useReducedMotion } from 'framer-motion';
+import { HexPattern } from '@/components/ui/art';
 
 export function AmbientBackground({ particles, particleColor, ops }: {
   /** 0..1 density; 0/undefined disables the canvas. Callers derive it from real data. */
@@ -15,9 +16,10 @@ export function AmbientBackground({ particles, particleColor, ops }: {
   const reduce = useReducedMotion();
   return (
     <div className="ax-bg" aria-hidden>
-      <div className="ax-bg__blob ax-bg__blob--gold" />
-      <div className="ax-bg__blob ax-bg__blob--blue" />
-      <div className="ax-bg__blob ax-bg__blob--violet" />
+      {/* S0 canvas (Dashboard Language v2 §D): two very slow blooms + a honeycomb masked to the top 600px */}
+      <div className="ambient-bloom absolute -left-[12vw] -top-[18vh] h-[70vh] w-[60vw] rounded-full bg-[radial-gradient(closest-side,rgb(var(--gold)/0.08),transparent)]" />
+      <div className="ambient-bloom ambient-bloom--b absolute -right-[14vw] top-[18vh] h-[80vh] w-[55vw] rounded-full bg-[radial-gradient(closest-side,rgb(var(--violet)/0.06),transparent)]" />
+      <div className="absolute inset-x-0 top-0 h-[600px] overflow-hidden"><HexPattern size={28} opacity={0.03} mask="linear-gradient(to bottom, #000 0%, #000 40%, transparent 100%)" /></div>
       {ops && <><div className="ax-ops-grid" /><div className="ax-scan" /></>}
       {!reduce && !!particles && particles > 0 && <ParticleField density={particles} color={particleColor} className="opacity-60" />}
       <div className="ax-noise" />

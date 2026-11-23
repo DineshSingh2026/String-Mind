@@ -2,7 +2,10 @@
 /** Training documents: curricula trainers uploaded (what they train, what a session includes). Used as session context. */
 import { useEffect, useState } from 'react';
 import { BookOpen, FileText, HardDrive, Users } from 'lucide-react';
-import { Drawer, Skeleton, fmtNumber } from '@/components/ui';
+import {
+  Drawer, Skeleton,
+} from '@/components/ui';
+import { fmtNumber } from '@/components/admin/format';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { useApi } from '@/lib/api';
 import { AdminTable, DetailList, IdCode, Primary, SearchInput, Section, Status, Toolbar, When, usePaged, type Row } from '@/components/admin/ui';

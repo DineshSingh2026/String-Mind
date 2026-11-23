@@ -1,14 +1,15 @@
 /**
  * Shared building blocks for public inner pages (server-safe; composes client FX from '@/components/fx').
- * Every page hero = Aurora + Grid backdrop, WordReveal headline, Reveal-staggered copy, optional data visual.
+ * Every page hero = HiveField tone + grid backdrop, CSS word-stagger headline, Reveal-staggered copy, optional data visual.
  */
 import './pages.css';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { AuroraBackground, GridBackground, GlowDivider, MagneticButton, Reveal, SpotlightCard, WordReveal } from '@/components/fx';
+import { splitWords } from '../living/Words';
+import type { Tone as LivingTone } from '../living/tokens';
 import { cx } from '../primitives';
-import { GradientWords } from './GradientWords';
 
 type Glow = 'gold' | 'electric' | 'violet';
 type Tone = 'gold' | 'electric' | 'violet' | 'success';
@@ -24,32 +25,32 @@ export function HeroEyebrow({ children, tone = 'gold' }: { children: ReactNode; 
   );
 }
 
-/** Cinematic page hero. `title` + optional `accent` (second line, gradient). */
-export function FxHero({ eyebrow, title, accent, accentTone = 'gold', description, actions, visual, palette = 'mixed', align = 'left', className, children, compact }: {
+/**
+ * Cinematic page hero (server component). The h1 words stagger in from CSS on first paint (html[data-anim]; the server
+ * HTML is fully readable without JS), the accent line gets a spectrum sweep, and the section tints the ambient HiveField
+ * (`hue`). Every hero should pass a moving `visual`.
+ */
+export function FxHero({ eyebrow, title, accent, accentTone = 'gold', description, actions, visual, palette = 'mixed', align = 'left', className, children, compact, hue }: {
   eyebrow?: ReactNode; title: string; accent?: string; accentTone?: 'gold' | 'ai'; description?: ReactNode; actions?: ReactNode; visual?: ReactNode;
-  palette?: 'gold' | 'ai' | 'mixed'; align?: 'left' | 'center'; className?: string; children?: ReactNode; compact?: boolean;
+  palette?: 'gold' | 'ai' | 'mixed'; align?: 'left' | 'center'; className?: string; children?: ReactNode; compact?: boolean; hue?: LivingTone;
 }) {
   const center = align === 'center' || !visual;
+  const tone: LivingTone = hue ?? (palette === 'gold' ? 'honey' : palette === 'ai' ? 'violet' : 'magenta');
+  const { out } = splitWords(<>{title}{accent ? <>{' '}<span className="hue-spectrum-text hue-sweep block pb-1">{accent}</span></> : null}</>);
   return (
-    <header className={cx('aix-grain relative isolate overflow-hidden border-b border-line/40', className)}>
-      <AuroraBackground palette={palette} intensity="subtle" className="-z-10" />
-      <GridBackground fade className="-z-10 opacity-70" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-ink-950" />
-      <div className={cx('container-x relative', compact ? 'py-14 sm:py-20' : 'py-16 sm:py-24 lg:py-28', visual && !center && 'grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10')}>
+    <header data-tone={tone} className={cx('relative isolate overflow-x-clip border-b border-white/[0.06]', className)}>
+      <GridBackground fade className="-z-10 opacity-40" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[80%] bg-[radial-gradient(55%_70%_at_30%_0%,rgb(var(--tone-rgb)/0.10),transparent_70%)] transition-[background] duration-700" />
+      <div className={cx('container-x relative 2xl:max-w-[1360px]', compact ? 'py-12 sm:py-16' : 'py-14 sm:py-20 lg:py-24', visual && !center && 'grid items-center gap-12 lg:grid-cols-[1fr_1fr] lg:gap-14')}>
         <div className={cx(center ? 'mx-auto max-w-3xl text-center' : 'max-w-2xl')}>
-          {eyebrow && <Reveal><HeroEyebrow tone={accentTone === 'ai' ? 'electric' : 'gold'}>{eyebrow}</HeroEyebrow></Reveal>}
-          <h1 className="mt-6 text-[40px] font-semibold leading-[1.04] tracking-[-0.025em] text-fg sm:text-6xl lg:text-[68px]">
-            <WordReveal text={title} />
-            {accent && (
-              <span className="mt-1 block"><GradientWords text={accent} tone={accentTone} delay={0.25} /></span>
-            )}
-          </h1>
-          {description && <Reveal delay={0.35}><p className={cx('mt-6 text-base leading-relaxed text-fg-muted sm:text-lg', center && 'mx-auto max-w-2xl')}>{description}</p></Reveal>}
-          {actions && <Reveal delay={0.5}><div className={cx('mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap', center ? 'items-center sm:justify-center' : 'items-start')}>{actions}</div></Reveal>}
-          {children && <Reveal delay={0.6}><div className="mt-10">{children}</div></Reveal>}
+          {eyebrow && <div className="hue-fade-in" style={{ ['--d0' as string]: '-260ms' }}><HeroEyebrow tone={accentTone === 'ai' ? 'electric' : 'gold'}>{eyebrow}</HeroEyebrow></div>}
+          <h1 className="hue-words mt-6 font-display text-[40px] font-semibold leading-[1.04] tracking-[-0.03em] text-fg sm:text-6xl lg:text-[64px]">{out}</h1>
+          {description && <p className={cx('hue-fade-in mt-6 text-base leading-relaxed text-fg-muted sm:text-lg', center && 'mx-auto max-w-2xl')} style={{ ['--d0' as string]: '80ms' }}>{description}</p>}
+          {actions && <div className={cx('hue-fade-in mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap', center ? 'items-center sm:justify-center' : 'items-start')} style={{ ['--d0' as string]: '200ms' }}>{actions}</div>}
+          {children && <div className="hue-fade-in mt-10" style={{ ['--d0' as string]: '300ms' }}>{children}</div>}
         </div>
-        {visual && !center && <Reveal delay={0.25} className="relative min-w-0">{visual}</Reveal>}
-        {visual && center && <Reveal delay={0.4} className="relative mx-auto mt-14 max-w-5xl">{visual}</Reveal>}
+        {visual && !center && <div className="hue-fade-in relative min-w-0" style={{ ['--d0' as string]: '120ms' }}>{visual}</div>}
+        {visual && center && <div className="hue-fade-in relative mx-auto mt-14 max-w-5xl" style={{ ['--d0' as string]: '300ms' }}>{visual}</div>}
       </div>
     </header>
   );

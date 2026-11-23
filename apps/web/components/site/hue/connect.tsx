@@ -5,7 +5,7 @@
  * Signed in  → go to the connect flow directly.
  */
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { PointerEvent as RPointerEvent, ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useApi } from '@/lib/api';
 import { CONNECT_PATH, REGISTER_CONNECT_HREF } from '../content';
@@ -21,6 +21,20 @@ export function useConnectHref() {
   return signedIn ? CONNECT_PATH : REGISTER_CONNECT_HREF;
 }
 
+/** Magnetic pull (≤ max px) via the CSS `translate` property, so it composes with the press `scale`. Mouse only. */
+export function magnet(max = 6) {
+  return {
+    onPointerMove: (e: RPointerEvent<HTMLElement>) => {
+      if (e.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const el = e.currentTarget; const r = el.getBoundingClientRect();
+      const dx = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * max;
+      const dy = ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * max;
+      el.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
+    },
+    onPointerLeave: (e: RPointerEvent<HTMLElement>) => { e.currentTarget.style.translate = '0px 0px'; },
+  };
+}
+
 const SIZE = {
   sm: 'h-9 px-4 text-sm',
   md: 'h-11 px-5 text-[15px]',
@@ -33,25 +47,25 @@ export function ConnectButton({ size = 'lg', label = 'Connect your agent', class
 }) {
   const href = useConnectHref();
   return (
-    <Link href={href} onClick={onClick}
+    <Link href={href} onClick={onClick} {...magnet(6)}
       className={cx(
-        'hue-cta group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full font-semibold text-ink-950 transition',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950',
+        'hue-cta hue-magnet group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full font-semibold text-ink-950',
+        'focus-visible:outline-none',
         SIZE[size], full && 'w-full', className,
       )}>
       <span aria-hidden className="hue-cta-shine absolute inset-0" />
       <span className="relative">{label}</span>
-      {icon && <ArrowRight aria-hidden className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />}
+      {icon && <ArrowRight aria-hidden className="relative h-4 w-4 transition-transform duration-200 group-hover:translate-x-[3px]" />}
     </Link>
   );
 }
 
 export function GhostLink({ href, children, size = 'lg', className }: { href: string; children: ReactNode; size?: keyof typeof SIZE; className?: string }) {
   return (
-    <Link href={href}
+    <Link href={href} {...magnet(4)}
       className={cx(
-        'group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.03] font-medium text-fg backdrop-blur transition hover:border-white/25 hover:bg-white/[0.07]',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950',
+        'hue-ghost hue-magnet group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border bg-white/[0.03] font-medium text-fg backdrop-blur',
+        'focus-visible:outline-none',
         SIZE[size], className,
       )}>
       {children}

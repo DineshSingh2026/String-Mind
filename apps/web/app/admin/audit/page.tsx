@@ -2,7 +2,10 @@
 /** Audit log: append-only record of security-relevant and administrative actions (GET /admin/audit). */
 import { useState } from 'react';
 import { ScrollText } from 'lucide-react';
-import { Drawer, SegmentedControl, cn } from '@/components/ui';
+import {
+  Drawer, cn,
+} from '@/components/ui';
+import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader } from '@/components/admin/deck';
 import { AdminTable, DetailList, IdCode, JsonBlock, Primary, SearchInput, Section, Status, Toolbar, When, humanize, type Row } from '@/components/admin/ui';
 
