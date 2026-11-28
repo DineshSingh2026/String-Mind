@@ -1,0 +1,18 @@
+export default [
+  { id: 'limit-zero-allowed', fn: 'LruCache', find: 'limit < 1', replace: 'limit < 0' },
+  { id: 'limit-integer-check', fn: 'LruCache', find: '!Number.isInteger(limit) || ', replace: '' },
+  { id: 'default-ttl', fn: 'LruCache', find: 'ttlMs = Infinity', replace: 'ttlMs = 0' },
+  { id: 'size-wrong', fn: 'LruCache', find: 'return this.map.size;\n  }\n\n  set', replace: 'return this.limit;\n  }\n\n  set' },
+  { id: 'eviction-boundary', fn: 'LruCache', find: 'this.map.size > this.limit', replace: 'this.map.size >= this.limit' },
+  { id: 'overwrite-not-refreshed', fn: 'LruCache', find: 'if (this.map.has(key)) this.map.delete(key);\n', replace: '' },
+  { id: 'evict-newest', fn: 'LruCache', find: 'this.map.delete(this.map.keys().next().value)', replace: 'this.map.delete([...this.map.keys()].pop())' },
+  { id: 'expiry-ignores-ttl', fn: 'LruCache', find: 'this.now() + this.ttlMs', replace: 'this.now()' },
+  { id: 'miss-returns-null', fn: 'LruCache', find: 'if (!entry) return undefined;', replace: 'if (!entry) return null;' },
+  { id: 'expiry-boundary', fn: 'LruCache', find: 'entry.expires <= this.now()', replace: 'entry.expires < this.now()' },
+  { id: 'expired-not-removed', fn: 'LruCache', find: '      this.map.delete(key);\n      return undefined;', replace: '      return undefined;' },
+  { id: 'get-not-recency', fn: 'LruCache', find: '    this.map.delete(key);\n    this.map.set(key, entry);\n', replace: '' },
+  { id: 'has-ignores-expiry', fn: 'LruCache', find: 'return this.get(key) !== undefined;', replace: 'return this.map.has(key);' },
+  { id: 'delete-return', fn: 'LruCache', find: 'return this.map.delete(key);\n  }\n\n  clear', replace: 'this.map.delete(key);\n    return true;\n  }\n\n  clear' },
+  { id: 'clear-noop', fn: 'LruCache', find: 'this.map.clear();', replace: '' },
+  { id: 'set-not-chainable', fn: 'LruCache', find: '    return this;\n  }\n\n  get(key)', replace: '    return undefined;\n  }\n\n  get(key)' },
+];

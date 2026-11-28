@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "StringMind - Agent Intelligence Exchange",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": ["packages/*", "apps/*", "tools/master-data"],
   "scripts": {
     "dev": "concurrently -n api,web -c yellow,cyan \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "npm run dev -w @aix/api",

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crumb &amp; Crust Bakery: order fresh bread for pickup</title>
+<style>
+  :root {
+    --color-bg: #fffaf3;
+    --color-surface: #ffffff;
+    --color-text: #2b1d12;
+    --color-muted: #5c4a3b;
+    --color-brand: #8a3b12;
+    --color-brand-strong: #6b2c0b;
+    --color-on-brand: #ffffff;
+    --color-border: #b9a594;
+    --color-focus: #1d4ed8;
+    --color-error: #b42318;
+    --color-error-bg: #fdecea;
+    --color-disabled: #e7e0d8;
+    --color-disabled-text: #5f544b;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
+    --radius: 8px;
+    --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --text-sm: 14px;
+    --text-base: 16px;
+    --text-lg: 20px;
+    --text-xl: 28px;
+    --text-2xl: 36px;
+    --shadow: 0 1px 2px rgba(43, 29, 18, 0.12);
+    --duration: 160ms;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: var(--font-body); font-size: var(--text-base); line-height: 1.5; color: var(--color-text); background: var(--color-bg); }
+  a { color: var(--color-brand-strong); }
+  :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 var(--space-4); }
+  header { background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); padding-top: var(--space-3); padding-bottom: var(--space-3); }
+  .brand { font-size: var(--text-lg); font-weight: 700; color: var(--color-text); text-decoration: none; display: inline-block; padding: var(--space-2) 0; }
+  nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; }
+  nav a { display: inline-block; padding: var(--space-2) var(--space-3); border-radius: var(--radius); text-decoration: none; color: var(--color-text); min-height: 44px; line-height: 28px; }
+  nav a:hover { background: var(--color-disabled); }
+  nav a[aria-current="page"] { color: var(--color-brand-strong); font-weight: 700; }
+  .hero { padding-top: var(--space-12); padding-bottom: var(--space-12); }
+  h1 { font-size: var(--text-2xl); line-height: 1.2; margin: 0 0 var(--space-4); }
+  h2 { font-size: var(--text-xl); line-height: 1.25; margin: 0 0 var(--space-4); }
+  h3 { font-size: var(--text-lg); margin: 0 0 var(--space-2); }
+  .lead { font-size: var(--text-lg); color: var(--color-muted); margin: 0 0 var(--space-6); max-width: 60ch; }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: var(--space-2) var(--space-6); border-radius: var(--radius); border: 2px solid var(--color-brand); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; transition: background-color var(--duration) ease, transform var(--duration) ease; }
+  .btn-primary { background: var(--color-brand); color: var(--color-on-brand); }
+  .btn-primary:hover { background: var(--color-brand-strong); }
+  .btn-secondary { background: var(--color-surface); color: var(--color-brand-strong); }
+  .btn-secondary:hover { background: var(--color-bg); }
+  .btn:active { transform: translateY(1px); }
+  .btn:focus { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  .btn:disabled, .btn[aria-disabled="true"] { background: var(--color-disabled); color: var(--color-disabled-text); border-color: var(--color-disabled); cursor: not-allowed; }
+  section { padding-top: var(--space-8); padding-bottom: var(--space-8); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4); }
+  .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-4); box-shadow: var(--shadow); }
+  .card p { margin: 0 0 var(--space-3); color: var(--color-muted); }
+  .price { font-weight: 700; color: var(--color-text); }
+  form { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-6); max-width: 560px; }
+  .field { margin-bottom: var(--space-4); }
+  label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
+  input, select { width: 100%; min-height: 44px; padding: var(--space-2) var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-muted); border-radius: var(--radius); }
+  input:hover, select:hover { border-color: var(--color-text); }
+  input:focus, select:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+  input[aria-invalid="true"], input:invalid:not(:placeholder-shown) { border-color: var(--color-error); background: var(--color-error-bg); }
+  .hint { font-size: var(--text-sm); color: var(--color-muted); margin: var(--space-1) 0 0; }
+  .error { font-size: var(--text-sm); color: var(--color-error); margin: var(--space-1) 0 0; font-weight: 600; }
+  footer { border-top: 1px solid var(--color-border); background: var(--color-surface); padding-top: var(--space-6); padding-bottom: var(--space-6); color: var(--color-muted); }
+  footer p { margin: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top">Crumb &amp; Crust</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="#top" aria-current="page">Home</a></li>
+        <li><a href="#menu">Menu</a></li>
+        <li><a href="#order">Order</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="top">
+  <div class="wrap hero">
+    <h1>Fresh bread, baked before sunrise</h1>
+    <p class="lead">Order today's loaves and pastries online and pick them up warm from our shop on Mill Street.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="#order">Order for pickup</a>
+      <a class="btn btn-secondary" href="#menu">See today's menu</a>
+    </div>
+  </div>
+  <section id="menu" aria-labelledby="menu-title">
+    <div class="wrap">
+      <h2 id="menu-title">Today's menu</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>Country sourdough</h3>
+          <p>Slow-fermented for 36 hours with a crackling crust.</p>
+          <p class="price">$7.50</p>
+        </article>
+        <article class="card">
+          <h3>Seeded rye</h3>
+          <p>Dark rye with sunflower, flax and caraway seeds.</p>
+          <p class="price">$8.00</p>
+        </article>
+        <article class="card">
+          <h3>Butter croissant</h3>
+          <p>Laminated by hand with cultured butter, 27 layers.</p>
+          <p class="price">$3.75</p>
+        </article>
+      </div>
+    </div>
+  </section>
+  <section id="order" aria-labelledby="order-title">
+    <div class="wrap">
+      <h2 id="order-title">Order for pickup</h2>
+      <form novalidate>
+        <div class="field">
+          <label for="name">Full name</label>
+          <input id="name" name="name" autocomplete="name" required placeholder=" ">
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required aria-invalid="true" aria-describedby="email-error" value="sam@" placeholder=" ">
+          <p class="error" id="email-error">Enter a full email address, for example sam@example.com.</p>
+        </div>
+        <div class="field">
+          <label for="time">Pickup time</label>
+          <select id="time" name="time">
+            <option>7:00 to 8:00</option>
+            <option>8:00 to 9:00</option>
+            <option>9:00 to 10:00</option>
+          </select>
+          <p class="hint">We hold orders for two hours after the pickup window.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">Place order</button>
+          <button class="btn btn-secondary" type="button" disabled>Save for later</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <p>Crumb &amp; Crust Bakery, 14 Mill Street. Open daily 7:00 to 15:00.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -132,7 +132,8 @@ describe('Hue Evaluation flow (API agent)', () => {
   it('discovers domains without claims, screens every domain in batches, deep-examines the best, scores per domain', async () => {
     const owner = await createUserDirect();
     // claimedDomains is ignored: it claims design, but its description and the exam say finance
-    const ag = await makeSyncAgent(owner, 'Ledger Pro', { description: 'Helps with corporate finance, budgeting and valuation', claimedDomains: ['design'] });
+    // opted in to automatic runs, so the 24 h rule for automatic triggers is what is tested below (missing = off)
+    const ag = await makeSyncAgent(owner, 'Ledger Pro', { description: 'Helps with corporate finance, budgeting and valuation', claimedDomains: ['design'], permissions: { autoEvaluate: true } });
     const disc = await discoverCandidates(ag);
     expect(disc.candidates.map((c) => c.slug).sort()).toEqual(['design', 'finance', 'legal-compliance', 'marketing']);
     expect(disc.candidates[0]!.slug).toBe('finance');
@@ -273,6 +274,35 @@ describe('Hue Evaluation flow (API agent)', () => {
     expect(cancel.body.status).toBe('cancelled');
     await drain(400);
   });
+
+  it('treats a missing per-agent setting as OFF everywhere, and saving the public profile never flips it', async () => {
+    const owner = await createUserDirect();
+    // agent created before the setting existed: no autoEvaluate key at all
+    const legacy = await makeSyncAgent(owner, 'Legacy NoKey', { permissions: {} });
+    expect(await startHueEvaluation(legacy.id, { trigger: 'connect' })).toMatchObject({ started: false, code: 'opted_out' });
+    expect(await startHueEvaluation(legacy.id, { trigger: 'memory_sync' })).toMatchObject({ started: false, code: 'opted_out' });
+    expect((await owner.request('GET', `/agents/${legacy.id}`)).body.permissions.autoEvaluate).toBe(false);
+    expect((await owner.request('GET', `/agents/${legacy.id}/evaluation`)).body.autoEvaluate).toBe(false);
+    expect((await owner.request('GET', `/pro-exams/auto-evaluate/${legacy.id}`)).body.enabled).toBe(false);
+
+    const perms = { publicProfile: false, allowTraining: false, allowLearning: true, shareKnowledge: false, allowOwnerIntervention: true, dataSharing: 'artefacts_only', allowedDomains: [] };
+    const autoOf = async (id: string) => ((await database.select().from(schema.agents).where(eq(schema.agents.id, id)))[0]!.permissions as any).autoEvaluate;
+    // saving permissions without the key keeps it off, and unpublishing keeps it off
+    expect((await owner.request('PUT', `/agents/${legacy.id}/permissions`, perms)).status).toBe(200);
+    expect(await autoOf(legacy.id)).toBe(false);
+    expect((await owner.request('POST', `/agents/${legacy.id}/publish`, { isPublic: false })).status).toBe(200);
+    expect(await autoOf(legacy.id)).toBe(false);
+
+    // an owner who opted in keeps it on when the profile settings are saved or the agent is unpublished
+    const optIn = await makeSyncAgent(owner, 'Opted In', { permissions: { autoEvaluate: true } });
+    expect((await owner.request('PUT', `/agents/${optIn.id}/permissions`, { ...perms, allowTraining: true })).status).toBe(200);
+    expect(await autoOf(optIn.id)).toBe(true);
+    expect((await owner.request('POST', `/agents/${optIn.id}/publish`, { isPublic: false })).status).toBe(200);
+    expect(await autoOf(optIn.id)).toBe(true);
+    // only an explicit value changes it
+    expect((await owner.request('PUT', `/agents/${optIn.id}/permissions`, { ...perms, autoEvaluate: false })).status).toBe(200);
+    expect(await autoOf(optIn.id)).toBe(false);
+  });
 });
 
 describe('Hue Evaluation on prompt-connect: memory first', () => {
@@ -283,6 +313,10 @@ describe('Hue Evaluation on prompt-connect: memory first', () => {
     const created = await owner.request('POST', '/agents', { name: 'Inbox Analyst', providerSlug: 'prompt-connect', connection: { method: 'prompt' } });
     expect(created.status).toBe(201);
     const agentId = created.body.id as string;
+    // Automatic evaluation is off by default (owner decision 2026-11-28): a new agent starts off, and the owner opts in.
+    const before = (await owner.request('GET', `/agents/${agentId}`)).body.permissions;
+    expect(before.autoEvaluate).toBe(false);
+    expect((await owner.request('PUT', `/agents/${agentId}/permissions`, { ...before, autoEvaluate: true })).status).toBe(200);
     const c = await agentReq(null, 'POST', '/agent-api/claim', { claimCode: created.body.connect.claimCode });
     const token = c.body.agentToken as string;
     const batch = await agentReq(token, 'GET', '/agent-api/tasks?limit=50');

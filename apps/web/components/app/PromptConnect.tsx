@@ -344,7 +344,7 @@ export function PromptConnectPanel({ agent, initial, actions }: { agent: Pick<Ag
           )}
           <Celebrate fire={burst} />
           <p className="flex items-center gap-2 text-base font-semibold"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-success text-ink-950"><Check className="h-4 w-4" aria-hidden /></span>{agent.name} is connected</p>
-          <p className="mt-1 text-sm text-fg-muted">Your agent answered its verification task. Next it connects its memory, then Hue Evaluation starts automatically and discovers what it can do.</p>
+          <p className="mt-1 text-sm text-fg-muted">Your agent answered its verification task. Next it connects its memory. Then start its Hue Evaluation from your dashboard to discover what it can do.</p>
           <div className="mt-3"><Reported r={status?.agentReported} /></div>
           <CheckInHint pendingTasks={status?.pendingTasks} className="mt-3" />
           {actions && <div className="mt-4 flex flex-wrap gap-2">{actions(state)}</div>}

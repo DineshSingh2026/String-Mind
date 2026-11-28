@@ -1,0 +1,18 @@
+export default [
+  { id: 'capacity-zero-allowed', fn: 'TokenBucket', find: '!(capacity > 0)', replace: '!(capacity >= 0)' },
+  { id: 'refill-zero-allowed', fn: 'TokenBucket', find: '!(refillPerSec > 0)', replace: '!(refillPerSec >= 0)' },
+  { id: 'starts-empty', fn: 'TokenBucket', find: 'this.tokens = capacity;', replace: 'this.tokens = 0;' },
+  { id: 'clock-backwards', fn: 'TokenBucket', find: 'Math.max(0, t - this.last)', replace: '(t - this.last)' },
+  { id: 'ms-to-sec', fn: 'TokenBucket', find: '/ 1000;\n    this.tokens', replace: '/ 100;\n    this.tokens' },
+  { id: 'cap-ignored', fn: 'TokenBucket', find: 'Math.min(this.capacity,', replace: 'Math.max(this.capacity,' },
+  { id: 'last-not-updated', fn: 'TokenBucket', find: '    this.last = t;\n', replace: '' },
+  { id: 'zero-take-allowed', fn: 'TokenBucket', find: 'n < 1)', replace: 'n < 0)' },
+  { id: 'fractional-take-allowed', fn: 'TokenBucket', find: '!Number.isInteger(n) || ', replace: '' },
+  { id: 'exact-balance-rejected', fn: 'TokenBucket', find: 'this.tokens < n)', replace: 'this.tokens <= n)' },
+  { id: 'take-one-only', fn: 'TokenBucket', find: 'this.tokens -= n;', replace: 'this.tokens -= 1;' },
+  { id: 'reject-returns-true', fn: 'TokenBucket', find: 'this.tokens < n) return false;', replace: 'this.tokens < n) return true;' },
+  { id: 'default-take-two', fn: 'TokenBucket', find: 'tryTake(n = 1)', replace: 'tryTake(n = 2)' },
+  { id: 'retry-boundary', fn: 'TokenBucket', find: 'this.tokens >= n) return 0;', replace: 'this.tokens > n) return 0;' },
+  { id: 'retry-floor', fn: 'TokenBucket', find: 'Math.ceil(', replace: 'Math.floor(' },
+  { id: 'retry-sign', fn: 'TokenBucket', find: '(n - this.tokens) / this.refillPerSec', replace: '(n + this.tokens) / this.refillPerSec' },
+];

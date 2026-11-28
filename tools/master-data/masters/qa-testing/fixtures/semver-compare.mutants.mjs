@@ -1,0 +1,18 @@
+export default [
+  { id: 'regex-unanchored', fn: 'parseVersion', find: '/^(\\d+)', replace: '/(\\d+)' },
+  { id: 'minor-from-wrong-group', fn: 'parseVersion', find: 'minor: +m[2]', replace: 'minor: +m[3]' },
+  { id: 'prerelease-dropped', fn: 'parseVersion', find: "m[4] ? m[4].split('.') : []", replace: '[]' },
+  { id: 'numeric-below-alpha', fn: 'compareVersions', find: 'if (an) return -1;', replace: 'if (an) return 1;' },
+  { id: 'alpha-above-numeric', fn: 'compareVersions', find: 'if (bn) return 1;', replace: 'if (bn) return -1;' },
+  { id: 'lexical-order', fn: 'compareVersions', find: 'return a < b ? -1 : a > b ? 1 : 0;', replace: 'return a < b ? 1 : a > b ? -1 : 0;' },
+  { id: 'numeric-order-reversed', fn: 'compareVersions', find: 'Number(a) - Number(b)', replace: 'Number(b) - Number(a)' },
+  { id: 'core-order-reversed', fn: 'compareVersions', find: 'a[k] < b[k] ? -1 : 1', replace: 'a[k] < b[k] ? 1 : -1' },
+  { id: 'release-vs-prerelease-a', fn: 'compareVersions', find: 'if (a.pre.length === 0) return 1;', replace: 'if (a.pre.length === 0) return -1;' },
+  { id: 'release-vs-prerelease-b', fn: 'compareVersions', find: 'if (b.pre.length === 0) return -1;', replace: 'if (b.pre.length === 0) return 1;' },
+  { id: 'min-to-max', fn: 'compareVersions', find: 'Math.min(a.pre.length', replace: 'Math.max(a.pre.length' },
+  { id: 'prerelease-length-tiebreak', fn: 'compareVersions', find: 'return Math.sign(a.pre.length - b.pre.length);', replace: 'return 0;' },
+  { id: 'bump-major-minor-reset', fn: 'bump', find: '`${v.major + 1}.0.0`', replace: '`${v.major + 1}.${v.minor}.0`' },
+  { id: 'bump-minor-patch-reset', fn: 'bump', find: '`${v.major}.${v.minor + 1}.0`', replace: '`${v.major}.${v.minor + 1}.${v.patch}`' },
+  { id: 'bump-patch-step', fn: 'bump', find: 'v.patch + 1}`', replace: 'v.patch + 2}`' },
+  { id: 'bump-unknown-level', fn: 'bump', find: 'throw new RangeError(`unknown level: ${level}`);', replace: 'return version;' },
+];

@@ -1,0 +1,1133 @@
+openapi: 3.1.0
+info:
+  title: Clinic Scheduler API
+  version: 1.0.0
+  summary: Appointment booking for small clinics.
+  description: |-
+    Create and manage appointments, practitioners and services.
+
+    Versioning: the major version is part of the URL (`/v1`). Breaking changes ship under a new major version; deprecated operations are announced at least 6 months before removal via the `Sunset` header.
+
+    Rate limits: 100 requests per minute per token. Retry after the number of seconds in `Retry-After` when you receive 429.
+  contact:
+    name: Clinic Scheduler API Support
+    url: https://example.com/support
+    email: api@example.com
+  license:
+    name: Apache 2.0
+    identifier: Apache-2.0
+servers:
+  - url: https://api.example.com/v1
+    description: Production
+  - url: https://sandbox.example.com/v1
+    description: Sandbox
+tags:
+  - name: Appointments
+    description: Booking, rescheduling and cancelling appointments.
+  - name: Practitioners
+    description: Clinicians who can be booked.
+  - name: Services
+    description: Bookable services and their prices.
+security: &a1
+  - bearerAuth: []
+paths:
+  /appointments:
+    get:
+      tags:
+        - Appointments
+      operationId: listAppointments
+      summary: List appointments
+      description: Returns appointments visible to the caller, newest first by default, one page at a time.
+      security: *a1
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/PageToken"
+        - $ref: "#/components/parameters/SortParam"
+        - $ref: "#/components/parameters/StatusFilter"
+        - $ref: "#/components/parameters/PractitionerFilter"
+        - $ref: "#/components/parameters/FromFilter"
+      responses:
+        "200":
+          description: A page of results.
+          headers: &a6
+            RateLimit-Limit: &a2
+              $ref: "#/components/headers/RateLimitLimit"
+            RateLimit-Remaining: &a3
+              $ref: "#/components/headers/RateLimitRemaining"
+            RateLimit-Reset: &a4
+              $ref: "#/components/headers/RateLimitReset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentPage"
+              example:
+                items:
+                  - &a5
+                    id: apt_01HZX3K9
+                    status: confirmed
+                    practitionerId: prc_7731
+                    serviceId: svc_checkup
+                    patientName: Maria Lopez
+                    startsAt: 2026-12-03T09:30:00Z
+                    durationMinutes: 30
+                    notes: First visit
+                    createdAt: 2026-11-28T10:12:00Z
+                    updatedAt: 2026-11-28T10:12:00Z
+                nextPageToken: eyJvIjoyMH0
+                totalSize: 1
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Appointments
+      operationId: createAppointment
+      summary: Book an appointment
+      description: Creates an appointment in the confirmed state. Send an Idempotency-Key so that retries never double-book; keys are remembered for 24 hours.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentCreate"
+            example:
+              practitionerId: prc_7731
+              serviceId: svc_checkup
+              patientName: Maria Lopez
+              startsAt: 2026-12-03T09:30:00Z
+              notes: First visit
+      responses:
+        "201":
+          description: Appointment created.
+          headers:
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            RateLimit-Limit: *a2
+            RateLimit-Remaining: *a3
+            RateLimit-Reset: *a4
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+              example: *a5
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/InternalError"
+  /appointments/{appointmentId}:
+    parameters:
+      - $ref: "#/components/parameters/AppointmentId"
+    get:
+      tags:
+        - Appointments
+      operationId: getAppointment
+      summary: Get an appointment
+      description: Returns one appointment together with its current ETag.
+      responses:
+        "200":
+          description: The appointment.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+            RateLimit-Limit: *a2
+            RateLimit-Remaining: *a3
+            RateLimit-Reset: *a4
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+              example: *a5
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Appointments
+      operationId: updateAppointment
+      summary: Reschedule or amend an appointment
+      description: Partial update (JSON merge patch). Requires If-Match with the ETag from the last read so concurrent edits are detected.
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/AppointmentUpdate"
+            example:
+              startsAt: 2026-12-04T10:00:00Z
+      responses:
+        "200":
+          description: The updated appointment.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+            RateLimit-Limit: *a2
+            RateLimit-Remaining: *a3
+            RateLimit-Reset: *a4
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+              example:
+                id: apt_01HZX3K9
+                status: confirmed
+                practitionerId: prc_7731
+                serviceId: svc_checkup
+                patientName: Maria Lopez
+                startsAt: 2026-12-04T10:00:00Z
+                durationMinutes: 30
+                notes: First visit
+                createdAt: 2026-11-28T10:12:00Z
+                updatedAt: 2026-11-28T10:12:00Z
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags:
+        - Appointments
+      operationId: deleteAppointment
+      summary: Delete an appointment record
+      description: Permanently removes a cancelled appointment. Confirmed appointments must be cancelled first.
+      responses:
+        "204":
+          description: Deleted.
+          headers: *a6
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/InternalError"
+  /appointments/{appointmentId}/cancellation:
+    parameters:
+      - $ref: "#/components/parameters/AppointmentId"
+    post:
+      tags:
+        - Appointments
+      operationId: cancelAppointment
+      summary: Cancel an appointment
+      description: Moves the appointment to the cancelled state and frees the slot. Idempotent when the same Idempotency-Key is replayed.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancellationRequest"
+            example:
+              reason: patient-request
+      responses:
+        "200":
+          description: The cancelled appointment.
+          headers: *a6
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+              example:
+                id: apt_01HZX3K9
+                status: cancelled
+                practitionerId: prc_7731
+                serviceId: svc_checkup
+                patientName: Maria Lopez
+                startsAt: 2026-12-03T09:30:00Z
+                durationMinutes: 30
+                notes: First visit
+                createdAt: 2026-11-28T10:12:00Z
+                updatedAt: 2026-11-28T10:12:00Z
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/InternalError"
+  /practitioners:
+    get:
+      tags:
+        - Practitioners
+      operationId: listPractitioners
+      summary: List practitioners
+      description: Returns practitioners, optionally only active ones.
+      security: *a1
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/PageToken"
+        - $ref: "#/components/parameters/SortParam"
+        - $ref: "#/components/parameters/ActiveFilter"
+      responses:
+        "200":
+          description: A page of results.
+          headers: *a6
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PractitionerPage"
+              example:
+                items:
+                  - &a7
+                    id: prc_7731
+                    displayName: Dr. Amara Okafor
+                    specialty: general-practice
+                    active: true
+                    createdAt: 2026-01-15T08:00:00Z
+                    updatedAt: 2026-06-01T12:00:00Z
+                nextPageToken: null
+                totalSize: 1
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Practitioners
+      operationId: createPractitioner
+      summary: Add a practitioner
+      description: Registers a new practitioner. Administrators only.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PractitionerCreate"
+            example:
+              displayName: Dr. Amara Okafor
+              specialty: general-practice
+      responses:
+        "201":
+          description: Practitioner created.
+          headers:
+            Location:
+              $ref: "#/components/headers/Location"
+            RateLimit-Limit: *a2
+            RateLimit-Remaining: *a3
+            RateLimit-Reset: *a4
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Practitioner"
+              example: *a7
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/InternalError"
+  /practitioners/{practitionerId}:
+    parameters:
+      - $ref: "#/components/parameters/PractitionerId"
+    get:
+      tags:
+        - Practitioners
+      operationId: getPractitioner
+      summary: Get a practitioner
+      description: Returns one practitioner and the current ETag.
+      responses:
+        "200":
+          description: The practitioner.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+            RateLimit-Limit: *a2
+            RateLimit-Remaining: *a3
+            RateLimit-Reset: *a4
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Practitioner"
+              example: *a7
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Practitioners
+      operationId: updatePractitioner
+      summary: Update a practitioner
+      description: Partial update; requires If-Match.
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/PractitionerUpdate"
+            example:
+              active: false
+      responses:
+        "200":
+          description: The updated practitioner.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+            RateLimit-Limit: *a2
+            RateLimit-Remaining: *a3
+            RateLimit-Reset: *a4
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Practitioner"
+              example:
+                id: prc_7731
+                displayName: Dr. Amara Okafor
+                specialty: general-practice
+                active: false
+                createdAt: 2026-01-15T08:00:00Z
+                updatedAt: 2026-06-01T12:00:00Z
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/InternalError"
+  /services:
+    get:
+      tags:
+        - Services
+      operationId: listServices
+      summary: List services
+      description: Returns bookable services with their prices.
+      security: *a1
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/PageToken"
+        - $ref: "#/components/parameters/SortParam"
+        - $ref: "#/components/parameters/NameFilter"
+      responses:
+        "200":
+          description: A page of results.
+          headers: *a6
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServicePage"
+              example:
+                items:
+                  - &a8
+                    id: svc_checkup
+                    name: General check-up
+                    durationMinutes: 30
+                    price:
+                      amount: 6500
+                      currency: EUR
+                nextPageToken: null
+                totalSize: 1
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/InternalError"
+  /services/{serviceId}:
+    get:
+      tags:
+        - Services
+      operationId: getService
+      summary: Get a service
+      description: Returns one service.
+      parameters:
+        - $ref: "#/components/parameters/ServiceId"
+      responses:
+        "200":
+          description: The service.
+          headers: *a6
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Service"
+              example: *a8
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/InternalError"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OAuth 2.0 access token sent as a bearer token.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique client-generated key (UUID). A replay within 24 hours returns the original response.
+      schema:
+        type: string
+        maxLength: 64
+        minLength: 8
+      example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: ETag from the last read of the resource; a stale value fails with 412.
+      schema:
+        type: string
+        maxLength: 128
+      example: '"33a64df5"'
+    Limit:
+      name: limit
+      in: query
+      description: Maximum items per page (default 20, maximum 100).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    PageToken:
+      name: pageToken
+      in: query
+      description: Opaque cursor from nextPageToken of the previous page.
+      schema:
+        type: string
+        maxLength: 512
+    SortParam:
+      name: sort
+      in: query
+      description: Sort order, comma separated; prefix a field with - for descending.
+      schema:
+        type: string
+        maxLength: 100
+      example: -startsAt
+    StatusFilter:
+      name: status
+      in: query
+      description: Only appointments in this state.
+      schema:
+        $ref: "#/components/schemas/AppointmentStatus"
+    PractitionerFilter:
+      name: practitionerId
+      in: query
+      description: Only appointments of this practitioner.
+      schema:
+        type: string
+        maxLength: 64
+    FromFilter:
+      name: startsAfter
+      in: query
+      description: Only appointments starting after this instant.
+      schema:
+        type: string
+        format: date-time
+    ActiveFilter:
+      name: active
+      in: query
+      description: Filter practitioners by active flag.
+      schema:
+        type: boolean
+    NameFilter:
+      name: nameContains
+      in: query
+      description: Case-insensitive substring of the service name.
+      schema:
+        type: string
+        maxLength: 100
+    AppointmentId:
+      name: appointmentId
+      in: path
+      required: true
+      description: Appointment identifier.
+      schema:
+        type: string
+        maxLength: 64
+      example: apt_01HZX3K9
+    PractitionerId:
+      name: practitionerId
+      in: path
+      required: true
+      description: Practitioner identifier.
+      schema:
+        type: string
+        maxLength: 64
+      example: prc_7731
+    ServiceId:
+      name: serviceId
+      in: path
+      required: true
+      description: Service identifier.
+      schema:
+        type: string
+        maxLength: 64
+      example: svc_checkup
+  headers:
+    Location:
+      description: URL of the created resource.
+      schema:
+        type: string
+        format: uri
+        maxLength: 512
+    ETag:
+      description: Entity tag for optimistic concurrency.
+      schema:
+        type: string
+        maxLength: 128
+    Retry-After:
+      description: Seconds to wait before retrying.
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 3600
+    RateLimitLimit:
+      description: Requests allowed in the current window.
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 100000
+    RateLimitRemaining:
+      description: Requests left in the current window.
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 100000
+    RateLimitReset:
+      description: Seconds until the window resets.
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 3600
+  responses:
+    BadRequest:
+      description: The request is malformed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://api.example.com/problems/bad-request
+            title: Bad Request
+            status: 400
+            detail: The query parameter limit must be an integer.
+    Unauthorized:
+      description: Missing or invalid credentials.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://api.example.com/problems/unauthorized
+            title: Unauthorized
+            status: 401
+            detail: Bearer token is missing or expired.
+    Forbidden:
+      description: Authenticated but not allowed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://api.example.com/problems/forbidden
+            title: Forbidden
+            status: 403
+            detail: Administrator role required.
+    NotFound:
+      description: The resource does not exist.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://api.example.com/problems/not-found
+            title: Not Found
+            status: 404
+            detail: No appointment with this identifier.
+    Conflict:
+      description: The request conflicts with current state.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://api.example.com/problems/conflict
+            title: Conflict
+            status: 409
+            detail: The slot is already booked.
+    PreconditionFailed:
+      description: The If-Match value is stale.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://api.example.com/problems/precondition-failed
+            title: Precondition Failed
+            status: 412
+            detail: The resource changed since you last read it.
+    UnprocessableEntity:
+      description: Semantically invalid input.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://api.example.com/problems/unprocessable-entity
+            title: Unprocessable Entity
+            status: 422
+            detail: startsAt must be in the future.
+    TooManyRequests:
+      description: Rate limit exceeded.
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/Retry-After"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://api.example.com/problems/too-many-requests
+            title: Too Many Requests
+            status: 429
+            detail: Retry after 30 seconds.
+    InternalError:
+      description: Unexpected server error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://api.example.com/problems/internal-server-error
+            title: Internal Server Error
+            status: 500
+            detail: Please retry later or contact support.
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          maxLength: 256
+          description: URI identifying the problem type.
+        title:
+          type: string
+          maxLength: 200
+          description: Short, human-readable summary.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: HTTP status code.
+        detail:
+          type: string
+          maxLength: 1000
+          description: Explanation specific to this occurrence.
+        instance:
+          type: string
+          maxLength: 256
+          description: URI of this occurrence.
+        errors:
+          type: array
+          description: Field-level validation problems.
+          items:
+            type: object
+            description: One invalid field.
+            required:
+              - field
+              - message
+            properties:
+              field:
+                type: string
+                maxLength: 200
+                description: JSON pointer or field name.
+              message:
+                type: string
+                maxLength: 500
+                description: What is wrong.
+      examples:
+        - type: https://api.example.com/problems/validation
+          title: Validation failed
+          status: 422
+          detail: startsAt must be in the future.
+    AppointmentStatus:
+      type: string
+      enum:
+        - confirmed
+        - cancelled
+        - completed
+        - no-show
+      description: Lifecycle state of an appointment.
+    Appointment:
+      type: object
+      description: A booked slot with one practitioner.
+      required:
+        - id
+        - status
+        - practitionerId
+        - serviceId
+        - patientName
+        - startsAt
+        - durationMinutes
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          readOnly: true
+          maxLength: 64
+          description: Server-generated identifier.
+        status:
+          $ref: "#/components/schemas/AppointmentStatus"
+        practitionerId:
+          type: string
+          maxLength: 64
+          description: Booked practitioner.
+        serviceId:
+          type: string
+          maxLength: 64
+          description: Booked service.
+        patientName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Full name of the patient.
+        startsAt:
+          type: string
+          format: date-time
+          description: Start instant (RFC 3339, UTC).
+        durationMinutes:
+          type: integer
+          minimum: 5
+          maximum: 480
+          description: Length of the appointment.
+        notes:
+          type: string
+          maxLength: 1000
+          description: Free-text notes.
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Creation time.
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Last change time.
+    AppointmentCreate:
+      type: object
+      description: Fields needed to book an appointment.
+      required:
+        - practitionerId
+        - serviceId
+        - patientName
+        - startsAt
+      properties:
+        practitionerId:
+          type: string
+          maxLength: 64
+          description: Practitioner to book.
+        serviceId:
+          type: string
+          maxLength: 64
+          description: Service to book.
+        patientName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Full name of the patient.
+        startsAt:
+          type: string
+          format: date-time
+          description: Requested start instant.
+        notes:
+          type: string
+          maxLength: 1000
+          description: Free-text notes.
+    AppointmentUpdate:
+      type: object
+      description: Mutable appointment fields.
+      minProperties: 1
+      required: []
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+          description: New start instant.
+        notes:
+          type: string
+          maxLength: 1000
+          description: Replacement notes.
+    CancellationRequest:
+      type: object
+      description: Optional reason for cancelling.
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          enum:
+            - patient-request
+            - practitioner-unavailable
+            - other
+          description: Why the appointment is cancelled.
+    AppointmentPage:
+      type: object
+      description: A page of appointments.
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          description: The appointments on this page.
+          items:
+            $ref: "#/components/schemas/Appointment"
+        nextPageToken:
+          type:
+            - string
+            - "null"
+          maxLength: 512
+          description: Cursor for the next page; null on the last page.
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+          description: Total matching items.
+    Practitioner:
+      type: object
+      description: A bookable clinician.
+      required:
+        - id
+        - displayName
+        - specialty
+        - active
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          readOnly: true
+          maxLength: 64
+          description: Server-generated identifier.
+        displayName:
+          type: string
+          maxLength: 120
+          description: Name shown to patients.
+        specialty:
+          type: string
+          maxLength: 60
+          description: Specialty slug.
+        active:
+          type: boolean
+          description: Whether new bookings are accepted.
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Creation time.
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Last change time.
+    PractitionerCreate:
+      type: object
+      description: Fields needed to add a practitioner.
+      required:
+        - displayName
+        - specialty
+      properties:
+        displayName:
+          type: string
+          maxLength: 120
+          description: Name shown to patients.
+        specialty:
+          type: string
+          maxLength: 60
+          description: Specialty slug.
+    PractitionerUpdate:
+      type: object
+      description: Mutable practitioner fields.
+      minProperties: 1
+      required: []
+      properties:
+        displayName:
+          type: string
+          maxLength: 120
+          description: Name shown to patients.
+        active:
+          type: boolean
+          description: Whether new bookings are accepted.
+    PractitionerPage:
+      type: object
+      description: A page of practitioners.
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          description: The practitioners on this page.
+          items:
+            $ref: "#/components/schemas/Practitioner"
+        nextPageToken:
+          type:
+            - string
+            - "null"
+          maxLength: 512
+          description: Cursor for the next page; null on the last page.
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+          description: Total matching items.
+    Money:
+      type: object
+      description: Amount in minor units with ISO 4217 currency.
+      required:
+        - amount
+        - currency
+      properties:
+        amount:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+          description: Amount in minor units (cents).
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+          description: ISO 4217 currency code.
+    Service:
+      type: object
+      description: A bookable service.
+      required:
+        - id
+        - name
+        - durationMinutes
+        - price
+      properties:
+        id:
+          type: string
+          readOnly: true
+          maxLength: 64
+          description: Server-generated identifier.
+        name:
+          type: string
+          maxLength: 120
+          description: Service name.
+        durationMinutes:
+          type: integer
+          minimum: 5
+          maximum: 480
+          description: Standard duration.
+        price:
+          $ref: "#/components/schemas/Money"
+    ServicePage:
+      type: object
+      description: A page of services.
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          description: The services on this page.
+          items:
+            $ref: "#/components/schemas/Service"
+        nextPageToken:
+          type:
+            - string
+            - "null"
+          maxLength: 512
+          description: Cursor for the next page; null on the last page.
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+          description: Total matching items.

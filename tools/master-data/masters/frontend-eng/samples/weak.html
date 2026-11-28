@@ -1,0 +1,30 @@
+<html>
+<head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto">
+<style>
+body { font-family: Roboto, sans-serif; color:#999; background:#fff; }
+input { outline: none; width: 300px; }
+.h { cursor:pointer; color:#aaa; padding:2px; transition: all .6s; }
+td { padding: 2px 80px; }
+</style>
+</head>
+<body>
+<div style="font-size:24px">Team</div>
+<input placeholder="search">
+<div id="count"></div>
+<table>
+<tr><td class="h" onclick="sortBy(0)">Name</td><td class="h" onclick="sortBy(1)">Role</td><td class="h" onclick="sortBy(2)">Location</td><td class="h" onclick="sortBy(3)">Year</td></tr>
+<tbody id="b"></tbody>
+</table>
+<script>
+var D=[['Ada Lovelace','Engineer','London',2019],['Grace Hopper','Architect','New York',2015],['Alan Turing','Researcher','Manchester',2020],['Linus Torvalds','Maintainer','Portland',2012]];
+function draw(){var h='';for(var i=0;i<D.length;i++){h+='<tr><td>'+D[i][0]+'</td><td>'+D[i][1]+'</td><td>'+D[i][2]+'</td><td>'+D[i][3]+'</td></tr>';}
+document.getElementById('b').innerHTML=h;}
+function sortBy(c){D.sort(function(a,b){return a[c]>b[c]?1:-1});draw();}
+draw();
+var saved = localStorage.getItem('q');
+console.error('TODO remove');
+document.querySelector('input').oninput=function(){eval("var x=1");};
+</script>
+</body>
+</html>

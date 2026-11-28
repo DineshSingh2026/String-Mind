@@ -1,0 +1,17 @@
+export default [
+  { id: 'min-len-off-by-one', fn: 'validateSignup', find: 'username.length < 3', replace: 'username.length <= 3' },
+  { id: 'max-len-off-by-one', fn: 'validateSignup', find: 'username.length > 20', replace: 'username.length >= 20' },
+  { id: 'len-or-to-and', fn: 'validateSignup', find: 'username.length < 3 || username.length > 20', replace: 'username.length < 3 && username.length > 20' },
+  { id: 'underscore-dropped', fn: 'validateSignup', find: '/^[a-z0-9_]+$/', replace: '/^[a-z0-9]+$/' },
+  { id: 'reserved-root-missing', fn: 'validateSignup', find: "['admin', 'root', 'support']", replace: "['admin', 'support']" },
+  { id: 'tld-min-length', fn: 'validateSignup', find: '{2,}$/.test(input.email', replace: '{1,}$/.test(input.email' },
+  { id: 'pw-min-length', fn: 'validateSignup', find: 'pw.length < 8', replace: 'pw.length < 6' },
+  { id: 'pw-mix-or-to-and', fn: 'validateSignup', find: '!/[0-9]/.test(pw) || !/[A-Za-z]/.test(pw)', replace: '!/[0-9]/.test(pw) && !/[A-Za-z]/.test(pw)' },
+  { id: 'age-lower-boundary', fn: 'validateSignup', find: 'input.age < 13', replace: 'input.age <= 13' },
+  { id: 'age-upper-boundary', fn: 'validateSignup', find: 'input.age > 120', replace: 'input.age > 121' },
+  { id: 'age-integer-check', fn: 'validateSignup', find: 'Number.isInteger(input.age)', replace: "typeof input.age === 'number'" },
+  { id: 'no-trim', fn: 'normalizeUsername', find: '.trim().toLowerCase()', replace: '.toLowerCase()' },
+  { id: 'no-lowercase', fn: 'normalizeUsername', find: '.trim().toLowerCase()', replace: '.trim()' },
+  { id: 'valid-flag', fn: 'validateSignup', find: 'errors.length === 0', replace: 'errors.length <= 1' },
+  { id: 'wrong-error-type', fn: 'normalizeUsername', find: "throw new TypeError('username must be a string')", replace: "throw new Error('username must be a string')" },
+];

@@ -393,7 +393,7 @@ const COPY: Record<string, [string, (n: number) => string]> = {
   'org.create': ['Organisation created', (n) => `${n} organisations created`],
   'agent.create': ['Agent connected', (n) => `${n} agents connected`],
   'agent.test': ['Agent connection tested', (n) => `${n} agent connections tested`],
-  'pro_exam.auto_evaluate': ['Hue Evaluation started automatically', (n) => `${n} Hue Evaluations started automatically`],
+  'pro_exam.auto_evaluate': ['Auto-evaluation setting changed', (n) => `${n} auto-evaluation settings changed`],
   'pro_exam.start': ['Exam started', (n) => `${n} exams started`],
 };
 const sentence = (action: string, n: number) => {

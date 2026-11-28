@@ -1,0 +1,16 @@
+export default [
+  { id: 'default-delimiter', fn: 'parseCsvLine', find: "delimiter = ','", replace: "delimiter = ';'" },
+  { id: 'escaped-quote-flip', fn: 'parseCsvLine', find: "line[i + 1] === '\"'", replace: "line[i + 1] !== '\"'" },
+  { id: 'escaped-quote-skip', fn: 'parseCsvLine', find: "cur += '\"';\n          i++;", replace: "cur += '\"';" },
+  { id: 'quote-never-closes', fn: 'parseCsvLine', find: '} else inQuotes = false;', replace: '} else inQuotes = true;' },
+  { id: 'hardcoded-comma', fn: 'parseCsvLine', find: 'ch === delimiter', replace: "ch === ','" },
+  { id: 'unterminated-error-type', fn: 'parseCsvLine', find: "throw new SyntaxError('unterminated quote')", replace: "throw new Error('unterminated quote')" },
+  { id: 'last-field-dropped', fn: 'parseCsvLine', find: 'fields.push(cur);\n  return fields;', replace: 'return fields;' },
+  { id: 'crlf-split', fn: 'parseCsv', find: '/\\r?\\n/', replace: '/\\n/' },
+  { id: 'blank-lines-kept', fn: 'parseCsv', find: "l.trim() !== ''", replace: "l !== ''" },
+  { id: 'empty-input', fn: 'parseCsv', find: 'if (lines.length === 0) return [];', replace: 'if (lines.length === 0) return [{}];' },
+  { id: 'header-untrimmed', fn: 'parseCsv', find: '.map((h) => h.trim())', replace: '.map((h) => h)' },
+  { id: 'too-many-fields-allowed', fn: 'parseCsv', find: 'cells.length !== header.length', replace: 'cells.length < header.length' },
+  { id: 'row-number-message', fn: 'parseCsv', find: 'idx + 2', replace: 'idx + 1' },
+  { id: 'header-as-row', fn: 'parseCsv', find: 'lines.slice(1)', replace: 'lines.slice(0)' },
+];

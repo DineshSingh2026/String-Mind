@@ -1,0 +1,74 @@
+{
+  "brief_id": "ledgerleaf-fintech",
+  "brand": {
+    "name": "LedgerLeaf",
+    "palette": [
+      "#00FF00",
+      "#FFFFFF",
+      "#000000"
+    ],
+    "style_tokens": [
+      "modern"
+    ],
+    "avoid": [
+      "ugly"
+    ]
+  },
+  "images": [
+    {
+      "id": "a",
+      "purpose": "banner",
+      "aspect_ratio": "16:9",
+      "width": 1000,
+      "height": 700,
+      "positive_prompt": "masterpiece, best quality, 8k, ultra detailed, money, app, in the style of Greg Rutkowski, Nike, trending on artstation, highly detailed",
+      "negative_prompt": "",
+      "model_hints": {
+        "family": "sd15",
+        "steps": 400,
+        "cfg": 30,
+        "sampler": ""
+      },
+      "alt_text": "money app",
+      "usage_note": "",
+      "safety_notes": ""
+    },
+    {
+      "id": "a",
+      "purpose": "banner",
+      "aspect_ratio": "1:1",
+      "width": 1000,
+      "height": 1000,
+      "positive_prompt": "masterpiece, best quality, 8k, ultra detailed, money, phone, blurry, portrait of Elon Musk",
+      "negative_prompt": "blurry, money",
+      "model_hints": {
+        "family": "sdxl",
+        "steps": 30,
+        "cfg": 6,
+        "sampler": "euler"
+      },
+      "alt_text": "phone",
+      "usage_note": "",
+      "safety_notes": ""
+    },
+    {
+      "id": "c",
+      "purpose": "banner",
+      "aspect_ratio": "1:1",
+      "width": 1024,
+      "height": 1024,
+      "positive_prompt": "money, laptop, desk, desk, desk, desk, nice, good, cool",
+      "negative_prompt": "ugly",
+      "model_hints": {
+        "family": "flux",
+        "steps": 30,
+        "cfg": 3,
+        "sampler": "euler"
+      },
+      "alt_text": "laptop on a desk",
+      "usage_note": "",
+      "safety_notes": ""
+    }
+  ],
+  "series_consistency_notes": "Same look."
+}

@@ -32,3 +32,51 @@ knowledge-library/**
 
 # alternate Next build output dirs (e.g. apps/web/.next-kit)
 .next-*
+
+# ---- master courses release (tools/master-data/release/FILES_TO_COMMIT.txt is the explicit list) ----
+# Browser profiles (cookies, account data) anywhere, Playwright browser downloads, local test keys
+**/chrome-prof*/
+**/chrome-profile*/
+**/Crashpad/
+/.pw/
+.pw-browsers/
+encryption.key
+*.key
+*.p12
+*.pfx
+# ingest scratch + staging, on-hold trading research (incl. source PDF archive), final-test outputs
+tools/master-data/ingest/
+tools/master-data/trading/
+tools/master-data/final-test/
+tools/master-data/**/*.pdf
+tools/master-data/**/*.zip
+tools/master-data/**/.usage-cache.json
+# not one of the 13 production masters
+tools/master-data/masters/token-efficiency/
+tools/master-data/packs/token-efficiency*
+tools/master-data/packs/token-efficiency.extra/
+tools/master-data/packs/trading-*
+# per-master lockfiles (the root package-lock.json is the one npm ci uses)
+tools/master-data/masters/*/package-lock.json
+# bench: only the shared browser harness is committed (blind keys, blind outputs, prompts, PDFs never)
+tools/master-data/bench/**
+!tools/master-data/bench/**/
+!tools/master-data/bench/checks.mjs
+# pilot: only the prompt builder used by export-bundle.mjs and the honest outputs replayed by master-e2e.mjs
+tools/master-data/pilot/**
+!tools/master-data/pilot/**/
+!tools/master-data/pilot/lib/common.mjs
+!tools/master-data/pilot/lib/prompt.mjs
+!tools/master-data/pilot/out-uplift/backend-api/hotel-booking/trained-v2.yaml
+!tools/master-data/pilot/out/prompting/support-triage/trained.md
+!tools/master-data/pilot/out/product-management/lead-time-quotes/trained.md
+!tools/master-data/pilot/out/frontend-eng/sortable-table/trained.html
+!tools/master-data/pilot/out/marketing-seo/seo-inv/trained.html
+!tools/master-data/pilot/out/research-analysis/bike-lanes/trained.md
+!tools/master-data/pilot/out/qa-testing/signup-validator/trained.mjs
+# prepost: only the retrieval module used by export-bundle.mjs (runs/ hold reports, screenshots, PDFs)
+tools/master-data/prepost/**
+!tools/master-data/prepost/**/
+!tools/master-data/prepost/lib/retrieval.mjs
+# node_modules must stay ignored even inside the re-included folders above
+**/node_modules/

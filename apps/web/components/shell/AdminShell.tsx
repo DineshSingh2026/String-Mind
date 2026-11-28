@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  LayoutDashboard, Users, Bot, Plug, FlaskConical, GraduationCap, ShieldAlert, Landmark, Percent, CreditCard, Siren, Gavel,
+  LayoutDashboard, Users, Bot, Plug, FlaskConical, GraduationCap, Crown, ShieldAlert, Landmark, Percent, CreditCard, Siren, Gavel,
   ScrollText, Lock, Settings, Cog, HeartPulse, LogOut, ShieldX, Search, Sparkles, Scale, LibraryBig, Wallet, Radio, Gauge, Store, FileText, ArrowLeftRight,
 } from 'lucide-react';
 import { Avatar, Button, Spinner, StatusChip } from '@/components/ui';
@@ -39,6 +39,7 @@ export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
     { href: '/admin/benchmarks', label: 'Benchmarks', icon: FlaskConical },
   ] },
   { label: 'Training', items: [
+    { href: '/admin/masters', label: 'Platform masters', icon: Crown },
     { href: '/admin/trainers', label: 'Trainers & listings', icon: Store },
     { href: '/admin/training', label: 'Sessions & outcomes', icon: GraduationCap },
     { href: '/admin/training-documents', label: 'Training documents', icon: FileText },

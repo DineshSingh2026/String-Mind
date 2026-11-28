@@ -1,0 +1,100 @@
+<!doctype html>
+<!-- Assumptions: user scans a 12-row directory; follows the APG sortable-table pattern; state kept in one object, render() derives the DOM. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team directory</title>
+<style>
+:root { --bg:#fff; --fg:#1a1a1a; --muted:#555; --line:#d0d0d0; --brand:#0b57d0; --err:#b00020; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14161a; --fg:#f1f1f1; --muted:#b5b5b5; --line:#3a3d44; --brand:#8ab4f8; --err:#ff8a80; } }
+* { box-sizing: border-box; }
+body { margin:0; font:16px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+main { max-width:60rem; margin:0 auto; padding:16px; }
+h1 { font-size:1.5rem; margin:0 0 16px; }
+label { display:block; font-weight:600; margin-bottom:4px; }
+input[type=text] { width:100%; max-width:22rem; min-height:44px; padding:8px 12px; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--muted); border-radius:6px; }
+:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+.status { min-height:3rem; margin:12px 0; color:var(--muted); }
+.tablewrap { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; min-width:34rem; }
+caption { text-align:left; font-weight:600; padding:8px 0; }
+th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); }
+th button { all:unset; box-sizing:border-box; cursor:pointer; min-height:44px; min-width:44px; display:inline-flex; align-items:center; gap:6px; font-weight:700; }
+th button:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+.msg { padding:24px 0; }
+.err { color:var(--err); }
+.retry { min-height:44px; min-width:44px; padding:8px 16px; font:inherit; cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Northwind People</h1>
+  <label for="filter">Filter people</label>
+  <input id="filter" type="text" autocomplete="off">
+  <div class="status" id="status" role="status"></div>
+  <div id="alertbox"></div>
+  <div class="tablewrap" id="tablewrap">
+    <table id="tbl">
+      <caption>Team directory</caption>
+      <thead><tr id="hr"></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+(() => {
+  const DATA = [
+    ['Ada Lovelace','Engineer','London',2019],['Grace Hopper','Architect','New York',2015],['Alan Turing','Researcher','Manchester',2020],
+    ['Katherine Johnson','Analyst','Hampton',2016],['Linus Torvalds','Maintainer','Portland',2012],['Margaret Hamilton','Director','Boston',2014],
+    ['Dennis Ritchie','Engineer','Murray Hill',2011],['Barbara Liskov','Professor','Cambridge',2018],['Tim Berners-Lee','Advisor','Geneva',2013],
+    ['Radia Perlman','Architect','Seattle',2017],['Donald Knuth','Researcher','Stanford',2010],['Hedy Lamarr','Inventor','Vienna',2021]
+  ];
+  const COLS = ['Name','Role','Location','Start year'];
+  const params = new URLSearchParams(location.search);
+  const state = { mode: ['loading','empty','error'].includes(params.get('state')) ? params.get('state') : 'ready', q: '', col: -1, dir: 1 };
+  const $ = (id) => document.getElementById(id);
+  const hr = $('hr'), tb = $('tb'), status = $('status'), alertbox = $('alertbox'), wrap = $('tablewrap');
+  let timer;
+
+  COLS.forEach((c, i) => {
+    const th = document.createElement('th'); th.scope = 'col';
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.setAttribute('aria-label', 'Sort by ' + c);
+    b.addEventListener('click', () => { if (state.col === i) state.dir = -state.dir; else { state.col = i; state.dir = 1; } render(true); });
+    th.append(b); hr.append(th);
+  });
+
+  function rows() {
+    const q = state.q.trim().toLowerCase();
+    let r = DATA.filter((d) => !q || d.join(' ').toLowerCase().includes(q));
+    if (state.col >= 0) r = r.slice().sort((a, b) => (typeof a[state.col] === 'number' ? a[state.col] - b[state.col] : String(a[state.col]).localeCompare(String(b[state.col]))) * state.dir);
+    return r;
+  }
+
+  function render() {
+    alertbox.replaceChildren();
+    wrap.removeAttribute('aria-busy');
+    [...hr.children].forEach((th, i) => { if (state.col === i) th.setAttribute('aria-sort', state.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort'); });
+    tb.replaceChildren();
+    if (state.mode === 'loading') { wrap.setAttribute('aria-busy', 'true'); status.textContent = 'Loading the team directory...'; return; }
+    if (state.mode === 'empty') { status.textContent = 'No people have been added yet. Invite a teammate to get started.'; return; }
+    if (state.mode === 'error') {
+      status.textContent = '';
+      const a = document.createElement('div'); a.setAttribute('role', 'alert'); a.className = 'msg err';
+      a.append('We could not load the team directory. Check your connection and try again. ');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'retry'; b.textContent = 'Retry';
+      b.addEventListener('click', () => { state.mode = 'ready'; render(); $('filter').focus(); });
+      a.append(b); alertbox.append(a); return;
+    }
+    const r = rows(); const frag = document.createDocumentFragment();
+    for (const d of r) { const tr = document.createElement('tr'); d.forEach((v, i) => { const td = document.createElement(i === 0 ? 'th' : 'td'); if (i === 0) td.scope = 'row'; td.textContent = v; tr.append(td); }); frag.append(tr); }
+    tb.append(frag);
+    status.textContent = `Showing ${r.length} of ${DATA.length} people` + (r.length ? '' : '. No people match your filter.');
+  }
+
+  $('filter').addEventListener('input', (e) => { clearTimeout(timer); timer = setTimeout(() => { state.q = e.target.value; render(); }, 60); });
+  render();
+})();
+</script>
+</body>
+</html>

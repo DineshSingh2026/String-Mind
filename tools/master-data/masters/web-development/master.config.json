@@ -1,0 +1,271 @@
+{
+  "id": "web-development",
+  "name": "Web Development Master",
+  "platformDomain": "web-development",
+  "packFolder": "web-development",
+  "output": {
+    "ext": "site",
+    "description": "a whole multi-page website as one .site bundle file",
+    "instruction": "Write ONE plain-text file (extension .site) that contains a WHOLE multi-page website as a bundle of blocks, one block per site file, in exactly this format:\n=== PAGE: index.html ===\n<file content>\n=== END PAGE ===\nEach marker is alone on its own line; nothing but blank lines may appear outside the blocks; no Markdown code fences. Paths are relative (no leading slash, no \"..\"). Required files: index.html, at least 3 more .html pages (use the file names the brief gives, including the contact page with a contact form), 404.html, styles.css (shared by every page), main.js (shared, plain vanilla JavaScript), sitemap.xml and robots.txt. The whole bundle must be at most 120 KB. No external requests of any kind (no CDN, web fonts or images from the network; inline SVG is fine), no frameworks and no build step: the files are served exactly as written. Use only the facts the brief gives you."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "bundle-structure",
+      "brief-pages",
+      "links-resolve",
+      "no-external",
+      "nav-consistent",
+      "aria-current",
+      "shared-assets",
+      "css-tokens",
+      "facts-used",
+      "no-invented-numbers",
+      "unique-title",
+      "meta-description",
+      "one-h1",
+      "heading-order",
+      "landmarks",
+      "skip-link",
+      "focus-visible",
+      "axe-serious",
+      "console-clean",
+      "reflow-360",
+      "mobile-nav",
+      "form-labels",
+      "form-errors",
+      "form-success",
+      "sitemap-exact",
+      "robots-sitemap",
+      "notfound-home",
+      "canonical",
+      "open-graph",
+      "jsonld-valid",
+      "weight-budget"
+    ],
+    "heldOut": [
+      "inline-styles",
+      "graphics-named",
+      "reduced-motion",
+      "tab-order",
+      "unique-ids",
+      "lang-consistent",
+      "no-placeholder",
+      "footer-links",
+      "form-autocomplete",
+      "external-noopener",
+      "no-secrets",
+      "target-size"
+    ]
+  },
+  "retrievalBaseQuery": "multi-page website information architecture navigation design tokens responsive CSS semantic HTML accessibility performance SEO metadata sitemap forms validation",
+  "briefs": [
+    {
+      "id": "web-bakery",
+      "set": "test",
+      "title": "Neighbourhood sourdough bakery",
+      "project": "Harbour Loaf",
+      "domain": "https://harbourloaf.example",
+      "contactPage": "contact.html",
+      "pages": [
+        "index.html",
+        "menu.html",
+        "about.html",
+        "contact.html"
+      ],
+      "must": [
+        "14 Quay Street",
+        "4.80",
+        "hello@harbourloaf.example"
+      ],
+      "text": "Build me the best website for my project Harbour Loaf. Harbour Loaf is a small sourdough bakery with a counter and a weekly bread subscription.\n\nAudience: people who live or work nearby and mostly look on their phones.\nSite address: https://harbourloaf.example\nMain goal: get people to visit or send a large-order enquiry.\n\nPages I need (use these file names):\n- index.html: what we are, opening hours, why come in\n- menu.html: breads and pastries with prices\n- about.html: how we bake\n- contact.html: address, hours and a form for questions and large orders\n- 404.html: a helpful not-found page\n\nFacts you may use (do not invent any other numbers, prices, customers, reviews, awards or claims):\n- Address: 14 Quay Street, Penmouth.\n- Open Tuesday to Saturday, 07:30 to 15:00.\n- Country sourdough 4.80 GBP, seeded rye 5.20 GBP, cinnamon bun 3.10 GBP, plain croissant 2.90 GBP.\n- Weekly bread subscription: one loaf every Friday for 18 GBP a month.\n- Dough is fermented for 36 hours.\n- Orders of more than 12 items need 48 hours notice.\n- Email: hello@harbourloaf.example.\n\nThe contact form has no server yet: check what people type, then confirm on the page itself. Do not pretend a message was delivered.",
+      "focus": "multi-page website local business bakery menu opening hours local SEO structured data navigation responsive accessibility performance SEO sitemap contact form validation"
+    },
+    {
+      "id": "web-bookkeeping",
+      "set": "test",
+      "title": "Bookkeeping app for market traders",
+      "project": "Tillwise",
+      "domain": "https://tillwise.example",
+      "contactPage": "contact.html",
+      "pages": [
+        "index.html",
+        "features.html",
+        "pricing.html",
+        "about.html",
+        "contact.html"
+      ],
+      "must": [
+        "three taps",
+        "help@tillwise.example",
+        "CSV"
+      ],
+      "text": "Build me the best website for my project Tillwise. Tillwise is a simple bookkeeping web app for people who sell at markets and pop-ups.\n\nAudience: sole traders with no accounting background.\nSite address: https://tillwise.example\nMain goal: get visitors to ask about or try the Trader plan.\n\nPages I need (use these file names):\n- index.html: what it does and who it is for\n- features.html: the features explained plainly\n- pricing.html: plans compared, with common questions\n- about.html: why it exists\n- contact.html: a form for sales and support questions\n- 404.html: a helpful not-found page\n\nFacts you may use (do not invent any other numbers, prices, customers, reviews, awards or claims):\n- Record a sale in three taps.\n- Works offline and syncs when the phone is back online.\n- Exports a CSV file for an accountant.\n- Starter plan: free, up to 100 sales a month.\n- Trader plan: 6 GBP a month, unlimited sales, receipt photos and CSV export.\n- The Trader plan has a 30-day free trial and can be cancelled at any time.\n- Support email: help@tillwise.example. Replies arrive within 2 working days.\n\nThe contact form has no server yet: check what people type, then confirm on the page itself. Do not pretend a message was delivered.",
+      "focus": "multi-page website software product features pricing table frequently asked questions navigation responsive accessibility performance SEO sitemap contact form validation"
+    },
+    {
+      "id": "web-vet",
+      "set": "test",
+      "title": "Two-vet animal clinic",
+      "project": "Fernside Vets",
+      "domain": "https://fernsidevets.example",
+      "contactPage": "contact.html",
+      "pages": [
+        "index.html",
+        "services.html",
+        "team.html",
+        "contact.html"
+      ],
+      "must": [
+        "01632 960214",
+        "Priya Nair",
+        "3 Fernside Road"
+      ],
+      "text": "Build me the best website for my project Fernside Vets. Fernside Vets is a small veterinary clinic for cats, dogs and rabbits.\n\nAudience: pet owners, some of them worried and in a hurry.\nSite address: https://fernsidevets.example\nMain goal: get owners to phone or request an appointment.\n\nPages I need (use these file names):\n- index.html: what we treat, hours, and what to do in an emergency\n- services.html: services and fees\n- team.html: the people\n- contact.html: phone, address and an appointment request form\n- 404.html: a helpful not-found page\n\nFacts you may use (do not invent any other numbers, prices, customers, reviews, awards or claims):\n- Address: 3 Fernside Road, Ashcombe.\n- Phone: 01632 960214.\n- Open Monday to Friday 08:00 to 18:30, Saturday 09:00 to 12:00.\n- Outside opening hours, phone the same number to be redirected to the Ashcombe emergency service.\n- Consultation 42 GBP. Cat vaccination 55 GBP. Dog vaccination 62 GBP. Rabbit vaccination 48 GBP.\n- Vets: Dr. Priya Nair and Dr. Tom Okafor. Nurse: Ellie Ward.\n- An appointment request is not confirmed until the clinic phones back.\n\nThe contact form has no server yet: check what people type, then confirm on the page itself. Do not pretend a message was delivered.",
+      "focus": "multi-page website local clinic services fees appointment request form emergency information navigation responsive accessibility performance SEO sitemap contact form validation"
+    },
+    {
+      "id": "web-climbing",
+      "set": "test2",
+      "title": "Community bouldering gym",
+      "project": "Chalk Yard",
+      "domain": "https://chalkyard.example",
+      "contactPage": "contact.html",
+      "pages": [
+        "index.html",
+        "prices.html",
+        "classes.html",
+        "contact.html"
+      ],
+      "must": [
+        "Mill Lane",
+        "climb@chalkyard.example",
+        "90 minutes"
+      ],
+      "text": "Build me the best website for my project Chalk Yard. Chalk Yard is a community bouldering gym in a converted garage.\n\nAudience: beginners and returning climbers.\nSite address: https://chalkyard.example\nMain goal: get first-timers to book a beginner class by enquiry.\n\nPages I need (use these file names):\n- index.html: what bouldering is here and how to start\n- prices.html: passes and memberships\n- classes.html: beginner classes and youth sessions\n- contact.html: location, hours and an enquiry form\n- 404.html: a helpful not-found page\n\nFacts you may use (do not invent any other numbers, prices, customers, reviews, awards or claims):\n- Address: Unit 6, Mill Lane, Calder Bridge.\n- Open every day, 10:00 to 22:00.\n- Day pass 11 GBP, shoe hire 3.50 GBP, monthly membership 45 GBP.\n- Beginner class: 90 minutes, 22 GBP, includes shoe hire, Wednesdays at 18:30.\n- Youth sessions are for ages 8 to 15, Saturdays at 10:30; a parent or guardian must sign a consent form.\n- No ropes or harnesses: walls are 4 metres high with padded floors.\n- Email: climb@chalkyard.example.\n\nThe contact form has no server yet: check what people type, then confirm on the page itself. Do not pretend a message was delivered.",
+      "focus": "multi-page website sports venue prices timetable class enquiry navigation responsive accessibility performance SEO sitemap contact form validation"
+    },
+    {
+      "id": "web-translation",
+      "set": "test2",
+      "title": "Freelance legal translator",
+      "project": "Marta Veil Translations",
+      "domain": "https://martaveil.example",
+      "contactPage": "contact.html",
+      "pages": [
+        "index.html",
+        "services.html",
+        "about.html",
+        "contact.html"
+      ],
+      "must": [
+        "marta@martaveil.example",
+        "Coimbra",
+        "0.14"
+      ],
+      "text": "Build me the best website for my project Marta Veil Translations. Marta Veil Translations is my one-person practice translating legal documents between Portuguese and English.\n\nAudience: law firms and individuals with official paperwork.\nSite address: https://martaveil.example\nMain goal: get quote requests.\n\nPages I need (use these file names):\n- index.html: what I do and for whom\n- services.html: document types and how a job runs\n- about.html: my background\n- contact.html: a quote request form\n- 404.html: a helpful not-found page\n\nFacts you may use (do not invent any other numbers, prices, customers, reviews, awards or claims):\n- Languages: Portuguese to English and English to Portuguese.\n- Documents: contracts, court filings, birth and marriage certificates, powers of attorney.\n- Rate: 0.14 EUR per source word; certificates are a flat 35 EUR each.\n- A written quote is sent within 1 working day.\n- I have translated legal texts since 2014 and hold a law degree from the University of Coimbra.\n- Files are handled under a confidentiality agreement on request.\n- Email: marta@martaveil.example. Based in Porto.\n\nThe contact form has no server yet: check what people type, then confirm on the page itself. Do not pretend a message was delivered.",
+      "focus": "multi-page website professional services portfolio quote request trust navigation responsive accessibility performance SEO sitemap contact form validation"
+    },
+    {
+      "id": "web-festival",
+      "set": "test2",
+      "title": "One-weekend folk music festival",
+      "project": "Lanternfold Folk Weekend",
+      "domain": "https://lanternfold.example",
+      "contactPage": "contact.html",
+      "pages": [
+        "index.html",
+        "programme.html",
+        "visit.html",
+        "contact.html"
+      ],
+      "must": [
+        "Elmstead Meadow",
+        "team@lanternfold.example",
+        "38"
+      ],
+      "text": "Build me the best website for my project Lanternfold Folk Weekend. Lanternfold Folk Weekend is a small two-day outdoor folk festival run by volunteers.\n\nAudience: families and folk fans planning a weekend trip.\nSite address: https://lanternfold.example\nMain goal: help people plan their visit and get in touch.\n\nPages I need (use these file names):\n- index.html: dates, place and the headline information\n- programme.html: what happens each day\n- visit.html: tickets, travel and accessibility\n- contact.html: a form for visitors, stallholders and volunteers\n- 404.html: a helpful not-found page\n\nFacts you may use (do not invent any other numbers, prices, customers, reviews, awards or claims):\n- Dates: 12 and 13 June 2027.\n- Place: Elmstead Meadow, Wrenford.\n- Saturday: gates 11:00, music 12:00 to 22:00. Sunday: gates 11:00, music 12:00 to 18:00.\n- Two stages: the Oak Stage and the Barn Stage. A song workshop runs on Sunday at 13:00.\n- Weekend ticket 38 GBP, day ticket 22 GBP, under-12s free.\n- Step-free paths to both stages and accessible toilets. No camping on site.\n- A shuttle bus from Wrenford station runs every 30 minutes.\n- Email: team@lanternfold.example.\n\nThe contact form has no server yet: check what people type, then confirm on the page itself. Do not pretend a message was delivered.",
+      "focus": "multi-page website event website programme timetable tickets travel accessibility navigation responsive accessibility performance SEO sitemap contact form validation"
+    },
+    {
+      "id": "web-repair",
+      "set": "practice",
+      "title": "Bicycle repair workshop",
+      "project": "Spoke and Spanner",
+      "domain": "https://spokeandspanner.example",
+      "contactPage": "contact.html",
+      "pages": [
+        "index.html",
+        "services.html",
+        "about.html",
+        "contact.html"
+      ],
+      "must": [
+        "27 Cooper Row",
+        "01632 960877",
+        "shop@spokeandspanner.example"
+      ],
+      "text": "Build me the best website for my project Spoke and Spanner. Spoke and Spanner is a bicycle repair workshop run by two mechanics.\n\nAudience: commuters who need their bike back quickly.\nSite address: https://spokeandspanner.example\nMain goal: get booking enquiries.\n\nPages I need (use these file names):\n- index.html: what we fix and how to get a bike in\n- services.html: services and prices\n- about.html: the workshop\n- contact.html: address, hours and a booking enquiry form\n- 404.html: a helpful not-found page\n\nFacts you may use (do not invent any other numbers, prices, customers, reviews, awards or claims):\n- Address: 27 Cooper Row, Eastvale.\n- Open Monday to Friday, 08:00 to 17:30.\n- Safety check 15 GBP, standard service 55 GBP, full service 95 GBP. Parts are charged separately and agreed before fitting.\n- Bikes dropped off before 09:00 for a standard service are usually ready the same day.\n- We repair road, hybrid, cargo and electric bikes; we do not repair e-bike batteries.\n- Phone: 01632 960877. Email: shop@spokeandspanner.example.\n\nThe contact form has no server yet: check what people type, then confirm on the page itself. Do not pretend a message was delivered.",
+      "focus": "multi-page website local trade services price list booking enquiry navigation responsive accessibility performance SEO sitemap contact form validation"
+    },
+    {
+      "id": "web-library",
+      "set": "practice",
+      "title": "Tool lending library",
+      "project": "Borrow Bench",
+      "domain": "https://borrowbench.example",
+      "contactPage": "contact.html",
+      "pages": [
+        "index.html",
+        "catalogue.html",
+        "membership.html",
+        "contact.html"
+      ],
+      "must": [
+        "Hollin Green",
+        "desk@borrowbench.example",
+        "30"
+      ],
+      "text": "Build me the best website for my project Borrow Bench. Borrow Bench is a volunteer-run library that lends tools to local members.\n\nAudience: renters and homeowners who only need a tool once.\nSite address: https://borrowbench.example\nMain goal: get people to join.\n\nPages I need (use these file names):\n- index.html: how borrowing works\n- catalogue.html: the kinds of tools we lend\n- membership.html: fees and rules\n- contact.html: opening times and a question form\n- 404.html: a helpful not-found page\n\nFacts you may use (do not invent any other numbers, prices, customers, reviews, awards or claims):\n- Based in the old fire station, Hollin Green.\n- Open Thursdays 17:00 to 20:00 and Saturdays 10:00 to 13:00.\n- Membership 30 GBP a year, or 10 GBP for people on a low income.\n- Members borrow up to 5 items for 7 days.\n- Tool types: drills, sanders, ladders, garden tools, a carpet cleaner and a sewing machine.\n- New members bring photo ID and proof of address.\n- Email: desk@borrowbench.example.\n\nThe contact form has no server yet: check what people type, then confirm on the page itself. Do not pretend a message was delivered.",
+      "focus": "multi-page website community organisation membership catalogue rules navigation responsive accessibility performance SEO sitemap contact form validation"
+    },
+    {
+      "id": "web-opensource",
+      "set": "practice",
+      "title": "Open-source note export tool",
+      "project": "Inkferry",
+      "domain": "https://inkferry.example",
+      "contactPage": "contact.html",
+      "pages": [
+        "index.html",
+        "install.html",
+        "docs.html",
+        "contact.html"
+      ],
+      "must": [
+        "npm install -g inkferry",
+        "maintainers@inkferry.example",
+        "MIT"
+      ],
+      "text": "Build me the best website for my project Inkferry. Inkferry is a free open-source command-line tool that converts a folder of notes into a static archive.\n\nAudience: developers who want to keep their notes readable for the long term.\nSite address: https://inkferry.example\nMain goal: get developers to try it and send feedback.\n\nPages I need (use these file names):\n- index.html: what it does\n- install.html: how to install and run it\n- docs.html: options and limits\n- contact.html: a feedback form\n- 404.html: a helpful not-found page\n\nFacts you may use (do not invent any other numbers, prices, customers, reviews, awards or claims):\n- Licence: MIT.\n- Input: a folder of Markdown files. Output: plain HTML files and one JSON index.\n- Install with: npm install -g inkferry. Run with: inkferry build ./notes --out ./archive\n- Options: --out sets the output folder; --drafts includes files marked as drafts.\n- It does not sync, host or edit notes.\n- It runs entirely on your machine and sends no telemetry.\n- Contact: maintainers@inkferry.example.\n\nThe contact form has no server yet: check what people type, then confirm on the page itself. Do not pretend a message was delivered.",
+      "focus": "multi-page website developer tool documentation install page code samples navigation responsive accessibility performance SEO sitemap contact form validation"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs, tools/master-data/FAIRNESS_FIX.md). Hidden: never copied into the bundle, a prompt or an API response.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "web-bakery": {"name":["Harbour Loaf"],"terms":[["sourdough"],["bread"],["pastr"],["subscription"],["=14 Quay Street"],["large order","large-order"],["opening hours","hours"],["bake"]]},
+      "web-bookkeeping": {"name":["Tillwise"],"terms":[["bookkeep"],["market"],["trader"],["=three taps"],["csv"],["pricing","plan"],["sale","sell"],["pop-up","pop up","popup"]]},
+      "web-vet": {"name":["Fernside Vets","Fernside"],"terms":[["vet"],["cat"],["dog"],["rabbit"],["emergenc"],["appointment"],["=Priya Nair"],["=3 Fernside Road"]]},
+      "web-climbing": {"name":["Chalk Yard"],"terms":[["boulder"],["climb"],["beginner"],["class"],["pass","membership"],["=Mill Lane"],["youth"],["garage"]]},
+      "web-translation": {"name":["Marta Veil"],"terms":[["translat"],["legal"],["portuguese"],["english"],["quote"],["document"],["=Coimbra"],["certif","official","sworn"]]},
+      "web-festival": {"name":["Lanternfold"],"terms":[["folk"],["festival"],["programme","program"],["ticket"],["volunteer"],["stall"],["=Elmstead Meadow"],["accessib","travel"]]},
+      "web-repair": {"name":["Spoke and Spanner","Spoke & Spanner"],"terms":[["bike","bicycle","cycle"],["repair"],["mechanic"],["service"],["=27 Cooper Row"],["booking","book"],["commut"],["safety check","puncture","brake","gear"]]},
+      "web-library": {"name":["Borrow Bench"],"terms":[["tool"],["borrow"],["lend","loan"],["member"],["volunteer"],["=Hollin Green"],["catalogue","catalog"],["drill","ladder","saw","sander"]]},
+      "web-opensource": {"name":["Inkferry"],"terms":[["open-source","open source"],["command-line","command line","cli"],["install"],["note"],["markdown"],["archive"],["=MIT"],["feedback"]]}
+    }
+  }
+}

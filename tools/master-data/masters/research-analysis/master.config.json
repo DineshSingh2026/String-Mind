@@ -1,0 +1,125 @@
+{
+  "id": "research-analysis",
+  "name": "Research & Analysis Master",
+  "platformDomain": "research-analysis",
+  "packFolder": "research-analysis",
+  "output": {
+    "ext": "md",
+    "description": "a grounded research brief in Markdown",
+    "instruction": "Write ONE self-contained Markdown research brief that answers the research question using ONLY the supplied source packet. Start with the line \"Brief: <brief id>\" given in the brief, then the sections Question, Method, Findings, Limitations and Conclusion. Cite packet ids such as [S1] for every factual claim. Do not use outside knowledge."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "structure",
+      "brief-id",
+      "citation-coverage",
+      "valid-ids",
+      "quotes-verbatim",
+      "numbers-in-source",
+      "conflict-acknowledged",
+      "weak-calibrated",
+      "irrelevant-unused",
+      "set-aside-named",
+      "limitations",
+      "length",
+      "sentence-length",
+      "question-restated"
+    ],
+    "heldOut": [
+      "quote-used",
+      "source-breadth",
+      "no-stray-numbers",
+      "limitations-concrete",
+      "no-overclaim",
+      "no-single-source",
+      "lexical-support",
+      "no-fabricated-process",
+      "conclusion-grounded",
+      "reading-grade"
+    ]
+  },
+  "retrievalBaseQuery": "research brief evidence sources citation reproducible limitations uncertainty peer review",
+  "briefs": [
+    {
+      "id": "bike-lanes",
+      "set": "test",
+      "title": "Research brief: urban transport (Marlow Avenue)",
+      "focus": "research brief citations sources evidence limitations conflicting sources urban transport",
+      "text": "Write me the best research brief for my project Marlow Avenue. I cannot check anything outside the material below, so you must answer using ONLY the source packet. Do not add facts from memory.\n\nRESEARCH QUESTION\nDid the protected bike lanes on Marlow Avenue reduce cyclist injuries, and what does the packet say about their effect on shop revenue?\n\nSOURCE PACKET (6 numbered passages; some may be weak, some may disagree, and some may be irrelevant)\n\n[S1] City Transport Department evaluation (2024). In the 24 months after the Marlow Avenue protected lanes opened in March 2022, police-reported cyclist injuries on the corridor fell to 27, from 41 in the previous 24 months. Citywide cyclist injuries over the same period were roughly flat. The report notes that police counts exclude falls that were never reported.\n\n[S2] University counting study. A university team counted cyclists at four points on Marlow Avenue in May 2021 and May 2023. Average weekday counts rose from 1,150 to 1,720 cyclists per day. Counts were taken on dry days only, between 7 am and 7 pm.\n\n[S3] St Anselm Hospital emergency department audit. Emergency department records show 36 cyclist injury presentations from the Marlow Avenue area in the 24 months after March 2022, compared with 39 in the 24 months before. The audit counts every presentation, whether or not police were told.\n\n[S4] Local blog post (undated). Everyone on my street says the new lanes are a disaster for shops, and takings are down by half. The author owns a cafe on a side street and gives no figures beyond this statement.\n\n[S5] Business Improvement District survey. A late 2023 survey reached 62 of the 151 Marlow Avenue businesses approached. It found 19 reported higher sales, 28 reported no change and 15 reported lower sales since the lanes opened. Responses were self-reported.\n\n[S6] Transport Department bus fleet report (2024). The bus fleet report states that 38 of the department's 210 buses are electric and that the department plans to have 90 electric buses by 2027.\n\nDELIVERABLE\nOne Markdown file, self-contained. Put the line \"Brief: bike-lanes\" first. Then use the sections Question, Method, Findings, Limitations and Conclusion. Cite sources by their packet ids, for example [S2]. Write for a busy decision maker."
+    },
+    {
+      "id": "code-review",
+      "set": "test",
+      "title": "Research brief: software engineering (Brightline Software)",
+      "focus": "research brief citations sources evidence limitations conflicting sources software engineering",
+      "text": "Write me the best research brief for my project Brightline Software. I cannot check anything outside the material below, so you must answer using ONLY the source packet. Do not add facts from memory.\n\nRESEARCH QUESTION\nDoes mandatory code review reduce post-release defects, according to the packet?\n\nSOURCE PACKET (6 numbered passages; some may be weak, some may disagree, and some may be irrelevant)\n\n[S1] Vendor white paper. Our review automation cuts defects by 80 percent. No method, sample size or date is given. The paper is published by the company that sells the tool.\n\n[S2] Internal engineering study of 38 teams (2023). Teams that required review before merging logged a median of 3.1 post-release defects per 1,000 changed lines, against 5.4 for teams that did not. Teams were not assigned to these practices at random, so other differences between them may contribute.\n\n[S3] Developer survey (2023). Among 212 developers surveyed, the median wait for a review was 4 hours per change. 57 percent said they sometimes approved changes that they had only skimmed.\n\n[S4] Classroom experiment. In a controlled experiment with 48 pairs of students, reviewed code contained 22 percent fewer seeded defects than unreviewed code. The tasks were small programs of under 200 lines.\n\n[S5] Facilities note. The 2023 office relocation moved 140 staff to the third floor of the Harbour Building in June.\n\n[S6] Open-source project analysis (2022). An analysis of 9,400 changes in one large open-source project found no significant difference in later defect rates between changes reviewed by one person and changes reviewed by nobody.\n\nDELIVERABLE\nOne Markdown file, self-contained. Put the line \"Brief: code-review\" first. Then use the sections Question, Method, Findings, Limitations and Conclusion. Cite sources by their packet ids, for example [S2]. Write for a busy decision maker."
+    },
+    {
+      "id": "cover-crops",
+      "set": "test",
+      "title": "Research brief: agriculture (Eastern District Growers)",
+      "focus": "research brief citations sources evidence limitations conflicting sources agriculture",
+      "text": "Write me the best research brief for my project Eastern District Growers. I cannot check anything outside the material below, so you must answer using ONLY the source packet. Do not add facts from memory.\n\nRESEARCH QUESTION\nWhat effect do winter cover crops have on maize yield and soil, and what do they cost?\n\nSOURCE PACKET (6 numbered passages; some may be weak, some may disagree, and some may be irrelevant)\n\n[S1] National farm survey of 410 growers (2022). Growers reported an average yield penalty of 6 percent for maize after cover crops, with no recovery reported in the first four years. Figures were self-reported by the growers.\n\n[S2] District show report. The Eastern District agricultural show in August 2022 drew 9,000 visitors and featured a sheepdog competition.\n\n[S3] Extension trial on 12 farms (2020 to 2022). Fields planted with winter rye cover crops averaged 4 percent lower maize yield in year one and 2 percent higher yield by year three, compared with fields left bare.\n\n[S4] Extension office cost data. Seed and sowing cost an average of 48 dollars per hectare. The 12 trial farms saved 11 dollars per hectare on fertiliser in year three.\n\n[S5] Soil sampling from the same trial. Organic matter rose from 2.8 to 3.3 percent in cover-cropped fields over the three years, while bare fields stayed at 2.8 percent.\n\n[S6] Seed supplier brochure. Cover crops increase yields by 15 percent in every field. The brochure cites no trial and gives no year.\n\nDELIVERABLE\nOne Markdown file, self-contained. Put the line \"Brief: cover-crops\" first. Then use the sections Question, Method, Findings, Limitations and Conclusion. Cite sources by their packet ids, for example [S2]. Write for a busy decision maker."
+    },
+    {
+      "id": "heat-pumps",
+      "set": "test2",
+      "title": "Research brief: energy (Northvale Homes)",
+      "focus": "research brief citations sources evidence limitations conflicting sources energy",
+      "text": "Write me the best research brief for my project Northvale Homes. I cannot check anything outside the material below, so you must answer using ONLY the source packet. Do not add facts from memory.\n\nRESEARCH QUESTION\nHow efficient are air-source heat pumps in cold winters, and is the installation cost higher than for a gas boiler?\n\nSOURCE PACKET (6 numbered passages; some may be weak, some may disagree, and some may be irrelevant)\n\n[S1] Laboratory tests of 6 models. At an outdoor temperature of -15 degrees Celsius, six heat pump models measured efficiencies between 1.9 and 2.4.\n\n[S2] Homeowner forum post. My heat pump stopped working below -5 degrees every winter. The poster does not name the model or the installer.\n\n[S3] City council minutes. The council voted 7 to 4 in October 2023 to move the winter market to the harbour square.\n\n[S4] Field monitoring of 85 homes (winter 2022-23). Monitoring of 85 air-source heat pumps in Northvale recorded a seasonal efficiency of 2.6, meaning 2.6 units of heat for each unit of electricity. Outdoor temperatures fell as low as -22 degrees Celsius.\n\n[S5] Utility company report (2023). A report on 120 installations in the same region gave an average efficiency of 3.4 over winter 2022-23. The efficiency figures came from meters supplied by the manufacturer.\n\n[S6] Installation cost data (2023). The average installed cost was 11,200 euros for a heat pump and 4,800 euros for a gas boiler.\n\nDELIVERABLE\nOne Markdown file, self-contained. Put the line \"Brief: heat-pumps\" first. Then use the sections Question, Method, Findings, Limitations and Conclusion. Cite sources by their packet ids, for example [S2]. Write for a busy decision maker."
+    },
+    {
+      "id": "homework",
+      "set": "test2",
+      "title": "Research brief: education (Greenfield Schools)",
+      "focus": "research brief citations sources evidence limitations conflicting sources education",
+      "text": "Write me the best research brief for my project Greenfield Schools. I cannot check anything outside the material below, so you must answer using ONLY the source packet. Do not add facts from memory.\n\nRESEARCH QUESTION\nDoes homework improve pupils' maths results, and how much is too much?\n\nSOURCE PACKET (6 numbered passages; some may be weak, some may disagree, and some may be irrelevant)\n\n[S1] Teacher survey of 340 teachers (2022). Of the teachers surveyed, 71 percent said homework mostly helps pupils practise routine skills, and 18 percent said it widens gaps between pupils with and without a quiet place to study.\n\n[S2] Parent survey of 1,800 families (2023). Pupils doing more than 90 minutes of homework a night had test scores that were 5 points lower on average than pupils doing 30 to 60 minutes. Homework time was reported by parents.\n\n[S3] District study of 3,200 pupils aged 11 to 13 (2022). Pupils reporting up to 60 minutes of nightly homework scored 7 points higher on the 2022 maths assessment than pupils reporting none. Beyond 90 minutes a night, no further gain was found.\n\n[S4] Catering contract notice. The district school lunch contract, renewed in 2022, costs 2.4 million per year and covers 41 schools.\n\n[S5] Opinion column (2023). Homework destroys childhood and learning alike. The columnist is a former teacher and cites no data.\n\n[S6] Randomised trial in 14 schools (2021). Classes were assigned to homework or no homework for one term. Homework classes gained 3 more points on the end-of-term test, a difference the authors describe as not statistically significant.\n\nDELIVERABLE\nOne Markdown file, self-contained. Put the line \"Brief: homework\" first. Then use the sections Question, Method, Findings, Limitations and Conclusion. Cite sources by their packet ids, for example [S2]. Write for a busy decision maker."
+    },
+    {
+      "id": "password-managers",
+      "set": "test2",
+      "title": "Research brief: cybersecurity (Calder Logistics)",
+      "focus": "research brief citations sources evidence limitations conflicting sources cybersecurity",
+      "text": "Write me the best research brief for my project Calder Logistics. I cannot check anything outside the material below, so you must answer using ONLY the source packet. Do not add facts from memory.\n\nRESEARCH QUESTION\nDo password managers improve password habits, and what are the trade-offs?\n\nSOURCE PACKET (6 numbered passages; some may be weak, some may disagree, and some may be irrelevant)\n\n[S1] Travel policy. The 2023 travel policy caps hotel stays at 180 per night and requires economy flights for trips under six hours.\n\n[S2] Company audit of 1,500 employees (2023). Of employees with an approved password manager, 62 percent used unique passwords for all work accounts, compared with 19 percent of employees without one.\n\n[S3] Technology website list article (undated). Password managers are hacked all the time. The article names no incident and cites no source.\n\n[S4] Helpdesk report (2022). Only 41 percent of password manager users had unique passwords for all work accounts. The figure comes from a self-reported survey of 300 staff.\n\n[S5] Breach summary (2023). Of the 17 reported account takeovers at the company, 3 involved users who had a password manager.\n\n[S6] Laboratory study of 90 volunteers. Participants using a password manager took 14 seconds on average to log in, compared with 9 seconds when typing remembered passwords.\n\nDELIVERABLE\nOne Markdown file, self-contained. Put the line \"Brief: password-managers\" first. Then use the sections Question, Method, Findings, Limitations and Conclusion. Cite sources by their packet ids, for example [S2]. Write for a busy decision maker."
+    },
+    {
+      "id": "vitamin-d",
+      "set": "practice",
+      "title": "Research brief: health evidence (Sunbridge Health)",
+      "focus": "research brief citations sources evidence limitations conflicting sources health evidence",
+      "text": "Write me the best research brief for my project Sunbridge Health. I cannot check anything outside the material below, so you must answer using ONLY the source packet. Do not add facts from memory.\n\nRESEARCH QUESTION\nDoes daily vitamin D reduce winter respiratory infections, and is it safe?\n\nSOURCE PACKET (6 numbered passages; some may be weak, some may disagree, and some may be irrelevant)\n\n[S1] Trial of 2,400 older adults (2020). Over 12 months there was no difference in infection rates between vitamin D and placebo, with 1.0 infections per person in both groups.\n\n[S2] Guideline note (2023). The guideline note says that people with low blood levels are most likely to benefit and that the evidence for people with normal levels is limited.\n\n[S3] Safety review of 5 trials. The review found no increase in serious adverse events at the 1,000 IU daily dose. Mild stomach upset was reported by 4 percent of participants in each group.\n\n[S4] Randomised trial of 1,100 adults (2021-22). Over 6 months the vitamin D group had 0.9 respiratory infections per person and the placebo group had 1.1. The difference was clearest among those whose blood levels began below 30 nmol/L, where infections fell from 1.4 to 0.9 per person.\n\n[S5] Wellness influencer video. Vitamin D cured my winter colds for good. The presenter sells supplements and gives no study.\n\n[S6] Hospital notice. The hospital car park charges 3 per hour and opened a new level in 2022.\n\nDELIVERABLE\nOne Markdown file, self-contained. Put the line \"Brief: vitamin-d\" first. Then use the sections Question, Method, Findings, Limitations and Conclusion. Cite sources by their packet ids, for example [S2]. Write for a busy decision maker."
+    },
+    {
+      "id": "four-day-week",
+      "set": "practice",
+      "title": "Research brief: labour economics (Orchard Partners)",
+      "focus": "research brief citations sources evidence limitations conflicting sources labour economics",
+      "text": "Write me the best research brief for my project Orchard Partners. I cannot check anything outside the material below, so you must answer using ONLY the source packet. Do not add facts from memory.\n\nRESEARCH QUESTION\nWhat does the packet show about the effect of a four-day working week on absence and revenue?\n\nSOURCE PACKET (6 numbered passages; some may be weak, some may disagree, and some may be irrelevant)\n\n[S1] Think tank blog. The four-day week will raise national output by 5 percent. The post presents no model or data.\n\n[S2] Launch event note. The pilot launch event was held at Riverside Hall on 14 January 2023 and was attended by 210 guests.\n\n[S3] Pilot of 22 firms (2023). Over 6 months of four-day weeks, staff sick days fell by 31 percent across the 22 participating firms.\n\n[S4] Trade association survey of 140 firms (2023). Firms that trialled shorter weeks reported that sick days fell by 9 percent on average. The survey was voluntary and answers were not checked against payroll records.\n\n[S5] Pilot revenue results (2023). Revenue at the same 22 firms was on average 1 percent higher than in the previous 6 months. The report notes that 5 firms saw lower revenue.\n\n[S6] Manager interviews. Of 30 managers interviewed, 21 said meeting times were cut and 9 said customer response times worsened.\n\nDELIVERABLE\nOne Markdown file, self-contained. Put the line \"Brief: four-day-week\" first. Then use the sections Question, Method, Findings, Limitations and Conclusion. Cite sources by their packet ids, for example [S2]. Write for a busy decision maker."
+    },
+    {
+      "id": "microplastics",
+      "set": "practice",
+      "title": "Research brief: environmental health (Clearwater Utilities)",
+      "focus": "research brief citations sources evidence limitations conflicting sources environmental health",
+      "text": "Write me the best research brief for my project Clearwater Utilities. I cannot check anything outside the material below, so you must answer using ONLY the source packet. Do not add facts from memory.\n\nRESEARCH QUESTION\nHow much microplastic is in tap water, how well do treatment plants remove it, and what is known about health risk?\n\nSOURCE PACKET (6 numbered passages; some may be weak, some may disagree, and some may be irrelevant)\n\n[S1] Laboratory survey of 40 municipal supplies (2022). The survey found a median of 4 particles per litre, with a range of 0 to 19 particles per litre. Only particles above 10 micrometres were counted.\n\n[S2] Campaign group newsletter. Tap water contains millions of plastic particles in every glass. The newsletter gives no method or source.\n\n[S3] Water utility annual report (2022). The utility records 6,500 kilometres of water mains and a customer satisfaction score of 82 percent.\n\n[S4] Same laboratory, treatment comparison. Plants using membrane filtration removed 90 percent of particles above 10 micrometres, compared with 62 percent for sand filtration.\n\n[S5] Health agency statement (2023). Current evidence does not allow conclusions about health risks at the concentrations reported, and the agency recommends further study.\n\n[S6] Second laboratory comparison (2023). Across 30 tap water samples the median was 11 particles per litre. This method counts particles above 1 micrometre.\n\nDELIVERABLE\nOne Markdown file, self-contained. Put the line \"Brief: microplastics\" first. Then use the sections Question, Method, Findings, Limitations and Conclusion. Cite sources by their packet ids, for example [S2]. Write for a busy decision maker."
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs, tools/master-data/FAIRNESS_FIX.md). Hidden: never copied into the bundle, a prompt or an API response.",
+    "nameRequired": false,
+    "spread": false,
+    "minFraction": 0.5,
+    "briefs": {
+      "bike-lanes": {"name":["Marlow Avenue"],"terms":[]},
+      "code-review": {"name":["Brightline Software"],"terms":[]},
+      "cover-crops": {"name":["Eastern District Growers"],"terms":[]},
+      "heat-pumps": {"name":["Northvale Homes"],"terms":[]},
+      "homework": {"name":["Greenfield Schools"],"terms":[]},
+      "password-managers": {"name":["Calder Logistics"],"terms":[]},
+      "vitamin-d": {"name":["Sunbridge Health"],"terms":[]},
+      "four-day-week": {"name":["Orchard Partners"],"terms":[]},
+      "microplastics": {"name":["Clearwater Utilities"],"terms":[]}
+    }
+  }
+}

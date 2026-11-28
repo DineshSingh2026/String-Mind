@@ -1,0 +1,115 @@
+{
+  "brief_id": "ledgerleaf-fintech",
+  "brand": {
+    "name": "LedgerLeaf",
+    "palette": [
+      "#1F4D3A",
+      "#F4EFE3",
+      "#E0A82E",
+      "#2B2B2B"
+    ],
+    "style_tokens": [
+      "soft natural window light",
+      "matte paper texture",
+      "gentle film grain"
+    ],
+    "avoid": [
+      "cold corporate stock-photo handshakes",
+      "neon fintech gradients",
+      "piles of cash"
+    ]
+  },
+  "images": [
+    {
+      "id": "hero-desk",
+      "purpose": "Website hero banner with headline space",
+      "aspect_ratio": "16:9",
+      "width": 1344,
+      "height": 768,
+      "positive_prompt": "A freelance illustrator reviewing a tidy monthly summary on a laptop at a sunlit wooden desk in a small home studio, wide shot with the subject on the right third and clear empty space on the left for a headline overlay, soft natural window light, matte paper texture, gentle film grain, shot on a 35mm lens, palette of forest green #1F4D3A and cream #F4EFE3 with a single amber #E0A82E mug as accent",
+      "negative_prompt": "blurry, distorted hands, extra fingers, watermark, lettering, cold corporate handshake, neon gradient, pile of cash",
+      "model_hints": {
+        "family": "sdxl",
+        "steps": 30,
+        "cfg": 6,
+        "sampler": "DPM++ 2M Karras"
+      },
+      "alt_text": "A freelance illustrator smiles at a clean monthly summary on a laptop at a sunlit wooden desk in a calm home studio.",
+      "usage_note": "Original AI-generated artwork for LedgerLeaf marketing; confirm the licence of the chosen model and keep generation metadata on file.",
+      "safety_notes": "No real person or brand marks. The headline is typeset over the empty left area in a layout tool, because text rendered inside the image is unreliable and often garbled."
+    },
+    {
+      "id": "card-receipts",
+      "purpose": "Feature card showing receipt capture",
+      "aspect_ratio": "1:1",
+      "width": 1024,
+      "height": 1024,
+      "positive_prompt": "Overhead flat lay of paper receipts, a pencil and a smartphone with a blank green screen arranged on a cream linen surface, centered composition with generous negative space around the objects, soft natural window light, matte paper texture, gentle film grain, macro photograph with shallow depth of field, cream #F4EFE3 background with charcoal #2B2B2B pencil and forest green #1F4D3A screen",
+      "negative_prompt": "blurry, distorted hands, extra fingers, watermark, lettering, cold corporate handshake, neon gradient, pile of cash, clutter",
+      "model_hints": {
+        "family": "sdxl",
+        "steps": 28,
+        "cfg": 6,
+        "sampler": "DPM++ 2M Karras"
+      },
+      "alt_text": "Overhead view of paper receipts, a pencil and a phone with a green screen laid neatly on a cream linen surface.",
+      "usage_note": "Square feature-card artwork; keep in the same series as the hero and swap only the subject for new cards.",
+      "safety_notes": "Receipts must be unreadable blanks so no real financial data or merchant names appear; add any captions in the UI, not in the image."
+    },
+    {
+      "id": "card-invoices",
+      "purpose": "Feature card about sending invoices on time",
+      "aspect_ratio": "1:1",
+      "width": 1024,
+      "height": 1024,
+      "positive_prompt": "A consultant folding a blank paper invoice into an envelope beside a small potted plant on a pale wooden table, close-up from a low angle with the hands in the foreground and a blurred bookshelf in the background, soft natural window light, matte paper texture, gentle film grain, editorial photograph on an 85mm lens, amber #E0A82E envelope seal and warm cream #F4EFE3 paper against green #1F4D3A foliage",
+      "negative_prompt": "blurry, distorted hands, extra fingers, watermark, lettering, cold corporate handshake, neon gradient, pile of cash, cluttered desk",
+      "model_hints": {
+        "family": "sdxl",
+        "steps": 28,
+        "cfg": 6,
+        "sampler": "DPM++ 2M Karras"
+      },
+      "alt_text": "Hands fold a blank paper invoice into an envelope with an amber seal next to a small plant on a pale wooden table.",
+      "usage_note": "Square feature-card artwork for the invoicing feature; log the seed and settings used so it can be regenerated.",
+      "safety_notes": "The invoice sheet stays blank; no logos or readable figures. Any words belong in the card copy, not inside the generated image."
+    },
+    {
+      "id": "store-banner",
+      "purpose": "App-store banner with product tagline area",
+      "aspect_ratio": "21:9",
+      "width": 1344,
+      "height": 576,
+      "positive_prompt": "A writer and a designer relaxing on a balcony with coffee while a phone on the table shows a calm green dashboard, cinematic wide composition with the phone in the lower foreground and rooftops in the distance, soft natural window light, matte paper texture, gentle film grain, filmic still on a 50mm lens, palette of charcoal #2B2B2B railings, amber #E0A82E evening glow and forest green #1F4D3A plants",
+      "negative_prompt": "blurry, distorted hands, extra fingers, watermark, lettering, cold corporate handshake, neon gradient, pile of cash, crowded street",
+      "model_hints": {
+        "family": "flux",
+        "steps": 28,
+        "cfg": 3.5,
+        "sampler": "euler"
+      },
+      "alt_text": "Two freelancers relax on a balcony at golden hour with coffee, a phone on the table showing a calm green dashboard.",
+      "usage_note": "Banner for store listings; check the store size rules before export and crop from the centre only.",
+      "safety_notes": "The tagline and any badge text are added afterwards as an overlay in a design tool, since generated lettering is unreliable. Faces stay generic."
+    },
+    {
+      "id": "newsletter-header",
+      "purpose": "Newsletter header with abstract leaf motif",
+      "aspect_ratio": "3:1",
+      "width": 1536,
+      "height": 512,
+      "positive_prompt": "A row of paper-cut leaves in layered green and cream arranged along the lower edge of a pale background, flat frontal composition with a wide band of empty space above, soft natural window light, matte paper texture, gentle film grain, handmade papercut collage photographed straight on, cream #F4EFE3 sheet with forest green #1F4D3A leaves and tiny charcoal #2B2B2B shadows",
+      "negative_prompt": "blurry, distorted hands, extra fingers, watermark, lettering, cold corporate handshake, neon gradient, pile of cash, photoreal people",
+      "model_hints": {
+        "family": "generic",
+        "steps": 25,
+        "cfg": 5,
+        "sampler": "euler_a"
+      },
+      "alt_text": "A band of layered green and cream paper-cut leaves along the bottom of a pale cream header, with open space above.",
+      "usage_note": "Decorative header; reuse the same leaf motif at other widths by cropping rather than regenerating.",
+      "safety_notes": "No people, brands or text inside the artwork; the newsletter title is typeset over the open area in the email tool."
+    }
+  ],
+  "series_consistency_notes": "All five images share the three style tokens, the same forest green and cream base with amber used only as a small accent, and the same warm window-light and paper-grain finish, so they read as one set. Seeds are free to vary; keep tokens and palette fixed. The model_hints (family, steps, cfg, sampler) are unverified starting points to tune on the chosen model, not tested values."
+}

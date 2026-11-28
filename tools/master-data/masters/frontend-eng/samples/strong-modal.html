@@ -1,0 +1,98 @@
+<!doctype html>
+<!-- Assumptions: native-free modal (role=dialog) with manual focus trap; state object + render(); live region persistent. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saved addresses</title>
+<style>
+:root { --bg:#fff; --fg:#1a1a1a; --muted:#555; --line:#d0d0d0; --brand:#0b57d0; --err:#b00020; }
+* { box-sizing:border-box; }
+body { margin:0; font:16px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+body.locked { overflow:hidden; }
+main { max-width:40rem; margin:0 auto; padding:16px; }
+ul { list-style:none; padding:0; margin:0; }
+li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
+button { min-height:44px; min-width:44px; padding:8px 16px; font:inherit; cursor:pointer; background:var(--bg); color:var(--fg); border:1px solid var(--muted); border-radius:6px; }
+button.danger { background:#7a0016; color:#fff; border-color:#7a0016; }
+:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+#status { min-height:2rem; color:var(--muted); }
+.msg { padding:16px 0; }
+.backdrop { position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
+.backdrop[hidden] { display:none; }
+.dialog { background:var(--bg); color:var(--fg); border-radius:8px; padding:24px; max-width:26rem; width:100%; }
+.dialog h2 { margin-top:0; font-size:1.25rem; }
+.actions { display:flex; gap:12px; justify-content:flex-end; margin-top:16px; }
+</style>
+</head>
+<body>
+<main id="page">
+  <h1>Saved addresses</h1>
+  <div id="status" role="status"></div>
+  <div id="alertbox"></div>
+  <ul id="list"></ul>
+</main>
+<div class="backdrop" id="backdrop" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dt" aria-describedby="dd" id="dlg">
+    <h2 id="dt">Delete address?</h2>
+    <p id="dd">This cannot be undone.</p>
+    <div class="actions"><button type="button" id="cancel">Cancel</button><button type="button" class="danger" id="confirm">Delete address</button></div>
+  </div>
+</div>
+<script>
+(() => {
+  let items = [['Home','12 Rose Lane'],['Office','88 Dock Street'],['Parents','4 Elm Court']];
+  const q = new URLSearchParams(location.search).get('state');
+  let mode = ['loading','empty','error'].includes(q) ? q : 'ready';
+  const $ = (id) => document.getElementById(id);
+  const list = $('list'), status = $('status'), alertbox = $('alertbox'), page = $('page'), bd = $('backdrop');
+  let target = null, opener = null;
+
+  function render() {
+    list.replaceChildren(); alertbox.replaceChildren(); list.removeAttribute('aria-busy');
+    if (mode === 'loading') { list.setAttribute('aria-busy', 'true'); status.textContent = 'Loading your saved addresses...'; return; }
+    if (mode === 'empty' || (mode === 'ready' && !items.length)) { if (!status.textContent || mode === 'empty') status.textContent = 'No saved addresses yet. Add one at checkout.'; return; }
+    if (mode === 'error') {
+      const a = document.createElement('div'); a.setAttribute('role', 'alert'); a.className = 'msg';
+      a.append('We could not load your addresses. Please try again. ');
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Retry';
+      b.onclick = () => { mode = 'ready'; render(); }; a.append(b); alertbox.append(a); return;
+    }
+    for (const [n, a] of items) {
+      const li = document.createElement('li');
+      const s = document.createElement('span'); s.textContent = `${n} (${a})`;
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Delete ' + n; b.dataset.name = n;
+      li.append(s, b); list.append(li);
+    }
+  }
+  const focusables = () => [...$('dlg').querySelectorAll('button')];
+  function open(name, btn) {
+    target = name; opener = btn; bd.hidden = false; page.inert = true; document.body.classList.add('locked');
+    $('dt').textContent = 'Delete address?'; $('cancel').focus();
+  }
+  function close(restore) {
+    bd.hidden = true; page.inert = false; document.body.classList.remove('locked');
+    if (restore) { const b = [...list.querySelectorAll('button')].find((x) => x.dataset.name === target) || list.querySelector('button'); (b || $('status')).focus?.(); }
+  }
+  list.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) open(b.dataset.name, b); });
+  $('cancel').onclick = () => close(true);
+  bd.addEventListener('click', (e) => { if (e.target === bd) close(true); });
+  $('confirm').onclick = () => {
+    items = items.filter(([n]) => n !== target); const n = target;
+    close(false); render(); status.textContent = `${n} deleted`;
+    const nb = list.querySelector('button'); if (nb) nb.focus(); else { status.tabIndex = -1; status.focus(); }
+  };
+  document.addEventListener('keydown', (e) => {
+    if (bd.hidden) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(true); }
+    if (e.key === 'Tab') {
+      const f = focusables(), first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

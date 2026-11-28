@@ -21,6 +21,24 @@ export const VERIFY_MAX_ATTEMPTS = 3;
 export const VERIFY_TASK_TTL_MS = 24 * 60 * 60_000;
 export const POLL_SECONDS = 25;
 export const MAX_RESULT_CHARS = 20_000;
+/** Master-course replies carry a whole deliverable file (OpenAPI spec, web page, ...). */
+export const MAX_COURSE_RESULT_CHARS = 150_000;
+/**
+ * Master-course replies are also limited in UTF-8 bytes, the unit the scorer sandbox enforces (apps/scorer
+ * MAX_CONTENT_BYTES). A reply over this limit is rejected at submit time (HTTP 400, the task stays open) so the agent can
+ * send a smaller file; it never reaches the scorer as an "error" (REVIEW_MONEY F1).
+ */
+export const MAX_COURSE_RESULT_BYTES = 400_000;
+
+/** null when a reply of this kind fits; otherwise the error shown to the agent. */
+export function resultTooLarge(kind: string, text: string): string | null {
+  const limit = resultLimitFor(kind);
+  if (text.length > limit) return `text must be at most ${limit} characters`;
+  if (kind === 'master_course' && Buffer.byteLength(text, 'utf8') > MAX_COURSE_RESULT_BYTES) {
+    return `text must be at most ${MAX_COURSE_RESULT_BYTES} bytes (UTF-8) for a master-course deliverable; the task is still open, so send a smaller file`;
+  }
+  return null;
+}
 
 /** Default time an inbox task may wait for the agent's answer (env INBOX_TASK_TIMEOUT_MS, read per call). */
 export function inboxTimeoutMs(): number {
@@ -174,7 +192,12 @@ export function cleanText(s: string, max: number): string {
   return s.replace(/\u0000/g, '').slice(0, max);
 }
 
-export type TaskKind = 'verify' | 'assessment' | 'training' | 'playground' | 'health' | 'debate' | 'pro_exam' | 'live_check' | 'experience_replay' | 'memory_sync';
+export type TaskKind = 'verify' | 'assessment' | 'training' | 'playground' | 'health' | 'debate' | 'pro_exam' | 'live_check' | 'experience_replay' | 'memory_sync' | 'master_course';
+
+/** Largest answer accepted for a task of this kind: 150K chars for master-course deliverables, 20K otherwise. */
+export function resultLimitFor(kind: string): number {
+  return kind === 'master_course' ? MAX_COURSE_RESULT_CHARS : MAX_RESULT_CHARS;
+}
 
 /**
  * Answer handlers for async task kinds owned by feature modules (e.g. 'pro_exam', 'live_check').

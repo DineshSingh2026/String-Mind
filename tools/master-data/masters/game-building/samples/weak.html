@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+<head><title>Dodge</title></head>
+<body>
+<h3>Dodge</h3>
+<canvas id="c" width="400" height="300" style="border:1px solid #000"></canvas>
+<div id="s">0</div>
+<p>Press Space to start. Arrow keys move. R restarts.</p>
+<script>
+var c = document.getElementById('c'), x = c.getContext('2d');
+var px = 200, rocks = [], score = 0, started = false, frames = 0, k = {};
+window.__game = { status: 'ready', score: 0, restart: function () { px = 200; rocks = []; score = 0; frames = 0; started = false; window.__game.status = 'ready'; window.__game.score = 0; } };
+document.onkeydown = function (e) {
+  k[e.key] = true;
+  if (e.key == ' ') { started = true; window.__game.status = 'playing'; }
+  if (e.key == 'r') window.__game.restart();
+};
+document.onkeyup = function (e) { k[e.key] = false; };
+setInterval(function () {
+  if (!started || window.__game.status != 'playing') return;
+  frames++;
+  if (k.ArrowLeft) px -= 5;
+  if (k.ArrowRight) px += 5;
+  if (frames % 30 == 0) rocks.push({ x: Math.random() * 400, y: 0 });
+  rocks.forEach(function (r) { r.y += 4; if (r.y > 300) { r.y = -1000; score++; window.__game.score = score; } if (r.y > 270 && Math.abs(r.x - px) < 20) window.__game.status = 'lost'; });
+  x.clearRect(0, 0, 400, 300); x.fillRect(px - 15, 280, 30, 15);
+  rocks.forEach(function (r) { x.fillRect(r.x, r.y, 12, 12); });
+  document.getElementById('s').innerHTML = score;
+}, 16);
+</script>
+</body>
+</html>

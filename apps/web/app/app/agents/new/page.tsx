@@ -44,7 +44,7 @@ export default function ConnectAgentPage() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [autoEval, setAutoEval] = useState(true);
+  const [autoEval, setAutoEval] = useState(false);
   const [agent, setAgent] = useState<Agent | null>(null);
   const [connectInfo, setConnectInfo] = useState<ConnectInfo | null>(null);
   const [creating, setCreating] = useState(false);
@@ -73,13 +73,13 @@ export default function ConnectAgentPage() {
 
   const pickProvider = (p: Provider) => { setProviderSlug(p.slug); setModel(p.defaultModels?.[0] ?? '__custom'); setMethod(defaultMethod(p)); setEndpointUrl(''); };
 
-  /** Opt-out of the automatic evaluation (default on) via the agent's permissions, when the API exposes the field. */
+  /** Automatic evaluation is off by default; save the owner's choice only when they switch it on. */
   const applyAutoEval = async (id: string) => {
-    if (autoEval) return;
+    if (!autoEval) return;
     try {
       const a = await api.get<{ permissions?: Record<string, unknown> }>(`/agents/${id}`);
-      if (a.permissions && 'autoEvaluate' in a.permissions) await api.put(`/agents/${id}/permissions`, { ...a.permissions, autoEvaluate: false });
-    } catch { /* non-blocking: the owner can switch it off on the evaluation page */ }
+      if (a.permissions && 'autoEvaluate' in a.permissions) await api.put(`/agents/${id}/permissions`, { ...a.permissions, autoEvaluate: true });
+    } catch { /* non-blocking: the owner can switch it on from the evaluation page */ }
   };
 
   const createPrompt = async () => {
@@ -128,7 +128,7 @@ export default function ConnectAgentPage() {
     { key: 'how', label: 'How it connects', description: mode ? (mode === 'prompt' ? 'Via prompt' : 'Via API') : 'Prompt or API', status: step > 0 ? 'done' : 'current' },
     { key: 'agent', label: 'Your agent', description: 'Name & connection', status: step > 1 ? 'done' : step === 1 ? 'current' : 'upcoming' },
     { key: 'memory', label: 'Memory & evaluation', description: 'Experience Ledger', status: step > 2 ? 'done' : step === 2 ? 'current' : 'upcoming' },
-    { key: 'verify', label: 'Verify live', description: 'Then Hue Evaluation runs', status: step === 3 ? (test && !test.ok ? 'error' : verified ? 'done' : 'current') : 'upcoming' },
+    { key: 'verify', label: 'Verify live', description: 'Then start Hue Evaluation', status: step === 3 ? (test && !test.ok ? 'error' : verified ? 'done' : 'current') : 'upcoming' },
   ];
 
   return (
@@ -302,7 +302,7 @@ function ConnectPreview({ name, description, mode, provider, model, method, auto
     ['Provider', mode === 'key' ? provider : mode === 'prompt' ? 'Self-hosted' : null],
     ['Model', model || null],
     ['Method', method],
-    ['Hue Evaluation', autoEval ? 'Runs automatically' : 'Run by hand'],
+    ['Hue Evaluation', autoEval ? 'Starts on connect (opted in)' : 'You start it'],
   ];
   return (
     <aside className="lg:sticky lg:top-[calc(var(--shell-topbar)+20px)] lg:self-start">

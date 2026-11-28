@@ -1,0 +1,1580 @@
+openapi: 3.1.0
+info:
+  title: StayLoop Booking API
+  version: '1.0.0'
+  description: |
+    StayLoop is the booking platform for independent boutique hotels. Guests search stay offers, reserve a room, pay a deposit and cancel. Hotel staff and partner channel managers manage room types, rate plans and daily inventory.
+
+    **Versioning.** The major version is in the server path (/v1). Only breaking changes bump it. Additive changes (new optional fields, new operations, new enum values that clients must tolerate) ship within v1. Deprecated operations are marked deprecated in this document, return a Sunset header, and stay available for at least 12 months after the deprecation notice.
+
+    **Authentication.** Guests sign in with the OAuth 2.0 authorization code flow and PKCE. Hotel staff sign in with the authorization code flow through the hotel back office. Partner channel managers use the OAuth 2.0 client credentials flow. Every operation lists the scopes it needs.
+
+    **Pagination.** Every list endpoint takes limit (default 25, maximum 100) and cursor. Responses carry nextCursor, which is null on the last page. Cursors are opaque and expire after 24 hours.
+
+    **Errors.** Every error response is an RFC 9457 problem document served as application/problem+json. Field-level failures are listed in the errors array with a JSON pointer to the failing field.
+
+    **Idempotency.** Every POST that creates a resource or moves money requires an Idempotency-Key header. Keys are kept for 24 hours. A replay with the same key and the same body returns the original status and body with Idempotent-Replayed set to true. The same key with a different body returns 422. A request whose key is still in progress returns 409.
+
+    **Concurrency.** Responses for room types and rate plans carry an ETag. PATCH and DELETE on those resources require If-Match with the last ETag. A stale ETag returns 412.
+
+    **Rate limits.** Guest and staff tokens get 600 requests per minute. Partner clients get 6000 requests per minute. Successful responses carry RateLimit-Policy and RateLimit headers so clients can slow down early. Throttled requests return 429 with Retry-After in whole seconds.
+
+    **Money.** Amounts are integers in minor units with an ISO 4217 currency code. Floating point numbers are never used for money.
+
+    **Dates.** Stay dates are ISO 8601 calendar dates in the hotel local time. Timestamps are RFC 3339 in UTC.
+  contact:
+    name: StayLoop API Team
+    url: https://developers.stayloop.example
+    email: api@stayloop.example
+  license:
+    name: Proprietary
+    url: https://stayloop.example/terms
+servers:
+  - url: https://api.stayloop.example/v1
+    description: Production
+security:
+  - guestAuth: ['stays:search']
+  - staffAuth: ['catalog:read']
+  - partnerAuth: ['stays:search']
+tags:
+  - name: Room types
+    description: Staff and partner management of the room types a hotel sells.
+  - name: Rate plans
+    description: Pricing packages attached to a room type, such as refundable or non-refundable.
+  - name: Inventory
+    description: Units and nightly rate overrides for each room type on each night.
+  - name: Stay offers
+    description: Search for bookable stay offers with a locked price.
+  - name: Reservations
+    description: Guest bookings, their cancellation and their deposit.
+  - name: Payments
+    description: Deposit and refund payments and their asynchronous status.
+paths:
+  /hotels/{hotelId}/room-types:
+    parameters:
+      - $ref: '#/components/parameters/HotelId'
+    get:
+      operationId: listRoomTypes
+      summary: List room types
+      description: >-
+        Returns the room types of one hotel, one page at a time, in creation order. Guests cannot call this operation.
+      tags: [Room types]
+      security:
+        - staffAuth: ['catalog:read']
+        - partnerAuth: ['catalog:read']
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of room types.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RoomTypePage'}
+              example:
+                data:
+                  - id: rty_9Lp3Vb6Hc1Xs
+                    hotelId: htl_4Kq8Wz2Nm7Ta
+                    name: Garden double
+                    maxAdults: 2
+                    maxChildren: 1
+                    amenities: [garden view, rain shower]
+                    createdAt: '2026-09-14T10:00:00Z'
+                    updatedAt: '2026-11-20T08:30:00Z'
+                nextCursor: null
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+    post:
+      operationId: createRoomType
+      summary: Create a room type
+      description: >-
+        Adds a room type to the hotel. Send an Idempotency-Key so that a retried request does not create a second room type.
+      tags: [Room types]
+      security:
+        - staffAuth: ['catalog:write']
+        - partnerAuth: ['catalog:write']
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RoomTypeInput'}
+            example:
+              name: Harbour suite
+              maxAdults: 3
+              maxChildren: 1
+              amenities: [sea view, bathtub]
+      responses:
+        '201':
+          description: Room type created.
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+            ETag: {$ref: '#/components/headers/ETag'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RoomType'}
+              example:
+                id: rty_9Lp3Vb6Hc1Xs
+                hotelId: htl_4Kq8Wz2Nm7Ta
+                name: Harbour suite
+                maxAdults: 3
+                maxChildren: 1
+                amenities: [sea view, bathtub]
+                createdAt: '2026-11-28T09:30:00Z'
+                updatedAt: '2026-11-28T09:30:00Z'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+  /hotels/{hotelId}/room-types/{roomTypeId}:
+    parameters:
+      - $ref: '#/components/parameters/HotelId'
+      - $ref: '#/components/parameters/RoomTypeId'
+    get:
+      operationId: getRoomType
+      summary: Get a room type
+      description: >-
+        Returns one room type with its current ETag. Send the ETag back in If-Match when you change the room type.
+      tags: [Room types]
+      security:
+        - staffAuth: ['catalog:read']
+        - partnerAuth: ['catalog:read']
+      responses:
+        '200':
+          description: The room type.
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RoomType'}
+              example:
+                id: rty_9Lp3Vb6Hc1Xs
+                hotelId: htl_4Kq8Wz2Nm7Ta
+                name: Garden double
+                maxAdults: 2
+                maxChildren: 1
+                amenities: [garden view, rain shower]
+                createdAt: '2026-09-14T10:00:00Z'
+                updatedAt: '2026-11-20T08:30:00Z'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+    patch:
+      operationId: updateRoomType
+      summary: Update a room type
+      description: >-
+        Merge-patches a room type. Send only the fields to change. Requires If-Match with the last ETag.
+      tags: [Room types]
+      security:
+        - staffAuth: ['catalog:write']
+        - partnerAuth: ['catalog:write']
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: {$ref: '#/components/schemas/RoomTypePatch'}
+            example:
+              amenities: [garden view, rain shower, bicycle hire]
+      responses:
+        '200':
+          description: The updated room type.
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RoomType'}
+              example:
+                id: rty_9Lp3Vb6Hc1Xs
+                hotelId: htl_4Kq8Wz2Nm7Ta
+                name: Garden double
+                maxAdults: 2
+                maxChildren: 1
+                amenities: [garden view, rain shower, bicycle hire]
+                createdAt: '2026-09-14T10:00:00Z'
+                updatedAt: '2026-11-28T10:15:00Z'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '412': {$ref: '#/components/responses/PreconditionFailed'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+    delete:
+      operationId: deleteRoomType
+      summary: Delete a room type
+      description: >-
+        Removes a room type. Returns 409 while reservations for the room type are still in the future. Requires If-Match with the last ETag.
+      tags: [Room types]
+      security:
+        - staffAuth: ['catalog:write']
+        - partnerAuth: ['catalog:write']
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Room type deleted.
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '412': {$ref: '#/components/responses/PreconditionFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+  /hotels/{hotelId}/rate-plans:
+    parameters:
+      - $ref: '#/components/parameters/HotelId'
+    get:
+      operationId: listRatePlans
+      summary: List rate plans
+      description: >-
+        Returns the rate plans of one hotel, one page at a time, optionally for one room type.
+      tags: [Rate plans]
+      security:
+        - staffAuth: ['catalog:read']
+        - partnerAuth: ['catalog:read']
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: roomTypeId
+          in: query
+          required: false
+          description: Only rate plans of this room type.
+          schema: {$ref: '#/components/schemas/RoomTypeRef'}
+      responses:
+        '200':
+          description: A page of rate plans.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RatePlanPage'}
+              example:
+                data:
+                  - id: rpl_2Mt7Qe4Rz9Ub
+                    roomTypeId: rty_9Lp3Vb6Hc1Xs
+                    name: Flexible
+                    refundable: true
+                    nightlyRate: {amountMinor: 19500, currency: EUR}
+                    minimumNights: 1
+                    active: true
+                    createdAt: '2026-09-14T10:05:00Z'
+                    updatedAt: '2026-09-14T10:05:00Z'
+                nextCursor: null
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+    post:
+      operationId: createRatePlan
+      summary: Create a rate plan
+      description: >-
+        Adds a rate plan to a room type of the hotel. Send an Idempotency-Key so that a retried request does not create a second rate plan.
+      tags: [Rate plans]
+      security:
+        - staffAuth: ['catalog:write']
+        - partnerAuth: ['catalog:write']
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RatePlanInput'}
+            example:
+              roomTypeId: rty_9Lp3Vb6Hc1Xs
+              name: Non-refundable
+              refundable: false
+              nightlyRate: {amountMinor: 16900, currency: EUR}
+              minimumNights: 2
+      responses:
+        '201':
+          description: Rate plan created.
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+            ETag: {$ref: '#/components/headers/ETag'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RatePlan'}
+              example:
+                id: rpl_7Ea4Dk9Vq2Nh
+                roomTypeId: rty_9Lp3Vb6Hc1Xs
+                name: Non-refundable
+                refundable: false
+                nightlyRate: {amountMinor: 16900, currency: EUR}
+                minimumNights: 2
+                active: true
+                createdAt: '2026-11-28T09:40:00Z'
+                updatedAt: '2026-11-28T09:40:00Z'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+  /hotels/{hotelId}/rate-plans/{ratePlanId}:
+    parameters:
+      - $ref: '#/components/parameters/HotelId'
+      - $ref: '#/components/parameters/RatePlanId'
+    patch:
+      operationId: updateRatePlan
+      summary: Update a rate plan
+      description: >-
+        Merge-patches a rate plan, for example to change the base nightly rate or to deactivate it. Requires If-Match with the last ETag.
+      tags: [Rate plans]
+      security:
+        - staffAuth: ['catalog:write']
+        - partnerAuth: ['catalog:write']
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: {$ref: '#/components/schemas/RatePlanPatch'}
+            example:
+              nightlyRate: {amountMinor: 17900, currency: EUR}
+      responses:
+        '200':
+          description: The updated rate plan.
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RatePlan'}
+              example:
+                id: rpl_7Ea4Dk9Vq2Nh
+                roomTypeId: rty_9Lp3Vb6Hc1Xs
+                name: Non-refundable
+                refundable: false
+                nightlyRate: {amountMinor: 17900, currency: EUR}
+                minimumNights: 2
+                active: true
+                createdAt: '2026-11-28T09:40:00Z'
+                updatedAt: '2026-11-28T11:00:00Z'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '412': {$ref: '#/components/responses/PreconditionFailed'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+  /hotels/{hotelId}/room-types/{roomTypeId}/inventory:
+    parameters:
+      - $ref: '#/components/parameters/HotelId'
+      - $ref: '#/components/parameters/RoomTypeId'
+    get:
+      operationId: listInventory
+      summary: List inventory by night
+      description: >-
+        Returns the units, sold count, stop-sell flag and rate override for each night in a window of at most 366 nights, earliest night first.
+      tags: [Inventory]
+      security:
+        - staffAuth: ['catalog:read']
+        - partnerAuth: ['catalog:read']
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: First night of the window, inclusive.
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          required: true
+          description: Last night of the window, exclusive.
+          schema: {type: string, format: date}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of nights.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InventoryPage'}
+              example:
+                data:
+                  - date: '2027-03-12'
+                    totalUnits: 6
+                    soldUnits: 4
+                    availableUnits: 2
+                    stopSell: false
+                  - date: '2027-03-13'
+                    totalUnits: 6
+                    soldUnits: 6
+                    availableUnits: 0
+                    stopSell: false
+                    nightlyRateOverride: {amountMinor: 24500, currency: EUR}
+                nextCursor: null
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+  /hotels/{hotelId}/room-types/{roomTypeId}/inventory/{inventoryDate}:
+    parameters:
+      - $ref: '#/components/parameters/HotelId'
+      - $ref: '#/components/parameters/RoomTypeId'
+      - $ref: '#/components/parameters/InventoryDate'
+    put:
+      operationId: setInventoryDay
+      summary: Set inventory for one night
+      description: >-
+        Replaces the total units, stop-sell flag and optional nightly rate override for one night. The request is idempotent by nature, so no Idempotency-Key is needed. Total units cannot drop below the units already sold.
+      tags: [Inventory]
+      security:
+        - staffAuth: ['inventory:write']
+        - partnerAuth: ['inventory:write']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InventoryDayUpdate'}
+            example:
+              totalUnits: 6
+              stopSell: false
+              nightlyRateOverride: {amountMinor: 24500, currency: EUR}
+      responses:
+        '200':
+          description: The stored night.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InventoryDay'}
+              example:
+                date: '2027-03-13'
+                totalUnits: 6
+                soldUnits: 6
+                availableUnits: 0
+                stopSell: false
+                nightlyRateOverride: {amountMinor: 24500, currency: EUR}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+  /stay-offers:
+    get:
+      operationId: searchStayOffers
+      summary: Search stay offers
+      description: >-
+        Returns bookable stay offers for the requested dates and party size, cheapest first. Each offer carries a locked total that is valid until expiresAt, about 15 minutes after the search.
+      tags: [Stay offers]
+      security:
+        - guestAuth: ['stays:search']
+        - staffAuth: ['stays:search']
+        - partnerAuth: ['stays:search']
+      parameters:
+        - name: checkIn
+          in: query
+          required: true
+          description: First night of the stay.
+          schema: {type: string, format: date}
+        - name: checkOut
+          in: query
+          required: true
+          description: Departure date, which must be after checkIn and at most 30 nights later.
+          schema: {type: string, format: date}
+        - name: adults
+          in: query
+          required: true
+          description: Number of adults.
+          schema: {type: integer, minimum: 1, maximum: 10}
+        - name: children
+          in: query
+          required: false
+          description: Number of children.
+          schema: {type: integer, minimum: 0, maximum: 10, default: 0}
+        - name: hotelId
+          in: query
+          required: false
+          description: Restrict the search to one hotel.
+          schema: {$ref: '#/components/schemas/HotelRef'}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of stay offers.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StayOfferPage'}
+              example:
+                data:
+                  - offerId: ofr_3Gh6Rk1Tn8Ba
+                    hotelId: htl_4Kq8Wz2Nm7Ta
+                    roomTypeId: rty_9Lp3Vb6Hc1Xs
+                    ratePlanId: rpl_2Mt7Qe4Rz9Ub
+                    checkIn: '2027-03-12'
+                    checkOut: '2027-03-15'
+                    nights: 3
+                    adults: 2
+                    children: 0
+                    total: {amountMinor: 58500, currency: EUR}
+                    refundable: true
+                    expiresAt: '2026-11-28T10:15:00Z'
+                nextCursor: null
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+  /reservations:
+    get:
+      operationId: listReservations
+      summary: List reservations
+      description: >-
+        Returns reservations, earliest check-in first. Guests see only their own reservations. Staff and partners see every reservation of their hotels.
+      tags: [Reservations]
+      security:
+        - guestAuth: ['reservations:read']
+        - staffAuth: ['reservations:read']
+        - partnerAuth: ['reservations:read']
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: hotelId
+          in: query
+          required: false
+          description: Only reservations of this hotel.
+          schema: {$ref: '#/components/schemas/HotelRef'}
+        - name: status
+          in: query
+          required: false
+          description: Only reservations in this status.
+          schema: {$ref: '#/components/schemas/ReservationStatus'}
+        - name: checkInFrom
+          in: query
+          required: false
+          description: Only reservations checking in on or after this date.
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: A page of reservations.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReservationPage'}
+              example:
+                data:
+                  - id: rsv_8Jd5Ny1Fg3Ka
+                    hotelId: htl_4Kq8Wz2Nm7Ta
+                    roomTypeId: rty_9Lp3Vb6Hc1Xs
+                    ratePlanId: rpl_2Mt7Qe4Rz9Ub
+                    status: confirmed
+                    checkIn: '2027-03-12'
+                    checkOut: '2027-03-15'
+                    adults: 2
+                    children: 0
+                    guest: {name: Maya Lindqvist, email: maya.lindqvist@mail.example}
+                    total: {amountMinor: 58500, currency: EUR}
+                    depositDue: {amountMinor: 11500, currency: EUR}
+                    depositStatus: paid
+                    createdAt: '2026-11-27T18:22:00Z'
+                    updatedAt: '2026-11-27T18:22:00Z'
+                nextCursor: null
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+    post:
+      operationId: createReservation
+      summary: Create a reservation
+      description: >-
+        Books a stay offer. The offer must still be unexpired and its room must still be free, otherwise the request fails with 422 or 409. Send an Idempotency-Key so that a retried request never books the room twice.
+      tags: [Reservations]
+      security:
+        - guestAuth: ['reservations:write']
+        - staffAuth: ['reservations:write']
+        - partnerAuth: ['reservations:write']
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReservationInput'}
+            example:
+              offerId: ofr_3Gh6Rk1Tn8Ba
+              guest: {name: Maya Lindqvist, email: maya.lindqvist@mail.example, phone: '+447700900123'}
+              note: Anniversary stay, please add flowers.
+      responses:
+        '201':
+          description: Reservation confirmed.
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+            ETag: {$ref: '#/components/headers/ETag'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Reservation'}
+              example:
+                id: rsv_8Jd5Ny1Fg3Ka
+                hotelId: htl_4Kq8Wz2Nm7Ta
+                roomTypeId: rty_9Lp3Vb6Hc1Xs
+                ratePlanId: rpl_2Mt7Qe4Rz9Ub
+                status: confirmed
+                checkIn: '2027-03-12'
+                checkOut: '2027-03-15'
+                adults: 2
+                children: 0
+                guest: {name: Maya Lindqvist, email: maya.lindqvist@mail.example, phone: '+447700900123'}
+                note: Anniversary stay, please add flowers.
+                total: {amountMinor: 58500, currency: EUR}
+                depositDue: {amountMinor: 11500, currency: EUR}
+                depositStatus: unpaid
+                createdAt: '2026-11-28T10:01:00Z'
+                updatedAt: '2026-11-28T10:01:00Z'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+  /reservations/{reservationId}:
+    parameters:
+      - $ref: '#/components/parameters/ReservationId'
+    get:
+      operationId: getReservation
+      summary: Get a reservation
+      description: >-
+        Returns one reservation with its status, locked total and deposit state.
+      tags: [Reservations]
+      security:
+        - guestAuth: ['reservations:read']
+        - staffAuth: ['reservations:read']
+        - partnerAuth: ['reservations:read']
+      responses:
+        '200':
+          description: The reservation.
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Reservation'}
+              example:
+                id: rsv_8Jd5Ny1Fg3Ka
+                hotelId: htl_4Kq8Wz2Nm7Ta
+                roomTypeId: rty_9Lp3Vb6Hc1Xs
+                ratePlanId: rpl_2Mt7Qe4Rz9Ub
+                status: confirmed
+                checkIn: '2027-03-12'
+                checkOut: '2027-03-15'
+                adults: 2
+                children: 0
+                guest: {name: Maya Lindqvist, email: maya.lindqvist@mail.example}
+                total: {amountMinor: 58500, currency: EUR}
+                depositDue: {amountMinor: 11500, currency: EUR}
+                depositStatus: paid
+                createdAt: '2026-11-27T18:22:00Z'
+                updatedAt: '2026-11-27T18:22:00Z'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+  /reservations/{reservationId}/cancellation:
+    parameters:
+      - $ref: '#/components/parameters/ReservationId'
+    post:
+      operationId: createReservationCancellation
+      summary: Cancel a reservation
+      description: >-
+        Cancels a confirmed reservation. A cancellation inside the hotel late-cancellation window keeps the deposit and refunds nothing. Otherwise the paid deposit is refunded as a new refund payment. Returns 409 if the reservation is already cancelled or completed.
+      tags: [Reservations]
+      security:
+        - guestAuth: ['reservations:write']
+        - staffAuth: ['reservations:write']
+        - partnerAuth: ['reservations:write']
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CancellationInput'}
+            example:
+              reason: Plans changed.
+      responses:
+        '201':
+          description: Reservation cancelled.
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Cancellation'}
+              example:
+                reservationId: rsv_8Jd5Ny1Fg3Ka
+                reason: Plans changed.
+                cancelledAt: '2026-12-01T09:00:00Z'
+                refund: {amountMinor: 11500, currency: EUR}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+  /reservations/{reservationId}/deposits:
+    parameters:
+      - $ref: '#/components/parameters/ReservationId'
+    post:
+      operationId: createDepositPayment
+      summary: Pay the deposit
+      description: >-
+        Charges the reservation deposit to the tokenised card. The amount is always the depositDue of the reservation. Capture is asynchronous, so the response is 202 with a Location header that reports the payment status. Send an Idempotency-Key so that a retried request never charges twice.
+      tags: [Payments]
+      security:
+        - guestAuth: ['payments:write']
+        - staffAuth: ['payments:write']
+        - partnerAuth: ['payments:write']
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DepositInput'}
+            example:
+              paymentMethodToken: pm_tok_4eC39HqLyjWDarjt
+      responses:
+        '202':
+          description: Deposit accepted for capture.
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+              example:
+                id: pay_6Ws2Hx7Pc4Re
+                reservationId: rsv_8Jd5Ny1Fg3Ka
+                status: pending
+                kind: deposit
+                amount: {amountMinor: 11500, currency: EUR}
+                createdAt: '2026-11-28T10:03:00Z'
+                updatedAt: '2026-11-28T10:03:00Z'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+  /payments/{paymentId}:
+    parameters:
+      - $ref: '#/components/parameters/PaymentId'
+    get:
+      operationId: getPayment
+      summary: Get a payment
+      description: >-
+        Returns the status of a deposit or refund payment. Poll this resource from the Location header of a 202 response, or wait for the payment webhook.
+      tags: [Payments]
+      security:
+        - guestAuth: ['reservations:read']
+        - staffAuth: ['reservations:read']
+        - partnerAuth: ['reservations:read']
+      responses:
+        '200':
+          description: The payment.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+              example:
+                id: pay_6Ws2Hx7Pc4Re
+                reservationId: rsv_8Jd5Ny1Fg3Ka
+                status: succeeded
+                kind: deposit
+                amount: {amountMinor: 11500, currency: EUR}
+                createdAt: '2026-11-28T10:03:00Z'
+                updatedAt: '2026-11-28T10:03:04Z'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        default: {$ref: '#/components/responses/Default'}
+components:
+  securitySchemes:
+    guestAuth:
+      type: oauth2
+      description: >-
+        Guest sign-in with the OAuth 2.0 authorization code flow and PKCE. Guests see only their own reservations.
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.stayloop.example/guest/authorize
+          tokenUrl: https://auth.stayloop.example/guest/token
+          scopes:
+            'stays:search': Search stay offers.
+            'reservations:read': Read own reservations and payments.
+            'reservations:write': Book and cancel own reservations.
+            'payments:write': Pay a deposit on own reservations.
+    staffAuth:
+      type: oauth2
+      description: >-
+        Hotel staff sign-in through the back office with the OAuth 2.0 authorization code flow. Scopes are limited to the hotels the staff member works for.
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.stayloop.example/staff/authorize
+          tokenUrl: https://auth.stayloop.example/staff/token
+          scopes:
+            'stays:search': Search stay offers.
+            'catalog:read': Read room types and rate plans.
+            'catalog:write': Change room types and rate plans.
+            'inventory:write': Change daily inventory.
+            'reservations:read': Read reservations and payments.
+            'reservations:write': Book and cancel reservations.
+            'payments:write': Take deposit payments.
+    partnerAuth:
+      type: oauth2
+      description: >-
+        Partner channel managers use the OAuth 2.0 client credentials flow. Each partner client is bound to the hotels it has been granted.
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.stayloop.example/partner/token
+          scopes:
+            'stays:search': Search stay offers.
+            'catalog:read': Read room types and rate plans.
+            'catalog:write': Change room types and rate plans.
+            'inventory:write': Sync daily inventory and rates.
+            'reservations:read': Read reservations and payments.
+            'reservations:write': Book and cancel reservations.
+            'payments:write': Take deposit payments.
+  headers:
+    Location:
+      description: URL of the created or accepted resource.
+      schema: {type: string, format: uri}
+    ETag:
+      description: Entity tag of the current version. Send it back in If-Match.
+      schema: {type: string}
+    RateLimit:
+      description: Quota state for the client, with units remaining and seconds until the window resets.
+      schema: {type: string}
+    RateLimitPolicy:
+      description: Quota policy applied to the client.
+      schema: {type: string}
+    RetryAfter:
+      description: Whole seconds to wait before retrying.
+      schema: {type: integer, minimum: 1}
+    IdempotentReplayed:
+      description: Present and true when the response replays a result stored for the same Idempotency-Key.
+      schema: {type: boolean}
+  parameters:
+    HotelId:
+      name: hotelId
+      in: path
+      required: true
+      description: Hotel identifier.
+      schema: {$ref: '#/components/schemas/HotelRef'}
+    RoomTypeId:
+      name: roomTypeId
+      in: path
+      required: true
+      description: Room type identifier.
+      schema: {$ref: '#/components/schemas/RoomTypeRef'}
+    RatePlanId:
+      name: ratePlanId
+      in: path
+      required: true
+      description: Rate plan identifier.
+      schema: {$ref: '#/components/schemas/RatePlanRef'}
+    ReservationId:
+      name: reservationId
+      in: path
+      required: true
+      description: Reservation identifier.
+      schema: {$ref: '#/components/schemas/ReservationRef'}
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      description: Payment identifier.
+      schema: {$ref: '#/components/schemas/PaymentRef'}
+    InventoryDate:
+      name: inventoryDate
+      in: path
+      required: true
+      description: The night to set, as a calendar date in hotel local time.
+      schema: {type: string, format: date}
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Maximum items per page.
+      schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor taken from nextCursor of the previous page.
+      schema: {type: string, maxLength: 512}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique key for one logical request. Kept for 24 hours. A replay returns the stored result. The same key with a different body returns 422.
+      schema: {type: string, minLength: 8, maxLength: 64}
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: ETag from the last read. A mismatch returns 412.
+      schema: {type: string}
+  responses:
+    BadRequest:
+      description: Malformed JSON, query parameter or path.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: Missing, expired or invalid credentials.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Forbidden:
+      description: The token lacks the required scope or has no access to this hotel.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotFound:
+      description: No such resource exists for this hotel or guest.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Conflict:
+      description: Conflicts with the current state, for example a room already sold, a request with the same Idempotency-Key still in progress, or a room type with future reservations.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    PreconditionFailed:
+      description: The If-Match ETag does not match the current version.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Invalid:
+      description: The request is well formed but breaks a business rule, such as an expired offer, a date range that is too long or units below the units already sold.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          examples:
+            unitsBelowSold:
+              summary: Units below sold
+              value:
+                type: https://developers.stayloop.example/problems/units-below-sold
+                title: Total units below units sold
+                status: 422
+                detail: Night 2027-03-13 already has 6 units sold.
+                instance: /v1/hotels/htl_4Kq8Wz2Nm7Ta/room-types/rty_9Lp3Vb6Hc1Xs/inventory/2027-03-13
+                errors:
+                  - pointer: /totalUnits
+                    detail: Must be at least 6.
+    TooManyRequests:
+      description: Rate limit exceeded. Wait for the number of seconds in Retry-After before sending again.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+        RateLimit:
+          $ref: '#/components/headers/RateLimit'
+        RateLimit-Policy:
+          $ref: '#/components/headers/RateLimitPolicy'
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          examples:
+            throttled:
+              summary: Quota exhausted
+              value:
+                type: https://developers.stayloop.example/problems/rate-limited
+                title: Too many requests
+                status: 429
+                detail: Quota of 600 requests per minute exceeded.
+    Default:
+      description: Unexpected error.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details with an optional list of field-level errors.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI that identifies the problem type.
+        title:
+          type: string
+          description: Short, human-readable summary of the problem type.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: HTTP status code of this response.
+        detail:
+          type: string
+          description: Explanation specific to this occurrence.
+        instance:
+          type: string
+          description: Path of the request that failed.
+        errors:
+          type: array
+          description: Field-level problems, one entry per failing field.
+          items: {$ref: '#/components/schemas/FieldError'}
+    FieldError:
+      type: object
+      description: One field-level problem.
+      required: [pointer, detail]
+      properties:
+        pointer:
+          type: string
+          description: JSON pointer to the failing field in the request body or query.
+        detail:
+          type: string
+          description: What is wrong with the field.
+    Currency:
+      type: string
+      pattern: '^[A-Z]{3}$'
+      description: ISO 4217 currency code.
+    Money:
+      type: object
+      description: An amount of money in minor units of its currency.
+      required: [amountMinor, currency]
+      properties:
+        amountMinor:
+          type: integer
+          minimum: 0
+          description: Amount in minor units, for example cents for EUR.
+        currency: {$ref: '#/components/schemas/Currency'}
+    HotelRef:
+      type: string
+      pattern: '^htl_[A-Za-z0-9]{12}$'
+      description: Hotel identifier.
+    RoomTypeRef:
+      type: string
+      pattern: '^rty_[A-Za-z0-9]{12}$'
+      description: Room type identifier.
+    RatePlanRef:
+      type: string
+      pattern: '^rpl_[A-Za-z0-9]{12}$'
+      description: Rate plan identifier.
+    ReservationRef:
+      type: string
+      pattern: '^rsv_[A-Za-z0-9]{12}$'
+      description: Reservation identifier.
+    PaymentRef:
+      type: string
+      pattern: '^pay_[A-Za-z0-9]{12}$'
+      description: Payment identifier.
+    OfferRef:
+      type: string
+      pattern: '^ofr_[A-Za-z0-9]{12}$'
+      description: Stay offer identifier, valid until its expiresAt time.
+    RoomType:
+      type: object
+      description: A kind of room that a hotel sells.
+      required: [id, hotelId, name, maxAdults, maxChildren, createdAt, updatedAt]
+      properties:
+        id:
+          allOf:
+            - $ref: '#/components/schemas/RoomTypeRef'
+          readOnly: true
+          description: Room type identifier.
+        hotelId: {$ref: '#/components/schemas/HotelRef'}
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+          description: Name shown to guests.
+        maxAdults:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Maximum number of adults.
+        maxChildren:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: Maximum number of children.
+        amenities:
+          type: array
+          description: Short amenity labels shown to guests.
+          maxItems: 30
+          items:
+            type: string
+            maxLength: 60
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Creation time.
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Last modification time.
+    RoomTypeInput:
+      type: object
+      description: Fields needed to create a room type.
+      required: [name, maxAdults, maxChildren]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+          description: Name shown to guests.
+        maxAdults:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Maximum number of adults.
+        maxChildren:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: Maximum number of children.
+        amenities:
+          type: array
+          description: Short amenity labels shown to guests.
+          maxItems: 30
+          items:
+            type: string
+            maxLength: 60
+    RoomTypePatch:
+      type: object
+      description: Merge-patch document for a room type. Send only the fields to change.
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+          description: Name shown to guests.
+        maxAdults:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Maximum number of adults.
+        maxChildren:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: Maximum number of children.
+        amenities:
+          type: array
+          description: Short amenity labels shown to guests.
+          maxItems: 30
+          items:
+            type: string
+            maxLength: 60
+    RoomTypePage:
+      type: object
+      description: A page of room types.
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          description: Room types on this page.
+          items: {$ref: '#/components/schemas/RoomType'}
+        nextCursor:
+          type: [string, 'null']
+          description: Cursor for the next page, null on the last page.
+    RatePlanInput:
+      type: object
+      description: Fields needed to create a rate plan.
+      required: [roomTypeId, name, refundable, nightlyRate]
+      properties:
+        roomTypeId: {$ref: '#/components/schemas/RoomTypeRef'}
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+          description: Name shown to guests.
+        refundable:
+          type: boolean
+          description: Whether the deposit is refunded on cancellation outside the late window.
+        nightlyRate: {$ref: '#/components/schemas/Money'}
+        minimumNights:
+          type: integer
+          minimum: 1
+          maximum: 30
+          default: 1
+          description: Fewest nights a guest may book under this plan.
+    RatePlanPatch:
+      type: object
+      description: Merge-patch document for a rate plan. Send only the fields to change.
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+          description: Name shown to guests.
+        refundable:
+          type: boolean
+          description: Whether the deposit is refunded on cancellation outside the late window.
+        nightlyRate: {$ref: '#/components/schemas/Money'}
+        minimumNights:
+          type: integer
+          minimum: 1
+          maximum: 30
+          description: Fewest nights a guest may book under this plan.
+        active:
+          type: boolean
+          description: Whether guests can book this plan.
+    RatePlan:
+      type: object
+      description: A pricing package attached to one room type.
+      required: [id, roomTypeId, name, refundable, nightlyRate, minimumNights, active, createdAt, updatedAt]
+      properties:
+        id:
+          allOf:
+            - $ref: '#/components/schemas/RatePlanRef'
+          readOnly: true
+          description: Rate plan identifier.
+        roomTypeId: {$ref: '#/components/schemas/RoomTypeRef'}
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+          description: Name shown to guests.
+        refundable:
+          type: boolean
+          description: Whether the deposit is refunded on cancellation outside the late window.
+        nightlyRate: {$ref: '#/components/schemas/Money'}
+        minimumNights:
+          type: integer
+          minimum: 1
+          maximum: 30
+          description: Fewest nights a guest may book under this plan.
+        active:
+          type: boolean
+          description: Whether guests can book this plan.
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Creation time.
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Last modification time.
+    RatePlanPage:
+      type: object
+      description: A page of rate plans.
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          description: Rate plans on this page.
+          items: {$ref: '#/components/schemas/RatePlan'}
+        nextCursor:
+          type: [string, 'null']
+          description: Cursor for the next page, null on the last page.
+    InventoryDay:
+      type: object
+      description: Units and rate state of one room type on one night.
+      required: [date, totalUnits, soldUnits, availableUnits, stopSell]
+      properties:
+        date:
+          type: string
+          format: date
+          description: The night, as a calendar date in hotel local time.
+        totalUnits:
+          type: integer
+          minimum: 0
+          description: Rooms of this type open for sale on this night.
+        soldUnits:
+          type: integer
+          minimum: 0
+          readOnly: true
+          description: Rooms already sold on this night.
+        availableUnits:
+          type: integer
+          minimum: 0
+          readOnly: true
+          description: Rooms still available to sell on this night.
+        stopSell:
+          type: boolean
+          description: When true, no new bookings are accepted for this night.
+        nightlyRateOverride:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: Nightly rate for this night only. When absent, the base rate of the rate plan applies.
+    InventoryDayUpdate:
+      type: object
+      description: Replacement values for one night.
+      required: [totalUnits, stopSell]
+      properties:
+        totalUnits:
+          type: integer
+          minimum: 0
+          description: Rooms of this type open for sale on this night.
+        stopSell:
+          type: boolean
+          description: When true, no new bookings are accepted for this night.
+        nightlyRateOverride:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: Nightly rate for this night only. When absent, the base rate of the rate plan applies.
+    InventoryPage:
+      type: object
+      description: A page of nights.
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          description: Nights on this page, earliest first.
+          items: {$ref: '#/components/schemas/InventoryDay'}
+        nextCursor:
+          type: [string, 'null']
+          description: Cursor for the next page, null on the last page.
+    StayOffer:
+      type: object
+      description: A bookable stay with a locked total price.
+      required: [offerId, hotelId, roomTypeId, ratePlanId, checkIn, checkOut, nights, adults, children, total, refundable, expiresAt]
+      properties:
+        offerId: {$ref: '#/components/schemas/OfferRef'}
+        hotelId: {$ref: '#/components/schemas/HotelRef'}
+        roomTypeId: {$ref: '#/components/schemas/RoomTypeRef'}
+        ratePlanId: {$ref: '#/components/schemas/RatePlanRef'}
+        checkIn:
+          type: string
+          format: date
+          description: First night of the stay.
+        checkOut:
+          type: string
+          format: date
+          description: Departure date.
+        nights:
+          type: integer
+          minimum: 1
+          maximum: 30
+          description: Number of nights.
+        adults:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Number of adults.
+        children:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: Number of children.
+        total: {$ref: '#/components/schemas/Money'}
+        refundable:
+          type: boolean
+          description: Whether the deposit is refunded on cancellation outside the late window.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Time after which the offer can no longer be booked.
+    StayOfferPage:
+      type: object
+      description: A page of stay offers.
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          description: Stay offers on this page, cheapest first.
+          items: {$ref: '#/components/schemas/StayOffer'}
+        nextCursor:
+          type: [string, 'null']
+          description: Cursor for the next page, null on the last page.
+    ReservationStatus:
+      type: string
+      enum: [confirmed, cancelled, completed, no_show]
+      description: Lifecycle status of a reservation.
+    DepositStatus:
+      type: string
+      enum: [unpaid, pending, paid, refunded]
+      description: State of the deposit on a reservation.
+    GuestContact:
+      type: object
+      description: Contact details of the guest. Email is required for confirmations.
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Guest name as given.
+        email:
+          type: string
+          format: email
+          description: Email address for confirmations.
+        phone:
+          type: string
+          pattern: '^\+[1-9]\d{6,14}$'
+          description: Phone number in E.164 format, used for arrival reminders.
+    ReservationInput:
+      type: object
+      description: Fields a guest supplies to book a stay offer.
+      required: [offerId, guest]
+      properties:
+        offerId: {$ref: '#/components/schemas/OfferRef'}
+        guest: {$ref: '#/components/schemas/GuestContact'}
+        note:
+          type: string
+          maxLength: 500
+          description: Free-text note for the hotel.
+    Reservation:
+      type: object
+      description: A guest booking of one room type for a range of nights.
+      required: [id, hotelId, roomTypeId, ratePlanId, status, checkIn, checkOut, adults, children, guest, total, depositDue, depositStatus, createdAt, updatedAt]
+      properties:
+        id:
+          allOf:
+            - $ref: '#/components/schemas/ReservationRef'
+          readOnly: true
+          description: Reservation identifier.
+        hotelId: {$ref: '#/components/schemas/HotelRef'}
+        roomTypeId: {$ref: '#/components/schemas/RoomTypeRef'}
+        ratePlanId: {$ref: '#/components/schemas/RatePlanRef'}
+        status: {$ref: '#/components/schemas/ReservationStatus'}
+        checkIn:
+          type: string
+          format: date
+          description: First night of the stay.
+        checkOut:
+          type: string
+          format: date
+          description: Departure date.
+        adults:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Number of adults.
+        children:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: Number of children.
+        guest: {$ref: '#/components/schemas/GuestContact'}
+        note:
+          type: string
+          maxLength: 500
+          description: Free-text note for the hotel.
+        total: {$ref: '#/components/schemas/Money'}
+        depositDue: {$ref: '#/components/schemas/Money'}
+        depositStatus:
+          allOf:
+            - $ref: '#/components/schemas/DepositStatus'
+          readOnly: true
+          description: State of the deposit.
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Creation time.
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Last modification time.
+    ReservationPage:
+      type: object
+      description: A page of reservations.
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          description: Reservations on this page, earliest check-in first.
+          items: {$ref: '#/components/schemas/Reservation'}
+        nextCursor:
+          type: [string, 'null']
+          description: Cursor for the next page, null on the last page.
+    CancellationInput:
+      type: object
+      description: Optional reason for a cancellation.
+      properties:
+        reason:
+          type: string
+          maxLength: 300
+          description: Free-text reason.
+    Cancellation:
+      type: object
+      description: A recorded cancellation and the refund it produced.
+      required: [reservationId, cancelledAt, refund]
+      properties:
+        reservationId: {$ref: '#/components/schemas/ReservationRef'}
+        reason:
+          type: string
+          maxLength: 300
+          description: Free-text reason.
+        cancelledAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the cancellation was recorded.
+        refund:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          readOnly: true
+          description: Refund produced by the cancellation. Zero when the deposit is kept.
+    DepositInput:
+      type: object
+      description: Card token for the deposit. The amount is set by the server from the reservation.
+      required: [paymentMethodToken]
+      properties:
+        paymentMethodToken:
+          type: string
+          maxLength: 128
+          writeOnly: true
+          description: Tokenised card from the payment provider.
+    Payment:
+      type: object
+      description: A deposit or refund payment on a reservation.
+      required: [id, reservationId, status, kind, amount, createdAt, updatedAt]
+      properties:
+        id:
+          allOf:
+            - $ref: '#/components/schemas/PaymentRef'
+          readOnly: true
+          description: Payment identifier.
+        reservationId: {$ref: '#/components/schemas/ReservationRef'}
+        status:
+          type: string
+          enum: [pending, succeeded, failed]
+          readOnly: true
+          description: Capture status of the payment.
+        kind:
+          type: string
+          enum: [deposit, refund]
+          description: Whether the payment takes money in or refunds it.
+        amount: {$ref: '#/components/schemas/Money'}
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Creation time.
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Last status change time.

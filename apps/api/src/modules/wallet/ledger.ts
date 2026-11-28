@@ -717,3 +717,58 @@ async function countTx(walletId: string, type?: string) {
 /** Re-exported for older imports; the helper lives in db/client.ts. */
 export { rowsOf };
 
+
+/* ──────────────── master courses (platform-owned masters: the whole fee is platform revenue) ──────────────── */
+
+/**
+ * Charge a master-course fee: org available → platform revenue (no commission split: the master is platform-owned).
+ * Run inside the enrolment transaction so the course and the charge commit together. Idempotent (key
+ * `master_course_fee:<courseId>`). Throws 402 insufficient_funds (and nothing is posted) when the balance is too low.
+ */
+export async function chargeMasterCourse(
+  { courseId, orgId, userId, amount, label }: { courseId: string; orgId: string; userId: string; amount: number; label: string },
+  tx?: DbOrTx,
+): Promise<{ transactionId: string; created: boolean }> {
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw badRequest('A course fee must be a positive whole number of IDLE');
+  return withTx(tx, async (t) => {
+    const w = await getOrCreateWallet(orgId, t);
+    const { platform } = await platformWallets(t);
+    const r = await post(t, {
+      type: 'master_course_fee', idempotencyKey: `master_course_fee:${courseId}`, orgId, referenceType: 'master_course', referenceId: courseId,
+      description: `Course fee: ${label}`, createdBy: userId,
+      legs: [
+        { walletId: w.id, bucket: 'available', amount: -amount, totals: { spentTotal: amount } },
+        { walletId: platform.id, bucket: 'revenue', amount },
+      ],
+    });
+    if (r.created) await audit({ action: 'wallet.master_course_fee', targetType: 'master_course', targetId: courseId, orgId, actorUserId: userId, actorType: 'user', metadata: { transactionId: r.id, amount } }, null, t);
+    return { transactionId: r.id, created: r.created };
+  });
+}
+
+/**
+ * Full refund of a master-course fee: platform revenue → org available, as a reversal transaction.
+ * Idempotent (key `master_course_refund:<courseId>`): a course is refunded at most once.
+ */
+export async function refundMasterCourse(
+  { courseId, orgId, amount, chargeTxId, actorUserId, reason }: { courseId: string; orgId: string; amount: number; chargeTxId: string; actorUserId: string | null; reason: string },
+  tx?: DbOrTx,
+): Promise<{ transactionId: string; created: boolean }> {
+  return withTx(tx, async (t) => {
+    const w = await getOrCreateWallet(orgId, t);
+    const { platform } = await platformWallets(t);
+    const r = await post(t, {
+      type: 'master_course_refund', idempotencyKey: `master_course_refund:${courseId}`, orgId, referenceType: 'master_course', referenceId: courseId,
+      description: `Course fee refund: ${reason}`.slice(0, 500), createdBy: actorUserId, reversalOf: chargeTxId,
+      legs: [
+        { walletId: platform.id, bucket: 'revenue', amount: -amount },
+        { walletId: w.id, bucket: 'available', amount, totals: { refundedTotal: amount } },
+      ],
+    });
+    if (r.created) {
+      await audit({ action: 'wallet.master_course_refund', targetType: 'master_course', targetId: courseId, orgId, actorUserId, actorType: sys(actorUserId), metadata: { transactionId: r.id, amount, reason } }, null, t);
+      await notifyOrg(orgId, 'payment_update', 'Course fee refunded', `${fmtIdle(amount)} was returned to your wallet: ${reason}`, '/wallet', t);
+    }
+    return { transactionId: r.id, created: r.created };
+  });
+}

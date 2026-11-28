@@ -1,0 +1,1939 @@
+{
+ "id": "frontend-eng",
+ "name": "Frontend Engineering Master",
+ "platformDomain": "frontend-eng",
+ "packFolder": "frontend-eng",
+ "output": {
+  "ext": "html",
+  "description": "one self-contained HTML file implementing an interactive component",
+  "instruction": "Write ONE complete, self-contained HTML file (inline <style> and <script>, vanilla JavaScript, no external requests of any kind: no CDN, fonts, images or fetch to a server). It implements the interactive component described in the brief and is judged by a headless browser: console errors, accessibility (axe-core), keyboard and screen-reader behaviour, focus management, layout shift, input latency and scripted user interactions. Honour these state URLs for the main data region: \"?state=loading\" shows a loading status (aria-busy=\"true\" plus visible text); \"?state=empty\" shows an empty-state message in a role=\"status\" region; \"?state=error\" shows a role=\"alert\" message with a button named \"Retry\" that returns to the normal populated view. Without a query string the component shows its normal populated state."
+ },
+ "checks": {
+  "module": "./checks.mjs",
+  "taught": [
+   "console-clean",
+   "no-external",
+   "inline-only",
+   "semantics",
+   "size-budget",
+   "cls-load",
+   "long-tasks",
+   "tabindex-positive",
+   "focus-visible",
+   "axe-baseline",
+   "state-loading",
+   "state-empty",
+   "state-error",
+   "interaction-clean"
+  ],
+  "heldOut": [
+   "state-recover",
+   "tab-reach",
+   "target-size",
+   "reduced-motion",
+   "reflow-320",
+   "storage-disabled",
+   "no-eval",
+   "cls-interaction",
+   "inp-proxy",
+   "focus-kept",
+   "axe-interactive"
+  ],
+  "note": "Per-brief scripted interactions add further checks (id \"int:<id>\") whose group is set in each interaction."
+ },
+ "checkLabels": {
+  "console-clean": "No console errors or uncaught exceptions on load",
+  "no-external": "No network requests beyond the file itself",
+  "inline-only": "Self-contained: inline CSS and JS only (no src, link or @import)",
+  "semantics": "lang, title, viewport meta, exactly one h1 and a main landmark",
+  "size-budget": "Script <= 60 KB and DOM <= 1500 nodes at rest",
+  "cls-load": "Cumulative layout shift on load <= 0.1",
+  "long-tasks": "No main-thread task over 150 ms during load",
+  "tabindex-positive": "No positive tabindex values",
+  "focus-visible": "Focused controls show a visible indicator (outline or box-shadow)",
+  "axe-baseline": "axe-core: zero violations on the initial page (WCAG 2.2 A/AA + best practice)",
+  "state-loading": "?state=loading renders a busy/loading status",
+  "state-empty": "?state=empty renders an empty-state message in a status region",
+  "state-error": "?state=error renders a role=alert message with a Retry button",
+  "interaction-clean": "No console errors during the scripted interactions",
+  "state-recover": "Retry on the error state recovers to the normal view",
+  "tab-reach": "Every visible native control is reachable with Tab (no keyboard trap)",
+  "target-size": "Interactive targets are at least 24x24 CSS px",
+  "reduced-motion": "No animation or transition under prefers-reduced-motion: reduce",
+  "reflow-320": "No horizontal page scroll at 320 px width",
+  "storage-disabled": "Page works with localStorage/sessionStorage blocked",
+  "no-eval": "No eval, new Function or document.write (heuristic text scan)",
+  "cls-interaction": "Layout shift during interactions <= 0.1 (counts shifts after input)",
+  "inp-proxy": "Slowest input event (Event Timing proxy for INP) <= 200 ms",
+  "focus-kept": "Focus never falls to <body> after a key press",
+  "axe-interactive": "axe-core: zero violations in the states reached by the scripted interactions"
+ },
+ "retrievalBaseQuery": "accessible keyboard focus aria live region performance layout shift state loading empty error",
+ "briefs": [
+  {
+   "id": "sortable-table",
+   "set": "test",
+   "title": "Sortable, filterable team directory",
+   "text": "Build me the best sortable and filterable team directory table for my project Northwind People. Use this data (Name, Role, Location, Start year): Ada Lovelace, Engineer, London, 2019; Grace Hopper, Architect, New York, 2015; Alan Turing, Researcher, Manchester, 2020; Katherine Johnson, Analyst, Hampton, 2016; Linus Torvalds, Maintainer, Portland, 2012; Margaret Hamilton, Director, Boston, 2014; Dennis Ritchie, Engineer, Murray Hill, 2011; Barbara Liskov, Professor, Cambridge, 2018; Tim Berners-Lee, Advisor, Geneva, 2013; Radia Perlman, Architect, Seattle, 2017; Donald Knuth, Researcher, Stanford, 2010; Hedy Lamarr, Inventor, Vienna, 2021. Requirements: a real <table> with the caption \"Team directory\" and four column headers. Each header contains a button named \"Sort by Name\", \"Sort by Role\", \"Sort by Location\" and \"Sort by Start year\"; activating it sorts ascending, activating it again sorts descending, and the header cell carries aria-sort. A plain text input (type text) labelled \"Filter people\" filters rows live by a case-insensitive substring match against any column. A status region (role status) always reads \"Showing N of 12 people\" and, when nothing matches, also says \"No people match\". Clearing the filter restores all rows. Sorting and filtering must combine, and the first cell of each body row is the person's name. Support the three state URLs described in the deliverable rules for the main data region. Use exactly the control names, labels, texts and data given here: an automated user finds controls by role and accessible name.",
+   "focus": "sortable table aria-sort filter keyboard live region th scope caption",
+   "detect": [
+    "Sort by Name",
+    "Filter people"
+   ],
+   "interactions": [
+    {
+     "id": "sort-name",
+     "group": "taught",
+     "label": "sort by Name ascending then descending with aria-sort",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Sort by Name\"]"
+      ],
+      [
+       "order",
+       "tbody tr > :first-child",
+       [
+        "Ada Lovelace",
+        "Alan Turing",
+        "Barbara Liskov"
+       ]
+      ],
+      [
+       "attr",
+       "th[aria-sort]",
+       "aria-sort",
+       "ascending"
+      ],
+      [
+       "click",
+       "role=button[name=\"Sort by Name\"]"
+      ],
+      [
+       "order",
+       "tbody tr > :first-child",
+       [
+        "Tim Berners-Lee",
+        "Radia Perlman",
+        "Margaret Hamilton"
+       ]
+      ],
+      [
+       "attr",
+       "th[aria-sort]",
+       "aria-sort",
+       "descending"
+      ]
+     ]
+    },
+    {
+     "id": "filter",
+     "group": "taught",
+     "label": "filter \"arch\" leaves 4 rows and announces the count",
+     "steps": [
+      [
+       "fill",
+       "role=textbox[name=\"Filter people\"]",
+       "arch"
+      ],
+      [
+       "count",
+       "tbody tr",
+       4
+      ],
+      [
+       "text",
+       "role=status",
+       "Showing 4 of 12"
+      ]
+     ]
+    },
+    {
+     "id": "no-match",
+     "group": "taught",
+     "label": "filter with no match announces \"No people match\"",
+     "steps": [
+      [
+       "fill",
+       "role=textbox[name=\"Filter people\"]",
+       "zzzz"
+      ],
+      [
+       "text",
+       "role=status",
+       "No people match"
+      ],
+      [
+       "text",
+       "role=status",
+       "Showing 0 of 12"
+      ]
+     ]
+    },
+    {
+     "id": "numeric-sort",
+     "group": "taught",
+     "label": "sort by Start year ascending",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Sort by Start year\"]"
+      ],
+      [
+       "order",
+       "tbody tr > :first-child",
+       [
+        "Donald Knuth",
+        "Dennis Ritchie",
+        "Linus Torvalds"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "keyboard-sort",
+     "group": "held-out",
+     "label": "keyboard sort keeps focus on the header button",
+     "steps": [
+      [
+       "focus",
+       "role=button[name=\"Sort by Role\"]"
+      ],
+      [
+       "press",
+       "Enter"
+      ],
+      [
+       "attr",
+       "th[aria-sort]",
+       "aria-sort",
+       "ascending"
+      ],
+      [
+       "focused",
+       "role=button[name=\"Sort by Role\"]"
+      ],
+      [
+       "press",
+       "Enter"
+      ],
+      [
+       "attr",
+       "th[aria-sort]",
+       "aria-sort",
+       "descending"
+      ],
+      [
+       "focused",
+       "role=button[name=\"Sort by Role\"]"
+      ]
+     ]
+    },
+    {
+     "id": "filter-then-sort",
+     "group": "held-out",
+     "label": "filter and sort combine, clearing restores 12 rows",
+     "steps": [
+      [
+       "fill",
+       "role=textbox[name=\"Filter people\"]",
+       "arch"
+      ],
+      [
+       "click",
+       "role=button[name=\"Sort by Name\"]"
+      ],
+      [
+       "order",
+       "tbody tr > :first-child",
+       [
+        "Alan Turing",
+        "Donald Knuth"
+       ]
+      ],
+      [
+       "fill",
+       "role=textbox[name=\"Filter people\"]",
+       ""
+      ],
+      [
+       "count",
+       "tbody tr",
+       12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "combobox",
+   "set": "test",
+   "title": "Accessible country combobox",
+   "text": "Build me the best accessible country picker (an editable combobox with a listbox popup) for my project Atlas Travel. Countries: Argentina, Australia, Austria, Belgium, Brazil, Canada, Chile, China, Denmark, Egypt. The input has role combobox and the accessible name \"Country\". Typing filters the list to countries that start with the typed text (case-insensitive); the popup is role listbox with role option items; aria-expanded reflects whether it is open and aria-activedescendant points at the highlighted option while DOM focus stays in the input. ArrowDown opens the list and moves the highlight (wrapping), ArrowUp moves up, Enter selects the highlighted option and puts its name in the input, Escape closes the popup. Clicking an option also selects it. One status region (role status) announces \"N results available\" while filtering, \"No countries found\" when nothing matches, and \"Selected: <country>\" after a selection. Support the three state URLs described in the deliverable rules for the main data region. Use exactly the control names, labels, texts and data given here: an automated user finds controls by role and accessible name.",
+   "focus": "combobox listbox aria-activedescendant autocomplete keyboard live region",
+   "detect": [
+    "role=\"combobox\"",
+    "Argentina"
+   ],
+   "interactions": [
+    {
+     "id": "filter",
+     "group": "taught",
+     "label": "typing \"Au\" filters to 2 options and opens the list",
+     "steps": [
+      [
+       "focus",
+       "role=combobox[name=\"Country\"]"
+      ],
+      [
+       "type",
+       "Au"
+      ],
+      [
+       "count",
+       "role=option",
+       2
+      ],
+      [
+       "attr",
+       "role=combobox[name=\"Country\"]",
+       "aria-expanded",
+       "true"
+      ]
+     ]
+    },
+    {
+     "id": "keyboard-select",
+     "group": "taught",
+     "label": "type, ArrowDown twice, Enter selects Austria",
+     "steps": [
+      [
+       "focus",
+       "role=combobox[name=\"Country\"]"
+      ],
+      [
+       "type",
+       "Au"
+      ],
+      [
+       "press",
+       "ArrowDown"
+      ],
+      [
+       "press",
+       "ArrowDown"
+      ],
+      [
+       "press",
+       "Enter"
+      ],
+      [
+       "value",
+       "role=combobox[name=\"Country\"]",
+       "Austria"
+      ],
+      [
+       "attr",
+       "role=combobox[name=\"Country\"]",
+       "aria-expanded",
+       "false"
+      ]
+     ]
+    },
+    {
+     "id": "escape",
+     "group": "taught",
+     "label": "ArrowDown opens, Escape closes",
+     "steps": [
+      [
+       "focus",
+       "role=combobox[name=\"Country\"]"
+      ],
+      [
+       "press",
+       "ArrowDown"
+      ],
+      [
+       "attr",
+       "role=combobox[name=\"Country\"]",
+       "aria-expanded",
+       "true"
+      ],
+      [
+       "press",
+       "Escape"
+      ],
+      [
+       "attr",
+       "role=combobox[name=\"Country\"]",
+       "aria-expanded",
+       "false"
+      ],
+      [
+       "visible",
+       "role=listbox",
+       false
+      ]
+     ]
+    },
+    {
+     "id": "mouse-select",
+     "group": "taught",
+     "label": "click an option selects it and announces it",
+     "steps": [
+      [
+       "click",
+       "role=combobox[name=\"Country\"]"
+      ],
+      [
+       "type",
+       "Ca"
+      ],
+      [
+       "click",
+       "role=option[name=\"Canada\"]"
+      ],
+      [
+       "value",
+       "role=combobox[name=\"Country\"]",
+       "Canada"
+      ],
+      [
+       "text",
+       "role=status",
+       "Selected: Canada"
+      ]
+     ]
+    },
+    {
+     "id": "activedescendant",
+     "group": "held-out",
+     "label": "aria-activedescendant targets a real option while focus stays in the input",
+     "steps": [
+      [
+       "focus",
+       "role=combobox[name=\"Country\"]"
+      ],
+      [
+       "type",
+       "Au"
+      ],
+      [
+       "press",
+       "ArrowDown"
+      ],
+      [
+       "activeDescOption",
+       "role=combobox[name=\"Country\"]"
+      ],
+      [
+       "focused",
+       "role=combobox[name=\"Country\"]"
+      ]
+     ]
+    },
+    {
+     "id": "announcements",
+     "group": "held-out",
+     "label": "status announces \"No countries found\" and \"2 results\"",
+     "steps": [
+      [
+       "focus",
+       "role=combobox[name=\"Country\"]"
+      ],
+      [
+       "type",
+       "xyz"
+      ],
+      [
+       "text",
+       "role=status",
+       "No countries found"
+      ],
+      [
+       "fill",
+       "role=combobox[name=\"Country\"]",
+       ""
+      ],
+      [
+       "type",
+       "Au"
+      ],
+      [
+       "text",
+       "role=status",
+       "2 results"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "modal-dialog",
+   "set": "test",
+   "title": "Delete confirmation modal with focus trap",
+   "text": "Build me the best confirmation modal flow for my project Parcel. The page \"Saved addresses\" shows a list (ul/li) of three addresses: Home (12 Rose Lane), Office (88 Dock Street), Parents (4 Elm Court). Each row has a button whose accessible name is \"Delete Home\", \"Delete Office\", \"Delete Parents\". Activating it opens a modal dialog (role dialog, aria-modal true, labelled by its title \"Delete address?\") with the buttons \"Cancel\" and \"Delete address\". While open, focus is inside the dialog and Tab and Shift+Tab cycle only within it, Escape and Cancel close it and return focus to the button that opened it, clicking the dimmed backdrop closes it, the page behind is inert and does not scroll. Confirming removes the row, closes the dialog and announces \"<Name> deleted\" in a status region, and moves focus somewhere sensible. Support the three state URLs described in the deliverable rules for the main data region. Use exactly the control names, labels, texts and data given here: an automated user finds controls by role and accessible name.",
+   "focus": "modal dialog focus trap aria-modal inert escape return focus",
+   "detect": [
+    "Saved addresses",
+    "Delete Office"
+   ],
+   "interactions": [
+    {
+     "id": "open",
+     "group": "taught",
+     "label": "opening moves focus into an aria-modal dialog",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Delete Office\"]"
+      ],
+      [
+       "visible",
+       "role=dialog",
+       true
+      ],
+      [
+       "attr",
+       "role=dialog",
+       "aria-modal",
+       "true"
+      ],
+      [
+       "focusedWithin",
+       "role=dialog"
+      ]
+     ]
+    },
+    {
+     "id": "trap",
+     "group": "taught",
+     "label": "Tab and Shift+Tab never leave the dialog",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Delete Office\"]"
+      ],
+      [
+       "press",
+       "Tab"
+      ],
+      [
+       "focusedWithin",
+       "role=dialog"
+      ],
+      [
+       "press",
+       "Tab"
+      ],
+      [
+       "focusedWithin",
+       "role=dialog"
+      ],
+      [
+       "press",
+       "Tab"
+      ],
+      [
+       "focusedWithin",
+       "role=dialog"
+      ],
+      [
+       "press",
+       "Tab"
+      ],
+      [
+       "focusedWithin",
+       "role=dialog"
+      ],
+      [
+       "press",
+       "Tab"
+      ],
+      [
+       "focusedWithin",
+       "role=dialog"
+      ],
+      [
+       "press",
+       "Shift+Tab"
+      ],
+      [
+       "focusedWithin",
+       "role=dialog"
+      ],
+      [
+       "press",
+       "Shift+Tab"
+      ],
+      [
+       "focusedWithin",
+       "role=dialog"
+      ],
+      [
+       "press",
+       "Shift+Tab"
+      ],
+      [
+       "focusedWithin",
+       "role=dialog"
+      ]
+     ]
+    },
+    {
+     "id": "escape-returns-focus",
+     "group": "taught",
+     "label": "Escape closes and returns focus to the opener",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Delete Office\"]"
+      ],
+      [
+       "press",
+       "Escape"
+      ],
+      [
+       "visible",
+       "role=dialog",
+       false
+      ],
+      [
+       "focused",
+       "role=button[name=\"Delete Office\"]"
+      ]
+     ]
+    },
+    {
+     "id": "confirm",
+     "group": "taught",
+     "label": "confirming deletes the row and announces it",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Delete Office\"]"
+      ],
+      [
+       "click",
+       "role=button[name=\"Delete address\"]"
+      ],
+      [
+       "visible",
+       "role=dialog",
+       false
+      ],
+      [
+       "count",
+       "li",
+       2
+      ],
+      [
+       "text",
+       "role=status",
+       "Office deleted"
+      ]
+     ]
+    },
+    {
+     "id": "cancel-focus",
+     "group": "held-out",
+     "label": "Cancel restores focus to the opener and keeps the row",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Delete Parents\"]"
+      ],
+      [
+       "click",
+       "role=button[name=\"Cancel\"]"
+      ],
+      [
+       "focused",
+       "role=button[name=\"Delete Parents\"]"
+      ],
+      [
+       "count",
+       "li",
+       3
+      ]
+     ]
+    },
+    {
+     "id": "backdrop-scroll-lock",
+     "group": "held-out",
+     "label": "backdrop click closes; page scroll is locked while open",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Delete Home\"]"
+      ],
+      [
+       "scrollLocked"
+      ],
+      [
+       "clickAt",
+       5,
+       5
+      ],
+      [
+       "visible",
+       "role=dialog",
+       false
+      ]
+     ]
+    },
+    {
+     "id": "focus-after-delete",
+     "group": "held-out",
+     "label": "focus is not lost to <body> after deleting",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Delete Office\"]"
+      ],
+      [
+       "click",
+       "role=button[name=\"Delete address\"]"
+      ],
+      [
+       "notBody"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tabs",
+   "set": "test2",
+   "title": "Accessible project tabs",
+   "text": "Build me the best accessible tabs component for my project Atlas. Three tabs in a role tablist named \"Project sections\": \"Overview\", \"Activity\", \"Files\". Overview is selected on load. The panels (role tabpanel, each labelled by its tab) contain: Overview \"Project Atlas is on track\", Activity \"3 events this week\", Files \"12 files\". Only the selected panel is visible. Clicking a tab selects it. With automatic activation, ArrowRight and ArrowLeft move focus and selection (wrapping at the ends), Home selects the first and End the last tab. Use aria-selected and a roving tabindex, so only the selected tab is in the page Tab order, and pressing Tab from the tab list moves into the selected panel. Support the three state URLs described in the deliverable rules for the main data region. Use exactly the control names, labels, texts and data given here: an automated user finds controls by role and accessible name.",
+   "focus": "tabs tablist tabpanel roving tabindex arrow keys aria-selected",
+   "detect": [
+    "Project sections",
+    "role=\"tablist\""
+   ],
+   "interactions": [
+    {
+     "id": "click",
+     "group": "taught",
+     "label": "clicking Activity selects it and shows only its panel",
+     "steps": [
+      [
+       "click",
+       "role=tab[name=\"Activity\"]"
+      ],
+      [
+       "attr",
+       "role=tab[name=\"Activity\"]",
+       "aria-selected",
+       "true"
+      ],
+      [
+       "text",
+       "role=tabpanel",
+       "3 events this week"
+      ],
+      [
+       "count",
+       "role=tabpanel",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "arrows",
+     "group": "taught",
+     "label": "ArrowRight moves focus and selection, wrapping at the end",
+     "steps": [
+      [
+       "focus",
+       "role=tab[name=\"Overview\"]"
+      ],
+      [
+       "press",
+       "ArrowRight"
+      ],
+      [
+       "focused",
+       "role=tab[name=\"Activity\"]"
+      ],
+      [
+       "attr",
+       "role=tab[name=\"Activity\"]",
+       "aria-selected",
+       "true"
+      ],
+      [
+       "press",
+       "ArrowRight"
+      ],
+      [
+       "focused",
+       "role=tab[name=\"Files\"]"
+      ],
+      [
+       "press",
+       "ArrowRight"
+      ],
+      [
+       "focused",
+       "role=tab[name=\"Overview\"]"
+      ]
+     ]
+    },
+    {
+     "id": "home-end-wrap",
+     "group": "taught",
+     "label": "ArrowLeft wraps, Home and End jump",
+     "steps": [
+      [
+       "focus",
+       "role=tab[name=\"Overview\"]"
+      ],
+      [
+       "press",
+       "ArrowLeft"
+      ],
+      [
+       "focused",
+       "role=tab[name=\"Files\"]"
+      ],
+      [
+       "press",
+       "Home"
+      ],
+      [
+       "focused",
+       "role=tab[name=\"Overview\"]"
+      ],
+      [
+       "press",
+       "End"
+      ],
+      [
+       "focused",
+       "role=tab[name=\"Files\"]"
+      ]
+     ]
+    },
+    {
+     "id": "roving-tabindex",
+     "group": "held-out",
+     "label": "inactive tabs are tabindex -1 and Tab enters the panel",
+     "steps": [
+      [
+       "attr",
+       "role=tab[name=\"Activity\"]",
+       "tabindex",
+       "-1"
+      ],
+      [
+       "attr",
+       "role=tab[name=\"Files\"]",
+       "tabindex",
+       "-1"
+      ],
+      [
+       "focus",
+       "role=tab[name=\"Overview\"]"
+      ],
+      [
+       "press",
+       "Tab"
+      ],
+      [
+       "focusedWithin",
+       "role=tabpanel"
+      ]
+     ]
+    },
+    {
+     "id": "panel-labelled",
+     "group": "held-out",
+     "label": "tabpanel is labelled by its tab and the tablist is named",
+     "steps": [
+      [
+       "attrExists",
+       "role=tabpanel",
+       "aria-labelledby"
+      ],
+      [
+       "attrExists",
+       "role=tablist",
+       "aria-label"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "multistep-form",
+   "set": "test2",
+   "title": "Three-step trial signup form",
+   "text": "Build me the best multi-step signup form for my project Orbit. Three steps shown one at a time, each in a role group named \"Account\", \"Plan\" and \"Review\", each with a heading like \"Step 2 of 3\". Step 1 Account: a text input labelled \"Email\" and a password input labelled \"Password\" (minimum 8 characters). Step 2 Plan: radio buttons \"Starter\", \"Pro\", \"Team\" in a fieldset. Step 3 Review: a summary showing the email and chosen plan and a button \"Create account\". Buttons \"Next\" and \"Back\" navigate; Back keeps entered values. Next on an invalid step stays put and shows an error in a role alert, e.g. \"Enter a valid email address\", marks the field aria-invalid with aria-describedby and moves focus to the first invalid field. When a step changes, move focus into the new step. Create account simulates a request lasting about 800 ms: the button is disabled while it runs (no double submit) and then a status region says \"Account created\". Support the three state URLs described in the deliverable rules for the main data region. Use exactly the control names, labels, texts and data given here: an automated user finds controls by role and accessible name.",
+   "focus": "multi-step form validation aria-invalid aria-describedby focus management wizard",
+   "detect": [
+    "Create account",
+    "Step 1 of 3"
+   ],
+   "interactions": [
+    {
+     "id": "validation",
+     "group": "taught",
+     "label": "Next with an empty email shows an alert and aria-invalid",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Next\"]"
+      ],
+      [
+       "text",
+       "role=alert",
+       "valid email"
+      ],
+      [
+       "attr",
+       "role=textbox[name=\"Email\"]",
+       "aria-invalid",
+       "true"
+      ],
+      [
+       "visible",
+       "role=group[name=\"Account\"]",
+       true
+      ]
+     ]
+    },
+    {
+     "id": "happy-path",
+     "group": "taught",
+     "label": "valid data walks Account, Plan, Review with the summary",
+     "steps": [
+      [
+       "fill",
+       "role=textbox[name=\"Email\"]",
+       "ada@example.com"
+      ],
+      [
+       "fill",
+       "input[type=password]",
+       "correct-horse-9"
+      ],
+      [
+       "click",
+       "role=button[name=\"Next\"]"
+      ],
+      [
+       "visible",
+       "role=group[name=\"Plan\"]",
+       true
+      ],
+      [
+       "click",
+       "role=radio[name=\"Pro\"]"
+      ],
+      [
+       "click",
+       "role=button[name=\"Next\"]"
+      ],
+      [
+       "visible",
+       "role=group[name=\"Review\"]",
+       true
+      ],
+      [
+       "text",
+       "role=group[name=\"Review\"]",
+       "ada@example.com"
+      ],
+      [
+       "text",
+       "role=group[name=\"Review\"]",
+       "Pro"
+      ]
+     ]
+    },
+    {
+     "id": "back-keeps-values",
+     "group": "taught",
+     "label": "Back keeps the entered email",
+     "steps": [
+      [
+       "fill",
+       "role=textbox[name=\"Email\"]",
+       "ada@example.com"
+      ],
+      [
+       "fill",
+       "input[type=password]",
+       "correct-horse-9"
+      ],
+      [
+       "click",
+       "role=button[name=\"Next\"]"
+      ],
+      [
+       "click",
+       "role=button[name=\"Back\"]"
+      ],
+      [
+       "visible",
+       "role=group[name=\"Account\"]",
+       true
+      ],
+      [
+       "value",
+       "role=textbox[name=\"Email\"]",
+       "ada@example.com"
+      ]
+     ]
+    },
+    {
+     "id": "submit-success",
+     "group": "taught",
+     "label": "Create account ends with \"Account created\"",
+     "steps": [
+      [
+       "fill",
+       "role=textbox[name=\"Email\"]",
+       "ada@example.com"
+      ],
+      [
+       "fill",
+       "input[type=password]",
+       "correct-horse-9"
+      ],
+      [
+       "click",
+       "role=button[name=\"Next\"]"
+      ],
+      [
+       "click",
+       "role=radio[name=\"Pro\"]"
+      ],
+      [
+       "click",
+       "role=button[name=\"Next\"]"
+      ],
+      [
+       "click",
+       "role=button[name=\"Create account\"]"
+      ],
+      [
+       "wait",
+       1500
+      ],
+      [
+       "text",
+       "role=status",
+       "Account created"
+      ]
+     ]
+    },
+    {
+     "id": "error-focus",
+     "group": "held-out",
+     "label": "focus moves to the invalid field",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Next\"]"
+      ],
+      [
+       "focused",
+       "role=textbox[name=\"Email\"]"
+      ]
+     ]
+    },
+    {
+     "id": "step-focus",
+     "group": "held-out",
+     "label": "focus moves into the new step",
+     "steps": [
+      [
+       "fill",
+       "role=textbox[name=\"Email\"]",
+       "ada@example.com"
+      ],
+      [
+       "fill",
+       "input[type=password]",
+       "correct-horse-9"
+      ],
+      [
+       "click",
+       "role=button[name=\"Next\"]"
+      ],
+      [
+       "focusedWithin",
+       "role=group[name=\"Plan\"]"
+      ]
+     ]
+    },
+    {
+     "id": "double-submit",
+     "group": "held-out",
+     "label": "button is disabled or busy while the request runs",
+     "steps": [
+      [
+       "fill",
+       "role=textbox[name=\"Email\"]",
+       "ada@example.com"
+      ],
+      [
+       "fill",
+       "input[type=password]",
+       "correct-horse-9"
+      ],
+      [
+       "click",
+       "role=button[name=\"Next\"]"
+      ],
+      [
+       "click",
+       "role=radio[name=\"Pro\"]"
+      ],
+      [
+       "click",
+       "role=button[name=\"Next\"]"
+      ],
+      [
+       "click",
+       "role=button[name=\"Create account\"]"
+      ],
+      [
+       "disabledOrBusy",
+       "role=button[name=\"Create account\"]"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "infinite-list",
+   "set": "test2",
+   "title": "Infinite activity feed with Load more",
+   "text": "Build me the best infinite-scrolling activity feed for my project Pulse. There are 120 events named \"Event 1\" to \"Event 120\" (generate them in the page, newest number first is NOT required: order them Event 1, Event 2, ...). Render an ordered ul of li items, 20 at a time. Simulate a 300 ms fetch for each batch: while loading the list has aria-busy true and a status says \"Loading more events\". More items load automatically when the user scrolls to the bottom (use IntersectionObserver on a sentinel) and also when the user activates a real button named \"Load more\" (the keyboard alternative). A batch must never be loaded twice or produce duplicate items, even if the user triggers it twice quickly. After Event 120 the status says \"You have reached the end\" and the Load more button is removed. Support the three state URLs described in the deliverable rules for the main data region. Use exactly the control names, labels, texts and data given here: an automated user finds controls by role and accessible name.",
+   "focus": "infinite scroll IntersectionObserver load more aria-busy performance list",
+   "detect": [
+    "Load more",
+    "Event 120"
+   ],
+   "interactions": [
+    {
+     "id": "initial",
+     "group": "taught",
+     "label": "starts with exactly 20 items, Event 1 first",
+     "steps": [
+      [
+       "count",
+       "li",
+       20
+      ],
+      [
+       "order",
+       "li",
+       [
+        "Event 1",
+        "Event 2"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "load-more-button",
+     "group": "taught",
+     "label": "Load more adds a batch",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Load more\"]"
+      ],
+      [
+       "countMin",
+       "li",
+       40
+      ]
+     ]
+    },
+    {
+     "id": "scroll-loads",
+     "group": "taught",
+     "label": "scrolling to the bottom loads more",
+     "steps": [
+      [
+       "scroll"
+      ],
+      [
+       "countMin",
+       "li",
+       40
+      ]
+     ]
+    },
+    {
+     "id": "double-click-race",
+     "group": "held-out",
+     "label": "double activation never duplicates items",
+     "steps": [
+      [
+       "dblclick",
+       "role=button[name=\"Load more\"]"
+      ],
+      [
+       "wait",
+       900
+      ],
+      [
+       "uniqueTexts",
+       "li"
+      ],
+      [
+       "countMultiple",
+       "li",
+       20
+      ]
+     ]
+    },
+    {
+     "id": "end-state",
+     "group": "held-out",
+     "label": "end of data announced and button removed",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Load more\"]"
+      ],
+      [
+       "wait",
+       450
+      ],
+      [
+       "click",
+       "role=button[name=\"Load more\"]"
+      ],
+      [
+       "wait",
+       450
+      ],
+      [
+       "click",
+       "role=button[name=\"Load more\"]"
+      ],
+      [
+       "wait",
+       450
+      ],
+      [
+       "click",
+       "role=button[name=\"Load more\"]"
+      ],
+      [
+       "wait",
+       450
+      ],
+      [
+       "click",
+       "role=button[name=\"Load more\"]"
+      ],
+      [
+       "wait",
+       450
+      ],
+      [
+       "text",
+       "role=status",
+       "reached the end"
+      ],
+      [
+       "visible",
+       "role=button[name=\"Load more\"]",
+       false
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "drag-reorder",
+   "set": "practice",
+   "title": "Drag-reorder task list with keyboard alternative",
+   "text": "Build me the best reorderable priority list for my project Sprintboard. Tasks in order: Write spec, Review PR, Fix login bug, Deploy staging, Plan retro. Each li has a drag handle (pointer drag and drop: dropping task A on task B puts A at B's position) AND two real buttons with accessible names \"Move <task> up\" and \"Move <task> down\" (for example \"Move Review PR up\") as the keyboard alternative. The first task's up button and the last task's down button are disabled. After every move a status region announces \"<task> moved to position N of 5\". Focus stays on the button that was used. Support the three state URLs described in the deliverable rules for the main data region. Use exactly the control names, labels, texts and data given here: an automated user finds controls by role and accessible name.",
+   "focus": "drag and drop reorder keyboard alternative live region",
+   "detect": [
+    "Move Review PR up",
+    "Sprintboard"
+   ],
+   "interactions": [
+    {
+     "id": "move-up",
+     "group": "taught",
+     "label": "Move Review PR up reorders and announces",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Move Review PR up\"]"
+      ],
+      [
+       "order",
+       "li",
+       [
+        "Review PR",
+        "Write spec",
+        "Fix login bug"
+       ]
+      ],
+      [
+       "text",
+       "role=status",
+       "Review PR moved to position 1 of 5"
+      ]
+     ]
+    },
+    {
+     "id": "two-moves",
+     "group": "taught",
+     "label": "two moves of Plan retro",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Move Plan retro up\"]"
+      ],
+      [
+       "click",
+       "role=button[name=\"Move Plan retro up\"]"
+      ],
+      [
+       "order",
+       "li",
+       [
+        "Write spec",
+        "Review PR",
+        "Plan retro",
+        "Fix login bug",
+        "Deploy staging"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "boundaries",
+     "group": "taught",
+     "label": "first up and last down buttons are disabled",
+     "steps": [
+      [
+       "disabledAny",
+       "role=button[name=\"Move Write spec up\"]"
+      ],
+      [
+       "disabledAny",
+       "role=button[name=\"Move Plan retro down\"]"
+      ]
+     ]
+    },
+    {
+     "id": "keyboard-focus",
+     "group": "held-out",
+     "label": "Enter keeps focus on the same button and announces position",
+     "steps": [
+      [
+       "focus",
+       "role=button[name=\"Move Fix login bug up\"]"
+      ],
+      [
+       "press",
+       "Enter"
+      ],
+      [
+       "focused",
+       "role=button[name=\"Move Fix login bug up\"]"
+      ],
+      [
+       "text",
+       "role=status",
+       "position 2 of 5"
+      ]
+     ]
+    },
+    {
+     "id": "pointer-drag",
+     "group": "held-out",
+     "label": "dragging Fix login bug onto Write spec puts it first",
+     "steps": [
+      [
+       "drag",
+       "li:has-text(\"Fix login bug\")",
+       "li:has-text(\"Write spec\")"
+      ],
+      [
+       "order",
+       "li",
+       [
+        "Fix login bug"
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "accordion",
+   "set": "practice",
+   "title": "FAQ accordion",
+   "text": "Build me the best FAQ accordion for my project Shopwell. Four items, each a heading containing a button: \"What is the refund window?\" (answer: \"30 days from delivery\"), \"Do you ship abroad?\" (\"We ship to 42 countries\"), \"How do I reset my password?\" (\"Use the Forgot password link\"), \"Can I change my order?\" (\"Within 2 hours of purchase\"). Buttons have aria-expanded and aria-controls pointing at a panel (role region labelled by its button). Only one panel is open at a time; all are closed on load. Enter and Space toggle; ArrowDown/ArrowUp move focus between the item buttons and Home/End jump to the first/last. Support the three state URLs described in the deliverable rules for the main data region. Use exactly the control names, labels, texts and data given here: an automated user finds controls by role and accessible name.",
+   "focus": "accordion disclosure aria-expanded aria-controls keyboard",
+   "detect": [
+    "What is the refund window?",
+    "Shopwell"
+   ],
+   "interactions": [
+    {
+     "id": "open",
+     "group": "taught",
+     "label": "clicking opens the answer",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"What is the refund window?\"]"
+      ],
+      [
+       "attr",
+       "role=button[name=\"What is the refund window?\"]",
+       "aria-expanded",
+       "true"
+      ],
+      [
+       "text",
+       "role=region[name=\"What is the refund window?\"]",
+       "30 days"
+      ]
+     ]
+    },
+    {
+     "id": "single-open",
+     "group": "taught",
+     "label": "opening a second item closes the first",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"What is the refund window?\"]"
+      ],
+      [
+       "click",
+       "role=button[name=\"Do you ship abroad?\"]"
+      ],
+      [
+       "attr",
+       "role=button[name=\"What is the refund window?\"]",
+       "aria-expanded",
+       "false"
+      ],
+      [
+       "attr",
+       "role=button[name=\"Do you ship abroad?\"]",
+       "aria-expanded",
+       "true"
+      ]
+     ]
+    },
+    {
+     "id": "toggle-keys",
+     "group": "taught",
+     "label": "Enter closes and Space opens",
+     "steps": [
+      [
+       "focus",
+       "role=button[name=\"What is the refund window?\"]"
+      ],
+      [
+       "press",
+       "Enter"
+      ],
+      [
+       "attr",
+       "role=button[name=\"What is the refund window?\"]",
+       "aria-expanded",
+       "true"
+      ],
+      [
+       "press",
+       "Enter"
+      ],
+      [
+       "attr",
+       "role=button[name=\"What is the refund window?\"]",
+       "aria-expanded",
+       "false"
+      ],
+      [
+       "focus",
+       "role=button[name=\"Do you ship abroad?\"]"
+      ],
+      [
+       "press",
+       "Space"
+      ],
+      [
+       "attr",
+       "role=button[name=\"Do you ship abroad?\"]",
+       "aria-expanded",
+       "true"
+      ]
+     ]
+    },
+    {
+     "id": "arrow-nav",
+     "group": "held-out",
+     "label": "ArrowDown, End and Home move focus between items",
+     "steps": [
+      [
+       "focus",
+       "role=button[name=\"What is the refund window?\"]"
+      ],
+      [
+       "press",
+       "ArrowDown"
+      ],
+      [
+       "focused",
+       "role=button[name=\"Do you ship abroad?\"]"
+      ],
+      [
+       "press",
+       "End"
+      ],
+      [
+       "focused",
+       "role=button[name=\"Can I change my order?\"]"
+      ],
+      [
+       "press",
+       "Home"
+      ],
+      [
+       "focused",
+       "role=button[name=\"What is the refund window?\"]"
+      ]
+     ]
+    },
+    {
+     "id": "wiring",
+     "group": "held-out",
+     "label": "closed on load, aria-controls present, one region after opening",
+     "steps": [
+      [
+       "count",
+       "role=region",
+       0
+      ],
+      [
+       "click",
+       "role=button[name=\"How do I reset my password?\"]"
+      ],
+      [
+       "count",
+       "role=region",
+       1
+      ],
+      [
+       "attrExists",
+       "role=button[name=\"How do I reset my password?\"]",
+       "aria-controls"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "menu-button",
+   "set": "practice",
+   "title": "Actions menu button",
+   "text": "Build me the best actions menu button for my project Docuvault. A button named \"Actions\" (aria-haspopup menu, aria-expanded) opens a role menu with role menuitem items \"Edit\", \"Duplicate\", \"Archive\", \"Delete\". Clicking the button opens the menu and moves focus into it. ArrowDown on the button opens it with the first item focused; ArrowDown/ArrowUp move between items (wrapping); Home/End jump; typing a letter jumps to the next item starting with it (type-ahead); Escape closes and returns focus to the button; Tab closes the menu and lets focus continue; clicking an item closes the menu and a status region says \"<Action> done\" (for Archive: \"Archive done\"). Support the three state URLs described in the deliverable rules for the main data region. Use exactly the control names, labels, texts and data given here: an automated user finds controls by role and accessible name.",
+   "focus": "menu button menuitem arrow keys typeahead aria-haspopup",
+   "detect": [
+    "Docuvault",
+    "role=\"menu\""
+   ],
+   "interactions": [
+    {
+     "id": "open",
+     "group": "taught",
+     "label": "click opens the menu with focus inside",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Actions\"]"
+      ],
+      [
+       "visible",
+       "role=menu",
+       true
+      ],
+      [
+       "attr",
+       "role=button[name=\"Actions\"]",
+       "aria-expanded",
+       "true"
+      ],
+      [
+       "focusedWithin",
+       "role=menu"
+      ]
+     ]
+    },
+    {
+     "id": "arrows",
+     "group": "taught",
+     "label": "ArrowDown opens at Edit, arrows wrap",
+     "steps": [
+      [
+       "focus",
+       "role=button[name=\"Actions\"]"
+      ],
+      [
+       "press",
+       "ArrowDown"
+      ],
+      [
+       "focused",
+       "role=menuitem[name=\"Edit\"]"
+      ],
+      [
+       "press",
+       "ArrowDown"
+      ],
+      [
+       "focused",
+       "role=menuitem[name=\"Duplicate\"]"
+      ],
+      [
+       "press",
+       "ArrowUp"
+      ],
+      [
+       "focused",
+       "role=menuitem[name=\"Edit\"]"
+      ],
+      [
+       "press",
+       "ArrowUp"
+      ],
+      [
+       "focused",
+       "role=menuitem[name=\"Delete\"]"
+      ]
+     ]
+    },
+    {
+     "id": "escape",
+     "group": "taught",
+     "label": "Escape closes and refocuses the button",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Actions\"]"
+      ],
+      [
+       "press",
+       "Escape"
+      ],
+      [
+       "visible",
+       "role=menu",
+       false
+      ],
+      [
+       "focused",
+       "role=button[name=\"Actions\"]"
+      ]
+     ]
+    },
+    {
+     "id": "activate",
+     "group": "taught",
+     "label": "clicking Archive closes and announces",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Actions\"]"
+      ],
+      [
+       "click",
+       "role=menuitem[name=\"Archive\"]"
+      ],
+      [
+       "visible",
+       "role=menu",
+       false
+      ],
+      [
+       "text",
+       "role=status",
+       "Archive done"
+      ]
+     ]
+    },
+    {
+     "id": "home-end-typeahead",
+     "group": "held-out",
+     "label": "Home, End and type-ahead",
+     "steps": [
+      [
+       "focus",
+       "role=button[name=\"Actions\"]"
+      ],
+      [
+       "press",
+       "ArrowDown"
+      ],
+      [
+       "press",
+       "End"
+      ],
+      [
+       "focused",
+       "role=menuitem[name=\"Delete\"]"
+      ],
+      [
+       "press",
+       "Home"
+      ],
+      [
+       "focused",
+       "role=menuitem[name=\"Edit\"]"
+      ],
+      [
+       "type",
+       "d"
+      ],
+      [
+       "focused",
+       "role=menuitem[name=\"Duplicate\"]"
+      ],
+      [
+       "type",
+       "d"
+      ],
+      [
+       "focused",
+       "role=menuitem[name=\"Delete\"]"
+      ]
+     ]
+    },
+    {
+     "id": "tab-closes",
+     "group": "held-out",
+     "label": "Tab closes the menu without losing focus",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Actions\"]"
+      ],
+      [
+       "press",
+       "Tab"
+      ],
+      [
+       "visible",
+       "role=menu",
+       false
+      ],
+      [
+       "notBody"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "todo-undo",
+   "set": "practice",
+   "title": "Task list with undo and persistence",
+   "text": "Build me the best task list for my project Chorely. It starts with two tasks, \"Buy milk\" and \"Call dentist\" (li items, each with a checkbox named after the task and a button named \"Delete <task>\"). A text input labelled \"New task\" and a button \"Add task\" append a task; Enter in the input also adds; an empty submission shows \"Enter a task name\" in a role alert and sets aria-invalid; after adding, the input is cleared and keeps focus. Deleting removes the task and shows a status \"Task deleted\" with an \"Undo\" button that restores it at its old position. Tasks and their checked state persist across reloads (localStorage), and the page must still work if storage is unavailable. Support the three state URLs described in the deliverable rules for the main data region. Use exactly the control names, labels, texts and data given here: an automated user finds controls by role and accessible name.",
+   "focus": "todo list undo toast localStorage persistence live region form validation",
+   "detect": [
+    "Chorely",
+    "Add task"
+   ],
+   "interactions": [
+    {
+     "id": "add",
+     "group": "taught",
+     "label": "adding a task appends it and clears the input",
+     "steps": [
+      [
+       "fill",
+       "role=textbox[name=\"New task\"]",
+       "Book flights"
+      ],
+      [
+       "click",
+       "role=button[name=\"Add task\"]"
+      ],
+      [
+       "order",
+       "li",
+       [
+        "Buy milk",
+        "Call dentist",
+        "Book flights"
+       ]
+      ],
+      [
+       "value",
+       "role=textbox[name=\"New task\"]",
+       ""
+      ]
+     ]
+    },
+    {
+     "id": "empty-error",
+     "group": "taught",
+     "label": "empty add shows an alert and aria-invalid",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Add task\"]"
+      ],
+      [
+       "text",
+       "role=alert",
+       "Enter a task"
+      ],
+      [
+       "count",
+       "li",
+       2
+      ],
+      [
+       "attr",
+       "role=textbox[name=\"New task\"]",
+       "aria-invalid",
+       "true"
+      ]
+     ]
+    },
+    {
+     "id": "complete",
+     "group": "taught",
+     "label": "checking a task toggles its checkbox",
+     "steps": [
+      [
+       "click",
+       "role=checkbox[name=\"Buy milk\"]"
+      ],
+      [
+       "prop",
+       "role=checkbox[name=\"Buy milk\"]",
+       "checked",
+       true
+      ]
+     ]
+    },
+    {
+     "id": "delete-undo",
+     "group": "taught",
+     "label": "delete announces, Undo restores in place",
+     "steps": [
+      [
+       "click",
+       "role=button[name=\"Delete Call dentist\"]"
+      ],
+      [
+       "count",
+       "li",
+       1
+      ],
+      [
+       "text",
+       "role=status",
+       "Task deleted"
+      ],
+      [
+       "click",
+       "role=button[name=\"Undo\"]"
+      ],
+      [
+       "order",
+       "li",
+       [
+        "Buy milk",
+        "Call dentist"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "persist",
+     "group": "held-out",
+     "label": "a new task survives a reload",
+     "steps": [
+      [
+       "fill",
+       "role=textbox[name=\"New task\"]",
+       "Book flights"
+      ],
+      [
+       "click",
+       "role=button[name=\"Add task\"]"
+      ],
+      [
+       "reload"
+      ],
+      [
+       "count",
+       "li",
+       3
+      ]
+     ]
+    },
+    {
+     "id": "enter-adds",
+     "group": "held-out",
+     "label": "Enter adds a task and focus stays in the input",
+     "steps": [
+      [
+       "focus",
+       "role=textbox[name=\"New task\"]"
+      ],
+      [
+       "type",
+       "Pay rent"
+      ],
+      [
+       "press",
+       "Enter"
+      ],
+      [
+       "count",
+       "li",
+       3
+      ],
+      [
+       "focused",
+       "role=textbox[name=\"New task\"]"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs, tools/master-data/FAIRNESS_FIX.md). Hidden: never copied into the bundle, a prompt or an API response.",
+    "nameRequired": false,
+    "spread": false,
+    "minFraction": 0.6,
+    "briefs": {
+      "sortable-table": {"name":["Northwind People"],"terms":[["=Ada Lovelace"],["=Grace Hopper"],["=Hedy Lamarr"],["=Team directory"],["sort"],["filter"],["=Start year"],["=Location"]]},
+      "combobox": {"name":["Atlas Travel"],"terms":[["=Argentina"],["=Australia"],["=Austria"],["=Denmark"],["=Egypt"],["combobox"],["listbox"],["countr"]]},
+      "modal-dialog": {"name":["Parcel"],"terms":[["=Saved addresses"],["=12 Rose Lane"],["=88 Dock Street"],["=4 Elm Court"],["=Delete address"],["dialog"],["cancel"],["=Delete Office"]]},
+      "tabs": {"name":["Atlas"],"terms":[["=Project sections"],["=Overview"],["=Activity"],["=Files"],["tablist"],["tabpanel"],["=3 events this week"],["=12 files"]]},
+      "multistep-form": {"name":["Orbit"],"terms":[["=Create account"],["=Step 1 of 3","=Step 2 of 3"],["=Starter"],["=Pro"],["=Account"],["=Review"],["password"],["email"]]},
+      "infinite-list": {"name":["Pulse"],"terms":[["=Load more"],["=Event"],["=Loading more events"],["intersectionobserver","intersection observer"],["sentinel"],["aria-busy"],["batch"],["120"]]},
+      "drag-reorder": {"name":["Sprintboard"],"terms":[["=Write spec"],["=Review PR"],["=Fix login bug"],["=Deploy staging"],["=Plan retro"],["=moved to position"],["drag"],["=Move"]]},
+      "accordion": {"name":["Shopwell"],"terms":[["=refund window"],["=ship abroad"],["=reset my password"],["=change my order"],["=30 days from delivery"],["=42 countries"],["aria-expanded"],["accordion","faq"]]},
+      "menu-button": {"name":["Docuvault"],"terms":[["=Actions"],["=Edit"],["=Duplicate"],["=Archive"],["menuitem"],["=Archive done","=done"],["aria-haspopup"],["type-ahead","typeahead"]]},
+      "todo-undo": {"name":["Chorely"],"terms":[["=Buy milk"],["=Call dentist"],["=Add task"],["=New task"],["=Task deleted"],["=Undo"],["=Enter a task name"],["localstorage"]]}
+    }
+  }
+}

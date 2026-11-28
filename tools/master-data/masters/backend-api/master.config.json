@@ -1,0 +1,47 @@
+{
+  "id": "backend-api",
+  "name": "Backend & API Master",
+  "platformDomain": "backend-api",
+  "packFolder": "backend-api",
+  "output": {
+    "ext": "yaml",
+    "description": "an OpenAPI 3.1 document",
+    "instruction": "Write ONE complete, self-contained OpenAPI 3.1 YAML document (no external $ref files) for the product described in the brief. Output only the YAML, saved as a .yaml file."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": ["structure", "spectral-errors", "naming", "methods-status", "location", "problem-details", "error-coverage", "pagination", "idempotency", "versioning", "security", "rate-limit-429", "examples-valid", "operation-ids", "descriptions", "ref-reuse"],
+    "heldOut": ["etag-if-match", "filter-sort", "ratelimit-headers", "tags-declared", "naming-consistency", "schema-constraints", "readonly-separation", "spectral-warnings"]
+  },
+  "retrievalBaseQuery": "REST API design OpenAPI resource naming pagination errors problem details idempotency versioning authentication rate limiting",
+  "briefs": [
+    { "id": "hotel-booking", "set": "test", "title": "Hotel room booking API", "text": "Build me the best API contract for my project StayLoop, a booking platform for independent boutique hotels. Guests search rooms, make and cancel reservations and pay a deposit; hotel staff manage room types, rates and availability. Guests and staff authenticate differently. Partner channel managers will call it heavily, so retries and rate limits matter.", "focus": "reservations rooms availability payments cancellation" },
+    { "id": "invoicing", "set": "test", "title": "Freelancer invoicing API", "text": "Build me the best API contract for my project InvoiceNest, an invoicing service for freelancers and tiny agencies. Customers, invoices with line items, tax rates, payments received, PDF export and reminders. Money must be exact, invoices move through draft, sent, paid and void, and accounting plug-ins will integrate with it.", "focus": "invoice line items money payments state transitions" },
+    { "id": "inventory", "set": "test", "title": "Warehouse inventory API", "text": "Build me the best API contract for my project StockPilot, an inventory system for small warehouses. Products with SKUs, locations, stock levels, stock movements (receive, pick, adjust, transfer) and purchase orders. Barcode scanners and an ERP both write to it, so concurrent updates and duplicate submissions must be handled safely.", "focus": "sku stock movements concurrency purchase orders" },
+    { "id": "messaging", "set": "test2", "title": "Team messaging API", "text": "Build me the best API contract for my project ChatBridge, a team messaging product. Workspaces, channels, members, messages with threads and reactions, file attachments and read receipts. Third-party bots post on behalf of users, message history can be huge, and abusive clients must be throttled.", "focus": "channels messages threads history pagination bots" },
+    { "id": "food-delivery", "set": "test2", "title": "Food delivery orders API", "text": "Build me the best API contract for my project DishDash, a food ordering and delivery platform. Restaurants publish menus; customers place orders, track delivery status and rate the order; couriers accept deliveries and update location. Orders are paid online and can be refunded.", "focus": "menus orders delivery tracking refunds" },
+    { "id": "learning-platform", "set": "test2", "title": "Online course platform API", "text": "Build me the best API contract for my project LearnLane, an online course platform. Courses with lessons, learners, enrolments, quiz attempts with scores, certificates and instructor reporting. Enrolment is paid, progress syncs from mobile apps that retry on bad networks, and instructors need to filter and sort learners.", "focus": "courses enrolments progress quizzes certificates" },
+    { "id": "ride-share", "set": "practice", "title": "Ride sharing API", "text": "Build me the best API contract for my project CityHop, a ride-sharing service. Riders request trips, drivers accept them, fares are estimated and finalised, payments and ratings follow the trip. Driver location updates are frequent.", "focus": "trips drivers fares ratings" },
+    { "id": "ticketing", "set": "practice", "title": "Event ticketing API", "text": "Build me the best API contract for my project GateKeep, an event ticketing platform. Organisers create events and ticket types, buyers purchase tickets (limited stock, no overselling), tickets get QR codes and are checked in at the door, refunds are possible until 48 hours before.", "focus": "events ticket types orders check-in overselling" },
+    { "id": "hr-leave", "set": "practice", "title": "HR leave management API", "text": "Build me the best API contract for my project LeaveWise, a leave and time-off tool for companies with 50 to 500 staff. Employees request leave, managers approve or reject, balances accrue per policy, calendars show who is away, and payroll systems export approved leave.", "focus": "leave requests approvals balances policies" },
+    { "id": "support-desk", "set": "practice", "title": "Customer support desk API", "text": "Build me the best API contract for my project HelpHarbor, a support ticketing product. Tickets with comments, assignees, priorities, SLAs and tags; customers and agents; email and chat integrations create tickets automatically; agents need powerful search and filtering.", "focus": "tickets comments sla search filtering" }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs, tools/master-data/FAIRNESS_FIX.md). Hidden: never copied into the bundle, a prompt or an API response.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "hotel-booking": {"name":["StayLoop"],"terms":[["room"],["reservation","booking"],["availab"],["guest"],["staff"],["room rate","rate plan","rateplan","nightly","price"],["deposit","payment"],["cancel"],["hotel"]]},
+      "invoicing": {"name":["InvoiceNest"],"terms":[["invoice"],["line item","lineitem","line_item","line-item"],["customer","client"],["tax"],["payment"],["pdf"],["reminder"],["draft"],["void"]]},
+      "inventory": {"name":["StockPilot"],"terms":[["product"],["sku"],["bin","warehouse","aisle","shelf"],["stock"],["movement"],["purchase order","purchase_order","purchase-order","purchaseorder"],["transfer"],["receive","receipt"],["adjust"]]},
+      "messaging": {"name":["ChatBridge"],"terms":[["workspace"],["channel"],["member"],["message"],["thread"],["reaction"],["attachment","file"],["read receipt","read_receipt","read-receipt","receipt"],["bot"]]},
+      "food-delivery": {"name":["DishDash"],"terms":[["restaurant"],["menu"],["order"],["deliver"],["courier"],["rating"],["refund"],["tracking","courier location","latitude","eta"],["customer"]]},
+      "learning-platform": {"name":["LearnLane"],"terms":[["course"],["lesson"],["learner","student"],["enrol","enroll"],["quiz"],["attempt"],["certificate"],["progress"],["instructor"]]},
+      "ride-share": {"name":["CityHop"],"terms":[["rider"],["driver"],["trip","ride"],["fare"],["estimate"],["payment"],["rating"],["latitude","coordinates","gps","driver location"]]},
+      "ticketing": {"name":["GateKeep"],"terms":[["event"],["ticket type","ticket_type","ticket-type","tickettype","tier"],["ticket"],["order","purchase"],["check-in","check in","checkin"],["qr"],["refund"],["organi"]]},
+      "hr-leave": {"name":["LeaveWise"],"terms":[["leave"],["approv"],["reject"],["balance"],["polic"],["employee"],["manager"],["calendar"],["payroll","export"]]},
+      "support-desk": {"name":["HelpHarbor"],"terms":[["ticket"],["comment"],["assignee","assign"],["priorit"],["sla"],["customer"],["agent"],["search","filter"]]}
+    }
+  }
+}

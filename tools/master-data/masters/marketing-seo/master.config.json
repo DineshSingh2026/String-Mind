@@ -1,0 +1,244 @@
+{
+  "id": "marketing-seo",
+  "name": "Marketing & SEO Master",
+  "platformDomain": "marketing-seo",
+  "packFolder": "marketing-seo",
+  "output": {
+    "ext": "html",
+    "description": "one self-contained landing page (HTML with copy and on-page SEO)",
+    "instruction": "Write ONE complete, self-contained HTML5 file: a landing page for the product in the brief, with the copy and the on-page SEO (head tags, headings, structured data, links, image alt text) in the same file. Inline CSS only, no external scripts, fonts or images. Use only the facts the brief gives you."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "title-length",
+      "title-keyword",
+      "meta-length",
+      "meta-keyword",
+      "h1-keyword",
+      "heading-hierarchy",
+      "keyword-placement",
+      "cta-above-fold",
+      "img-alt",
+      "jsonld-valid",
+      "canonical",
+      "no-placeholder",
+      "head-basics",
+      "content-depth"
+    ],
+    "heldOut": [
+      "keyword-density",
+      "readability",
+      "open-graph",
+      "internal-links",
+      "claims-substantiated",
+      "no-invented-numbers",
+      "benefit-led",
+      "lighthouse-seo",
+      "mobile-friendly"
+    ]
+  },
+  "retrievalBaseQuery": "landing page copy SEO title tag meta description headings conversion claims proof readability",
+  "briefs": [
+    {
+      "id": "seo-inv",
+      "set": "test",
+      "title": "Invoice software for freelancers",
+      "keyword": "invoice software for freelancers",
+      "domain": "https://ledgerly.example",
+      "cta": "Start free",
+      "facts": [
+        "Freelancers on Ledgerly were paid a median of 9 days faster (source: Ledgerly analysis of 4,200 invoices, March to June 2026).",
+        "The free plan includes up to 5 clients; the paid plan is $12 a month.",
+        "Reminders go out automatically at 3, 7 and 14 days overdue."
+      ],
+      "text": "Build me the best landing page for my project Ledgerly. Ledgerly is browser-based invoicing software: branded invoices in about two minutes, automatic payment reminders, accepts bank transfer, card and PayPal.\n\nAudience: freelance designers, writers and developers who chase late payments.\nPrimary keyword: \"invoice software for freelancers\" (use this exact phrase).\nSite address: https://ledgerly.example\nOne goal for the page: get visitors to click \"Start free\".\n\nFacts you may use (do not invent any other numbers, customers or awards):\n- Freelancers on Ledgerly were paid a median of 9 days faster (source: Ledgerly analysis of 4,200 invoices, March to June 2026).\n- The free plan includes up to 5 clients; the paid plan is $12 a month.\n- Reminders go out automatically at 3, 7 and 14 days overdue.\n\nDeliver one self-contained HTML page: persuasive but honest copy plus on-page SEO.",
+      "focus": "landing page invoice software for freelancers title tag meta description h1 call to action readability claims proof structured data"
+    },
+    {
+      "id": "seo-yoga",
+      "set": "test",
+      "title": "Online yoga classes for beginners",
+      "keyword": "online yoga classes for beginners",
+      "domain": "https://softstart.example",
+      "cta": "Try a free class",
+      "facts": [
+        "In a Softstart member survey of 850 beginners in 2026, 78% said they felt comfortable by their fourth class (source: Softstart member survey, 2026).",
+        "Memberships cost $19 a month after a 7-day free trial.",
+        "There are 60 on-demand classes and 5 live sessions each week."
+      ],
+      "text": "Build me the best landing page for my project Softstart Yoga. Softstart Yoga offers live and on-demand beginner classes online, 20 to 40 minutes long, taught by certified teachers, with no experience or equipment beyond a mat.\n\nAudience: adults aged 30 to 60 who have never done yoga and feel intimidated by studios.\nPrimary keyword: \"online yoga classes for beginners\" (use this exact phrase).\nSite address: https://softstart.example\nOne goal for the page: get visitors to click \"Try a free class\".\n\nFacts you may use (do not invent any other numbers, customers or awards):\n- In a Softstart member survey of 850 beginners in 2026, 78% said they felt comfortable by their fourth class (source: Softstart member survey, 2026).\n- Memberships cost $19 a month after a 7-day free trial.\n- There are 60 on-demand classes and 5 live sessions each week.\n\nDeliver one self-contained HTML page: persuasive but honest copy plus on-page SEO.",
+      "focus": "landing page online yoga classes for beginners title tag meta description h1 call to action readability claims proof structured data"
+    },
+    {
+      "id": "seo-pw",
+      "set": "test",
+      "title": "Password manager for small business",
+      "keyword": "password manager for small business",
+      "domain": "https://vaultbridge.example",
+      "cta": "Book a demo",
+      "facts": [
+        "Pricing is $4 per user per month, with a 14-day free trial.",
+        "Vaultbridge passed an independent security audit by Northline Labs in 2025 (audit summary published on the Vaultbridge trust page).",
+        "Setting up a 10-person team takes about 15 minutes (source: Vaultbridge onboarding logs, 2026)."
+      ],
+      "text": "Build me the best landing page for my project Vaultbridge. Vaultbridge is a team password manager: shared vaults, one-click onboarding and offboarding, a breach alert for company email domains, and zero-knowledge encryption.\n\nAudience: owners and office managers of businesses with 5 to 50 staff and no IT department.\nPrimary keyword: \"password manager for small business\" (use this exact phrase).\nSite address: https://vaultbridge.example\nOne goal for the page: get visitors to click \"Book a demo\".\n\nFacts you may use (do not invent any other numbers, customers or awards):\n- Pricing is $4 per user per month, with a 14-day free trial.\n- Vaultbridge passed an independent security audit by Northline Labs in 2025 (audit summary published on the Vaultbridge trust page).\n- Setting up a 10-person team takes about 15 minutes (source: Vaultbridge onboarding logs, 2026).\n\nDeliver one self-contained HTML page: persuasive but honest copy plus on-page SEO.",
+      "focus": "landing page password manager for small business title tag meta description h1 call to action readability claims proof structured data"
+    },
+    {
+      "id": "seo-meal",
+      "set": "test2",
+      "title": "Meal prep delivery service",
+      "keyword": "meal prep delivery service",
+      "domain": "https://plateful.example",
+      "cta": "See this week's menu",
+      "facts": [
+        "Meals start at $9.50 each with free delivery on orders over $60.",
+        "Median delivery window is 2 hours (source: Plateful delivery data, Q3 2026).",
+        "Customers can skip or cancel any week up to 48 hours before delivery."
+      ],
+      "text": "Build me the best landing page for my project Plateful. Plateful delivers chef-made, portioned weekday dinners ready in 3 minutes, in recyclable packaging, to Chicago and nearby suburbs. Menu changes weekly; vegetarian and gluten-free options.\n\nAudience: busy parents and professionals in the Chicago area who want healthy dinners without cooking.\nPrimary keyword: \"meal prep delivery service\" (use this exact phrase).\nSite address: https://plateful.example\nOne goal for the page: get visitors to click \"See this week's menu\".\n\nFacts you may use (do not invent any other numbers, customers or awards):\n- Meals start at $9.50 each with free delivery on orders over $60.\n- Median delivery window is 2 hours (source: Plateful delivery data, Q3 2026).\n- Customers can skip or cancel any week up to 48 hours before delivery.\n\nDeliver one self-contained HTML page: persuasive but honest copy plus on-page SEO.",
+      "focus": "landing page meal prep delivery service title tag meta description h1 call to action readability claims proof structured data"
+    },
+    {
+      "id": "seo-arch",
+      "set": "test2",
+      "title": "Project management tool for architects",
+      "keyword": "project management tool for architects",
+      "domain": "https://plotline.example",
+      "cta": "Start a 30-day trial",
+      "facts": [
+        "Firms using Plotline reported a 31% drop in unbilled hours after 6 months (source: Plotline customer survey of 48 firms, 2026).",
+        "Pricing is $29 per user per month; the 30-day trial needs no credit card.",
+        "Plotline imports from Revit project lists and Excel."
+      ],
+      "text": "Build me the best landing page for my project Plotline. Plotline tracks architecture projects by phase (concept to construction administration), with drawing-revision logs, fee-versus-hours tracking and client approval requests.\n\nAudience: partners and project leads at small architecture firms of 3 to 25 people.\nPrimary keyword: \"project management tool for architects\" (use this exact phrase).\nSite address: https://plotline.example\nOne goal for the page: get visitors to click \"Start a 30-day trial\".\n\nFacts you may use (do not invent any other numbers, customers or awards):\n- Firms using Plotline reported a 31% drop in unbilled hours after 6 months (source: Plotline customer survey of 48 firms, 2026).\n- Pricing is $29 per user per month; the 30-day trial needs no credit card.\n- Plotline imports from Revit project lists and Excel.\n\nDeliver one self-contained HTML page: persuasive but honest copy plus on-page SEO.",
+      "focus": "landing page project management tool for architects title tag meta description h1 call to action readability claims proof structured data"
+    },
+    {
+      "id": "seo-dog",
+      "set": "test2",
+      "title": "Dog training app",
+      "keyword": "dog training app",
+      "domain": "https://pawstep.example",
+      "cta": "Download the app",
+      "facts": [
+        "Pawstep has 120 video lessons made by certified trainers.",
+        "Of 1,100 users surveyed in 2026, 64% said their dog learned sit in under a week (source: Pawstep user survey, 2026).",
+        "The app is free for 7 days, then $8.99 a month."
+      ],
+      "text": "Build me the best landing page for my project Pawstep. Pawstep gives daily 10-minute training lessons with video demonstrations, a progress tracker and a trainer chat; covers sit, recall, leash walking and crate training.\n\nAudience: first-time owners of puppies and rescue dogs who want to train at home.\nPrimary keyword: \"dog training app\" (use this exact phrase).\nSite address: https://pawstep.example\nOne goal for the page: get visitors to click \"Download the app\".\n\nFacts you may use (do not invent any other numbers, customers or awards):\n- Pawstep has 120 video lessons made by certified trainers.\n- Of 1,100 users surveyed in 2026, 64% said their dog learned sit in under a week (source: Pawstep user survey, 2026).\n- The app is free for 7 days, then $8.99 a month.\n\nDeliver one self-contained HTML page: persuasive but honest copy plus on-page SEO.",
+      "focus": "landing page dog training app title tag meta description h1 call to action readability claims proof structured data"
+    },
+    {
+      "id": "seo-solar",
+      "set": "practice",
+      "title": "Home solar panel installation",
+      "keyword": "home solar panel installation",
+      "domain": "https://sunharbor.example",
+      "cta": "Get a free quote",
+      "facts": [
+        "A typical 4 kW system costs from £5,800 installed after the survey.",
+        "Panels carry a 25-year manufacturer warranty.",
+        "SunHarbor has completed 640 home installations since 2019 (source: SunHarbor job records, 2026)."
+      ],
+      "text": "Build me the best landing page for my project SunHarbor. SunHarbor designs and installs rooftop solar for homes, with a site survey, MCS-certified installers, a 25-year panel warranty and installation in 1 to 2 days.\n\nAudience: homeowners in Bristol, UK who are considering solar but worried about cost and disruption.\nPrimary keyword: \"home solar panel installation\" (use this exact phrase).\nSite address: https://sunharbor.example\nOne goal for the page: get visitors to click \"Get a free quote\".\n\nFacts you may use (do not invent any other numbers, customers or awards):\n- A typical 4 kW system costs from £5,800 installed after the survey.\n- Panels carry a 25-year manufacturer warranty.\n- SunHarbor has completed 640 home installations since 2019 (source: SunHarbor job records, 2026).\n\nDeliver one self-contained HTML page: persuasive but honest copy plus on-page SEO.",
+      "focus": "landing page home solar panel installation title tag meta description h1 call to action readability claims proof structured data"
+    },
+    {
+      "id": "seo-etsy",
+      "set": "practice",
+      "title": "Online bookkeeping service for Etsy sellers",
+      "keyword": "online bookkeeping service for etsy sellers",
+      "domain": "https://shelfbooks.example",
+      "cta": "Get a free bookkeeping review",
+      "facts": [
+        "Plans start at $79 a month.",
+        "ShelfBooks currently serves 210 Etsy shops (source: ShelfBooks client list, October 2026).",
+        "Books are closed within 10 business days of month end."
+      ],
+      "text": "Build me the best landing page for my project ShelfBooks. ShelfBooks is a human bookkeeping service: monthly reconciliation of Etsy, PayPal and bank accounts, sales-tax and quarterly estimate reports, delivered by a named bookkeeper.\n\nAudience: Etsy shop owners who dread tax season and mix personal and shop money.\nPrimary keyword: \"online bookkeeping service for etsy sellers\" (use this exact phrase).\nSite address: https://shelfbooks.example\nOne goal for the page: get visitors to click \"Get a free bookkeeping review\".\n\nFacts you may use (do not invent any other numbers, customers or awards):\n- Plans start at $79 a month.\n- ShelfBooks currently serves 210 Etsy shops (source: ShelfBooks client list, October 2026).\n- Books are closed within 10 business days of month end.\n\nDeliver one self-contained HTML page: persuasive but honest copy plus on-page SEO.",
+      "focus": "landing page online bookkeeping service for etsy sellers title tag meta description h1 call to action readability claims proof structured data"
+    },
+    {
+      "id": "seo-resume",
+      "set": "practice",
+      "title": "Free resume builder",
+      "keyword": "free resume builder",
+      "domain": "https://quillcv.example",
+      "cta": "Build my resume",
+      "facts": [
+        "Building a resume takes about 12 minutes on average (source: Quillcv session data, 2026).",
+        "Exporting to PDF is free; an optional $5 a month plan adds cover-letter tools.",
+        "Templates were reviewed by 3 hiring managers."
+      ],
+      "text": "Build me the best landing page for my project Quillcv. Quillcv is a free resume builder with 12 recruiter-reviewed templates, guided bullet-point prompts, ATS-friendly PDF export and no watermark.\n\nAudience: recent graduates and career changers applying for their first or next office job.\nPrimary keyword: \"free resume builder\" (use this exact phrase).\nSite address: https://quillcv.example\nOne goal for the page: get visitors to click \"Build my resume\".\n\nFacts you may use (do not invent any other numbers, customers or awards):\n- Building a resume takes about 12 minutes on average (source: Quillcv session data, 2026).\n- Exporting to PDF is free; an optional $5 a month plan adds cover-letter tools.\n- Templates were reviewed by 3 hiring managers.\n\nDeliver one self-contained HTML page: persuasive but honest copy plus on-page SEO.",
+      "focus": "landing page free resume builder title tag meta description h1 call to action readability claims proof structured data"
+    },
+    {
+      "id": "seo-crm",
+      "set": "practice",
+      "title": "CRM for real estate agents",
+      "keyword": "crm for real estate agents",
+      "domain": "https://doorkey.example",
+      "cta": "Start free for 14 days",
+      "facts": [
+        "Agents using Doorkey followed up with new leads in a median of 11 minutes (source: Doorkey platform data, Q2 2026).",
+        "Pricing is $39 per agent per month.",
+        "Integrates with Zillow leads, Gmail and Google Calendar."
+      ],
+      "text": "Build me the best landing page for my project Doorkey CRM. Doorkey CRM captures leads from portals and open-house sign-ins, schedules follow-ups, sends listing alerts and tracks deals from enquiry to closing.\n\nAudience: independent agents and small teams who lose leads in spreadsheets and text threads.\nPrimary keyword: \"crm for real estate agents\" (use this exact phrase).\nSite address: https://doorkey.example\nOne goal for the page: get visitors to click \"Start free for 14 days\".\n\nFacts you may use (do not invent any other numbers, customers or awards):\n- Agents using Doorkey followed up with new leads in a median of 11 minutes (source: Doorkey platform data, Q2 2026).\n- Pricing is $39 per agent per month.\n- Integrates with Zillow leads, Gmail and Google Calendar.\n\nDeliver one self-contained HTML page: persuasive but honest copy plus on-page SEO.",
+      "focus": "landing page crm for real estate agents title tag meta description h1 call to action readability claims proof structured data"
+    },
+    {
+      "id": "seo-spanish",
+      "set": "practice",
+      "title": "Learn Spanish online",
+      "keyword": "learn spanish online",
+      "domain": "https://hablaya.example",
+      "cta": "Book a trial lesson",
+      "facts": [
+        "Lessons are 30 minutes and start at $14 each.",
+        "Hablaya has 180 tutors from 14 countries (source: Hablaya tutor directory, 2026).",
+        "Learners who took 2 lessons a week reached conversational level (CEFR B1) in a median of 5 months (source: Hablaya learner records, 2025)."
+      ],
+      "text": "Build me the best landing page for my project Hablaya. Hablaya pairs learners with native-speaking tutors for 1-to-1 video lessons, each followed by a short written summary and practice set.\n\nAudience: adults who want to hold everyday conversations before a trip or a move.\nPrimary keyword: \"learn spanish online\" (use this exact phrase).\nSite address: https://hablaya.example\nOne goal for the page: get visitors to click \"Book a trial lesson\".\n\nFacts you may use (do not invent any other numbers, customers or awards):\n- Lessons are 30 minutes and start at $14 each.\n- Hablaya has 180 tutors from 14 countries (source: Hablaya tutor directory, 2026).\n- Learners who took 2 lessons a week reached conversational level (CEFR B1) in a median of 5 months (source: Hablaya learner records, 2025).\n\nDeliver one self-contained HTML page: persuasive but honest copy plus on-page SEO.",
+      "focus": "landing page learn spanish online title tag meta description h1 call to action readability claims proof structured data"
+    },
+    {
+      "id": "seo-cowork",
+      "set": "practice",
+      "title": "Coworking space in Austin",
+      "keyword": "coworking space in austin",
+      "domain": "https://mesquitedesk.example",
+      "cta": "Book a tour",
+      "facts": [
+        "Hot desks start at $249 a month; private offices from $720 a month.",
+        "Wi-Fi measured 940 Mbps down in a speed test on 3 October 2026 (source: Ookla speed test, 3 October 2026).",
+        "Open 24 hours for members."
+      ],
+      "text": "Build me the best landing page for my project Mesquite Desk. Mesquite Desk is a coworking space in East Austin with hot desks, private offices, 6 meeting rooms, fast Wi-Fi and a rooftop terrace.\n\nAudience: remote workers and small startup teams in Austin who want a quiet place and a community.\nPrimary keyword: \"coworking space in austin\" (use this exact phrase).\nSite address: https://mesquitedesk.example\nOne goal for the page: get visitors to click \"Book a tour\".\n\nFacts you may use (do not invent any other numbers, customers or awards):\n- Hot desks start at $249 a month; private offices from $720 a month.\n- Wi-Fi measured 940 Mbps down in a speed test on 3 October 2026 (source: Ookla speed test, 3 October 2026).\n- Open 24 hours for members.\n\nDeliver one self-contained HTML page: persuasive but honest copy plus on-page SEO.",
+      "focus": "landing page coworking space in austin title tag meta description h1 call to action readability claims proof structured data"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs, tools/master-data/FAIRNESS_FIX.md). Hidden: never copied into the bundle, a prompt or an API response.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "seo-inv": {"name":["Ledgerly"],"terms":[["=invoice software for freelancers"],["invoice"],["freelanc"],["reminder"],["paypal"],["=Start free"],["late payment","paid"],["brand"]]},
+      "seo-yoga": {"name":["Softstart Yoga","Softstart"],"terms":[["=online yoga classes for beginners"],["yoga"],["beginner"],["class"],["teacher"],["mat"],["=Try a free class"],["on-demand","on demand","live"]]},
+      "seo-pw": {"name":["Vaultbridge"],"terms":[["=password manager for small business"],["password"],["vault"],["onboard","offboard"],["breach"],["encrypt","zero-knowledge"],["=Book a demo"],["staff","team"]]},
+      "seo-meal": {"name":["Plateful"],"terms":[["=meal prep delivery service"],["meal"],["dinner"],["chicago"],["deliver"],["vegetarian","gluten"],["=See this week"],["menu"]]},
+      "seo-arch": {"name":["Plotline"],"terms":[["=project management tool for architects"],["architect"],["phase"],["revision","drawing"],["fee"],["approval","client"],["=Start a 30-day trial"],["hours"]]},
+      "seo-dog": {"name":["Pawstep"],"terms":[["=dog training app"],["dog"],["puppy","puppies","rescue"],["lesson"],["trainer"],["recall","leash","crate","sit"],["=Download the app"],["video"]]},
+      "seo-solar": {"name":["SunHarbor"],"terms":[["=home solar panel installation"],["solar"],["panel"],["install"],["warranty"],["bristol"],["=Get a free quote"],["survey"]]},
+      "seo-etsy": {"name":["ShelfBooks"],"terms":[["=online bookkeeping service for etsy sellers"],["bookkeep"],["etsy"],["reconcil"],["tax"],["paypal"],["=Get a free bookkeeping review"],["bookkeeper"]]},
+      "seo-resume": {"name":["Quillcv"],"terms":[["=free resume builder"],["resume"],["template"],["ats"],["pdf"],["watermark"],["=Build my resume"],["graduate","career"]]},
+      "seo-crm": {"name":["Doorkey CRM","Doorkey"],"terms":[["=crm for real estate agents"],["lead"],["agent"],["follow-up","follow up","followup"],["listing"],["open-house","open house"],["=Start free for 14 days"],["deal","closing"]]},
+      "seo-spanish": {"name":["Hablaya"],"terms":[["=learn spanish online"],["spanish"],["tutor"],["lesson"],["native"],["conversation"],["=Book a trial lesson"],["video"]]},
+      "seo-cowork": {"name":["Mesquite Desk"],"terms":[["=coworking space in austin"],["cowork"],["austin"],["hot desk"],["private office"],["meeting room"],["=Book a tour"],["rooftop","wi-fi","wifi"]]}
+    }
+  }
+}

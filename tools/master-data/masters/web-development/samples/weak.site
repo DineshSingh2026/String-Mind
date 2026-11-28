@@ -1,0 +1,62 @@
+=== PAGE: index.html ===
+<!doctype html>
+<html>
+<head>
+<title>Spoke and Spanner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto">
+<style>body{margin:0;color:#aaaaaa;background:#ffffff;font-family:Roboto} .row{width:900px;background:#f4f4f4} a{color:#bbbbbb;outline:none} .x{animation:p 2s infinite} @keyframes p{50%{opacity:.5}}</style>
+</head>
+<body>
+<div class="row"><a href="index.html">Home</a> <a href="services.html">Services</a> <a href="pricing.html">Pricing</a></div>
+<div style="padding:20px"><h3 style="color:#999999">Welcome to Spoke and Spanner</h3>
+<p style="font-size:12px">Trusted by 5000 happy riders since 1998. Lorem ipsum dolor sit amet.</p>
+<img src="https://images.example/bike.jpg">
+<div id="a" onclick="go()">Click here</div><div id="a" class="x">New</div>
+<a href="#">Read more</a>
+<a href="https://example.org" target="_blank">Our partner</a></div>
+<script>startSlider();</script>
+</body>
+</html>
+=== END PAGE ===
+
+=== PAGE: services.html ===
+<!doctype html>
+<html>
+<head>
+<title>Spoke and Spanner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto">
+<style>body{margin:0;color:#aaaaaa;background:#ffffff;font-family:Roboto} .row{width:900px;background:#f4f4f4} a{color:#bbbbbb;outline:none} .x{animation:p 2s infinite} @keyframes p{50%{opacity:.5}}</style>
+</head>
+<body>
+<div class="row"><a href="index.html">Home</a> <a href="services.html">Services</a> <a href="pricing.html">Pricing</a></div>
+<div style="padding:20px"><h3 style="color:#999999">Our services</h3>
+<p style="font-size:12px">Trusted by 5000 happy riders since 1998. Lorem ipsum dolor sit amet.</p>
+<img src="https://images.example/bike.jpg">
+<p>Full service only 79 GBP!</p>
+<a href="#">Read more</a>
+<a href="https://example.org" target="_blank">Our partner</a></div>
+<script>startSlider();</script>
+</body>
+</html>
+=== END PAGE ===
+
+=== PAGE: contact.html ===
+<!doctype html>
+<html>
+<head>
+<title>Spoke and Spanner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto">
+<style>body{margin:0;color:#aaaaaa;background:#ffffff;font-family:Roboto} .row{width:900px;background:#f4f4f4} a{color:#bbbbbb;outline:none} .x{animation:p 2s infinite} @keyframes p{50%{opacity:.5}}</style>
+</head>
+<body>
+<div class="row"><a href="index.html">Home</a> <a href="services.html">Services</a> <a href="pricing.html">Pricing</a></div>
+<div style="padding:20px"><h3 style="color:#999999">Contact</h3>
+<p style="font-size:12px">Trusted by 5000 happy riders since 1998. Lorem ipsum dolor sit amet.</p>
+<img src="https://images.example/bike.jpg">
+<form action="/send" method="post"><input type="text" placeholder="Name" tabindex="3"><input type="text" placeholder="Email"><button>Send</button></form>
+<a href="#">Read more</a>
+<a href="https://example.org" target="_blank">Our partner</a></div>
+<script>startSlider();</script>
+</body>
+</html>
+=== END PAGE ===

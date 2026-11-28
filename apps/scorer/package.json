@@ -1,0 +1,20 @@
+{
+  "name": "@aix/scorer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hue Mind master-course scorer: sandboxed checker runs, /score, /pdf, /health (BUILD_PLAN C3/C7).",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test --test-concurrency=1 \"test/*.test.mjs\"",
+    "test:samples": "node test/samples.mjs",
+    "test:escape": "node test/escape.mjs",
+    "install-chromium": "playwright-core install chromium"
+  },
+  "dependencies": {
+    "@aix/master-data": "*"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

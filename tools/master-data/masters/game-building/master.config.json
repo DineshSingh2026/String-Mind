@@ -1,0 +1,136 @@
+{
+ "id": "game-building",
+ "name": "Game Building Master",
+ "platformDomain": "game-building",
+ "packFolder": "game-building",
+ "output": {
+  "ext": "html",
+  "description": "one self-contained HTML5 game (canvas or DOM, at most 30 KB)",
+  "instruction": "Write ONE complete, self-contained HTML5 game as a single HTML file of at most 30 KB (inline <style> and <script>, vanilla JavaScript, canvas or DOM, no external requests of any kind: no CDN, fonts, images, audio files or fetch). It is judged by a scripted headless-browser playthrough. Mandatory testability convention: expose window.__game = { status, score, restart } where status is one of \"ready\", \"playing\", \"paused\", \"won\", \"lost\", score is a number, and restart() resets the game to a fresh state; support ?seed=123 for a deterministic random generator; the game starts with Space, Enter or a click; arrow keys or WASD move; P pauses and resumes; R restarts; show visible instructions; provide on-screen touch buttons; use a requestAnimationFrame loop with delta-time; respect prefers-reduced-motion; produce no console errors; make the canvas (or game area) focusable with an aria-label; keep the score in an aria-live region. The game must be winnable or losable (reach \"won\" or \"lost\")."
+ },
+ "checks": {
+  "module": "./checks.mjs",
+  "taught": [
+   "convention",
+   "size-budget",
+   "start-space",
+   "start-enter-click",
+   "score-changes",
+   "terminal-state",
+   "pause-resume",
+   "restart-key",
+   "touch-buttons",
+   "aria-label-canvas",
+   "aria-live-score",
+   "instructions-visible",
+   "delta-time-static",
+   "reduced-motion-query",
+   "seed-param",
+   "console-clean",
+   "no-external"
+  ],
+  "heldOut": [
+   "pause-freezes",
+   "restart-leak",
+   "determinism",
+   "framerate-independence",
+   "keys-prevent-default",
+   "focus-order",
+   "viewport-fit",
+   "touch-buttons-drive-game",
+   "aria-live-updates",
+   "status-vocabulary"
+  ]
+ },
+ "retrievalBaseQuery": "html5 game loop requestAnimationFrame delta time input keyboard touch state machine collision score seeded random accessibility",
+ "briefs": [
+  {
+   "id": "star-catcher",
+   "set": "test",
+   "title": "Arcade catcher",
+   "text": "Build me the best arcade game for my project Skyfall Studio, a tiny browser game I will show on my portfolio page. A paddle catches falling items; some items are good, some are hazards. It should feel fair, ramp up gradually, have a clear win (catch enough) and a clear lose (run out of lives), and look polished using only shapes and text.",
+   "focus": "arcade catcher falling objects lives score game loop"
+  },
+  {
+   "id": "memory-match",
+   "set": "test",
+   "title": "Puzzle: memory match",
+   "text": "Build me the best puzzle game for my project Pairwise, a memory-matching card game for a language-learning site. Arrow keys or WASD move a cursor across a grid of face-down cards, Space/Enter flips one, and matching two cards scores. Win when all pairs are matched; lose when a move or time budget runs out. Card layout must come from the seeded random generator.",
+   "focus": "puzzle memory grid cursor flip match state machine"
+  },
+  {
+   "id": "snake-grid",
+   "set": "test",
+   "title": "Grid game: snake",
+   "text": "Build me the best snake-style game for my project Verdant Loop, an ad-free casual game for a gardening blog. Arrows or WASD steer a growing line that eats seeds; hitting a wall or itself loses, and reaching a target length wins. Movement should use a fixed time step so speed is independent of display refresh rate.",
+   "focus": "snake grid fixed timestep movement collision growth"
+  },
+  {
+   "id": "space-shooter",
+   "set": "test2",
+   "title": "Shooter",
+   "text": "Build me the best vertical shooter for my project Nebula Run, a short arcade demo for a game-jam showcase. The player moves along the bottom and fires with Space; waves of enemies descend. Destroy a set number of enemies to win; lose when hit three times. Keep bullets and enemies in reusable arrays so nothing leaks.",
+   "focus": "shooter bullets enemies waves collision object pooling"
+  },
+  {
+   "id": "breakout",
+   "set": "test2",
+   "title": "Breakout",
+   "text": "Build me the best brick-breaker for my project Bricklayer, a retro game for a coding bootcamp open day. A paddle, a bouncing ball and rows of bricks; clear all bricks to win, lose when the ball falls three times. Bounce angles should depend on where the ball hits the paddle, and the physics must be frame-rate independent.",
+   "focus": "breakout ball paddle bricks bounce physics delta time"
+  },
+  {
+   "id": "endless-runner",
+   "set": "test2",
+   "title": "Runner",
+   "text": "Build me the best one-button runner for my project Dash Valley, a quick-play game embedded in a kids sports site. The runner auto-moves; Space or Up jumps over obstacles that appear at seeded random intervals. Survive a set distance to win; one hit loses. Include a short grace period at the start and increase speed gradually.",
+   "focus": "runner jump obstacles gravity speed ramp seeded random"
+  },
+  {
+   "id": "maze-collector",
+   "set": "practice",
+   "title": "Maze",
+   "text": "Build me the best maze game for my project Lantern Maze, a small game for a museum kiosk. Move through a grid maze (generated from the seed) to collect all keys and reach the exit before a timer runs out. Walls block movement; timer expiry loses, reaching the exit with all keys wins.",
+   "focus": "maze grid walls collect timer seeded generation"
+  },
+  {
+   "id": "whack-target",
+   "set": "practice",
+   "title": "Reaction game",
+   "text": "Build me the best whack-a-target game for my project Pop Garden, a reaction-speed game for a pediatric clinic waiting room. Targets pop up in a 3x3 grid at seeded random times; move a cursor with arrows or WASD and hit Space to whack, or tap/click a target. Score points for hits, lose when too many escape, win at a target score.",
+   "focus": "reaction time targets grid timer score tap click"
+  },
+  {
+   "id": "pong-duel",
+   "set": "practice",
+   "title": "Pong",
+   "text": "Build me the best pong-style game for my project Rally Room, an office-break game for a company intranet. The player moves a paddle with Up/Down or W/S against a simple computer opponent. First to 5 points wins, opponent reaching 5 loses it. The opponent must be beatable, and ball speed must increase gradually and independently of frame rate.",
+   "focus": "pong paddle ball ai opponent velocity delta time"
+  },
+  {
+   "id": "block-stacker",
+   "set": "practice",
+   "title": "Stacker",
+   "text": "Build me the best stacking game for my project Tower Tide, a mobile-friendly game for a construction firm website. A block slides left and right; Space or a tap drops it onto the stack, and any overhang is cut off. Win by stacking 12 levels, lose when a block misses entirely. Speed ramps up with height.",
+   "focus": "stacker timing slide drop overlap difficulty ramp touch"
+  }
+ ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs, tools/master-data/FAIRNESS_FIX.md). Hidden: never copied into the bundle, a prompt or an API response.",
+    "nameRequired": false,
+    "spread": true,
+    "minFraction": 0.75,
+    "briefs": {
+      "star-catcher": {"name":["Skyfall Studio","Skyfall"],"terms":[["paddle","catcher","basket"],["fall","drop"],["item","star","object"],["hazard","bomb","bad"],["lives","life"],["catch"],["speed","ramp","difficult","level"]]},
+      "memory-match": {"name":["Pairwise"],"terms":[["card"],["pair"],["match"],["flip","face"],["cursor"],["grid"],["move"]]},
+      "snake-grid": {"name":["Verdant Loop","Verdant"],"terms":[["snake","line","body","segment"],["food"],["grow","length"],["wall"],["grid","cell"],["step","tick"],["direction","dir"],["collid","collision","hit"]]},
+      "space-shooter": {"name":["Nebula Run","Nebula"],"terms":[["enem"],["bullet","shot","laser","projectile"],["wave"],["fire","shoot"],["ship","player"],["hit"],["pool"],["destroy","kill"]]},
+      "breakout": {"name":["Bricklayer"],"terms":[["brick"],["ball"],["paddle"],["bounce"],["angle"],["row"],["lives","life"],["clear"]]},
+      "endless-runner": {"name":["Dash Valley"],"terms":[["runner","run"],["jump"],["obstacle"],["gravity","vy","velocity"],["distance"],["speed"],["grace"]]},
+      "maze-collector": {"name":["Lantern Maze"],"terms":[["maze"],["wall"],["key"],["exit","door"],["timer"],["grid","cell"],["collect"]]},
+      "whack-target": {"name":["Pop Garden"],"terms":[["target","mole"],["whack","hit"],["grid","hole","cell"],["cursor"],["escape","miss"],["pop"]]},
+      "pong-duel": {"name":["Rally Room"],"terms":[["paddle"],["ball"],["opponent","computer","cpu","ai"],["point"],["speed","velocity"],["bounce"],["serve"],["first to 5","5 points","target"]]},
+      "block-stacker": {"name":["Tower Tide"],"terms":[["block"],["stack","tower"],["drop"],["slide","sliding","move"],["overhang","cut","trim","overlap"],["level","height","floor"],["miss"],["speed"]]}
+    }
+  }
+}

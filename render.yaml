@@ -41,6 +41,7 @@ services:
       - key: DB_POOL_MAX
         value: "10"
       # 64 hex chars. Generate: openssl rand -hex 32   (Render's generateValue makes base64, which is rejected)
+      # Keep it stable: it also signs master-course certificates; rotating it invalidates every issued certificate.
       - key: ENCRYPTION_KEY
         sync: false
       - key: ADMIN_EMAIL
@@ -61,6 +62,18 @@ services:
         value: info
       - key: STORAGE_DIR
         value: ./storage
+      # Master-course scoring (apps/scorer, BUILD_PLAN C3). The 7 server-safe masters (prompting, backend-api,
+      # research-analysis, product-management, script-writing, content-creation, image-prompting) are scored on this
+      # host in a sandboxed child process, one at a time (tree RSS capped at ~224 MB on this 512 MB plan).
+      # NO scorer worker is configured: the paid `hue-scorer` service is NOT part of this blueprint (owner has not
+      # approved the cost). Its definition is kept, inactive, in tools/master-data/release/hue-scorer.render.optional.yaml.
+      # Without SCORER_URL the 6 worker-only masters (design, frontend-eng, marketing-seo, web-development,
+      # game-building, qa-testing) are "scoring unavailable" and cannot be enrolled, and PDFs fall back to printable
+      # HTML. Do not set SCORER_URL / SCORER_SECRET / SCORER_MODE here. SCORER_MODE=local is ignored in production.
+      # game-building and qa-testing are also always off in production unless GAME_ENABLED=true / QA_ENABLED=true
+      # (never set those: SECURITY.md, forgeable game scores and QA mutants). The list below states it explicitly.
+      - key: MASTERS_DISABLED
+        value: design,frontend-eng,marketing-seo,web-development,game-building,qa-testing
 
   - type: web
     name: stringmind-web

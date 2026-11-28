@@ -16,9 +16,9 @@ import { parse } from '../../lib/http.js';
 import { notify } from '../../lib/notify.js';
 import { emitEvent } from '../../lib/webhooks.js';
 import {
-  MAX_RESULT_CHARS, ONLINE_WINDOW_MS, POLL_SECONDS, PROMPT_METHOD, VERIFY_MAX_ATTEMPTS, agentApiBase, cleanText, connectUrl, computeState,
+  MAX_COURSE_RESULT_CHARS, ONLINE_WINDOW_MS, POLL_SECONDS, PROMPT_METHOD, VERIFY_MAX_ATTEMPTS, agentApiBase, cleanText, connectUrl, computeState,
   countPendingTasks, enqueueVerifyTask, expireOpenTasks, inboxEvents, isOnline, isShuttingDown, newAgentToken, newNonce,
-  normaliseClaimCode, patchConnConfig, promptConfig, publishConnectionState, resetShutdown, runTaskAnswerHandler, signalShutdown, takeNextTask, takeTasks, waitSignal,
+  normaliseClaimCode, patchConnConfig, promptConfig, publishConnectionState, resetShutdown, resultLimitFor, resultTooLarge, runTaskAnswerHandler, signalShutdown, takeNextTask, takeTasks, waitSignal,
 } from '../../lib/agent-inbox.js';
 import { handleAsyncTaskAnswer } from '../../engine/assessment.js';
 import { ensureHealthCheckScheduled } from '../agents/service.js';
@@ -121,7 +121,8 @@ const ClaimBody = z.object({
   }).optional(),
 });
 
-const ResultBody = z.object({ text: z.string().max(MAX_RESULT_CHARS, `text must be at most ${MAX_RESULT_CHARS} characters`) });
+// Upper bound for any kind; the per-kind limit (resultLimitFor) is enforced in submitResult once the task is known.
+const ResultBody = z.object({ text: z.string().max(MAX_COURSE_RESULT_CHARS, `text must be at most ${MAX_COURSE_RESULT_CHARS} characters`) });
 const MAX_BATCH_RESULTS = 100;
 const BatchResultBody = z.object({
   results: z.array(z.object({ id: z.string().max(64), text: z.string() })).min(1).max(MAX_BATCH_RESULTS, `at most ${MAX_BATCH_RESULTS} results per request`),
@@ -143,9 +144,12 @@ async function markFirstSeen(agent: Agent, conn: Connection) {
 
 /** Accept one answer (shared by the single and batch endpoints). Throws AppError (404/409) when it can't be accepted. */
 async function submitResult(agent: Agent, id: string, raw: string): Promise<{ task: Task; verify?: { verified: boolean; message: string } }> {
-  const text = cleanText(raw, MAX_RESULT_CHARS);
   const [task] = await db().select().from(schema.agentTasks).where(and(eq(schema.agentTasks.id, id), eq(schema.agentTasks.agentId, agent.id))).limit(1);
   if (!task) throw notFound('Task');
+  const limit = resultLimitFor(task.kind);
+  const tooLarge = resultTooLarge(task.kind, raw);
+  if (tooLarge) throw badRequest(tooLarge);
+  const text = cleanText(raw, limit);
   if (task.status === 'answered') throw conflict('This task was already answered');
   if (task.status === 'expired') throw conflict('This task has expired (its deadline passed or the connection was re-keyed)');
   if (task.deadline.getTime() <= Date.now()) {
@@ -291,7 +295,7 @@ export default async function routes(app: FastifyInstance) {
     let verification: { verified: boolean; message: string } | undefined;
     for (const r of results) {
       if (!UUID_RE.test(r.id)) { rejected.push({ id: r.id, reason: 'invalid task id' }); continue; }
-      if (r.text.length > MAX_RESULT_CHARS) { rejected.push({ id: r.id, reason: `text must be at most ${MAX_RESULT_CHARS} characters` }); continue; }
+      if (r.text.length > MAX_COURSE_RESULT_CHARS) { rejected.push({ id: r.id, reason: `text must be at most ${MAX_COURSE_RESULT_CHARS} characters` }); continue; }
       try {
         const out = await submitResult(agent, r.id, r.text);
         accepted++;
@@ -336,7 +340,7 @@ export default async function routes(app: FastifyInstance) {
     return reply.status(204).send();
   });
 
-  app.post('/tasks/:id/result', async (req) => {
+  app.post('/tasks/:id/result', { bodyLimit: 2 * 1024 * 1024 }, async (req) => {
     const { agent } = req.agentCtx!;
     const { id } = parse(z.object({ id: z.string().uuid() }), req.params);
     const { text } = parse(ResultBody, req.body);

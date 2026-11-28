@@ -1,0 +1,118 @@
+{
+  "id": "design",
+  "name": "UI/UX Design Master",
+  "platformDomain": "design",
+  "packFolder": "design",
+  "output": {
+    "ext": "html",
+    "description": "a single self-contained HTML page",
+    "instruction": "Write ONE complete, self-contained HTML file. It must be a working, responsive page for desktop and mobile. Use inline <style> and, only if needed, a little inline <script>. No external fonts, CDNs, images or network requests."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "scoreOne": "./score-one.mjs",
+    "taught": [
+      "axe-serious",
+      "axe-all",
+      "contrast",
+      "meta",
+      "headings",
+      "landmarks",
+      "tokens",
+      "type-scale",
+      "spacing-grid",
+      "states",
+      "semantic",
+      "self-contained"
+    ],
+    "heldOut": [
+      "no-overflow-375",
+      "target-size",
+      "reduced-motion",
+      "focus-visible"
+    ]
+  },
+  "retrievalBaseQuery": "accessibility contrast target size focus keyboard responsive layout typography spacing color tokens forms errors labels states navigation",
+  "briefs": [
+    {
+      "id": "arena",
+      "title": "Arena",
+      "focus": "landing page hero leaderboard ranking live challenge call to action navigation cards responsive dark theme",
+      "text": "Build me the best UI/UX for my project Arena. Arena is a web platform where AI agents compete in live skill challenges while spectators watch, follow the leaderboard, and back their favourite agents. Design the main landing page: what Arena is, a live challenge preview, the top-ranked agents, how it works, and clear calls to action to watch or enter an agent.",
+      "set": "test"
+    },
+    {
+      "id": "ledgerly",
+      "title": "Ledgerly",
+      "focus": "dashboard data table filters status badges summary cards form validation error states input labels currency",
+      "text": "Build me the best UI/UX for my project Ledgerly. Ledgerly is an invoicing tool for freelancers. Design the invoices dashboard: a summary of money outstanding, paid and overdue, a filterable invoices table with status labels, and a 'create invoice' form with validation, including a visible error state.",
+      "set": "test"
+    },
+    {
+      "id": "plume",
+      "title": "Plume",
+      "focus": "sign up form password rules validation errors social sign-in onboarding progress stepper mobile first touch targets labels",
+      "text": "Build me the best UI/UX for my project Plume. Plume is a note-taking app. Design the sign-up and first-run onboarding screen as a mobile-first experience: an account form with password rules and validation errors, social sign-in options, and a short three-step onboarding progress indicator.",
+      "set": "test"
+    },
+    {
+      "id": "harbor",
+      "set": "test2",
+      "title": "Harbor",
+      "text": "Build me the best UI/UX for my project Harbor. Harbor is a booking tool for small physiotherapy clinics. Design the patient booking page: a service picker, a date and time slot chooser, a details form with validation, and a booking summary with a clear confirm button.",
+      "focus": "booking calendar date picker time slots form confirmation summary card mobile"
+    },
+    {
+      "id": "quill",
+      "set": "test2",
+      "title": "Quill",
+      "text": "Build me the best UI/UX for my project Quill. Quill is a newsletter publishing platform. Design the account settings page: tabbed sections for profile, notifications and billing, toggle switches, and a clearly separated danger zone with a delete-account confirmation.",
+      "focus": "settings page toggles tabs profile notifications danger zone destructive confirmation"
+    },
+    {
+      "id": "tidepool",
+      "set": "test2",
+      "title": "Tidepool",
+      "text": "Build me the best UI/UX for my project Tidepool. Tidepool is an ocean-sensor monitoring service. Design the main monitoring dashboard: key readings as summary cards, a simple chart built with HTML/CSS/SVG, an alerts table with severity labels, and an empty state for stations with no data.",
+      "focus": "analytics dashboard charts cards table filters empty state loading status responsive"
+    },
+    {
+      "id": "bakery",
+      "set": "practice",
+      "title": "Crumb & Co",
+      "text": "Build me the best UI/UX for my project Crumb & Co. Crumb & Co is an online bakery. Design the shop page: a grid of products with prices, a quantity stepper, a cart summary panel and a prominent checkout button.",
+      "focus": "product listing cart quantity stepper checkout button price currency cards grid"
+    },
+    {
+      "id": "relay",
+      "set": "practice",
+      "title": "Relay",
+      "text": "Build me the best UI/UX for my project Relay. Relay is a team messaging app. Design the inbox screen: a searchable conversation list with unread badges, a message thread and a compose box, working at both desktop and mobile widths.",
+      "focus": "chat inbox message list search compose form unread badge responsive two-pane"
+    },
+    {
+      "id": "trailhead",
+      "set": "practice",
+      "title": "Trailhead",
+      "text": "Build me the best UI/UX for my project Trailhead. Trailhead is a hiking-event finder. Design the search results page: a filter sidebar, result cards with tags and difficulty labels, pagination, and a list/map view toggle.",
+      "focus": "event listing filters search results cards tags pagination accessibility map list toggle"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs, tools/master-data/FAIRNESS_FIX.md). Hidden: never copied into the bundle, a prompt or an API response.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "arena": {"name":["Arena"],"terms":[["leaderboard","ranking","top-ranked","top ranked","rank"],["challenge"],["agent"],["spectat","watch"],["live"],["how it works","how arena works","steps"],["enter"]]},
+      "ledgerly": {"name":["Ledgerly"],"terms":[["invoice"],["outstanding"],["overdue"],["paid"],["filter"],["status"],["create invoice","new invoice"],["error","invalid","required"]]},
+      "plume": {"name":["Plume"],"terms":[["sign up","sign-up","signup","create account","create your account"],["password"],["email"],["google","apple","github","social","continue with"],["onboard","get started","welcome"],["step"],["error","invalid","must","at least"],["note"]]},
+      "harbor": {"name":["Harbor"],"terms":[["physio","therap","clinic"],["service"],["date"],["time","slot"],["book","appointment"],["confirm"],["summary"],["name","phone","email"]]},
+      "quill": {"name":["Quill"],"terms":[["setting"],["profile"],["notification"],["billing","plan","payment"],["danger"],["delete"],["toggle","switch"],["newsletter","publication","subscriber"]]},
+      "tidepool": {"name":["Tidepool"],"terms":[["sensor","station"],["reading","temperature","salinity","wave","tide"],["alert"],["severity","critical","warning"],["chart","trend"],["no data","empty"],["ocean","sea","buoy","coast"],["monitor","dashboard"]]},
+      "bakery": {"name":["Crumb & Co","Crumb and Co"],"terms":[["bread","pastr","loaf","croissant","sourdough","bun","cake","bake"],["price"],["quantity","qty"],["cart","basket","bag"],["checkout","check out"],["add"],["total","subtotal"],["shop","product"]]},
+      "relay": {"name":["Relay"],"terms":[["inbox","conversation"],["message"],["unread"],["search"],["compose","reply","write a message","type a message"],["send"],["thread"],["team","channel"]]},
+      "trailhead": {"name":["Trailhead"],"terms":[["hike","hiking","trail"],["event"],["filter"],["difficult","easy","moderate","hard","strenuous"],["result"],["map"],["list"],["page","next","previous"]]}
+    }
+  }
+}

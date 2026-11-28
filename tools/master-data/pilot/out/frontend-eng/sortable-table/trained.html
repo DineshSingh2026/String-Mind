@@ -1,0 +1,371 @@
+<!doctype html>
+<!--
+Assumptions:
+- Data: 12 people, each with name, role, location and start year (number). Embedded inline, no network.
+- Pattern: a data table with sortable column headers (each header holds a native button, aria-sort on the th,
+  three-state cycle asc -> desc -> asc per column, one active column at a time).
+- Filter: native text input labelled "Filter people"; live, case-insensitive substring match across all columns.
+  The dataset is tiny (12 rows), so filtering runs synchronously on each input event; no debounce needed.
+- Sorting and filtering combine: filter first, then sort the visible rows (ties keep original order).
+- Status: a persistent role="status" region reads "Showing N of 12 people"; "No people match" is appended when
+  the populated view has zero matches.
+- State URLs (?state=loading|empty|error) choose the initial view from location.search. Without a valid value
+  the populated view is shown. Retry in the error view returns to the populated view and removes the query string.
+- State variables: view ('populated'|'loading'|'empty'|'error'), query (string), sortKey (null|'name'|'role'|'location'|'year'),
+  sortDir ('asc'|'desc').
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind People: Team directory</title>
+<style>
+  :root {
+    --fg: #1b1f24;
+    --muted: #4a5260;
+    --bg: #ffffff;
+    --line: #d5dae1;
+    --head: #f3f5f8;
+    --accent: #1d4ed8;
+    --focus: #1d4ed8;
+    --danger-fg: #912018;
+    --danger-bg: #fef3f2;
+    --danger-line: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+  }
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+  h1 {
+    font-size: 1.75rem;
+    line-height: 1.2;
+    margin: 0 0 16px;
+  }
+  .controls {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 12px;
+    max-width: 360px;
+  }
+  label { font-weight: 600; }
+  input[type="text"] {
+    font: inherit;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid #8a93a0;
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--fg);
+    width: 100%;
+  }
+  input:focus-visible,
+  button:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .count {
+    margin: 8px 0;
+    min-height: 1.5em;
+    color: var(--muted);
+  }
+  .data-region {
+    min-height: 16rem;
+  }
+  .msg {
+    margin: 0 0 12px;
+    min-height: 1.5em;
+  }
+  .panel {
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin: 0 0 12px;
+  }
+  .panel.error {
+    border-color: var(--danger-line);
+    background: var(--danger-bg);
+    color: var(--danger-fg);
+  }
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  caption {
+    caption-side: top;
+    text-align: left;
+    font-weight: 600;
+    font-size: 1.125rem;
+    padding: 8px 0;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  thead th {
+    background: var(--head);
+    white-space: nowrap;
+  }
+  .sort-btn {
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 4px 0;
+    min-height: 32px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sort-btn:hover { text-decoration: underline; }
+  .arrow {
+    display: inline-block;
+    min-width: 1em;
+    font-size: 0.75em;
+    color: var(--muted);
+  }
+  .retry {
+    font: inherit;
+    min-height: 40px;
+    padding: 8px 14px;
+    margin-top: 8px;
+    border-radius: 6px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #ffffff;
+    cursor: pointer;
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main id="main">
+  <h1>Northwind People</h1>
+
+  <div id="controls" class="controls">
+    <label for="filter">Filter people</label>
+    <input id="filter" type="text" autocomplete="off">
+  </div>
+
+  <p id="count" class="count" role="status">Showing 12 of 12 people</p>
+
+  <div id="error-region" role="alert"></div>
+
+  <div id="data" class="data-region" aria-busy="false">
+    <p id="state-msg" class="msg" role="status"></p>
+
+    <div id="table-wrap" class="table-wrap">
+      <table id="directory">
+        <caption>Team directory</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-key="name" aria-label="Sort by Name">Name <span class="arrow" aria-hidden="true"></span></button></th>
+            <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-key="role" aria-label="Sort by Role">Role <span class="arrow" aria-hidden="true"></span></button></th>
+            <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-key="location" aria-label="Sort by Location">Location <span class="arrow" aria-hidden="true"></span></button></th>
+            <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-key="year" aria-label="Sort by Start year">Start year <span class="arrow" aria-hidden="true"></span></button></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var PEOPLE = [
+    { name: 'Ada Lovelace', role: 'Engineer', location: 'London', year: 2019 },
+    { name: 'Grace Hopper', role: 'Architect', location: 'New York', year: 2015 },
+    { name: 'Alan Turing', role: 'Researcher', location: 'Manchester', year: 2020 },
+    { name: 'Katherine Johnson', role: 'Analyst', location: 'Hampton', year: 2016 },
+    { name: 'Linus Torvalds', role: 'Maintainer', location: 'Portland', year: 2012 },
+    { name: 'Margaret Hamilton', role: 'Director', location: 'Boston', year: 2014 },
+    { name: 'Dennis Ritchie', role: 'Engineer', location: 'Murray Hill', year: 2011 },
+    { name: 'Barbara Liskov', role: 'Professor', location: 'Cambridge', year: 2018 },
+    { name: 'Tim Berners-Lee', role: 'Advisor', location: 'Geneva', year: 2013 },
+    { name: 'Radia Perlman', role: 'Architect', location: 'Seattle', year: 2017 },
+    { name: 'Donald Knuth', role: 'Researcher', location: 'Stanford', year: 2010 },
+    { name: 'Hedy Lamarr', role: 'Inventor', location: 'Vienna', year: 2021 }
+  ];
+  var TOTAL = PEOPLE.length;
+  var VALID_STATES = ['loading', 'empty', 'error'];
+
+  function initialView() {
+    var s = null;
+    try {
+      s = new URLSearchParams(window.location.search).get('state');
+    } catch (e) {
+      s = null;
+    }
+    return VALID_STATES.indexOf(s) !== -1 ? s : 'populated';
+  }
+
+  var state = {
+    view: initialView(),
+    query: '',
+    sortKey: null,
+    sortDir: 'asc'
+  };
+
+  var el = {
+    controls: document.getElementById('controls'),
+    filter: document.getElementById('filter'),
+    count: document.getElementById('count'),
+    errorRegion: document.getElementById('error-region'),
+    data: document.getElementById('data'),
+    stateMsg: document.getElementById('state-msg'),
+    tableWrap: document.getElementById('table-wrap'),
+    tbody: document.getElementById('rows'),
+    sortButtons: Array.prototype.slice.call(document.querySelectorAll('.sort-btn'))
+  };
+
+  var STATE_TEXT = {
+    loading: 'Loading team directory…',
+    empty: 'No team members yet. Ask an admin to add people to Northwind People, then reload this page.',
+    populated: '',
+    error: ''
+  };
+
+  function visibleRows() {
+    var q = state.query.trim().toLowerCase();
+    var items = PEOPLE.map(function (p, i) { return { p: p, i: i }; });
+
+    if (q) {
+      items = items.filter(function (item) {
+        var p = item.p;
+        return [p.name, p.role, p.location, String(p.year)].some(function (v) {
+          return v.toLowerCase().indexOf(q) !== -1;
+        });
+      });
+    }
+
+    if (state.sortKey) {
+      var key = state.sortKey;
+      var dir = state.sortDir === 'asc' ? 1 : -1;
+      items.sort(function (a, b) {
+        var av = a.p[key];
+        var bv = b.p[key];
+        var c = typeof av === 'number' ? av - bv : String(av).localeCompare(String(bv));
+        if (c !== 0) return c * dir;
+        return a.i - b.i;
+      });
+    }
+
+    return items.map(function (item) { return item.p; });
+  }
+
+  function buildErrorPanel() {
+    var panel = document.createElement('div');
+    panel.className = 'panel error';
+
+    var text = document.createElement('p');
+    text.className = 'msg';
+    text.textContent = 'Could not load the team directory. Check your connection, then try again.';
+
+    var retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'retry';
+    retry.textContent = 'Retry';
+    retry.addEventListener('click', onRetry);
+
+    panel.appendChild(text);
+    panel.appendChild(retry);
+    return panel;
+  }
+
+  function onRetry() {
+    state.view = 'populated';
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    } catch (e) {
+      // URL cleanup is cosmetic; the populated view works without it.
+    }
+    render();
+    el.filter.focus();
+  }
+
+  function render() {
+    var populated = state.view === 'populated';
+
+    el.controls.hidden = !populated;
+    el.tableWrap.hidden = !populated;
+    el.data.setAttribute('aria-busy', state.view === 'loading' ? 'true' : 'false');
+    el.stateMsg.textContent = STATE_TEXT[state.view];
+
+    if (state.view === 'error') {
+      if (!el.errorRegion.firstChild) {
+        el.errorRegion.appendChild(buildErrorPanel());
+      }
+    } else if (el.errorRegion.firstChild) {
+      el.errorRegion.replaceChildren();
+    }
+
+    var rows = populated ? visibleRows() : [];
+    var countText = 'Showing ' + rows.length + ' of ' + TOTAL + ' people.';
+    if (populated && rows.length === 0) {
+      countText += ' No people match.';
+    }
+    el.count.textContent = countText;
+
+    var fragment = document.createDocumentFragment();
+    rows.forEach(function (p) {
+      var tr = document.createElement('tr');
+      [p.name, p.role, p.location, String(p.year)].forEach(function (value) {
+        var td = document.createElement('td');
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+      fragment.appendChild(tr);
+    });
+    el.tbody.replaceChildren(fragment);
+
+    el.sortButtons.forEach(function (btn) {
+      var key = btn.getAttribute('data-key');
+      var active = state.sortKey === key;
+      var th = btn.parentElement;
+      var arrow = btn.querySelector('.arrow');
+      th.setAttribute('aria-sort', active ? (state.sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+      arrow.textContent = active ? (state.sortDir === 'asc' ? '▲' : '▼') : '';
+    });
+  }
+
+  el.filter.addEventListener('input', function () {
+    state.query = el.filter.value;
+    render();
+  });
+
+  el.sortButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-key');
+      if (state.sortKey !== key) {
+        state.sortKey = key;
+        state.sortDir = 'asc';
+      } else {
+        state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+      }
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

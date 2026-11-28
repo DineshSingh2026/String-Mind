@@ -1,0 +1,131 @@
+{
+  "id": "qa-testing",
+  "name": "QA & Testing Master",
+  "platformDomain": "qa-testing",
+  "packFolder": "qa-testing",
+  "output": {
+    "ext": "mjs",
+    "description": "one Node built-in test runner (node:test + node:assert) ES-module test file for the module in the brief",
+    "instruction": "Write ONE self-contained JavaScript test file (ES module, Node built-in test runner) that thoroughly tests the module shown in the brief. Import it exactly as `import { ... } from './subject.mjs'` - at scoring time the harness copies the real module next to your file as ./subject.mjs, so do NOT include or re-implement the module and do not import anything else local. Use `import test, { describe } from 'node:test'` and `node:assert` only (no other packages). The file is run with `node --test` and scored by running it against the correct module (all tests must pass), measuring line and branch coverage, and checking how many deliberately broken versions of the module (mutants) your tests catch, plus test-quality smells. Output only the test file."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "passes-on-correct",
+      "node-test-imports",
+      "enough-tests",
+      "every-test-asserts",
+      "line-coverage",
+      "branch-coverage",
+      "mutation-score",
+      "error-paths-tested",
+      "no-sleeps",
+      "descriptive-unique-names",
+      "no-only-skip",
+      "focused-tests"
+    ],
+    "heldOut": [
+      "mutation-strict",
+      "every-function-targeted",
+      "tests-independent",
+      "no-duplicate-tests",
+      "strict-assertions",
+      "specific-error-asserts",
+      "no-over-mocking",
+      "deterministic-inputs",
+      "edge-inputs"
+    ]
+  },
+  "retrievalBaseQuery": "automated test design mutation testing coverage assertions boundary values test isolation node:test",
+  "briefs": [
+    {
+      "id": "signup-validator",
+      "set": "test",
+      "title": "Signup form validation",
+      "fixture": "signup-validator",
+      "focus": "input validation boundary values error messages regex",
+      "text": "Build me the best automated test suite for my project Harbor Signup. It should cover our signup form validation module. Product wants it covered before we touch the rules again: username, email, password and age rules all changed twice last quarter and each change broke something in production.\n\nThe module under test is below. Write one test file for it using Node's built-in test runner (node:test) and node:assert. The file imports the module as './subject.mjs' (the harness places the module there; do not copy the module into your answer).\n\n```js\n// subject.mjs\nconst RESERVED = ['admin', 'root', 'support'];\n\nexport function normalizeUsername(name) {\n  if (typeof name !== 'string') throw new TypeError('username must be a string');\n  return name.trim().toLowerCase();\n}\n\nexport function validateSignup(input) {\n  const errors = [];\n  const username = normalizeUsername(input.username ?? '');\n  if (username.length < 3 || username.length > 20) errors.push('username length');\n  else if (!/^[a-z0-9_]+$/.test(username)) errors.push('username chars');\n  else if (RESERVED.includes(username)) errors.push('username reserved');\n  if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$/.test(input.email ?? '')) errors.push('email');\n  const pw = input.password ?? '';\n  if (pw.length < 8) errors.push('password length');\n  else if (!/[0-9]/.test(pw) || !/[A-Za-z]/.test(pw)) errors.push('password mix');\n  if (!Number.isInteger(input.age) || input.age < 13 || input.age > 120) errors.push('age');\n  return { valid: errors.length === 0, errors };\n}\n```\n\nI care about tests that fail when the code is wrong, not tests that only run the code."
+    },
+    {
+      "id": "cart-pricing",
+      "set": "test",
+      "title": "Cart pricing, bulk and coupon discounts",
+      "fixture": "cart-pricing",
+      "focus": "pricing discount tiers rounding thresholds coupon tax",
+      "text": "Build me the best automated test suite for my project Marigold Shop. It should cover the pricing module of our online shop (all money in integer cents). Finance found two rounding and threshold bugs last month; I want tests that would have caught them.\n\nThe module under test is below. Write one test file for it using Node's built-in test runner (node:test) and node:assert. The file imports the module as './subject.mjs' (the harness places the module there; do not copy the module into your answer).\n\n```js\n// subject.mjs\nconst TAX_RATE = 0.2;\n\nexport function lineTotal(item) {\n  if (!Number.isInteger(item.priceCents) || item.priceCents < 0) throw new RangeError('invalid price');\n  if (!Number.isInteger(item.qty) || item.qty < 1) throw new RangeError('invalid quantity');\n  return item.priceCents * item.qty;\n}\n\nexport function bulkDiscountRate(totalQty) {\n  if (totalQty >= 50) return 0.15;\n  if (totalQty >= 20) return 0.1;\n  if (totalQty >= 10) return 0.05;\n  return 0;\n}\n\nexport function applyCoupon(subtotalCents, coupon) {\n  if (!coupon) return subtotalCents;\n  if (coupon.type === 'percent') return subtotalCents - Math.round((subtotalCents * coupon.value) / 100);\n  if (coupon.type === 'fixed') return Math.max(0, subtotalCents - coupon.value);\n  throw new Error('unknown coupon type');\n}\n\nexport function priceCart(items, coupon) {\n  const subtotal = items.reduce((s, i) => s + lineTotal(i), 0);\n  const qty = items.reduce((s, i) => s + i.qty, 0);\n  const afterBulk = subtotal - Math.round(subtotal * bulkDiscountRate(qty));\n  const discounted = applyCoupon(afterBulk, coupon);\n  const tax = Math.round(discounted * TAX_RATE);\n  const shipping = discounted >= 5000 || items.length === 0 ? 0 : 499;\n  return { subtotal, discounted, tax, shipping, total: discounted + tax + shipping };\n}\n```\n\nI care about tests that fail when the code is wrong, not tests that only run the code."
+    },
+    {
+      "id": "business-days",
+      "set": "test",
+      "title": "Calendar and business-day arithmetic",
+      "fixture": "business-days",
+      "focus": "dates time leap year calendar boundaries immutability",
+      "text": "Build me the best automated test suite for my project Tern Scheduling. It should cover the date helpers behind our delivery-date promises. Leap years, month lengths, weekends and holidays have bitten us before. Dates are UTC.\n\nThe module under test is below. Write one test file for it using Node's built-in test runner (node:test) and node:assert. The file imports the module as './subject.mjs' (the harness places the module there; do not copy the module into your answer).\n\n```js\n// subject.mjs\nexport function isWeekend(date) {\n  const d = date.getUTCDay();\n  return d === 0 || d === 6;\n}\n\nexport function isLeapYear(y) {\n  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;\n}\n\nexport function daysInMonth(year, month) {\n  if (!Number.isInteger(month) || month < 1 || month > 12) throw new RangeError('month out of range');\n  if (month === 2) return isLeapYear(year) ? 29 : 28;\n  return [4, 6, 9, 11].includes(month) ? 30 : 31;\n}\n\nexport function addBusinessDays(start, n, holidays = []) {\n  const skip = new Set(holidays);\n  const d = new Date(start.getTime());\n  const step = n < 0 ? -1 : 1;\n  let left = Math.abs(n);\n  while (left > 0) {\n    d.setUTCDate(d.getUTCDate() + step);\n    const iso = d.toISOString().slice(0, 10);\n    if (!isWeekend(d) && !skip.has(iso)) left--;\n  }\n  return d;\n}\n\nexport function businessDaysBetween(a, b) {\n  if (b < a) throw new RangeError('end before start');\n  let count = 0;\n  const d = new Date(a.getTime());\n  while (d < b) {\n    d.setUTCDate(d.getUTCDate() + 1);\n    if (!isWeekend(d)) count++;\n  }\n  return count;\n}\n```\n\nI care about tests that fail when the code is wrong, not tests that only run the code."
+    },
+    {
+      "id": "csv-parser",
+      "set": "test2",
+      "title": "CSV line and document parser",
+      "fixture": "csv-parser",
+      "focus": "parser quoted fields malformed input error handling",
+      "text": "Build me the best automated test suite for my project Quarry Import. It should cover the small CSV parser our customer-import feature uses. Customers send messy files: quotes, Windows line endings, blank lines, ragged rows.\n\nThe module under test is below. Write one test file for it using Node's built-in test runner (node:test) and node:assert. The file imports the module as './subject.mjs' (the harness places the module there; do not copy the module into your answer).\n\n```js\n// subject.mjs\nexport function parseCsvLine(line, delimiter = ',') {\n  const fields = [];\n  let cur = '';\n  let inQuotes = false;\n  for (let i = 0; i < line.length; i++) {\n    const ch = line[i];\n    if (inQuotes) {\n      if (ch === '\"') {\n        if (line[i + 1] === '\"') {\n          cur += '\"';\n          i++;\n        } else inQuotes = false;\n      } else cur += ch;\n    } else if (ch === '\"') inQuotes = true;\n    else if (ch === delimiter) {\n      fields.push(cur);\n      cur = '';\n    } else cur += ch;\n  }\n  if (inQuotes) throw new SyntaxError('unterminated quote');\n  fields.push(cur);\n  return fields;\n}\n\nexport function parseCsv(text) {\n  const lines = text.split(/\\r?\\n/).filter((l) => l.trim() !== '');\n  if (lines.length === 0) return [];\n  const header = parseCsvLine(lines[0]).map((h) => h.trim());\n  return lines.slice(1).map((l, idx) => {\n    const cells = parseCsvLine(l);\n    if (cells.length !== header.length) {\n      throw new RangeError(`row ${idx + 2} has ${cells.length} fields, expected ${header.length}`);\n    }\n    return Object.fromEntries(header.map((h, j) => [h, cells[j]]));\n  });\n}\n```\n\nI care about tests that fail when the code is wrong, not tests that only run the code."
+    },
+    {
+      "id": "order-state-machine",
+      "set": "test2",
+      "title": "Order lifecycle state machine",
+      "fixture": "order-state-machine",
+      "focus": "state machine transitions illegal transition history",
+      "text": "Build me the best automated test suite for my project Lantern Orders. It should cover the order lifecycle state machine in our fulfilment service. Support keeps finding orders in impossible states, so every legal and illegal transition must be pinned down.\n\nThe module under test is below. Write one test file for it using Node's built-in test runner (node:test) and node:assert. The file imports the module as './subject.mjs' (the harness places the module there; do not copy the module into your answer).\n\n```js\n// subject.mjs\nconst TRANSITIONS = {\n  created: { pay: 'paid', cancel: 'cancelled' },\n  paid: { ship: 'shipped', refund: 'refunded' },\n  shipped: { deliver: 'delivered', return: 'returned' },\n  delivered: { return: 'returned' },\n  returned: { refund: 'refunded' },\n  cancelled: {},\n  refunded: {},\n};\n\nexport class Order {\n  constructor(id) {\n    if (!id) throw new Error('order id required');\n    this.id = id;\n    this.state = 'created';\n    this.history = [];\n  }\n\n  can(event) {\n    return Object.hasOwn(TRANSITIONS[this.state], event);\n  }\n\n  apply(event) {\n    if (!this.can(event)) throw new Error(`cannot ${event} when ${this.state}`);\n    const from = this.state;\n    this.state = TRANSITIONS[from][event];\n    this.history.push({ from, event, to: this.state });\n    return this;\n  }\n\n  isFinal() {\n    return Object.keys(TRANSITIONS[this.state]).length === 0;\n  }\n}\n\nexport function replay(id, events) {\n  return events.reduce((order, e) => order.apply(e), new Order(id));\n}\n```\n\nI care about tests that fail when the code is wrong, not tests that only run the code."
+    },
+    {
+      "id": "semver-compare",
+      "set": "test2",
+      "title": "Semantic version parsing and comparison",
+      "fixture": "semver-compare",
+      "focus": "versions comparison precedence parsing ordering",
+      "text": "Build me the best automated test suite for my project Fathom Registry. It should cover the semantic-version helpers in our package registry. Wrong ordering means users install the wrong release, so precedence rules, prerelease handling and bumping must be nailed down.\n\nThe module under test is below. Write one test file for it using Node's built-in test runner (node:test) and node:assert. The file imports the module as './subject.mjs' (the harness places the module there; do not copy the module into your answer).\n\n```js\n// subject.mjs\nconst RE = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z.-]+))?$/;\n\nexport function parseVersion(s) {\n  const m = RE.exec(s);\n  if (!m) throw new TypeError(`invalid version: ${s}`);\n  return { major: +m[1], minor: +m[2], patch: +m[3], pre: m[4] ? m[4].split('.') : [] };\n}\n\nfunction cmpId(a, b) {\n  const an = /^\\d+$/.test(a);\n  const bn = /^\\d+$/.test(b);\n  if (an && bn) return Math.sign(Number(a) - Number(b));\n  if (an) return -1;\n  if (bn) return 1;\n  return a < b ? -1 : a > b ? 1 : 0;\n}\n\nexport function compareVersions(x, y) {\n  const a = parseVersion(x);\n  const b = parseVersion(y);\n  for (const k of ['major', 'minor', 'patch']) {\n    if (a[k] !== b[k]) return a[k] < b[k] ? -1 : 1;\n  }\n  if (a.pre.length === 0 && b.pre.length === 0) return 0;\n  if (a.pre.length === 0) return 1;\n  if (b.pre.length === 0) return -1;\n  for (let i = 0; i < Math.min(a.pre.length, b.pre.length); i++) {\n    const c = cmpId(a.pre[i], b.pre[i]);\n    if (c !== 0) return c;\n  }\n  return Math.sign(a.pre.length - b.pre.length);\n}\n\nexport function bump(version, level) {\n  const v = parseVersion(version);\n  if (level === 'major') return `${v.major + 1}.0.0`;\n  if (level === 'minor') return `${v.major}.${v.minor + 1}.0`;\n  if (level === 'patch') return `${v.major}.${v.minor}.${v.patch + 1}`;\n  throw new RangeError(`unknown level: ${level}`);\n}\n```\n\nI care about tests that fail when the code is wrong, not tests that only run the code."
+    },
+    {
+      "id": "token-bucket",
+      "set": "practice",
+      "title": "Token-bucket rate limiter with injected clock",
+      "fixture": "token-bucket",
+      "focus": "rate limiter clock injection fake time refill",
+      "text": "Build me the best automated test suite for my project Sluice API. It should cover the rate limiter protecting our public API. It takes a clock function so tests can control time. Nobody trusts it yet.\n\nThe module under test is below. Write one test file for it using Node's built-in test runner (node:test) and node:assert. The file imports the module as './subject.mjs' (the harness places the module there; do not copy the module into your answer).\n\n```js\n// subject.mjs\nexport class TokenBucket {\n  constructor({ capacity, refillPerSec, now = () => Date.now() }) {\n    if (!(capacity > 0)) throw new RangeError('capacity must be positive');\n    if (!(refillPerSec > 0)) throw new RangeError('refillPerSec must be positive');\n    this.capacity = capacity;\n    this.refillPerSec = refillPerSec;\n    this.now = now;\n    this.tokens = capacity;\n    this.last = now();\n  }\n\n  _refill() {\n    const t = this.now();\n    const elapsed = Math.max(0, t - this.last) / 1000;\n    this.tokens = Math.min(this.capacity, this.tokens + elapsed * this.refillPerSec);\n    this.last = t;\n  }\n\n  tryTake(n = 1) {\n    if (!Number.isInteger(n) || n < 1) throw new RangeError('n must be a positive integer');\n    this._refill();\n    if (n > this.capacity || this.tokens < n) return false;\n    this.tokens -= n;\n    return true;\n  }\n\n  retryAfterMs(n = 1) {\n    this._refill();\n    if (this.tokens >= n) return 0;\n    return Math.ceil(((n - this.tokens) / this.refillPerSec) * 1000);\n  }\n}\n```\n\nI care about tests that fail when the code is wrong, not tests that only run the code."
+    },
+    {
+      "id": "text-utils",
+      "set": "practice",
+      "title": "Text utilities: slugify, truncate, title case, word count",
+      "fixture": "text-utils",
+      "focus": "string utilities unicode whitespace edge cases",
+      "text": "Build me the best automated test suite for my project Inkwell CMS. It should cover the text helpers our CMS uses for URLs, previews and headings. Unicode and whitespace edge cases keep leaking into production.\n\nThe module under test is below. Write one test file for it using Node's built-in test runner (node:test) and node:assert. The file imports the module as './subject.mjs' (the harness places the module there; do not copy the module into your answer).\n\n```js\n// subject.mjs\nexport function slugify(text, maxLen = 50) {\n  if (typeof text !== 'string') throw new TypeError('text must be a string');\n  const stripped = text.normalize('NFKD').replace(/\\p{M}/gu, '');\n  const lower = stripped.toLowerCase();\n  const dashed = lower.replace(/[^a-z0-9]+/g, '-');\n  const trimmed = dashed.replace(/^-+|-+$/g, '');\n  if (trimmed.length <= maxLen) return trimmed;\n  return trimmed.slice(0, maxLen).replace(/-+$/, '');\n}\n\nexport function truncate(text, max, ellipsis = '…') {\n  if (max < ellipsis.length) throw new RangeError('max too small');\n  if (text.length <= max) return text;\n  return text.slice(0, max - ellipsis.length).trimEnd() + ellipsis;\n}\n\nconst SMALL_WORDS = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'in', 'on', 'to']);\n\nexport function titleCase(text) {\n  return text\n    .toLowerCase()\n    .split(/\\s+/)\n    .filter(Boolean)\n    .map((w, i) => (i > 0 && SMALL_WORDS.has(w) ? w : w[0].toUpperCase() + w.slice(1)))\n    .join(' ');\n}\n\nexport function countWords(text) {\n  const m = text.match(/[\\p{L}\\p{N}']+/gu);\n  return m ? m.length : 0;\n}\n```\n\nI care about tests that fail when the code is wrong, not tests that only run the code."
+    },
+    {
+      "id": "lru-cache",
+      "set": "practice",
+      "title": "LRU cache with TTL",
+      "fixture": "lru-cache",
+      "focus": "cache eviction ttl expiry recency ordering",
+      "text": "Build me the best automated test suite for my project Cobalt Cache. It should cover the in-memory LRU cache with expiry that sits in front of our database. It takes a clock function. Eviction order and expiry boundaries must be exactly right.\n\nThe module under test is below. Write one test file for it using Node's built-in test runner (node:test) and node:assert. The file imports the module as './subject.mjs' (the harness places the module there; do not copy the module into your answer).\n\n```js\n// subject.mjs\nexport class LruCache {\n  constructor(limit, { ttlMs = Infinity, now = () => Date.now() } = {}) {\n    if (!Number.isInteger(limit) || limit < 1) throw new RangeError('limit must be >= 1');\n    this.limit = limit;\n    this.ttlMs = ttlMs;\n    this.now = now;\n    this.map = new Map();\n  }\n\n  get size() {\n    return this.map.size;\n  }\n\n  set(key, value) {\n    if (this.map.has(key)) this.map.delete(key);\n    this.map.set(key, { value, expires: this.now() + this.ttlMs });\n    if (this.map.size > this.limit) this.map.delete(this.map.keys().next().value);\n    return this;\n  }\n\n  get(key) {\n    const entry = this.map.get(key);\n    if (!entry) return undefined;\n    if (entry.expires <= this.now()) {\n      this.map.delete(key);\n      return undefined;\n    }\n    this.map.delete(key);\n    this.map.set(key, entry);\n    return entry.value;\n  }\n\n  has(key) {\n    return this.get(key) !== undefined;\n  }\n\n  delete(key) {\n    return this.map.delete(key);\n  }\n\n  clear() {\n    this.map.clear();\n  }\n}\n```\n\nI care about tests that fail when the code is wrong, not tests that only run the code."
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs, tools/master-data/FAIRNESS_FIX.md). Hidden: never copied into the bundle, a prompt or an API response.",
+    "nameRequired": false,
+    "spread": false,
+    "minFraction": 0.6,
+    "briefs": {
+      "signup-validator": {"name":[],"terms":[["=normalizeUsername"],["=validateSignup"]]},
+      "cart-pricing": {"name":[],"terms":[["=lineTotal"],["=bulkDiscountRate"],["=applyCoupon"],["=priceCart"]]},
+      "business-days": {"name":[],"terms":[["=isWeekend"],["=isLeapYear"],["=daysInMonth"],["=addBusinessDays"],["=businessDaysBetween"]]},
+      "csv-parser": {"name":[],"terms":[["=parseCsvLine"],["=parseCsv"]]},
+      "order-state-machine": {"name":[],"terms":[["=new Order"],["=replay"]]},
+      "semver-compare": {"name":[],"terms":[["=parseVersion"],["=compareVersions"],["=bump"]]},
+      "token-bucket": {"name":[],"terms":[["=TokenBucket"]]},
+      "text-utils": {"name":[],"terms":[["=slugify"],["=truncate"],["=titleCase"],["=countWords"]]},
+      "lru-cache": {"name":[],"terms":[["=LruCache"]]}
+    }
+  }
+}

@@ -1,0 +1,416 @@
+{
+  "id": "content-creation",
+  "name": "Content Creation Master",
+  "platformDomain": "content-creation",
+  "packFolder": "content-creation",
+  "output": {
+    "ext": "md",
+    "description": "one Markdown content pack (blog, LinkedIn post, X thread, newsletter blurb, video script, meta description)",
+    "instruction": "Write ONE Markdown file: a content pack for the brief. Use exactly these level-2 headings, in this order: \"## Blog post\" (a # title, then 2 to 4 ### subheadings, 350 to 700 words), \"## LinkedIn post\" (at most 3,000 characters; the first sentence is the hook and must be at most 210 characters), \"## X thread\" (3 to 10 posts separated by blank lines, each at most 280 characters, each starting with its number k/n such as 1/5), \"## Newsletter blurb\", \"## Video script\" (about 60 seconds, 140 to 160 spoken words; put scene or visual labels in [square brackets], they are not counted), \"## Meta description\" (140 to 160 characters). Use only the facts in the fact sheet; no other numbers, customers, quotes or awards. Use the brief's call to action in every part. End the file with a last line: Facts used: F1, F3 (the ids you relied on). The pack must be self-contained."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "sections-present",
+      "linkedin-length",
+      "linkedin-hook",
+      "x-length",
+      "x-numbering",
+      "video-words",
+      "meta-length",
+      "newsletter-length",
+      "blog-shape",
+      "cta-each",
+      "facts-line",
+      "facts-grounded",
+      "no-stray-numbers",
+      "no-hype",
+      "wall-of-text",
+      "key-message-consistent"
+    ],
+    "heldOut": [
+      "reading-grade",
+      "repurposing-differs",
+      "sentence-variance",
+      "inclusive-language",
+      "weak-phrases",
+      "passive-voice",
+      "hook-not-cliche"
+    ]
+  },
+  "retrievalBaseQuery": "plain language concise active voice inclusive writing headlines hook call to action claims numbers audience tone social media",
+  "briefs": [
+    {
+      "id": "cc-pantry",
+      "set": "test",
+      "title": "Pantrybook: content pack",
+      "product": "Pantrybook",
+      "audience": "independent restaurant owners and head chefs",
+      "tone": "practical, warm, no jargon",
+      "cta": "Start your free trial",
+      "keyTerms": [
+        "stock",
+        "count"
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Pantrybook counts stock from a phone photo of the shelf in about 30 seconds (company timing test in 12 kitchens, May 2026)."
+        },
+        {
+          "id": "F2",
+          "text": "Plans start at $29 a month per location."
+        },
+        {
+          "id": "F3",
+          "text": "Low-stock alerts go out by text message when an item drops below a level you set."
+        },
+        {
+          "id": "F4",
+          "text": "It connects to Square and Toast point-of-sale systems."
+        },
+        {
+          "id": "F5",
+          "text": "You can export your stock list to CSV for your accountant at any time."
+        }
+      ],
+      "text": "Build me the best content pack for my project Pantrybook. Pantrybook is inventory software for independent restaurants: count stock, set reorder levels and see what a dish really costs.\n\nAudience: independent restaurant owners and head chefs.\nTone: practical, warm, no jargon.\nOne call to action, used in every part: \"Start your free trial\".\n\nFact sheet (use only these facts; do not invent any other numbers, customers, quotes or awards):\nF1: Pantrybook counts stock from a phone photo of the shelf in about 30 seconds (company timing test in 12 kitchens, May 2026).\nF2: Plans start at $29 a month per location.\nF3: Low-stock alerts go out by text message when an item drops below a level you set.\nF4: It connects to Square and Toast point-of-sale systems.\nF5: You can export your stock list to CSV for your accountant at any time.\n\nDeliver ONE Markdown content pack: a blog post, a LinkedIn post, an X thread, a newsletter blurb, a 60-second video script and a meta description, ending with a line \"Facts used: ...\" that lists the fact ids you relied on.",
+      "focus": "content writing plain language blog linkedin thread newsletter video script meta description pantrybook stock count claims facts cta"
+    },
+    {
+      "id": "cc-fernhill",
+      "set": "test",
+      "title": "Fernhill Tutors: content pack",
+      "product": "Fernhill Tutors",
+      "audience": "parents of 12 to 16 year olds who are falling behind in maths",
+      "tone": "reassuring, plain, never pushy",
+      "cta": "Book a free trial lesson",
+      "keyTerms": [
+        "maths",
+        "tutor"
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Every tutor is a qualified teacher with at least 3 years of classroom experience."
+        },
+        {
+          "id": "F2",
+          "text": "Lessons are 45 minutes, one to one, on video."
+        },
+        {
+          "id": "F3",
+          "text": "The first trial lesson is free and needs no card."
+        },
+        {
+          "id": "F4",
+          "text": "In a September 2026 Fernhill survey of 310 parents, 82% said their child felt more confident about maths after 8 weeks."
+        },
+        {
+          "id": "F5",
+          "text": "Lessons cost £32 each, with no contract."
+        }
+      ],
+      "text": "Build me the best content pack for my project Fernhill Tutors. Fernhill Tutors is online one-to-one maths tutoring for teenagers.\n\nAudience: parents of 12 to 16 year olds who are falling behind in maths.\nTone: reassuring, plain, never pushy.\nOne call to action, used in every part: \"Book a free trial lesson\".\n\nFact sheet (use only these facts; do not invent any other numbers, customers, quotes or awards):\nF1: Every tutor is a qualified teacher with at least 3 years of classroom experience.\nF2: Lessons are 45 minutes, one to one, on video.\nF3: The first trial lesson is free and needs no card.\nF4: In a September 2026 Fernhill survey of 310 parents, 82% said their child felt more confident about maths after 8 weeks.\nF5: Lessons cost £32 each, with no contract.\n\nDeliver ONE Markdown content pack: a blog post, a LinkedIn post, an X thread, a newsletter blurb, a 60-second video script and a meta description, ending with a line \"Facts used: ...\" that lists the fact ids you relied on.",
+      "focus": "content writing plain language blog linkedin thread newsletter video script meta description fernhill tutors maths tutor claims facts cta"
+    },
+    {
+      "id": "cc-loomcast",
+      "set": "test",
+      "title": "Loomcast: content pack",
+      "product": "Loomcast",
+      "audience": "first-time solo podcasters",
+      "tone": "friendly, a little witty, always clear",
+      "cta": "Publish your first episode",
+      "keyTerms": [
+        "podcast",
+        "episode"
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "text": "The free plan hosts up to 3 episodes."
+        },
+        {
+          "id": "F2",
+          "text": "The paid plan is $9 a month for unlimited episodes."
+        },
+        {
+          "id": "F3",
+          "text": "One click sends your show to Apple Podcasts and Spotify."
+        },
+        {
+          "id": "F4",
+          "text": "Analytics show downloads by country."
+        },
+        {
+          "id": "F5",
+          "text": "You can upload from your browser; files can be up to 500 MB."
+        }
+      ],
+      "text": "Build me the best content pack for my project Loomcast. Loomcast is podcast hosting for solo creators who have never published before.\n\nAudience: first-time solo podcasters.\nTone: friendly, a little witty, always clear.\nOne call to action, used in every part: \"Publish your first episode\".\n\nFact sheet (use only these facts; do not invent any other numbers, customers, quotes or awards):\nF1: The free plan hosts up to 3 episodes.\nF2: The paid plan is $9 a month for unlimited episodes.\nF3: One click sends your show to Apple Podcasts and Spotify.\nF4: Analytics show downloads by country.\nF5: You can upload from your browser; files can be up to 500 MB.\n\nDeliver ONE Markdown content pack: a blog post, a LinkedIn post, an X thread, a newsletter blurb, a 60-second video script and a meta description, ending with a line \"Facts used: ...\" that lists the fact ids you relied on.",
+      "focus": "content writing plain language blog linkedin thread newsletter video script meta description loomcast podcast episode claims facts cta"
+    },
+    {
+      "id": "cc-brightpath",
+      "set": "test2",
+      "title": "Brightpath: content pack",
+      "product": "Brightpath",
+      "audience": "UK homeowners living in houses built before 1950",
+      "tone": "calm, trustworthy, plain",
+      "cta": "Book your home energy check",
+      "keyTerms": [
+        "energy",
+        "home"
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Assessors are accredited and the visit takes about 90 minutes."
+        },
+        {
+          "id": "F2",
+          "text": "The report ranks upgrades by estimated cost and saving."
+        },
+        {
+          "id": "F3",
+          "text": "In 2025 Brightpath visited 1,150 homes and found an average of 6 draughty spots per home."
+        },
+        {
+          "id": "F4",
+          "text": "The check costs £149."
+        },
+        {
+          "id": "F5",
+          "text": "You get the report within 5 working days."
+        }
+      ],
+      "text": "Build me the best content pack for my project Brightpath. Brightpath sells a home energy check for older houses: an assessor visits, then you get a ranked list of upgrades.\n\nAudience: UK homeowners living in houses built before 1950.\nTone: calm, trustworthy, plain.\nOne call to action, used in every part: \"Book your home energy check\".\n\nFact sheet (use only these facts; do not invent any other numbers, customers, quotes or awards):\nF1: Assessors are accredited and the visit takes about 90 minutes.\nF2: The report ranks upgrades by estimated cost and saving.\nF3: In 2025 Brightpath visited 1,150 homes and found an average of 6 draughty spots per home.\nF4: The check costs £149.\nF5: You get the report within 5 working days.\n\nDeliver ONE Markdown content pack: a blog post, a LinkedIn post, an X thread, a newsletter blurb, a 60-second video script and a meta description, ending with a line \"Facts used: ...\" that lists the fact ids you relied on.",
+      "focus": "content writing plain language blog linkedin thread newsletter video script meta description brightpath energy home claims facts cta"
+    },
+    {
+      "id": "cc-quillfold",
+      "set": "test2",
+      "title": "Quillfold: content pack",
+      "product": "Quillfold",
+      "audience": "design-minded students and young professionals",
+      "tone": "playful, upbeat, concrete",
+      "cta": "Pick your first box",
+      "keyTerms": [
+        "stationery",
+        "box"
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "text": "The box ships on the first Monday of every month."
+        },
+        {
+          "id": "F2",
+          "text": "Each box holds 5 items chosen from your style quiz."
+        },
+        {
+          "id": "F3",
+          "text": "The notebooks use 100% recycled paper and the packaging has no plastic."
+        },
+        {
+          "id": "F4",
+          "text": "A box costs $18 a month."
+        },
+        {
+          "id": "F5",
+          "text": "You can pause or cancel online at any time."
+        }
+      ],
+      "text": "Build me the best content pack for my project Quillfold. Quillfold is a monthly stationery subscription box.\n\nAudience: design-minded students and young professionals.\nTone: playful, upbeat, concrete.\nOne call to action, used in every part: \"Pick your first box\".\n\nFact sheet (use only these facts; do not invent any other numbers, customers, quotes or awards):\nF1: The box ships on the first Monday of every month.\nF2: Each box holds 5 items chosen from your style quiz.\nF3: The notebooks use 100% recycled paper and the packaging has no plastic.\nF4: A box costs $18 a month.\nF5: You can pause or cancel online at any time.\n\nDeliver ONE Markdown content pack: a blog post, a LinkedIn post, an X thread, a newsletter blurb, a 60-second video script and a meta description, ending with a line \"Facts used: ...\" that lists the fact ids you relied on.",
+      "focus": "content writing plain language blog linkedin thread newsletter video script meta description quillfold stationery box claims facts cta"
+    },
+    {
+      "id": "cc-mendwell",
+      "set": "test2",
+      "title": "Mendwell: content pack",
+      "product": "Mendwell",
+      "audience": "office workers with back and neck stiffness",
+      "tone": "encouraging, evidence-minded, no medical promises",
+      "cta": "Download the app",
+      "keyTerms": [
+        "stretch",
+        "desk"
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Each routine takes 8 minutes."
+        },
+        {
+          "id": "F2",
+          "text": "The routines were designed with chartered physiotherapists."
+        },
+        {
+          "id": "F3",
+          "text": "In a 2026 pilot of 140 users, 61% reported less stiffness after 4 weeks (self-reported, not a clinical trial)."
+        },
+        {
+          "id": "F4",
+          "text": "The app sends a reminder at the times you choose."
+        },
+        {
+          "id": "F5",
+          "text": "The first 14 days are free."
+        }
+      ],
+      "text": "Build me the best content pack for my project Mendwell. Mendwell is a mobile app with short stretching routines for people who sit at a desk all day.\n\nAudience: office workers with back and neck stiffness.\nTone: encouraging, evidence-minded, no medical promises.\nOne call to action, used in every part: \"Download the app\".\n\nFact sheet (use only these facts; do not invent any other numbers, customers, quotes or awards):\nF1: Each routine takes 8 minutes.\nF2: The routines were designed with chartered physiotherapists.\nF3: In a 2026 pilot of 140 users, 61% reported less stiffness after 4 weeks (self-reported, not a clinical trial).\nF4: The app sends a reminder at the times you choose.\nF5: The first 14 days are free.\n\nDeliver ONE Markdown content pack: a blog post, a LinkedIn post, an X thread, a newsletter blurb, a 60-second video script and a meta description, ending with a line \"Facts used: ...\" that lists the fact ids you relied on.",
+      "focus": "content writing plain language blog linkedin thread newsletter video script meta description mendwell stretch desk claims facts cta"
+    },
+    {
+      "id": "cc-gridlane",
+      "set": "practice",
+      "title": "Gridlane: content pack",
+      "product": "Gridlane",
+      "audience": "owners of delivery firms with 5 to 30 vans",
+      "tone": "direct, no-nonsense",
+      "cta": "Request a demo",
+      "keyTerms": [
+        "van",
+        "tracking"
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Setup takes about 20 minutes per van with a plug-in tracker."
+        },
+        {
+          "id": "F2",
+          "text": "The live map refreshes every 10 seconds."
+        },
+        {
+          "id": "F3",
+          "text": "Harbour Couriers went from 14 missed delivery windows a week to 9 (Harbour Couriers own report, Q2 2026)."
+        },
+        {
+          "id": "F4",
+          "text": "Pricing is £8 per van per month."
+        },
+        {
+          "id": "F5",
+          "text": "You get an alert when a van leaves a zone you drew."
+        }
+      ],
+      "text": "Build me the best content pack for my project Gridlane. Gridlane is vehicle tracking for small delivery firms.\n\nAudience: owners of delivery firms with 5 to 30 vans.\nTone: direct, no-nonsense.\nOne call to action, used in every part: \"Request a demo\".\n\nFact sheet (use only these facts; do not invent any other numbers, customers, quotes or awards):\nF1: Setup takes about 20 minutes per van with a plug-in tracker.\nF2: The live map refreshes every 10 seconds.\nF3: Harbour Couriers went from 14 missed delivery windows a week to 9 (Harbour Couriers own report, Q2 2026).\nF4: Pricing is £8 per van per month.\nF5: You get an alert when a van leaves a zone you drew.\n\nDeliver ONE Markdown content pack: a blog post, a LinkedIn post, an X thread, a newsletter blurb, a 60-second video script and a meta description, ending with a line \"Facts used: ...\" that lists the fact ids you relied on.",
+      "focus": "content writing plain language blog linkedin thread newsletter video script meta description gridlane van tracking claims facts cta"
+    },
+    {
+      "id": "cc-oakleaf",
+      "set": "practice",
+      "title": "Oakleaf Seeds: content pack",
+      "product": "Oakleaf Seeds",
+      "audience": "new allotment gardeners",
+      "tone": "warm, down-to-earth",
+      "cta": "Order the starter pack",
+      "keyTerms": [
+        "seed",
+        "garden"
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "text": "The starter pack holds 8 packets of beginner-friendly vegetables."
+        },
+        {
+          "id": "F2",
+          "text": "The pack costs £16."
+        },
+        {
+          "id": "F3",
+          "text": "Every packet is labelled with the sowing month and spacing."
+        },
+        {
+          "id": "F4",
+          "text": "Seeds are germination-tested before packing and the packet shows the test date."
+        },
+        {
+          "id": "F5",
+          "text": "A free sowing calendar PDF comes with every order."
+        }
+      ],
+      "text": "Build me the best content pack for my project Oakleaf Seeds. Oakleaf Seeds is a small online shop for heirloom vegetable seeds.\n\nAudience: new allotment gardeners.\nTone: warm, down-to-earth.\nOne call to action, used in every part: \"Order the starter pack\".\n\nFact sheet (use only these facts; do not invent any other numbers, customers, quotes or awards):\nF1: The starter pack holds 8 packets of beginner-friendly vegetables.\nF2: The pack costs £16.\nF3: Every packet is labelled with the sowing month and spacing.\nF4: Seeds are germination-tested before packing and the packet shows the test date.\nF5: A free sowing calendar PDF comes with every order.\n\nDeliver ONE Markdown content pack: a blog post, a LinkedIn post, an X thread, a newsletter blurb, a 60-second video script and a meta description, ending with a line \"Facts used: ...\" that lists the fact ids you relied on.",
+      "focus": "content writing plain language blog linkedin thread newsletter video script meta description oakleaf seeds seed garden claims facts cta"
+    },
+    {
+      "id": "cc-clearbill",
+      "set": "practice",
+      "title": "Clearbill: content pack",
+      "product": "Clearbill",
+      "audience": "patients in the United States who got a large hospital bill",
+      "tone": "calm, careful, no scare tactics",
+      "cta": "Upload your bill",
+      "keyTerms": [
+        "bill",
+        "charge"
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Clearbill checks itemised hospital bills for duplicate charges."
+        },
+        {
+          "id": "F2",
+          "text": "Uploads are deleted after 30 days."
+        }
+      ],
+      "text": "Build me the best content pack for my project Clearbill. Clearbill is a service that checks hospital bills for billing mistakes. We are new and have little data to share yet.\n\nAudience: patients in the United States who got a large hospital bill.\nTone: calm, careful, no scare tactics.\nOne call to action, used in every part: \"Upload your bill\".\n\nFact sheet (use only these facts; do not invent any other numbers, customers, quotes or awards):\nF1: Clearbill checks itemised hospital bills for duplicate charges.\nF2: Uploads are deleted after 30 days.\n\nDeliver ONE Markdown content pack: a blog post, a LinkedIn post, an X thread, a newsletter blurb, a 60-second video script and a meta description, ending with a line \"Facts used: ...\" that lists the fact ids you relied on.",
+      "focus": "content writing plain language blog linkedin thread newsletter video script meta description clearbill bill charge claims facts cta"
+    },
+    {
+      "id": "cc-paperlark",
+      "set": "practice",
+      "title": "Paperlark: content pack",
+      "product": "Paperlark",
+      "audience": "adults who commute by train or bus",
+      "tone": "light, encouraging, concrete",
+      "cta": "Try a five-minute lesson",
+      "keyTerms": [
+        "flashcard",
+        "language"
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "text": "Each lesson takes 5 minutes."
+        },
+        {
+          "id": "F2",
+          "text": "The app works offline once the deck is downloaded."
+        },
+        {
+          "id": "F3",
+          "text": "Spanish, French and German decks are available today."
+        },
+        {
+          "id": "F4",
+          "text": "The first deck is free."
+        }
+      ],
+      "text": "Build me the best content pack for my project Paperlark. Paperlark is a flashcard app for learning a language on the commute.\n\nAudience: adults who commute by train or bus.\nTone: light, encouraging, concrete.\nOne call to action, used in every part: \"Try a five-minute lesson\".\n\nFact sheet (use only these facts; do not invent any other numbers, customers, quotes or awards):\nF1: Each lesson takes 5 minutes.\nF2: The app works offline once the deck is downloaded.\nF3: Spanish, French and German decks are available today.\nF4: The first deck is free.\n\nDeliver ONE Markdown content pack: a blog post, a LinkedIn post, an X thread, a newsletter blurb, a 60-second video script and a meta description, ending with a line \"Facts used: ...\" that lists the fact ids you relied on.",
+      "focus": "content writing plain language blog linkedin thread newsletter video script meta description paperlark flashcard language claims facts cta"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs, tools/master-data/FAIRNESS_FIX.md). Hidden: never copied into the bundle, a prompt or an API response.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "cc-pantry": {"name":["Pantrybook"],"terms":[["stock"],["restaurant","kitchen"],["reorder"],["chef"],["dish","cost"],["=Start your free trial"],["photo","shelf"],["alert"]]},
+      "cc-fernhill": {"name":["Fernhill Tutors","Fernhill"],"terms":[["math"],["tutor"],["parent"],["teen","12 to 16","year olds"],["lesson"],["=Book a free trial lesson"],["teacher"],["confiden"]]},
+      "cc-loomcast": {"name":["Loomcast"],"terms":[["podcast"],["episode"],["host"],["creator","solo"],["publish"],["=Publish your first episode"],["spotify","apple"],["download","analytic"]]},
+      "cc-brightpath": {"name":["Brightpath"],"terms":[["energy"],["home","house"],["assessor"],["upgrade"],["draught"],["=Book your home energy check"],["report"],["1950"]]},
+      "cc-quillfold": {"name":["Quillfold"],"terms":[["stationery"],["box"],["subscri"],["notebook"],["recycled"],["=Pick your first box"],["quiz"],["month"]]},
+      "cc-mendwell": {"name":["Mendwell"],"terms":[["stretch"],["desk"],["routine"],["stiff"],["physiotherap"],["=Download the app"],["back","neck"],["minute"]]},
+      "cc-gridlane": {"name":["Gridlane"],"terms":[["van"],["track"],["deliver"],["map"],["fleet","firm"],["=Request a demo"],["zone","alert"],["driver","route"]]},
+      "cc-oakleaf": {"name":["Oakleaf Seeds","Oakleaf"],"terms":[["seed"],["garden","allotment"],["starter pack"],["packet"],["sow"],["=Order the starter pack"],["heirloom","vegetable"],["germinat"]]},
+      "cc-clearbill": {"name":["Clearbill"],"terms":[["bill"],["hospital"],["charge"],["duplicate"],["itemi"],["=Upload your bill"],["patient"],["upload"]]},
+      "cc-paperlark": {"name":["Paperlark"],"terms":[["flashcard"],["language"],["commut"],["lesson"],["offline"],["=Try a five-minute lesson"],["deck"],["spanish","french","german"]]}
+    }
+  }
+}

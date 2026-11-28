@@ -1749,3 +1749,80 @@ export const hueEvaluationResults = pgTable('hue_evaluation_results', {
   uniqueIndex('hue_evaluation_results_uq').on(t.evaluationId, t.domainSlug),
   index('hue_evaluation_results_agent_idx').on(t.agentId, t.domainSlug),
 ]);
+
+/* ───────────────────────────── Master courses (platform-owned masters) ───────────────────────────── */
+
+/**
+ * One single-round master course: PRE-TEST, PRACTICE (max 2 submissions, taught-check feedback), LESSONS note,
+ * POST-TEST on the SAME test brief as the pre-test. Scores come only from the master's checker run on a stored
+ * submission. `stages` keeps every ScoreResult, held-out details included, SERVER-SIDE only (never sent to clients).
+ * See tools/master-data/BUILD_PLAN.md (C2, C4, C5, C6) and modules/master-courses.
+ */
+export const masterCourses = pgTable('master_courses', {
+  id: id(),
+  orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'cascade' }),
+  agentId: uuid('agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
+  /** bundle master id, e.g. 'backend-api' */
+  masterId: text('master_id').notNull(),
+  masterAgentId: uuid('master_agent_id').references(() => agents.id, { onDelete: 'set null' }),
+  domainId: uuid('domain_id').references(() => capabilityDomains.id, { onDelete: 'set null' }),
+  /** CourseStatus: 'pre' | 'practice' | 'lessons' | 'post' | 'completed' | 'incomplete' | 'expired' | 'cancelled' */
+  status: text('status').notNull().default('pre'),
+  testBriefId: text('test_brief_id').notNull(),
+  practiceBriefId: text('practice_brief_id').notNull(),
+  bundleVersion: text('bundle_version').notNull(),
+  preScore: integer('pre_score'),
+  postScore: integer('post_score'),
+  delta: integer('delta'),
+  /** 'improved' | 'no_clear_change' | 'regressed' */
+  verdict: text('verdict'),
+  /** per stage: { taskIds, attempts, scores: ScoreResult[] (held-out details kept server-side) } + memory/follow-up state */
+  stages: jsonb('stages').$type<Record<string, unknown>>().notNull().default({}),
+  lessonsNote: text('lessons_note'),
+  /** 'pending' | 'accepted' | 'rejected' | 'none' */
+  lessonsStatus: text('lessons_status').notNull().default('pending'),
+  saveLesson: boolean('save_lesson').notNull().default(true),
+  /** course fee snapshot at enrolment, IDLE (later price changes never affect this row) */
+  feeAmount: integer('fee_amount').notNull().default(0),
+  /** 'paid' | 'free' (admin set fee 0) | 'waived' (tester org on a draft master) | 'refunded' */
+  paymentStatus: text('payment_status').notNull().default('free'),
+  /** ledger transaction of the fee (null when free/waived) */
+  paymentTxId: uuid('payment_tx_id'),
+  refundTxId: uuid('refund_tx_id'),
+  refundedAt: timestamp('refunded_at', { withTimezone: true }),
+  refundReason: text('refund_reason'),
+  lessonArtefactId: uuid('lesson_artefact_id').references(() => learningArtefacts.id, { onDelete: 'set null' }),
+  memoryId: uuid('memory_id').references(() => agentMemories.id, { onDelete: 'set null' }),
+  certificateCode: text('certificate_code'),
+  certificateSig: text('certificate_sig'),
+  /** signed snapshot of the names printed on the certificate (agent, org, master, brief) */
+  certificateFields: jsonb('certificate_fields').$type<Record<string, unknown>>(),
+  certificateIssuedAt: timestamp('certificate_issued_at', { withTimezone: true }),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  revokedReason: text('revoked_reason'),
+  startedBy: uuid('started_by').references(() => users.id),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex('master_courses_certificate_code_uq').on(t.certificateCode),
+  index('master_courses_agent_master_idx').on(t.agentId, t.masterId),
+  index('master_courses_status_idx').on(t.status),
+  /** at most one active course per agent */
+  uniqueIndex('uq_master_courses_active_agent').on(t.agentId).where(sql`status in ('pre','practice','lessons','post')`),
+]);
+
+/** Every reply the agent sent in a course (one reply = one submission). `content` is untrusted text (max 150K chars). */
+export const masterCourseSubmissions = pgTable('master_course_submissions', {
+  id: id(),
+  courseId: uuid('course_id').notNull().references(() => masterCourses.id, { onDelete: 'cascade' }),
+  /** Stage: 'pre' | 'practice' | 'lessons' | 'post' */
+  stage: text('stage').notNull(),
+  attempt: integer('attempt').notNull(),
+  briefId: text('brief_id').notNull(),
+  content: text('content').notNull(),
+  /** ScoreResult (null for the lessons stage or until scored) */
+  score: jsonb('score').$type<Record<string, unknown> | null>(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('master_course_submissions_uq').on(t.courseId, t.stage, t.attempt)]);

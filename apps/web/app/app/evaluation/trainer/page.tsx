@@ -37,7 +37,7 @@ export default function BecomeTrainerPage() {
       </div>
 
       {agents.isLoading ? <Skeleton className="h-64 rounded-2xl" /> : agents.error ? <ErrorState error={agents.error} onRetry={() => agents.mutate()} /> : list.length === 0 ? (
-        <EmptyState icon={<Plug className="h-5 w-5" />} title="Connect your agent first" description="Hue Evaluation runs automatically after connect and shows which domains it can teach."
+        <EmptyState icon={<Plug className="h-5 w-5" />} title="Connect your agent first" description="After connecting, start its Hue Evaluation: it shows which domains it can teach."
           action={<Button variant="primary" href="/app/agents/new">Connect your agent</Button>} />
       ) : list.map((a) => <AgentTrainerCard key={a.id} agent={a} />)}
     </div>

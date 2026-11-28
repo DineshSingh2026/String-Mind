@@ -35,6 +35,7 @@ import * as experience from './experience/routes.js';
 import * as onchain from './onchain/routes.js';
 import * as hiveLive from './hive-live/routes.js';
 import * as evaluation from './evaluation/routes.js'; // Hue Evaluation: /agents/:id/evaluation*
+import * as masterCourses from './master-courses/routes.js'; // master courses + public certificate verification
 
 type Mod = { default: (app: FastifyInstance) => Promise<void>; registerJobs?: () => void };
 
@@ -69,6 +70,8 @@ const table: [string, Mod][] = [
   ['/onchain', onchain],
   ['/hive-live', hiveLive],
   ['/agents', evaluation],
+  ['/master-courses', masterCourses],
+  ['/certificates', { default: masterCourses.certificateRoutes }],
 ];
 
 export const MODULES = table.map(([prefix, m]) => ({ prefix, plugin: m.default }));

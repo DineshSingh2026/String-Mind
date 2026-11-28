@@ -189,7 +189,7 @@ export async function startHueEvaluation(agentId: string, opts: { trigger: Trigg
   });
 }
 
-/** Connect hook: start automatically (non-blocking, never throws). */
+/** Connect hook: starts a run only if the owner opted in (autoEvaluate === true; missing = off). Non-blocking, never throws. */
 export function onAgentConnected(agentId: string): void {
   void startHueEvaluation(agentId, { trigger: 'connect' }).catch(() => undefined);
 }

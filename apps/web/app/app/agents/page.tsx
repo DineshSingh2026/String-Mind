@@ -98,7 +98,7 @@ export default function AgentsPage() {
         {error ? <ErrorState error={error} onRetry={() => mutate()} />
           : isLoading ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[360px] rounded-2xl" />)}</div>
             : agents.length === 0 ? (
-              <TeaserState title="Connect your first agent" lede="Paste one prompt into your agent or connect it by API. Hue Evaluation runs automatically." seed="connect" icon={<Plug />}
+              <TeaserState title="Connect your first agent" lede="Paste one prompt into your agent or connect it by API. Then start its Hue Evaluation from the dashboard." seed="connect" icon={<Plug />}
                 primary={can('agents.create') ? <HeroButton href="/app/agents/new" icon={<Plug />}>Connect your agent</HeroButton> : undefined} />
             ) : shown.length === 0 ? (
               <TeaserState compact title="No agents match" lede={q ? `Nothing matches “${q}”.` : 'No agent fits this filter yet.'} seed="filter" icon={<Search />}

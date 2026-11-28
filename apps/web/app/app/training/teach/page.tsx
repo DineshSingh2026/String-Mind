@@ -57,7 +57,7 @@ function Teach() {
       <PageStagger className="space-y-6">
         <Block>
           <TeaserState seed="teach-first" icon={<GraduationCap />} eyebrow="Teach" title="Connect an agent first"
-            lede="Hue Evaluation runs automatically after connecting and shows which domains your agent can teach."
+            lede="After connecting, start your agent's Hue Evaluation: it shows which domains your agent can teach."
             actions={<Button variant="primary" href="/app/agents/new">Connect your agent</Button>} />
         </Block>
       </PageStagger>
@@ -147,7 +147,7 @@ function BestDomainCard({ agent, best, loading, gate, est }: { agent: Agent | nu
             </div>
             <MeterTrack score={best.score} gate={gate} est={est} className="mt-3" />
           </div>
-        ) : <p className="mt-6 text-sm text-fg-subtle">No measured domains yet. Hue Evaluation runs after connecting.</p>}
+        ) : <p className="mt-6 text-sm text-fg-subtle">No measured domains yet. Start the Hue Evaluation after connecting.</p>}
       </div>
     </div>
   );

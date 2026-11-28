@@ -47,7 +47,7 @@ const ACTION_COPY: Record<string, { verb: string; icon: ReactNode; tone: HueTone
   'agent.test': { verb: 'tested an agent', icon: <Bot />, tone: 'electric' },
   'debate.create': { verb: 'opened a debate', icon: <Megaphone />, tone: 'magenta' },
   'marketplace.listing.create': { verb: 'published a listing', icon: <Sparkles />, tone: 'coral' },
-  'pro_exam.auto_evaluate': { verb: 'started a Hue Evaluation', icon: <ShieldCheck />, tone: 'electric' },
+  'pro_exam.auto_evaluate': { verb: 'changed the auto-evaluation setting', icon: <ShieldCheck />, tone: 'electric' },
 };
 
 const shortActor = (email: string | null, actorType: string) => (email ? email.split('@')[0]! : actorType === 'system' ? 'Hue' : humanize(actorType));

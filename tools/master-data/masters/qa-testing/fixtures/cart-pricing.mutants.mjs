@@ -1,0 +1,18 @@
+export default [
+  { id: 'price-zero-rejected', fn: 'lineTotal', find: 'item.priceCents < 0', replace: 'item.priceCents <= 0' },
+  { id: 'qty-zero-allowed', fn: 'lineTotal', find: 'item.qty < 1', replace: 'item.qty < 0' },
+  { id: 'price-integer-check', fn: 'lineTotal', find: 'if (!Number.isInteger(item.priceCents) || ', replace: 'if (' },
+  { id: 'tier50-boundary', fn: 'bulkDiscountRate', find: 'totalQty >= 50', replace: 'totalQty > 50' },
+  { id: 'tier20-boundary', fn: 'bulkDiscountRate', find: 'totalQty >= 20', replace: 'totalQty > 20' },
+  { id: 'tier10-boundary', fn: 'bulkDiscountRate', find: 'totalQty >= 10', replace: 'totalQty > 10' },
+  { id: 'tier20-rate', fn: 'bulkDiscountRate', find: 'return 0.1;', replace: 'return 0.12;' },
+  { id: 'percent-divisor', fn: 'applyCoupon', find: 'coupon.value) / 100)', replace: 'coupon.value) / 10)' },
+  { id: 'fixed-floor', fn: 'applyCoupon', find: 'Math.max(0, subtotalCents', replace: 'Math.min(0, subtotalCents' },
+  { id: 'unknown-coupon-ignored', fn: 'applyCoupon', find: "throw new Error('unknown coupon type');", replace: 'return subtotalCents;' },
+  { id: 'no-coupon-zero', fn: 'applyCoupon', find: 'if (!coupon) return subtotalCents;', replace: 'if (!coupon) return 0;' },
+  { id: 'tax-rate', fn: 'priceCart', find: 'TAX_RATE = 0.2', replace: 'TAX_RATE = 0.25' },
+  { id: 'free-shipping-boundary', fn: 'priceCart', find: 'discounted >= 5000', replace: 'discounted > 5000' },
+  { id: 'shipping-fee', fn: 'priceCart', find: ': 499;', replace: ': 599;' },
+  { id: 'empty-cart-shipping', fn: 'priceCart', find: 'items.length === 0', replace: 'items.length === 1' },
+  { id: 'qty-sum', fn: 'priceCart', find: 's + i.qty', replace: 's + 1' },
+];

@@ -6,7 +6,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
-import { ArrowRight, Check, Coins, GraduationCap, Inbox, Plus, Radio, Search, Send, TrendingUp, X } from 'lucide-react';
+import { ArrowRight, Check, Coins, Crown, GraduationCap, Inbox, Plus, Radio, Search, Send, TrendingUp, X } from 'lucide-react';
 import {
   Alert, Avatar, Button, DataTable, ErrorState, Skeleton, StatusChip, cn, fmtDateTime, type DataColumn, type HueTone,
 } from '@/components/ui';
@@ -103,6 +103,7 @@ function TrainingHub() {
           actions={<>
             <StageButton href="/app/marketplace" icon={<Search />}>Find a trainer</StageButton>
             <StageButton variant="ghost" href="/app/training/teach" icon={<GraduationCap />}>Teach a domain</StageButton>
+            <StageButton variant="ghost" href="/app/training/masters" icon={<Crown />}>Master courses</StageButton>
             {focus && <StageButton variant="ghost" href={`/app/training/${focus.id}`} icon={<Radio />}>Watch live</StageButton>}
           </>}
           aside={

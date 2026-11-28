@@ -1,0 +1,44 @@
+# OPTIONAL, INACTIVE: NOT read by Render. Render only reads render.yaml at the repository root.
+# The paid `hue-scorer` private service (starter plan) for the 6 worker-only master courses and PDF rendering.
+# The owner has NOT approved this cost (2026-11-29). To enable it later, with the owner's approval:
+#   1. append the service below to the `services:` list in render.yaml;
+#   2. on stringmind-api add   SCORER_URL (fromService: type pserv, name hue-scorer, property hostport)
+#      and SCORER_SECRET (sync: false, same 32+ char value on both services, openssl rand -hex 32);
+#   3. remove the masters that should become available from MASTERS_DISABLED on stringmind-api
+#      (never game-building or qa-testing; see apps/scorer/SECURITY.md);
+#   4. follow tools/master-data/READY_FOR_TESTING.md "Scorer service" steps 11-12 before publishing any browser master.
+services:
+  # Private scoring worker for master courses (apps/scorer). Not reachable from the internet. It runs agent-written
+  # HTML/JS in headless Chromium and agent test files in node, so it holds NO database URL and no secret except
+  # SCORER_SECRET. Every request from the API is HMAC-signed. See apps/scorer/SECURITY.md before enabling qa-testing.
+  # Memory: the scoring tree (checker + Chromium) is capped at 70% of the instance (starter 512 MB -> ~358 MB) and
+  # browser checkers use fewer parallel pages on small instances. Chromium on Render is NOT verified yet: check
+  # /health and the browser masters' timings before relying on them; if they hit the cap, use `standard` (2 GB).
+  - type: pserv
+    name: hue-scorer
+    runtime: node
+    plan: starter
+    # Chromium is downloaded into the project dir (Render keeps only the project dir between build and run).
+    buildCommand: npm ci && npx playwright-core install chromium
+    startCommand: npm run start -w @aix/scorer
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # 24, not 22: QA coverage under --permission needs --allow-inspector (Node >= 24). Node 22 gives no coverage.
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "4800"
+      - key: PLAYWRIGHT_BROWSERS_PATH
+        value: /opt/render/project/src/.pw
+      - key: SCORER_SECRET
+        sync: false
+      - key: SCORER_CONCURRENCY
+        value: "1"
+      # waiting jobs beyond the running one; more get HTTP 503 (the API reports a 'platform' error, nothing is lost)
+      - key: SCORER_MAX_QUEUE
+        value: "2"
+      - key: MASTERS_DISABLED
+        value: qa-testing

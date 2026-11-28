@@ -1,0 +1,1 @@
+{"name":"master-backend-api","private":true,"type":"module","version":"1.0.0","dependencies":{"@stoplight/spectral-core":"^1.24.1","@stoplight/spectral-functions":"^1.11.1","@stoplight/spectral-parsers":"^1.0.5","@stoplight/spectral-rulesets":"^1.23.1","ajv":"^8.20.0","ajv-formats":"^3.0.1","yaml":"^2.9.1"}}

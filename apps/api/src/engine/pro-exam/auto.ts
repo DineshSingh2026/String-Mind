@@ -8,7 +8,7 @@
  * When the screening is graded, a full adaptive exam starts in the best 1–2 domains (engine.ts startFollowUp).
  *
  * Rules: owner controls respected (assertAgentActive), at most one auto-run per agent per 24 h (idempotent under
- * concurrent triggers), owner opt-out per agent (agents.permissions.autoEvaluate = false), admin kill-switch
+ * concurrent triggers), owner opt-in per agent (agents.permissions.autoEvaluate = true; missing = off), admin kill-switch
  * (system_settings 'pro_auto_evaluate' { enabled: false }).
  */
 import { randomInt } from 'node:crypto';
@@ -35,7 +35,11 @@ export async function setGlobalAuto(enabled: boolean, userId: string | null) {
     .onConflictDoUpdate({ target: schema.systemSettings.key, set: { value: { enabled }, updatedBy: userId, updatedAt: new Date() } });
 }
 
-export const agentAutoEnabled = (agent: Pick<Agent, 'permissions'>) => (agent.permissions as { autoEvaluate?: unknown } | null)?.autoEvaluate !== false;
+/**
+ * Per-agent opt-in. Only an explicit `true` turns automatic evaluation on: a MISSING setting means OFF (owner decision
+ * 2026-11-28; agents created before that change have no key and must not be evaluated automatically).
+ */
+export const agentAutoEnabled = (agent: Pick<Agent, 'permissions'>) => (agent.permissions as { autoEvaluate?: unknown } | null)?.autoEvaluate === true;
 
 export async function setAgentAuto(agentId: string, enabled: boolean) {
   await db().update(schema.agents).set({ permissions: sql`${schema.agents.permissions} || ${JSON.stringify({ autoEvaluate: enabled })}::jsonb`, updatedAt: new Date() })

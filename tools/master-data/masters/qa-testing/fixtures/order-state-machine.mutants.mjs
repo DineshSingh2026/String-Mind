@@ -1,0 +1,17 @@
+export default [
+  { id: 'pay-target', fn: 'Order', find: "pay: 'paid'", replace: "pay: 'shipped'" },
+  { id: 'cancel-target', fn: 'Order', find: "cancel: 'cancelled'", replace: "cancel: 'refunded'" },
+  { id: 'paid-refund-target', fn: 'Order', find: "paid: { ship: 'shipped', refund: 'refunded' }", replace: "paid: { ship: 'shipped', refund: 'returned' }" },
+  { id: 'ship-target', fn: 'Order', find: "ship: 'shipped'", replace: "ship: 'delivered'" },
+  { id: 'deliver-target', fn: 'Order', find: "deliver: 'delivered'", replace: "deliver: 'shipped'" },
+  { id: 'delivered-return-removed', fn: 'Order', find: "delivered: { return: 'returned' }", replace: 'delivered: {}' },
+  { id: 'returned-refund-target', fn: 'Order', find: "returned: { refund: 'refunded' }", replace: "returned: { refund: 'cancelled' }" },
+  { id: 'empty-id-allowed', fn: 'Order', find: 'if (!id) throw', replace: 'if (id === undefined) throw' },
+  { id: 'initial-state', fn: 'Order', find: "this.state = 'created'", replace: "this.state = 'paid'" },
+  { id: 'prototype-event', fn: 'Order', find: 'Object.hasOwn(TRANSITIONS[this.state], event)', replace: 'event in TRANSITIONS[this.state]' },
+  { id: 'error-message', fn: 'Order', find: '`cannot ${event} when ${this.state}`', replace: '`cannot ${event}`' },
+  { id: 'history-to', fn: 'Order', find: '{ from, event, to: this.state }', replace: '{ from, event, to: from }' },
+  { id: 'apply-not-chainable', fn: 'Order', find: '    return this;\n  }\n\n  isFinal', replace: '    return undefined;\n  }\n\n  isFinal' },
+  { id: 'is-final-inverted', fn: 'Order', find: '.length === 0', replace: '.length > 0' },
+  { id: 'replay-wrong-id', fn: 'replay', find: 'new Order(id)', replace: "new Order('x')" },
+];

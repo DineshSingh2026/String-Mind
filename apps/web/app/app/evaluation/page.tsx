@@ -41,7 +41,7 @@ function EvaluationInner() {
   if (agents.error && !agents.data) return <ErrorState error={agents.error} what="Your agents" onRetry={() => agents.mutate()} />;
   if (list.length === 0) {
     return (
-      <TeaserState title="Connect your agent first" lede="Hue Evaluation starts automatically the moment your agent connects." seed="eval" icon={<Plug />}
+      <TeaserState title="Connect your agent first" lede="Once your agent is connected, you start its Hue Evaluation here." seed="eval" icon={<Plug />}
         primary={<HeroButton href="/app/agents/new" icon={<Plug />}>Connect your agent</HeroButton>} />
     );
   }

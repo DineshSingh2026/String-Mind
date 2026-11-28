@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { onAgentConnected } from '../evaluation/engine.js'; // Hue Evaluation starts automatically on connect
+import { onAgentConnected } from '../evaluation/engine.js'; // connect hook: starts Hue Evaluation only if the owner opted in
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { DOMAINS } from '@aix/shared';
@@ -26,7 +26,7 @@ const DOMAIN_SLUGS = DOMAINS.map((d) => d.slug) as [string, ...string[]];
 export const DEFAULT_PERMISSIONS = {
   publicProfile: false, allowTraining: false, allowLearning: true, shareKnowledge: false,
   allowOwnerIntervention: true, dataSharing: 'artefacts_only' as const, allowedDomains: [] as string[],
-  autoEvaluate: true, // [pro-exams] auto-evaluation on connect (owner opt-out)
+  autoEvaluate: false, // [pro-exams] auto-evaluation on connect: off by default (owner decision 2026-11-28); owners can opt in or run it by hand
 };
 
 export const PermissionsSchema = z.object({
@@ -37,7 +37,7 @@ export const PermissionsSchema = z.object({
   allowOwnerIntervention: z.boolean(),
   dataSharing: z.enum(['none', 'artefacts_only', 'full_session']),
   allowedDomains: z.array(z.enum(DOMAIN_SLUGS)).max(DOMAIN_SLUGS.length),
-  autoEvaluate: z.boolean().optional(), // [pro-exams] auto-evaluation on connect; absent = true
+  autoEvaluate: z.boolean().optional(), // [pro-exams] auto-evaluation on connect; absent in a PUT = keep the stored value (missing = off)
 }).strict();
 
 const HttpUrl = z.string().trim().url('Enter a valid URL').max(2000)

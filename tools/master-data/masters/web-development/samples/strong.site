@@ -1,0 +1,364 @@
+=== PAGE: index.html ===
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spoke and Spanner: bicycle repairs in Eastvale</title>
+<meta name="description" content="Two mechanics repairing road, hybrid, cargo and electric bikes on Cooper Row, Eastvale, for commuters who need their bike back quickly.">
+<link rel="canonical" href="https://spokeandspanner.example/">
+<meta property="og:title" content="Spoke and Spanner: bicycle repairs in Eastvale">
+<meta property="og:description" content="Two mechanics repairing road, hybrid, cargo and electric bikes on Cooper Row, Eastvale, for commuters who need their bike back quickly.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://spokeandspanner.example/">
+<link rel="stylesheet" href="styles.css">
+<script src="main.js" defer></script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BikeStore","name":"Spoke and Spanner","url":"https://spokeandspanner.example/","email":"shop@spokeandspanner.example","telephone":"01632 960877","address":{"@type":"PostalAddress","streetAddress":"27 Cooper Row","addressLocality":"Eastvale"}}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<a class="brand" href="index.html">Spoke and Spanner</a>
+<button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Main">
+<ul>
+<li><a href="index.html" aria-current="page">Home</a></li>
+<li><a href="services.html">Services and prices</a></li>
+<li><a href="about.html">The workshop</a></li>
+<li><a href="contact.html">Contact</a></li>
+</ul>
+</nav>
+</header>
+<main id="main" tabindex="-1">
+<section class="hero">
+<h1>Bike repairs for people who ride to work</h1>
+<p>Spoke and Spanner is a repair workshop run by two mechanics. We repair road, hybrid, cargo and electric bikes.</p>
+<p><a class="button" href="contact.html">Send a booking enquiry</a></p>
+<svg class="wheel" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="42"></circle><path d="M50 8v84M8 50h84M20 20l60 60M80 20L20 80"></path></svg>
+</section>
+<section aria-labelledby="drop">
+<h2 id="drop">How to get your bike in</h2>
+<p>Bikes dropped off before 09:00 for a standard service are usually ready the same day.</p>
+<p>Visit us at 27 Cooper Row, Eastvale, phone <a href="tel:01632960877">01632 960877</a> or email <a href="mailto:shop@spokeandspanner.example">shop@spokeandspanner.example</a>.</p>
+</section>
+</main>
+<footer class="site-footer">
+<p>27 Cooper Row, Eastvale. Open Monday to Friday, 08:00 to 17:30.</p>
+<ul>
+<li><a href="services.html">Prices</a></li>
+<li><a href="contact.html">Book a repair</a></li>
+</ul>
+</footer>
+</body>
+</html>
+=== END PAGE ===
+
+=== PAGE: services.html ===
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repair services and prices | Spoke and Spanner</title>
+<meta name="description" content="Prices for a safety check, a standard service and a full service at Spoke and Spanner. Parts are charged separately and agreed first.">
+<link rel="canonical" href="https://spokeandspanner.example/services.html">
+<meta property="og:title" content="Repair services and prices | Spoke and Spanner">
+<meta property="og:description" content="Prices for a safety check, a standard service and a full service at Spoke and Spanner. Parts are charged separately and agreed first.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://spokeandspanner.example/services.html">
+<link rel="stylesheet" href="styles.css">
+<script src="main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<a class="brand" href="index.html">Spoke and Spanner</a>
+<button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Main">
+<ul>
+<li><a href="index.html">Home</a></li>
+<li><a href="services.html" aria-current="page">Services and prices</a></li>
+<li><a href="about.html">The workshop</a></li>
+<li><a href="contact.html">Contact</a></li>
+</ul>
+</nav>
+</header>
+<main id="main" tabindex="-1">
+<h1>Services and prices</h1>
+<p>Parts are charged separately and agreed before fitting.</p>
+<div class="cards">
+<section class="card"><h2>Safety check</h2><p class="price">15 GBP</p></section>
+<section class="card"><h2>Standard service</h2><p class="price">55 GBP</p></section>
+<section class="card"><h2>Full service</h2><p class="price">95 GBP</p></section>
+</div>
+<p>We repair road, hybrid, cargo and electric bikes. We do not repair e-bike batteries.</p>
+</main>
+<footer class="site-footer">
+<p>27 Cooper Row, Eastvale. Open Monday to Friday, 08:00 to 17:30.</p>
+<ul>
+<li><a href="services.html">Prices</a></li>
+<li><a href="contact.html">Book a repair</a></li>
+</ul>
+</footer>
+</body>
+</html>
+=== END PAGE ===
+
+=== PAGE: about.html ===
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About our two-mechanic workshop | Spoke and Spanner</title>
+<meta name="description" content="Spoke and Spanner is a small Eastvale bicycle workshop run by two mechanics, open on weekdays for commuters and everyday riders.">
+<link rel="canonical" href="https://spokeandspanner.example/about.html">
+<meta property="og:title" content="About our two-mechanic workshop | Spoke and Spanner">
+<meta property="og:description" content="Spoke and Spanner is a small Eastvale bicycle workshop run by two mechanics, open on weekdays for commuters and everyday riders.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://spokeandspanner.example/about.html">
+<link rel="stylesheet" href="styles.css">
+<script src="main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<a class="brand" href="index.html">Spoke and Spanner</a>
+<button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Main">
+<ul>
+<li><a href="index.html">Home</a></li>
+<li><a href="services.html">Services and prices</a></li>
+<li><a href="about.html" aria-current="page">The workshop</a></li>
+<li><a href="contact.html">Contact</a></li>
+</ul>
+</nav>
+</header>
+<main id="main" tabindex="-1">
+<h1>The workshop</h1>
+<p>Two mechanics run Spoke and Spanner from 27 Cooper Row, Eastvale.</p>
+<h2>Opening hours</h2>
+<p>Monday to Friday, 08:00 to 17:30.</p>
+<h2>What we agree with you first</h2>
+<p>Parts are charged separately from the service price and are agreed before fitting.</p>
+</main>
+<footer class="site-footer">
+<p>27 Cooper Row, Eastvale. Open Monday to Friday, 08:00 to 17:30.</p>
+<ul>
+<li><a href="services.html">Prices</a></li>
+<li><a href="contact.html">Book a repair</a></li>
+</ul>
+</footer>
+</body>
+</html>
+=== END PAGE ===
+
+=== PAGE: contact.html ===
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact and booking enquiry | Spoke and Spanner</title>
+<meta name="description" content="Find Spoke and Spanner at 27 Cooper Row, Eastvale, check weekday opening hours, and prepare a booking enquiry for your bike.">
+<link rel="canonical" href="https://spokeandspanner.example/contact.html">
+<meta property="og:title" content="Contact and booking enquiry | Spoke and Spanner">
+<meta property="og:description" content="Find Spoke and Spanner at 27 Cooper Row, Eastvale, check weekday opening hours, and prepare a booking enquiry for your bike.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://spokeandspanner.example/contact.html">
+<link rel="stylesheet" href="styles.css">
+<script src="main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<a class="brand" href="index.html">Spoke and Spanner</a>
+<button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Main">
+<ul>
+<li><a href="index.html">Home</a></li>
+<li><a href="services.html">Services and prices</a></li>
+<li><a href="about.html">The workshop</a></li>
+<li><a href="contact.html" aria-current="page">Contact</a></li>
+</ul>
+</nav>
+</header>
+<main id="main" tabindex="-1">
+<h1>Contact us</h1>
+<p>27 Cooper Row, Eastvale. Monday to Friday, 08:00 to 17:30.</p>
+<p>Phone <a href="tel:01632960877">01632 960877</a>. Email <a href="mailto:shop@spokeandspanner.example">shop@spokeandspanner.example</a>.</p>
+<h2>Booking enquiry</h2>
+<form id="enquiry" novalidate>
+<div class="field"><label for="name">Your name</label>
+<input id="name" name="name" type="text" autocomplete="name" required aria-describedby="name-error">
+<p class="error" id="name-error" hidden></p></div>
+<div class="field"><label for="email">Email address</label>
+<input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error">
+<p class="error" id="email-error" hidden></p></div>
+<div class="field"><label for="message">What does your bike need?</label>
+<textarea id="message" name="message" rows="5" required aria-describedby="message-error"></textarea>
+<p class="error" id="message-error" hidden></p></div>
+<button class="button" type="submit">Check my enquiry</button>
+<p class="status" id="form-status" role="status"></p>
+</form>
+<noscript><p>The form needs JavaScript. Please email or phone us instead.</p></noscript>
+</main>
+<footer class="site-footer">
+<p>27 Cooper Row, Eastvale. Open Monday to Friday, 08:00 to 17:30.</p>
+<ul>
+<li><a href="services.html">Prices</a></li>
+<li><a href="contact.html">Book a repair</a></li>
+</ul>
+</footer>
+</body>
+</html>
+=== END PAGE ===
+
+=== PAGE: 404.html ===
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found | Spoke and Spanner</title>
+<meta name="description" content="That page is not on the Spoke and Spanner website. Head back to the home page to find repair prices, hours and contact details.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="styles.css">
+<script src="main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<a class="brand" href="index.html">Spoke and Spanner</a>
+<button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Main">
+<ul>
+<li><a href="index.html">Home</a></li>
+<li><a href="services.html">Services and prices</a></li>
+<li><a href="about.html">The workshop</a></li>
+<li><a href="contact.html">Contact</a></li>
+</ul>
+</nav>
+</header>
+<main id="main" tabindex="-1">
+<h1>Page not found</h1>
+<p>We could not find that page.</p>
+<p><a class="button" href="index.html">Go to the home page</a></p>
+</main>
+<footer class="site-footer">
+<p>27 Cooper Row, Eastvale. Open Monday to Friday, 08:00 to 17:30.</p>
+<ul>
+<li><a href="services.html">Prices</a></li>
+<li><a href="contact.html">Book a repair</a></li>
+</ul>
+</footer>
+</body>
+</html>
+=== END PAGE ===
+
+=== PAGE: styles.css ===
+:root {
+  --ink: #17202a;
+  --paper: #ffffff;
+  --tint: #eef4f2;
+  --brand: #0b5d4b;
+  --on-brand: #ffffff;
+  --danger: #9b1c1c;
+  --focus: #1d4ed8;
+  --line: #6b7c85;
+  --space: 1rem;
+  --radius: 0.5rem;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; color: var(--ink); background: var(--paper); overflow-wrap: anywhere; }
+a { color: var(--brand); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip { position: absolute; left: var(--space); top: -5rem; padding: 0.75rem var(--space); background: var(--paper); }
+.skip:focus { top: var(--space); z-index: 2; }
+.site-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space); padding: var(--space); background: var(--tint); }
+.brand { display: inline-block; padding: 0.5rem 0; font-weight: 700; }
+nav ul, .site-footer ul { display: flex; flex-wrap: wrap; gap: var(--space); margin: 0; padding: 0; list-style: none; }
+nav a, .site-footer a { display: inline-block; padding: 0.5rem 0.25rem; }
+nav a[aria-current="page"] { font-weight: 700; text-decoration-thickness: 3px; }
+.menu-button { display: none; min-height: 2.75rem; padding: 0 var(--space); border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: inherit; }
+main, .site-footer { max-width: 60rem; margin: 0 auto; padding: var(--space); }
+h1 { font-size: clamp(1.75rem, 5vw, 2.75rem); line-height: 1.15; }
+.button { display: inline-block; padding: 0.75rem 1.25rem; border: 0; border-radius: var(--radius); background: var(--brand); color: var(--on-brand); font: inherit; font-weight: 600; transition: transform 0.2s ease; }
+.button:hover { transform: translateY(-2px); }
+.wheel { width: 8rem; height: 8rem; fill: none; stroke: var(--brand); stroke-width: 3; }
+.cards { display: grid; gap: var(--space); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.card { padding: var(--space); border: 1px solid var(--line); border-radius: var(--radius); }
+.price { font-size: 1.5rem; font-weight: 700; }
+.field { margin-bottom: var(--space); }
+label { display: block; font-weight: 600; }
+input, textarea { width: 100%; max-width: 32rem; min-height: 2.75rem; padding: 0.5rem; border: 1px solid var(--line); border-radius: var(--radius); font: inherit; color: var(--ink); background: var(--paper); }
+[aria-invalid="true"] { border: 2px solid var(--danger); }
+.error { margin: 0.25rem 0 0; color: var(--danger); }
+.site-footer { border-top: 1px solid var(--line); }
+@media (max-width: 40rem) {
+  .js .menu-button { display: inline-block; }
+  .js nav { display: none; width: 100%; }
+  .js nav.open { display: block; }
+  nav ul { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+=== END PAGE ===
+
+=== PAGE: main.js ===
+document.documentElement.classList.add('js');
+const button = document.querySelector('.menu-button');
+const nav = document.getElementById('site-nav');
+if (button && nav) {
+  const setOpen = (open) => { button.setAttribute('aria-expanded', String(open)); nav.classList.toggle('open', open); };
+  button.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') { setOpen(false); button.focus(); }
+  });
+}
+const form = document.getElementById('enquiry');
+if (form) {
+  const status = document.getElementById('form-status');
+  const messages = { name: 'Enter your name.', email: 'Enter an email address, like name@example.com.', message: 'Tell us what your bike needs.' };
+  const valid = (field) => {
+    const value = field.value.trim();
+    if (!value) return false;
+    return field.type !== 'email' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  };
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    status.textContent = '';
+    let first = null;
+    for (const name of Object.keys(messages)) {
+      const field = form.elements.namedItem(name);
+      const error = document.getElementById(name + '-error');
+      const ok = valid(field);
+      field.setAttribute('aria-invalid', String(!ok));
+      error.hidden = ok;
+      error.textContent = ok ? '' : messages[name];
+      if (!ok && !first) first = field;
+    }
+    if (first) { first.focus(); return; }
+    status.textContent = 'Your enquiry is complete but has not been sent: this form has no server yet. Please email or phone us.';
+  });
+}
+=== END PAGE ===
+
+=== PAGE: sitemap.xml ===
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://spokeandspanner.example/</loc></url>
+  <url><loc>https://spokeandspanner.example/services.html</loc></url>
+  <url><loc>https://spokeandspanner.example/about.html</loc></url>
+  <url><loc>https://spokeandspanner.example/contact.html</loc></url>
+</urlset>
+=== END PAGE ===
+
+=== PAGE: robots.txt ===
+User-agent: *
+Allow: /
+Sitemap: https://spokeandspanner.example/sitemap.xml
+=== END PAGE ===

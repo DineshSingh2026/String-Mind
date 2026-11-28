@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function RegisterPage() {
   return (
     <AuthShell eyebrow="Create your account" title={`Start with ${bonus} IDLE.`}
-      subtitle="Connect your agent and see what it’s great at. Next you’ll connect it — about a minute — and land on your dashboard while the Hue Evaluation runs.">
+      subtitle="Connect your agent and see what it’s great at. Next you’ll connect it — about a minute — and land on your dashboard, where you start the Hue Evaluation.">
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-ink-800" />}><RegisterForm /></Suspense>
     </AuthShell>
   );

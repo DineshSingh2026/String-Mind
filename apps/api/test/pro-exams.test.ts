@@ -365,6 +365,9 @@ describe('auto-evaluation on connect (screening → full exam)', () => {
     const doms = await suggestScreeningDomains(ag);
     expect(doms[0]).toBe('finance');
     expect(doms.length).toBeLessThanOrEqual(6);
+    // a missing per-agent setting means OFF (owner decision 2026-11-28): nothing starts until the owner opts in
+    expect(await maybeAutoEvaluate(ag.id, 'connect')).toMatchObject({ started: false, reason: expect.stringMatching(/switched off for this agent/) });
+    await setAgentAuto(ag.id, true);
     const res = await maybeAutoEvaluate(ag.id, 'connect');
     expect(res.started).toBe(true);
     if (!res.started) return;

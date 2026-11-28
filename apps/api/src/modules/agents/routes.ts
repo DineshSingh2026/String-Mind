@@ -342,8 +342,12 @@ export default async function routes(app: FastifyInstance) {
     if (perms.publicProfile && !agent.isPublic && !(await hasCompletedAssessment(id))) {
       throw unprocessable('A public profile requires at least one completed capability assessment');
     }
-    await db().update(schema.agents).set({ permissions: perms, isPublic: perms.publicProfile, updatedAt: new Date() }).where(eq(schema.agents.id, id));
-    await audit({ action: 'agent.permissions_update', targetType: 'agent', targetId: id, metadata: { permissions: perms } }, req);
+    // autoEvaluate is owned by the evaluation switch: a PUT that omits it keeps the stored value (missing = off), so
+    // saving other permissions (e.g. the public profile) never turns automatic evaluation on or off.
+    const stored = (agent.permissions as { autoEvaluate?: unknown } | null)?.autoEvaluate === true;
+    const next = { ...perms, autoEvaluate: perms.autoEvaluate ?? stored };
+    await db().update(schema.agents).set({ permissions: next, isPublic: perms.publicProfile, updatedAt: new Date() }).where(eq(schema.agents.id, id));
+    await audit({ action: 'agent.permissions_update', targetType: 'agent', targetId: id, metadata: { permissions: next } }, req);
     return loadDetail(id, a.orgId);
   });
 

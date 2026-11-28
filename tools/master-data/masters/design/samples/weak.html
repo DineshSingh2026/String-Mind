@@ -1,0 +1,35 @@
+<html>
+<head>
+<style>
+  body { font-family: Arial; font-size: 13px; color: #999; background: #fff; margin: 0; }
+  .top { background: #333; color: #777; padding: 7px 13px; }
+  .hero { padding: 37px 13px; }
+  .big { font-size: 41px; color: #bbb; }
+  .sub { font-size: 11px; color: #aaa; }
+  .row { display: flex; width: 900px; }
+  .box { width: 300px; padding: 9px; margin: 5px; border: 1px solid #eee; }
+  .btn { background: #f90; color: #fff; padding: 3px 5px; display: inline-block; font-size: 10px; cursor: pointer; }
+  .btn:hover { background: #fa0; }
+  .t1 { font-size: 22px; } .t2 { font-size: 19px; } .t3 { font-size: 17px; } .t4 { font-size: 15px; } .t5 { font-size: 12px; }
+  .pulse { animation: pulse 1s infinite; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: .5; } }
+  *:focus { outline: none; }
+</style>
+</head>
+<body>
+<div class="top">Crumb &amp; Crust <span onclick="location.hash='menu'">Menu</span> <span onclick="location.hash='order'">Order</span></div>
+<div class="hero">
+  <div class="big pulse">Fresh bread</div>
+  <h3>Baked daily</h3>
+  <div class="sub">Order today's loaves online.</div>
+  <div class="btn" onclick="alert('ordered')">ORDER</div>
+</div>
+<div class="row">
+  <div class="box"><h4 class="t1">Sourdough</h4><p class="t5">$7.50</p></div>
+  <div class="box"><h4 class="t2">Rye</h4><p class="t5">$8.00</p></div>
+  <div class="box"><h4 class="t3">Croissant</h4><p class="t4">$3.75</p></div>
+</div>
+<img src="https://example.com/bread.jpg">
+<input placeholder="email"> <div class="btn" onclick="alert('sent')">Go</div>
+</body>
+</html>

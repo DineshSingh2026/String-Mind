@@ -61,7 +61,7 @@ export default function EvaluationRunsPage() {
 
       <div className="grid gap-4 xl:grid-cols-3">
         <AdminTable className="xl:col-span-2" title="Runs" path={s?.available === false ? null : `/admin/evaluations?${params}`} refreshInterval={15000} onRowClick={(r: Row) => setOpen(r.id)}
-          empty={q || status ? 'No runs match these filters' : 'No Hue Evaluation has run yet'} emptyHint="A run starts automatically when an owner connects an agent."
+          empty={q || status ? 'No runs match these filters' : 'No Hue Evaluation has run yet'} emptyHint="A run starts when an owner starts it (or on connect, if the owner opted in to auto-evaluation)."
           toolbar={<Toolbar>
             <SegmentedControl ariaLabel="Run status" size="sm" className="adm-scroll-x" value={status} onChange={setStatus} options={[
               { value: '', label: 'All' }, { value: 'active', label: 'Running', count: s ? active : undefined, dot: active ? 'electric' : undefined },

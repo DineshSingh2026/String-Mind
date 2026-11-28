@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scorer PDF fixture</title>
+<style>
+  @page { size: A4; margin: 18mm; }
+  body { font-family: system-ui, sans-serif; color: #1b1b1f; }
+  h1 { font-size: 24px; margin: 0 0 12px; }
+  .band { height: 16px; background: linear-gradient(90deg, #ff4d6d, #ffb703, #06d6a0, #118ab2, #8338ec); margin-bottom: 16px; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: 1px solid #c9c9d1; padding: 6px 8px; text-align: left; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="band"></div>
+<h1>Certificate of Completion: Fixture course</h1>
+<p>This page only exists to test HTML to PDF rendering on the scorer worker. It has no external resources.</p>
+<table>
+  <tr><th>Field</th><th>Value</th></tr>
+  <tr><td>Checker score before training</td><td>40/100</td></tr>
+  <tr><td>Checker score after training</td><td>70/100</td></tr>
+  <tr><td>Verify</td><td>https://example.invalid/verify/FIXTURE00000</td></tr>
+</table>
+<svg width="120" height="104" viewBox="0 0 120 104" role="img" aria-label="hexagon"><polygon points="30,0 90,0 120,52 90,104 30,104 0,52" fill="#8338ec"/></svg>
+<script>
+  // Must NOT run (javaScriptEnabled: false). If it ran, the PDF would have many pages.
+  for (let i = 0; i < 300; i++) { const p = document.createElement('p'); p.textContent = 'JS RAN ' + i; document.body.appendChild(p); }
+</script>
+<img src="https://example.invalid/should-not-load.png" alt="" width="1" height="1">
+</body>
+</html>

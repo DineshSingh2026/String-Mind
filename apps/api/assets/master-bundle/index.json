@@ -1,0 +1,136 @@
+{
+  "schema": "master-bundle-index/1",
+  "masters": [
+    {
+      "id": "design",
+      "name": "UI/UX Design Master",
+      "version": "2fba8ad88a74",
+      "domainSlug": "design",
+      "file": "design.json.gz",
+      "chunks": 1958,
+      "exemplars": 6,
+      "bytes": 703638
+    },
+    {
+      "id": "prompting",
+      "name": "Prompting Master",
+      "version": "39e94cc44c38",
+      "domainSlug": "ai-ml",
+      "file": "prompting.json.gz",
+      "chunks": 748,
+      "exemplars": 6,
+      "bytes": 351547
+    },
+    {
+      "id": "backend-api",
+      "name": "Backend & API Master",
+      "version": "243d1ef24175",
+      "domainSlug": "programming",
+      "file": "backend-api.json.gz",
+      "chunks": 862,
+      "exemplars": 6,
+      "bytes": 380878
+    },
+    {
+      "id": "qa-testing",
+      "name": "QA & Testing Master",
+      "version": "db00cdb2e8d2",
+      "domainSlug": "programming",
+      "file": "qa-testing.json.gz",
+      "chunks": 615,
+      "exemplars": 6,
+      "bytes": 318119
+    },
+    {
+      "id": "frontend-eng",
+      "name": "Frontend Engineering Master",
+      "version": "5f4ad07e0407",
+      "domainSlug": "programming",
+      "file": "frontend-eng.json.gz",
+      "chunks": 1508,
+      "exemplars": 6,
+      "bytes": 668865
+    },
+    {
+      "id": "research-analysis",
+      "name": "Research & Analysis Master",
+      "version": "dbb555631b34",
+      "domainSlug": "data-science",
+      "file": "research-analysis.json.gz",
+      "chunks": 785,
+      "exemplars": 6,
+      "bytes": 322394
+    },
+    {
+      "id": "product-management",
+      "name": "Product Management Master",
+      "version": "1c9777325727",
+      "domainSlug": "product-management-entrepreneurship",
+      "file": "product-management.json.gz",
+      "chunks": 1066,
+      "exemplars": 6,
+      "bytes": 432531
+    },
+    {
+      "id": "marketing-seo",
+      "name": "Marketing & SEO Master",
+      "version": "ac957aa5395b",
+      "domainSlug": "marketing",
+      "file": "marketing-seo.json.gz",
+      "chunks": 1046,
+      "exemplars": 6,
+      "bytes": 437948
+    },
+    {
+      "id": "game-building",
+      "name": "Game Building Master",
+      "version": "e511e3504f88",
+      "domainSlug": "game-development-simulation",
+      "file": "game-building.json.gz",
+      "chunks": 929,
+      "exemplars": 6,
+      "bytes": 427979
+    },
+    {
+      "id": "script-writing",
+      "name": "Script Writing Master",
+      "version": "bd155f60de3f",
+      "domainSlug": "content",
+      "file": "script-writing.json.gz",
+      "chunks": 35,
+      "exemplars": 6,
+      "bytes": 39797
+    },
+    {
+      "id": "content-creation",
+      "name": "Content Creation Master",
+      "version": "1237b359d3f3",
+      "domainSlug": "content",
+      "file": "content-creation.json.gz",
+      "chunks": 301,
+      "exemplars": 6,
+      "bytes": 146971
+    },
+    {
+      "id": "image-prompting",
+      "name": "Image Prompting Master",
+      "version": "b838124814d6",
+      "domainSlug": "design",
+      "file": "image-prompting.json.gz",
+      "chunks": 114,
+      "exemplars": 6,
+      "bytes": 86306
+    },
+    {
+      "id": "web-development",
+      "name": "Web Development Master",
+      "version": "d7fad79e4a95",
+      "domainSlug": "programming",
+      "file": "web-development.json.gz",
+      "chunks": 1822,
+      "exemplars": 6,
+      "bytes": 598572
+    }
+  ],
+  "refusedDocs": []
+}

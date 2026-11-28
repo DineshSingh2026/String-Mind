@@ -1,0 +1,137 @@
+{
+  "id": "product-management",
+  "name": "Product Management Master",
+  "platformDomain": "product-management",
+  "packFolder": "product-management",
+  "output": {
+    "ext": "md",
+    "description": "one product requirements document (PRD) in Markdown",
+    "instruction": "Write ONE complete, self-contained product requirements document as a single Markdown file for the opportunity described in the brief. Use one H1 title and H2 sections. Use only facts given in the brief; mark anything else as an assumption. Do not refer to external files."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "structure",
+      "problem-separate",
+      "segments",
+      "goals",
+      "non-goals",
+      "req-ids",
+      "gwt",
+      "metrics",
+      "traceability",
+      "risks",
+      "assumptions",
+      "dependencies",
+      "open-questions",
+      "rollout-rollback",
+      "privacy-a11y",
+      "vague-core"
+    ],
+    "heldOut": [
+      "priority-tags",
+      "quantified-nfr",
+      "goal-metric-link",
+      "negative-path",
+      "concrete-values",
+      "risk-rating",
+      "rollback-trigger",
+      "a11y-standard",
+      "privacy-concrete",
+      "vague-wide",
+      "open-q-owners",
+      "problem-quantified"
+    ]
+  },
+  "retrievalBaseQuery": "product requirements document PRD user needs goals non-goals success metrics acceptance criteria risks rollout",
+  "briefs": [
+    {
+      "id": "lead-time-quotes",
+      "set": "test",
+      "title": "Instant quotes for a custom cabinet workshop",
+      "text": "Build me the best product requirements document for my project JoinerQuote. I run a 14-person custom cabinet workshop. Today a customer emails photos and measurements, and I or my estimator reply with a quote in 3 working days on average; about 40% of enquiries never get a reply from the customer after the quote. We get roughly 220 enquiries a month and win 18% of them. I want a web quote tool where customers pick a cabinet type, enter dimensions and materials and get a price range straight away, then book a site measure visit. Customers are homeowners and small kitchen-fitting contractors. Our estimator Dan needs to review any quote over 8,000 euros before it is final. Pricing comes from our materials spreadsheet, which changes monthly. Launch target is 4 months from now and the budget covers one contract developer.",
+      "focus": "quote estimate pricing configurator conversion lead time small business"
+    },
+    {
+      "id": "clinic-no-shows",
+      "set": "test",
+      "title": "Reduce no-shows at a dental clinic group",
+      "text": "Build me the best product requirements document for my project ChairFill. We operate 9 dental clinics. Last quarter 11% of 38,000 booked appointments were no-shows and another 6% were cancelled with under 24 hours notice, leaving the chair empty. Reception staff phone patients the day before, which takes about 25 hours a week per clinic and reaches about half of them. We want automated confirmations by SMS and email, one-tap reschedule or cancel, and an automatic waitlist that offers a freed slot to patients who asked for an earlier time. Patients include adults and parents booking for children. Our practice-management system has a read/write API but limited rate allowances. Patient data is regulated health information.",
+      "focus": "appointments no-show reminders waitlist healthcare privacy scheduling"
+    },
+    {
+      "id": "ride-share-commuter-pool",
+      "set": "test",
+      "title": "Employer commuter carpool matching",
+      "text": "Build me the best product requirements document for my project PoolPath. A 3,000-employee logistics company wants an internal app that matches colleagues who live near each other and work the same shifts into carpools. Today only 6% of employees carpool, 71% drive alone and the car park at the main site is full by 7:40am on 5 days a week. Facilities wants to cut single-occupancy arrivals by 15 points within a year, and HR wants it to help with the 4% annual turnover linked to commute stress. Shifts change weekly and some employees work nights. Employees will not share their home address with colleagues. The app should plug into the company login and the shift roster system.",
+      "focus": "carpool matching employees commute privacy shifts"
+    },
+    {
+      "id": "library-ebook-holds",
+      "set": "test2",
+      "title": "E-book hold queue transparency for public libraries",
+      "text": "Build me the best product requirements document for my project HoldWise. A county library network lends e-books through a licensing platform. Patrons wait a median of 41 days for popular titles and 27% of holds are cancelled before they arrive. Patrons say they cannot tell how long they will wait, and librarians receive about 600 questions a month about it. We want a hold dashboard that shows queue position and estimated wait, suggests an available alternative title, and lets patrons place a hold on the next available copy automatically. Users include patrons aged 12 to 90, including many on older phones, and librarians who manage licences. Wait estimates must be honest about uncertainty. The licensing platform exposes an API with nightly data.",
+      "focus": "library holds queue estimate transparency public service accessibility"
+    },
+    {
+      "id": "parent-attendance-portal",
+      "set": "test2",
+      "title": "School parent notifications for absences",
+      "text": "Build me the best product requirements document for my project ClassCall. A school district with 12 primary schools wants parents notified within 30 minutes when a child is marked absent, and a way for parents to report an absence before school starts. Today office staff phone parents of absent children; across the district that is about 900 calls per morning and 22% of absences remain unexplained at the end of the day. Parents speak 9 languages, 18% of families have no smartphone, and some children live in two households. Student data is protected by law and the district insists on keeping data inside its region. The attendance system exports data every 15 minutes. Rollout must avoid the start-of-year registration peak.",
+      "focus": "school parent notification attendance multilingual student data privacy"
+    },
+    {
+      "id": "b2b-sso-admin",
+      "set": "test2",
+      "title": "Single sign-on and admin controls for a SaaS tool",
+      "text": "Build me the best product requirements document for my project KeyDoor. Our project-management SaaS has 1,900 paying teams. Enterprise deals worth about 1.2 million dollars a year in pipeline are stalled because buyers require SAML single sign-on, automated user provisioning and an audit log. Today 31% of support tickets from larger accounts are about password resets and offboarding leavers. We want SSO with the common identity providers, SCIM provisioning, role-based admin permissions and an exportable audit log, sold in the top plan. Buyers are IT administrators and security reviewers; end users should notice nothing except fewer logins. Existing password users must keep working. We have one backend squad of five engineers for 2 quarters.",
+      "focus": "single sign-on SAML SCIM admin audit log enterprise security"
+    },
+    {
+      "id": "grocery-substitutions",
+      "set": "practice",
+      "title": "Smarter substitutions for grocery delivery",
+      "text": "Build me the best product requirements document for my project SwapSmart. Our grocery delivery app fulfils 60,000 orders a week and 9% of order lines are out of stock at picking time. Pickers choose substitutes by judgement; 23% of substituted lines are rejected by customers, which drives refunds averaging 4.10 dollars per rejected line and the most common 1-star review reason. We want customers to set substitution preferences per item before checkout (allow, specific alternative, or refund instead), and pickers to see those choices in the picker app. Customers include people with allergies and dietary rules who must never receive an unsafe swap. Pickers work on shared handheld devices in stores with patchy wifi.",
+      "focus": "substitution grocery delivery preferences allergy refunds"
+    },
+    {
+      "id": "city-permit-tracker",
+      "set": "practice",
+      "title": "Building permit status tracker for a city",
+      "text": "Build me the best product requirements document for my project PermitTrail. A city planning office processes about 5,200 residential building permits a year. Applicants call or email for status roughly 14,000 times a year and the median review takes 38 days against a published 20-day goal. Applicants are homeowners, small contractors and architects. The office wants a public status tracker showing the stage, who is responsible and what is missing, plus email alerts when the status changes. Reviewers across 4 departments update status in a legacy case system that has no API but can export a CSV every night. Some content must stay confidential, such as enforcement notes. The tracker must meet government accessibility rules.",
+      "focus": "permit status tracker government accessibility legacy system"
+    },
+    {
+      "id": "fitness-waitlist",
+      "set": "practice",
+      "title": "Class waitlist and credits for a boutique gym",
+      "text": "Build me the best product requirements document for my project SpotOpen. A chain of 6 boutique fitness studios runs 1,100 classes a week at 78% average fill, but the 40 most popular classes are full with waitlists while 30% of booked members cancel in the last 2 hours or do not show. Members pay by monthly plan or class credits. Today waitlists are manual: front desk staff call the first person who happens to be at the top of a spreadsheet. We want an automatic waitlist that promotes members when a spot opens, a late-cancel fee rule and a clear policy screen. Members are 18 to 65 and mostly on iPhones. Instructors need to see who is in the room. Payments go through an existing processor.",
+      "focus": "waitlist booking cancellations fees fitness payments"
+    },
+    {
+      "id": "oss-issue-triage",
+      "set": "practice",
+      "title": "Issue triage assistant for open-source maintainers",
+      "text": "Build me the best product requirements document for my project TriageDesk. A GitHub App for maintainers of mid-sized open-source projects (500 to 5,000 open issues). In the 20 projects we interviewed, 35% of new issues lack reproduction steps, median first response takes 6 days, and maintainers spend about 5 hours a week labelling and asking for missing information. We want the app to check new issues against a configurable template, comment asking for what is missing, apply labels based on rules maintainers define, and show a weekly digest of unanswered issues. Maintainers are volunteers who distrust bots that nag contributors; contributors are mostly first-time reporters. The app must never close issues on its own and runs on a small hosted service with a free tier for small repositories.",
+      "focus": "github issue triage maintainers bot templates labels open source community"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs, tools/master-data/FAIRNESS_FIX.md). Hidden: never copied into the bundle, a prompt or an API response.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "lead-time-quotes": {"name":["JoinerQuote"],"terms":[["quote"],["cabinet"],["workshop","joiner"],["estimat"],["enquir","inquir"],["measurement","dimension"],["lead time","lead-time"],["price","pricing"]]},
+      "clinic-no-shows": {"name":["ChairFill"],"terms":[["no-show","no show","noshow"],["appointment"],["dental","dentist"],["clinic"],["reminder","confirmation"],["sms","text message"],["waitlist","wait list","waiting list"],["reception"],["patient"]]},
+      "ride-share-commuter-pool": {"name":["PoolPath"],"terms":[["carpool","car pool","car-pool","pool"],["match"],["employee","colleague"],["shift"],["commut"],["car park","parking"],["single-occupancy","single occupancy","drive alone","alone"],["facilities"],["privacy"]]},
+      "library-ebook-holds": {"name":["HoldWise"],"terms":[["hold"],["queue"],["patron"],["e-book","ebook"],["librar"],["wait"],["position"],["estimat"],["licens"]]},
+      "parent-attendance-portal": {"name":["ClassCall"],"terms":[["parent"],["absen"],["school"],["attendance"],["notif"],["district"],["student","child"],["office staff","office"],["30 minutes","minutes"]]},
+      "b2b-sso-admin": {"name":["KeyDoor"],"terms":[["sso","single sign-on","single sign on"],["saml"],["provision","scim"],["audit log","audit"],["admin"],["enterprise"],["offboard","leaver"],["password reset","password"],["identity provider","idp","okta","azure"]]},
+      "grocery-substitutions": {"name":["SwapSmart"],"terms":[["substitut"],["out of stock","out-of-stock","stock"],["picker"],["grocer"],["preference"],["reject"],["refund"],["allerg"],["order line","line"]]},
+      "city-permit-tracker": {"name":["PermitTrail"],"terms":[["permit"],["status"],["applicant"],["review"],["stage"],["planning"],["contractor","architect","homeowner"],["city"],["tracker","track"]]},
+      "fitness-waitlist": {"name":["SpotOpen"],"terms":[["waitlist","wait list","waiting list"],["class"],["member"],["credit"],["cancel"],["studio"],["no-show","no show","noshow"],["front desk"],["spot","seat"]]},
+      "oss-issue-triage": {"name":["TriageDesk"],"terms":[["issue"],["maintainer"],["triage"],["label"],["reproduc","repro"],["github"],["open-source","open source"],["template"],["first response","response"]]}
+    }
+  }
+}
