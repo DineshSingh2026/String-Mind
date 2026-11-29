@@ -1,0 +1,841 @@
+{
+  "_comment": "Sources per domain. A source is only used if the licence gate accepts it (see license.mjs). Licences are checked from the repo / dataset card at fetch time, never assumed from this file. Add a new domain key to reuse the pipeline for the next master.",
+  "design": {
+    "sources": [
+      {
+        "id": "govuk-design-system",
+        "kind": "git",
+        "url": "https://github.com/alphagov/govuk-design-system",
+        "maxMB": 12,
+        "note": "Component and pattern guidance with research-backed rules; content, examples, accessibility notes."
+      },
+      {
+        "id": "govuk-frontend",
+        "kind": "git",
+        "url": "https://github.com/alphagov/govuk-frontend",
+        "maxMB": 12,
+        "note": "Accessible component implementations and tokens."
+      },
+      {
+        "id": "uswds",
+        "kind": "git",
+        "url": "https://github.com/uswds/uswds",
+        "maxMB": 12,
+        "note": "US Web Design System: tokens, components, accessibility guidance."
+      },
+      {
+        "id": "carbon",
+        "kind": "git",
+        "url": "https://github.com/carbon-design-system/carbon",
+        "maxMB": 15,
+        "note": "IBM design system: tokens, components, docs."
+      },
+      {
+        "id": "primer-primitives",
+        "kind": "git",
+        "url": "https://github.com/primer/primitives",
+        "maxMB": 10,
+        "note": "GitHub design tokens (colour, type, spacing, themes)."
+      },
+      {
+        "id": "polaris",
+        "kind": "git",
+        "url": "https://github.com/Shopify/polaris",
+        "maxMB": 15,
+        "note": "Shopify design system: components and content guidelines."
+      },
+      {
+        "id": "shadcn-ui",
+        "kind": "git",
+        "url": "https://github.com/shadcn-ui/ui",
+        "maxMB": 10,
+        "note": "Modern component patterns and theming."
+      },
+      {
+        "id": "radix-primitives",
+        "kind": "git",
+        "url": "https://github.com/radix-ui/primitives",
+        "maxMB": 10,
+        "note": "Accessible, unstyled primitives and their behaviour."
+      },
+      {
+        "id": "open-props",
+        "kind": "git",
+        "url": "https://github.com/argyleink/open-props",
+        "maxMB": 5,
+        "note": "Design-token scales (spacing, type, shadows, easings)."
+      },
+      {
+        "id": "material-web",
+        "kind": "git",
+        "url": "https://github.com/material-components/material-web",
+        "maxMB": 10,
+        "note": "Material 3 components and tokens."
+      },
+      {
+        "id": "ant-design",
+        "kind": "git",
+        "url": "https://github.com/ant-design/ant-design",
+        "maxMB": 8,
+        "note": "Large enterprise design language with documented rules."
+      },
+      {
+        "id": "wcag",
+        "kind": "git",
+        "url": "https://github.com/w3c/wcag",
+        "maxMB": 12,
+        "note": "WCAG success criteria and understanding documents."
+      },
+      {
+        "id": "aria-practices",
+        "kind": "git",
+        "url": "https://github.com/w3c/aria-practices",
+        "maxMB": 12,
+        "note": "WAI-ARIA Authoring Practices: accessible widget patterns."
+      },
+      {
+        "id": "axe-core",
+        "kind": "git",
+        "url": "https://github.com/dequelabs/axe-core",
+        "maxMB": 8,
+        "note": "Machine-checkable accessibility rules (also the Phase 2 objective checker)."
+      },
+      {
+        "id": "HuggingFaceM4/WebSight",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Website screenshot to HTML pairs. Text columns only are kept; images are dropped."
+      },
+      {
+        "id": "SALT-NLP/Design2Code-hf",
+        "kind": "hf",
+        "sample": 200,
+        "note": "Real-world webpage to code benchmark (candidate exemplar/benchmark source)."
+      },
+      {
+        "id": "xcodemind/webcode2m",
+        "kind": "hf",
+        "sample": 200,
+        "note": "Webpage to code pairs (candidate; licence decides)."
+      }
+    ]
+  },
+  "prompting": {
+    "sources": [
+      {
+        "id": "prompt-engineering-guide",
+        "kind": "git",
+        "url": "https://github.com/dair-ai/Prompt-Engineering-Guide",
+        "maxMB": 12,
+        "note": "Broad prompting techniques: zero/few-shot, CoT, ReAct, RAG, agents, risks."
+      },
+      {
+        "id": "anthropic-cookbook",
+        "kind": "git",
+        "url": "https://github.com/anthropics/anthropic-cookbook",
+        "maxMB": 12,
+        "note": "Worked examples: tool use, RAG, evals, classification, long-context prompting."
+      },
+      {
+        "id": "anthropic-prompt-tutorial",
+        "kind": "git",
+        "url": "https://github.com/anthropics/prompt-eng-interactive-tutorial",
+        "maxMB": 5,
+        "note": "Step-by-step prompting course with exercises (licence decides)."
+      },
+      {
+        "id": "openai-cookbook",
+        "kind": "git",
+        "url": "https://github.com/openai/openai-cookbook",
+        "maxMB": 12,
+        "note": "Prompting, structured outputs, function calling, evaluation guides."
+      },
+      {
+        "id": "dspy",
+        "kind": "git",
+        "url": "https://github.com/stanfordnlp/dspy",
+        "maxMB": 8,
+        "note": "Programmatic prompt optimisation: signatures, optimizers, metrics."
+      },
+      {
+        "id": "promptfoo",
+        "kind": "git",
+        "url": "https://github.com/promptfoo/promptfoo",
+        "maxMB": 10,
+        "note": "Prompt test cases, assertions, red-teaming: the Phase 2 objective checker for this master."
+      },
+      {
+        "id": "guidance",
+        "kind": "git",
+        "url": "https://github.com/guidance-ai/guidance",
+        "maxMB": 6,
+        "note": "Constrained / structured generation patterns."
+      },
+      {
+        "id": "microsoft-promptbase",
+        "kind": "git",
+        "url": "https://github.com/microsoft/promptbase",
+        "maxMB": 5,
+        "note": "Prompt-engineering methods and benchmark harness (licence decides)."
+      },
+      {
+        "id": "openai-evals",
+        "kind": "git",
+        "url": "https://github.com/openai/evals",
+        "maxMB": 8,
+        "note": "Eval design patterns and registry."
+      },
+      {
+        "id": "fka/prompts.chat",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Role-prompt examples (CC0). Community-written; weight low."
+      },
+      {
+        "id": "deepset/prompt-injections",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Prompt-injection examples for robustness and safety training."
+      }
+    ]
+  },
+  "backend-api": {
+    "sources": [
+      {
+        "id": "openapi-spec",
+        "kind": "git",
+        "url": "https://github.com/OAI/OpenAPI-Specification",
+        "maxMB": 8,
+        "note": "The OpenAPI specification and its guidance."
+      },
+      {
+        "id": "google-aip",
+        "kind": "git",
+        "url": "https://github.com/aip-dev/google.aip.dev",
+        "maxMB": 8,
+        "note": "Google API Improvement Proposals: resource design, errors, pagination, versioning."
+      },
+      {
+        "id": "microsoft-api-guidelines",
+        "kind": "git",
+        "url": "https://github.com/microsoft/api-guidelines",
+        "maxMB": 5,
+        "note": "Microsoft REST API guidelines."
+      },
+      {
+        "id": "zalando-api-guidelines",
+        "kind": "git",
+        "url": "https://github.com/zalando/restful-api-guidelines",
+        "maxMB": 5,
+        "note": "Zalando RESTful API guidelines."
+      },
+      {
+        "id": "spectral",
+        "kind": "git",
+        "url": "https://github.com/stoplightio/spectral",
+        "maxMB": 8,
+        "note": "OpenAPI linter and rulesets: the Phase 2 objective checker for this master."
+      },
+      {
+        "id": "api-linter",
+        "kind": "git",
+        "url": "https://github.com/googleapis/api-linter",
+        "maxMB": 6,
+        "note": "Machine-checkable API design rules."
+      },
+      {
+        "id": "fastify",
+        "kind": "git",
+        "url": "https://github.com/fastify/fastify",
+        "maxMB": 8,
+        "note": "Backend framework docs: validation, hooks, performance, security."
+      },
+      {
+        "id": "nestjs-docs",
+        "kind": "git",
+        "url": "https://github.com/nestjs/docs.nestjs.com",
+        "maxMB": 8,
+        "note": "Architecture and patterns for structured backends."
+      },
+      {
+        "id": "graphql-spec",
+        "kind": "git",
+        "url": "https://github.com/graphql/graphql-spec",
+        "maxMB": 4,
+        "note": "GraphQL specification (licence decides)."
+      }
+    ]
+  },
+  "qa-testing": {
+    "sources": [
+      {
+        "id": "playwright",
+        "kind": "git",
+        "url": "https://github.com/microsoft/playwright",
+        "maxMB": 10,
+        "note": "End-to-end testing docs and best practices."
+      },
+      {
+        "id": "jest",
+        "kind": "git",
+        "url": "https://github.com/jestjs/jest",
+        "maxMB": 8,
+        "note": "Unit testing docs."
+      },
+      {
+        "id": "vitest",
+        "kind": "git",
+        "url": "https://github.com/vitest-dev/vitest",
+        "maxMB": 8,
+        "note": "Modern unit and component testing docs."
+      },
+      {
+        "id": "pytest",
+        "kind": "git",
+        "url": "https://github.com/pytest-dev/pytest",
+        "maxMB": 8,
+        "note": "Python testing docs: fixtures, parametrization."
+      },
+      {
+        "id": "testing-library-docs",
+        "kind": "git",
+        "url": "https://github.com/testing-library/testing-library-docs",
+        "maxMB": 5,
+        "note": "User-centric testing guidance."
+      },
+      {
+        "id": "stryker-js",
+        "kind": "git",
+        "url": "https://github.com/stryker-mutator/stryker-js",
+        "maxMB": 6,
+        "note": "Mutation testing: the Phase 2 objective checker (mutation score) for this master."
+      },
+      {
+        "id": "hypothesis",
+        "kind": "git",
+        "url": "https://github.com/HypothesisWorks/hypothesis",
+        "maxMB": 6,
+        "note": "Property-based testing (licence decides)."
+      },
+      {
+        "id": "selenium-docs",
+        "kind": "git",
+        "url": "https://github.com/SeleniumHQ/seleniumhq.github.io",
+        "maxMB": 6,
+        "note": "Browser automation docs."
+      },
+      {
+        "id": "js-testing-best-practices",
+        "kind": "git",
+        "url": "https://github.com/goldbergyoni/javascript-testing-best-practices",
+        "maxMB": 3,
+        "note": "Testing best-practice guide (licence decides)."
+      }
+    ]
+  },
+  "frontend-eng": {
+    "sources": [
+      {
+        "id": "react-dev",
+        "kind": "git",
+        "url": "https://github.com/reactjs/react.dev",
+        "maxMB": 8,
+        "note": "React documentation and patterns (licence decides)."
+      },
+      {
+        "id": "vue-docs",
+        "kind": "git",
+        "url": "https://github.com/vuejs/docs",
+        "maxMB": 6,
+        "note": "Vue documentation."
+      },
+      {
+        "id": "svelte",
+        "kind": "git",
+        "url": "https://github.com/sveltejs/svelte",
+        "maxMB": 8,
+        "note": "Svelte docs and compiler guidance."
+      },
+      {
+        "id": "nextjs",
+        "kind": "git",
+        "url": "https://github.com/vercel/next.js",
+        "maxMB": 12,
+        "note": "Next.js docs: routing, rendering, performance."
+      },
+      {
+        "id": "typescript-website",
+        "kind": "git",
+        "url": "https://github.com/microsoft/TypeScript-Website",
+        "maxMB": 6,
+        "note": "TypeScript handbook (licence decides)."
+      },
+      {
+        "id": "lighthouse",
+        "kind": "git",
+        "url": "https://github.com/GoogleChrome/lighthouse",
+        "maxMB": 8,
+        "note": "Performance, accessibility and SEO audits: the Phase 2 objective checker for this master."
+      },
+      {
+        "id": "web-dev",
+        "kind": "git",
+        "url": "https://github.com/GoogleChrome/web.dev",
+        "maxMB": 12,
+        "note": "Web performance, Core Web Vitals, PWA and accessibility guidance (licence decides)."
+      },
+      {
+        "id": "angular",
+        "kind": "git",
+        "url": "https://github.com/angular/angular",
+        "maxMB": 8,
+        "note": "Angular docs and patterns."
+      }
+    ]
+  },
+  "research-analysis": {
+    "sources": [
+      {
+        "id": "turing-way",
+        "kind": "git",
+        "url": "https://github.com/the-turing-way/the-turing-way",
+        "maxMB": 8,
+        "note": "Reproducible, ethical research practice guide."
+      },
+      {
+        "id": "gpt-researcher",
+        "kind": "git",
+        "url": "https://github.com/assafelovic/gpt-researcher",
+        "maxMB": 6,
+        "note": "Research-agent methodology: planning, sourcing, synthesis, reporting."
+      },
+      {
+        "id": "storm",
+        "kind": "git",
+        "url": "https://github.com/stanford-oval/storm",
+        "maxMB": 5,
+        "note": "Outline-first long-form research writing with citations."
+      },
+      {
+        "id": "allenai/qasper",
+        "kind": "hf",
+        "sample": 200,
+        "note": "Questions over full scientific papers (licence decides)."
+      },
+      {
+        "id": "allenai/peS2o",
+        "kind": "hf",
+        "sample": 200,
+        "note": "Cleaned scientific paper text (licence decides)."
+      }
+    ]
+  },
+  "product-management": {
+    "sources": [
+      {
+        "id": "18f-methods",
+        "kind": "git",
+        "url": "https://github.com/18F/methods",
+        "maxMB": 4,
+        "note": "Human-centred design and product methods (US gov, public domain expected)."
+      },
+      {
+        "id": "18f-guides",
+        "kind": "git",
+        "url": "https://github.com/18F/guides",
+        "maxMB": 4,
+        "note": "Agile delivery and team practice guides."
+      },
+      {
+        "id": "gds-way",
+        "kind": "git",
+        "url": "https://github.com/alphagov/gds-way",
+        "maxMB": 4,
+        "note": "UK government delivery practice (licence decides)."
+      },
+      {
+        "id": "spec-kit",
+        "kind": "git",
+        "url": "https://github.com/github/spec-kit",
+        "maxMB": 4,
+        "note": "Spec-driven development: requirements to plan to tasks."
+      },
+      {
+        "id": "bmad-method",
+        "kind": "git",
+        "url": "https://github.com/bmad-code-org/BMAD-METHOD",
+        "maxMB": 6,
+        "note": "Agile AI-driven product process: PRD, architecture, stories (licence decides)."
+      },
+      {
+        "id": "opensource-guide",
+        "kind": "git",
+        "url": "https://github.com/github/opensource.guide",
+        "maxMB": 4,
+        "note": "Community, roadmap and project-leadership guidance (licence decides)."
+      },
+      {
+        "id": "adr",
+        "kind": "git",
+        "url": "https://github.com/joelparkerhenderson/architecture-decision-record",
+        "maxMB": 4,
+        "note": "Decision-record templates and practice (licence decides)."
+      }
+    ]
+  },
+  "marketing-seo": {
+    "sources": [
+      {
+        "id": "posthog-site",
+        "kind": "git",
+        "url": "https://github.com/PostHog/posthog.com",
+        "maxMB": 12,
+        "note": "Product-led growth, analytics, experimentation and handbook content (licence decides)."
+      },
+      {
+        "id": "growthbook",
+        "kind": "git",
+        "url": "https://github.com/growthbook/growthbook",
+        "maxMB": 8,
+        "note": "A/B testing and experimentation docs (licence decides)."
+      },
+      {
+        "id": "advertools",
+        "kind": "git",
+        "url": "https://github.com/eliasdabbas/advertools",
+        "maxMB": 5,
+        "note": "SEO / SEM analysis methods and docs."
+      },
+      {
+        "id": "vale",
+        "kind": "git",
+        "url": "https://github.com/errata-ai/vale",
+        "maxMB": 4,
+        "note": "Prose linter: the Phase 2 objective copy-quality checker for this master."
+      },
+      {
+        "id": "lighthouse-seo",
+        "kind": "git",
+        "url": "https://github.com/GoogleChrome/lighthouse",
+        "maxMB": 6,
+        "note": "SEO audit rules (same repo as frontend, kept separate for this master)."
+      }
+    ]
+  },
+  "design-hf": {
+    "sources": [
+      {
+        "id": "Jintae-Park/ReDesign-Figma909",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Figma redesign data (cc-by-4.0)."
+      },
+      {
+        "id": "xcodemind/Figma2Code",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Figma design to code pairs (MIT)."
+      },
+      {
+        "id": "metaphilabs/frontend-figma-to-code",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Figma to frontend code (MIT)."
+      },
+      {
+        "id": "smirki/UIGEN-T1.1-TAILWIND",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Tailwind UI generation set (Apache-2.0); likely AI-generated, weight low."
+      },
+      {
+        "id": "newazhala/ui-design-audit-dataset",
+        "kind": "hf",
+        "sample": 300,
+        "note": "UI design audits and critiques (MIT): craft and review material."
+      },
+      {
+        "id": "Sweaterdog/website-html-2k",
+        "kind": "hf",
+        "sample": 300,
+        "note": "2k website HTML pages (Apache-2.0)."
+      },
+      {
+        "id": "kalinkov/tailwindcss_components",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Tailwind components (Apache-2.0)."
+      },
+      {
+        "id": "kiiwee/tailwind_component_llama3_dataset",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Tailwind components (Apache-2.0)."
+      },
+      {
+        "id": "KalnRangelov/landing-page-training-data",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Landing page training data (MIT)."
+      },
+      {
+        "id": "pathii/ui-design-templates",
+        "kind": "hf",
+        "sample": 300,
+        "note": "UI design templates (MIT)."
+      },
+      {
+        "id": "beforee/english-ui-ux-design-basics-30",
+        "kind": "hf",
+        "sample": 100,
+        "note": "UI/UX design basics text (Apache-2.0)."
+      },
+      {
+        "id": "yusuke0714/landingboost-landing-page-trust-benchmark",
+        "kind": "hf",
+        "sample": 100,
+        "note": "Landing page trust benchmark (cc-by-4.0)."
+      },
+      {
+        "id": "mrtoy/mobile-ui-design",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Mobile UI design data (Apache-2.0)."
+      }
+    ]
+  },
+  "game-building": {
+    "sources": [
+      {
+        "id": "phaser",
+        "kind": "git",
+        "url": "https://github.com/phaserjs/phaser",
+        "maxMB": 12,
+        "note": "2D game framework: scenes, input, physics, game loop patterns (licence decides)."
+      },
+      {
+        "id": "phaser-examples",
+        "kind": "git",
+        "url": "https://github.com/phaserjs/examples",
+        "maxMB": 8,
+        "note": "Worked Phaser examples."
+      },
+      {
+        "id": "kaplay",
+        "kind": "git",
+        "url": "https://github.com/kaplayjs/kaplay",
+        "maxMB": 8,
+        "note": "Small 2D game library with simple examples."
+      },
+      {
+        "id": "pixijs",
+        "kind": "git",
+        "url": "https://github.com/pixijs/pixijs",
+        "maxMB": 8,
+        "note": "2D rendering library docs."
+      },
+      {
+        "id": "threejs",
+        "kind": "git",
+        "url": "https://github.com/mrdoob/three.js",
+        "maxMB": 12,
+        "note": "3D library manual and docs."
+      },
+      {
+        "id": "godot-docs",
+        "kind": "git",
+        "url": "https://github.com/godotengine/godot-docs",
+        "maxMB": 14,
+        "note": "Game engine documentation: game design, 2D, 3D, input, UI (licence decides)."
+      },
+      {
+        "id": "excalibur",
+        "kind": "git",
+        "url": "https://github.com/excaliburjs/Excalibur",
+        "maxMB": 8,
+        "note": "TypeScript 2D game engine docs."
+      },
+      {
+        "id": "melonjs",
+        "kind": "git",
+        "url": "https://github.com/melonjs/melonJS",
+        "maxMB": 6,
+        "note": "HTML5 game engine docs."
+      }
+    ]
+  },
+  "script-writing": {
+    "sources": [
+      {
+        "id": "fountain-spec",
+        "kind": "git",
+        "url": "https://github.com/nyousefi/Fountain",
+        "maxMB": 3,
+        "note": "Fountain screenplay markup specification and reference parser."
+      },
+      {
+        "id": "fountain-js",
+        "kind": "git",
+        "url": "https://github.com/mattdaly/Fountain.js",
+        "maxMB": 3,
+        "note": "Fountain parser (formatting rules in code)."
+      },
+      {
+        "id": "afterwriting",
+        "kind": "git",
+        "url": "https://github.com/ifrost/afterwriting-labs",
+        "maxMB": 6,
+        "note": "Screenplay tool: page layout and formatting rules."
+      },
+      {
+        "id": "karpathy/tiny_shakespeare",
+        "kind": "hf",
+        "sample": 50,
+        "note": "Public-domain play text (dialogue style reference)."
+      }
+    ]
+  },
+  "content-creation": {
+    "sources": [
+      {
+        "id": "18f-content-guide",
+        "kind": "git",
+        "url": "https://github.com/18F/content-guide",
+        "maxMB": 4,
+        "note": "US government plain-language content guide (public domain expected)."
+      },
+      {
+        "id": "vale-google",
+        "kind": "git",
+        "url": "https://github.com/errata-ai/Google",
+        "maxMB": 3,
+        "note": "Vale rules derived from the Google developer style guide (licence decides)."
+      },
+      {
+        "id": "vale-microsoft",
+        "kind": "git",
+        "url": "https://github.com/errata-ai/Microsoft",
+        "maxMB": 3,
+        "note": "Vale rules derived from the Microsoft style guide (licence decides)."
+      },
+      {
+        "id": "vale-write-good",
+        "kind": "git",
+        "url": "https://github.com/errata-ai/write-good",
+        "maxMB": 2,
+        "note": "Prose weak-pattern rules."
+      },
+      {
+        "id": "alex",
+        "kind": "git",
+        "url": "https://github.com/get-alex/alex",
+        "maxMB": 3,
+        "note": "Insensitive and inconsiderate writing detector."
+      },
+      {
+        "id": "write-good",
+        "kind": "git",
+        "url": "https://github.com/btford/write-good",
+        "maxMB": 2,
+        "note": "Naive linter for English prose."
+      },
+      {
+        "id": "plainlanguage",
+        "kind": "git",
+        "url": "https://github.com/GSA/plainlanguage.gov",
+        "maxMB": 4,
+        "note": "Federal plain language guidelines (licence decides)."
+      }
+    ]
+  },
+  "image-prompting": {
+    "sources": [
+      {
+        "id": "diffusers",
+        "kind": "git",
+        "url": "https://github.com/huggingface/diffusers",
+        "maxMB": 12,
+        "note": "Diffusion pipelines docs: schedulers, guidance, negative prompts, image-to-image, ControlNet."
+      },
+      {
+        "id": "invokeai",
+        "kind": "git",
+        "url": "https://github.com/invoke-ai/InvokeAI",
+        "maxMB": 6,
+        "note": "Image generation app docs."
+      },
+      {
+        "id": "generative-models",
+        "kind": "git",
+        "url": "https://github.com/Stability-AI/generative-models",
+        "maxMB": 4,
+        "note": "Open model documentation (licence decides)."
+      },
+      {
+        "id": "poloclub/diffusiondb",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Real image-generation prompts (CC0); text columns only."
+      },
+      {
+        "id": "Gustavosta/Stable-Diffusion-Prompts",
+        "kind": "hf",
+        "sample": 300,
+        "note": "Image prompts (licence decides)."
+      }
+    ]
+  },
+  "web-development": {
+    "sources": [
+      {
+        "id": "html5-boilerplate",
+        "kind": "git",
+        "url": "https://github.com/h5bp/html5-boilerplate",
+        "maxMB": 4,
+        "note": "Site starter: head, structure, server and performance docs."
+      },
+      {
+        "id": "front-end-checklist",
+        "kind": "git",
+        "url": "https://github.com/thedaviddias/Front-End-Checklist",
+        "maxMB": 4,
+        "note": "Launch checklist (licence decides)."
+      },
+      {
+        "id": "webdev",
+        "kind": "git",
+        "url": "https://github.com/GoogleChrome/web.dev",
+        "maxMB": 12,
+        "note": "web.dev guidance (licence decides)."
+      },
+      {
+        "id": "lighthouse",
+        "kind": "git",
+        "url": "https://github.com/GoogleChrome/lighthouse",
+        "maxMB": 8,
+        "note": "Audit definitions for performance, SEO, best practices."
+      },
+      {
+        "id": "web-vitals",
+        "kind": "git",
+        "url": "https://github.com/GoogleChrome/web-vitals",
+        "maxMB": 3,
+        "note": "Core Web Vitals library and docs."
+      },
+      {
+        "id": "axe-core-rules",
+        "kind": "git",
+        "url": "https://github.com/dequelabs/axe-core",
+        "maxMB": 8,
+        "note": "Accessibility rule docs (MPL accepted)."
+      },
+      {
+        "id": "modern-normalize",
+        "kind": "git",
+        "url": "https://github.com/sindresorhus/modern-normalize",
+        "maxMB": 2,
+        "note": "CSS baseline."
+      }
+    ]
+  }
+}

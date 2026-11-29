@@ -1,0 +1,145 @@
+{
+  "_comment": "Pack spec for the Content Creation master. Sources: 18F Content Guide, plainlanguage.gov guidelines/examples/checklists, Vale rule sets (write-good, Google, Microsoft), alex and write-good docs. Extractive only.",
+  "domain": "content-creation",
+  "docs": [
+    {
+      "id": "18f-approach",
+      "title": "18F Content Guide: our approach (concise, plain, structured, web-friendly)",
+      "source": "18f-content-guide",
+      "include": [
+        "^_pages/our-approach/.+\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 120000,
+      "transform": "md"
+    },
+    {
+      "id": "18f-style",
+      "title": "18F Content Guide: our style (voice, tone, numbers, inclusive language, words)",
+      "source": "18f-content-guide",
+      "include": [
+        "^_pages/our-style/.+\\.md$"
+      ],
+      "perFileMax": 14000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "plainlanguage-guidelines",
+      "title": "plainlanguage.gov: federal plain language guidelines",
+      "source": "plainlanguage",
+      "include": [
+        "^_pages/guidelines/.+\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "plainlanguage-before-after",
+      "title": "plainlanguage.gov: before-and-after rewrites",
+      "source": "plainlanguage",
+      "include": [
+        "^_pages/examples/before-and-after/.+\\.md$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 150000,
+      "transform": "md"
+    },
+    {
+      "id": "plainlanguage-checklists",
+      "title": "plainlanguage.gov: checklists, business and finance writing, letters",
+      "source": "plainlanguage",
+      "include": [
+        "^_pages/resources/(checklists|content-types)/.+\\.md$",
+        "^_pages/about/(benefits|definitions)/.+\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 150000,
+      "transform": "md"
+    },
+    {
+      "id": "plainlanguage-notices-brochures",
+      "title": "plainlanguage.gov: notices, brochures and handbooks (worked examples)",
+      "source": "plainlanguage",
+      "include": [
+        "^_pages/examples/(notices|brochures|handbooks)/.+\\.md$"
+      ],
+      "perFileMax": 5000,
+      "maxChars": 120000,
+      "transform": "md"
+    },
+    {
+      "id": "vale-write-good",
+      "title": "Vale write-good: weasel words, passive voice, cliches, wordiness",
+      "source": "vale-write-good",
+      "include": [
+        "^write-good/.+\\.(yml|md)$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 60000,
+      "transform": "md"
+    },
+    {
+      "id": "vale-google",
+      "title": "Vale Google developer style rules",
+      "source": "vale-google",
+      "include": [
+        "^Google/(ExcessiveClaims|Exclamation|FirstPerson|Gender|GenderBias|Headings|Passive|Slang|Contractions|We|Will|Latin|Jargon|Colons|EmDash|OxfordComma|Ordinal|Units|WordList)\\.yml$"
+      ],
+      "perFileMax": 5000,
+      "maxChars": 60000,
+      "transform": "md"
+    },
+    {
+      "id": "vale-microsoft",
+      "title": "Vale Microsoft style rules (voice, bias-free, wordiness, adverbs)",
+      "source": "vale-microsoft",
+      "include": [
+        "^Microsoft/(Adverbs|Avoid|BiasFree|Contractions|ExclamationPoints|FirstPerson|Gender|GenderBias|Headings|Negative|Passive|SentenceLength|We|Wordiness|Accessibility|Vocab|Terms)\\.yml$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 80000,
+      "transform": "md"
+    },
+    {
+      "id": "alex-docs",
+      "title": "alex (insensitive writing catcher) documentation",
+      "source": "alex",
+      "include": [
+        "^(readme|example)\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 40000,
+      "transform": "md"
+    },
+    {
+      "id": "write-good-docs",
+      "title": "write-good: how the prose checks work",
+      "source": "write-good",
+      "include": [
+        "^README\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 20000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "content-creation.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "content-creation.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "content-creation.extra/critiques.md"
+    }
+  ]
+}

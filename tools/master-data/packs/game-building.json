@@ -1,0 +1,180 @@
+{
+  "_comment": "Pack spec for the Game Building master. Phaser, KAPLAY, PixiJS, three.js, Excalibur, melonJS (godot-docs rejected: unknown licence). Skills/docs/tutorials/worked examples only; changelogs, asset files and example JSON skipped. Extractive only.",
+  "domain": "game-building",
+  "docs": [
+    {
+      "id": "phaser-core",
+      "title": "Phaser skills: game setup, scenes, game loop, time, events, scale",
+      "source": "phaser",
+      "include": [
+        "^skills/(game-setup-and-config|scenes|time-and-timers|events-system|scale-and-responsive|data-manager|actions-and-utilities)/.+\\.md$"
+      ],
+      "perFileMax": 14000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "phaser-input-physics",
+      "title": "Phaser skills: keyboard, mouse and touch input, arcade physics, game objects",
+      "source": "phaser",
+      "include": [
+        "^skills/(input-keyboard-mouse-touch|physics-arcade|game-object-components|groups-and-containers|sprites-and-images|geometry-and-math)/.+\\.md$"
+      ],
+      "perFileMax": 14000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "phaser-feel",
+      "title": "Phaser skills: tweens, animation, camera, particles, audio, text, graphics",
+      "source": "phaser",
+      "include": [
+        "^skills/(tweens|animations|cameras|particles|audio-and-sound|text-and-bitmaptext|graphics-and-shapes|tilemaps|loading-assets)/.+\\.md$"
+      ],
+      "perFileMax": 10000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "phaser-readme",
+      "title": "Phaser: overview and readme",
+      "source": "phaser",
+      "include": [
+        "^README\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 30000,
+      "transform": "md"
+    },
+    {
+      "id": "kaplay-games-a",
+      "title": "KAPLAY worked games: pong, flappy, runner, platformer, shooter, sokoban, maze",
+      "source": "kaplay",
+      "include": [
+        "^examples/(pong|flappy|runner|platformer|doublejump|shooter|sokoban|maze|graveyardshooter|ghostbusting|ghosthunting|eatlove|egg|truck|spookstoppers|rpg)\\.js$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "kaplay-mechanics",
+      "title": "KAPLAY examples: collision, gravity, health, timers, tweens, scenes, pause, patrol, particles, input",
+      "source": "kaplay",
+      "include": [
+        "^examples/(collision|collisionshapes|overlap|gravity|health|timer|tween|scenes|pauseMenu|patrol|particle|confetti|lifespan|level|movement|camera|button|hover|drag|binding|rebinding|gamepad|loadingScreen|fixedclick|audio|animation|spriteAnim|fps|friction|restitution|layers|raycastObject|textInput|vn|gacha|ai|decisiontree|quadtree|query)\\.js$"
+      ],
+      "perFileMax": 5000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "kaplay-readme",
+      "title": "KAPLAY: readme and contributing",
+      "source": "kaplay",
+      "include": [
+        "^(README|CONTRIBUTING)\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 30000,
+      "transform": "md"
+    },
+    {
+      "id": "excalibur-tutorial",
+      "title": "Excalibur tutorial: building a complete game (Excalibird) step by step",
+      "source": "excalibur",
+      "include": [
+        "^site/docs/00-tutorials/Excalibird/.+\\.mdx$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "excalibur-fundamentals",
+      "title": "Excalibur: getting started, fundamentals, screen, input, actions, physics",
+      "source": "excalibur",
+      "include": [
+        "^site/docs/(00-welcome|00-why-excalibur|00-z-quick-start|01-getting-started/.+|02-fundamentals/.+|03-screen-viewport/.+|07-actions/.+|10-physics/.+|11-input/.+|09-math/.+)\\.mdx?$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "excalibur-systems",
+      "title": "Excalibur: graphics, ECS, UI, tilemaps, resources, how-tos, other",
+      "source": "excalibur",
+      "include": [
+        "^site/docs/(04-graphics|05-entity-component-system|05-user-interface|06-resources|08-tile-maps|12-other|00-tutorials/How-to's)/.+\\.mdx?$"
+      ],
+      "perFileMax": 5000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "melonjs-skills",
+      "title": "melonJS skills: getting started, scenes and state, input, physics, audio, display, performance",
+      "source": "melonjs",
+      "include": [
+        "^packages/melonjs/skills/melonjs(-(getting-started|scenes-and-state|input|physics|audio|display-and-scaling|performance|events|platforms|sprites-and-animation|ui-and-text|camera-and-drawing|loading-assets|particles-and-trails|math|testing|renderables|deployment))?/SKILL\\.md$",
+        "^packages/melonjs/skills/AGENTS\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "pixijs-concepts",
+      "title": "PixiJS: ticker and game loop, application, events, performance, accessibility",
+      "source": "pixijs",
+      "include": [
+        "^skills/pixijs/references/(ticker|application|application/.+|events|performance|accessibility|environments|math|index|core-concepts|core-concepts/.+)\\.md$",
+        "^src/__docs__/concepts/.+\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "pixijs-scene",
+      "title": "PixiJS: scene graph, sprites, text, graphics, particles, assets",
+      "source": "pixijs",
+      "include": [
+        "^skills/pixijs/references/(scene-container|scene-sprite|scene-text|scene-graphics|scene-particle-container|scene-core-concepts|assets)\\.md$",
+        "^src/(app|assets|scene)/__docs__/.+\\.md$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "threejs-core",
+      "title": "three.js API: renderer, scene, clock, timer, raycaster, controls, audio, math, animation",
+      "source": "threejs",
+      "include": [
+        "^docs/pages/(WebGLRenderer|Scene|Clock|Timer|Raycaster|Object3D|Camera|PerspectiveCamera|OrthographicCamera|Audio|AudioListener|PositionalAudio|AudioLoader|AnimationMixer|AnimationAction|Box3|Sphere|Vector2|Vector3|Color|MathUtils|PointerLockControls|OrbitControls|Mesh|BufferGeometry|InstancedMesh|TextureLoader|LoadingManager|Group|Plane|Ray|Euler|Quaternion|Matrix4)\\.html\\.md$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "game-building.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "game-building.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "game-building.extra/critiques.md"
+    }
+  ]
+}

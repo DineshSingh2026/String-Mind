@@ -1,0 +1,229 @@
+{
+  "_comment": "Pack spec for the Web Development master (whole multi-page websites). Extractive only. Lighthouse audits and axe-core rules are mostly code, so only Lighthouse prose docs are used and axe-core is not compiled. Codelabs, blog posts, translations, drafts and changelogs are skipped. At most 22 documents including the playbook.",
+  "domain": "web-development",
+  "docs": [
+    {
+      "id": "h5bp-starter",
+      "title": "HTML5 Boilerplate: page head, structure, CSS and JS starter guidance",
+      "source": "html5-boilerplate",
+      "include": [
+        "^docs/(html|usage|css|js|misc|extend)\\.md$"
+      ],
+      "perFileMax": 16000,
+      "maxChars": 60000,
+      "transform": "md"
+    },
+    {
+      "id": "checklist-launch",
+      "title": "Front-End Checklist: launch, HTML, accessibility, SEO and performance checklists",
+      "source": "front-end-checklist",
+      "include": [
+        "^packages/content/checklists/en/(launch-checklist|html-foundations|accessibility-essentials|seo-audit|performance-quick-wins|core-web-vitals|image-optimization)\\.mdx$"
+      ],
+      "perFileMax": 20000,
+      "maxChars": 100000,
+      "transform": "md"
+    },
+    {
+      "id": "checklist-html",
+      "title": "Front-End Checklist: HTML rules (document, landmarks, forms, 404, viewport, ids, lang)",
+      "source": "front-end-checklist",
+      "include": [
+        "^packages/content/rules/en/html/(404-page|accessible-notifications|accordion-accessibility|breadcrumb-navigation|charset|clean-up-comments|defer-async|doctype|favicons|form-validation|html5-semantic-elements|input-types|lang-attribute|link-checker|navigation-landmark|noscript-tag|unique-id|viewport|w3c-compliant|web-app-manifest|direction-attribute)\\.mdx$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "checklist-accessibility",
+      "title": "Front-End Checklist: accessibility rules",
+      "source": "front-end-checklist",
+      "include": [
+        "^packages/content/rules/en/accessibility/[^/]+\\.mdx$"
+      ],
+      "exclude": [
+        "(video|audio|caption|transcript|carousel|drag|authentication|captcha|chart|map|live-region-video|sign-language)"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 380000,
+      "transform": "md"
+    },
+    {
+      "id": "checklist-css",
+      "title": "Front-End Checklist: CSS rules (custom properties, layout, focus, units, overflow)",
+      "source": "front-end-checklist",
+      "include": [
+        "^packages/content/rules/en/css/(animation-performance|cascade-layers|css-custom-properties|css-grid|css-order|css-print|dark-mode-css|embedded-or-inline-css|flexbox-patterns|focus-styles|font-size|horizontal-scroll|interstitials|logical-properties|naming-conventions|reset-css|responsive-units|specificity-management|css-critical|css-non-blocking|container-queries)\\.mdx$"
+      ],
+      "perFileMax": 11000,
+      "maxChars": 180000,
+      "transform": "md"
+    },
+    {
+      "id": "checklist-seo-pages",
+      "title": "Front-End Checklist: SEO for titles, descriptions, headings, links and site structure",
+      "source": "front-end-checklist",
+      "include": [
+        "^packages/content/rules/en/seo/(about-page|anchor-text|breadcrumb|broken-links|broken-external-links|contact-page|dead-end-pages|duplicate-description|external-links|favicon|h1|internal-links|invalid-links|length|meta-description|meta-in-body|meta-title|orphan-pages|slug-keywords|tel-mailto|title-unique|reading-level|keyword-stuffing|physical-address|local-business|nap-consistency|trust-signals)\\.mdx$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 180000,
+      "transform": "md"
+    },
+    {
+      "id": "checklist-seo-technical",
+      "title": "Front-End Checklist: technical SEO (canonical, sitemap, robots.txt, Open Graph, structured data)",
+      "source": "front-end-checklist",
+      "include": [
+        "^packages/content/rules/en/seo/(canonical-url|indexability|indexability-conflicts|json-ld-valid|structured-data|organization|og-tags|og-url-match|og-image-size|twitter-cards|robots-meta|robots-txt|sitemap|sitemap-coverage|sitemap-domain|sitemap-valid|sitemap-4xx|noindex-in-sitemap|html-size|broken-html)\\.mdx$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 180000,
+      "transform": "md"
+    },
+    {
+      "id": "checklist-performance",
+      "title": "Front-End Checklist: performance rules for a static site",
+      "source": "front-end-checklist",
+      "include": [
+        "^packages/content/rules/en/performance/(animated-content|compression|browser-caching|critical-request-chains|css-file-size|cumulative-layout-shift|dom-size|first-contentful-paint|font-loading|http-requests|interaction-to-next-paint|js-file-size|js-libraries|largest-contentful-paint|lazy-above-fold|lazy-loading|loading-indicators|page-load-time|page-weight|render-blocking|third-party-scripts|ttfb)\\.mdx$"
+      ],
+      "perFileMax": 8000,
+      "maxChars": 180000,
+      "transform": "md"
+    },
+    {
+      "id": "checklist-js-security",
+      "title": "Front-End Checklist: safe JavaScript, security and privacy for a static site",
+      "source": "front-end-checklist",
+      "include": [
+        "^packages/content/rules/en/javascript/(avoid-eval|console-cleanup|error-handling|event-delegation|dom-performance|javascript-inline|web-storage)\\.mdx$",
+        "^packages/content/rules/en/security/(content-security-policy|leaked-secrets|mixed-content|new-tab|blocked-links|element-hiding|form-captcha|form-https)\\.mdx$",
+        "^packages/content/rules/en/privacy/(privacy-policy|data-minimisation|cookie-consent)\\.mdx$"
+      ],
+      "perFileMax": 8000,
+      "maxChars": 150000,
+      "transform": "md"
+    },
+    {
+      "id": "webdev-html",
+      "title": "web.dev Learn HTML: structure, metadata, semantics, headings, navigation, links, forms, focus",
+      "source": "webdev",
+      "include": [
+        "^src/site/content/en/learn/html/(overview|document-structure|metadata|semantic-html|headings-and-sections|navigation|links|lists|text-basics|attributes|focus|tables|details|forms)/index\\.md$"
+      ],
+      "perFileMax": 16000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "webdev-forms",
+      "title": "web.dev Learn Forms: fields, labels, autofill, validation, accessibility, usability",
+      "source": "webdev",
+      "include": [
+        "^src/site/content/en/learn/forms/(form|fields|form-element|form-fields|attributes|auto|autofill|design-basics|accessibility|validation|javascript|identity|data|usability-testing|styling)/index\\.md$"
+      ],
+      "perFileMax": 13000,
+      "maxChars": 160000,
+      "transform": "md"
+    },
+    {
+      "id": "webdev-css",
+      "title": "web.dev Learn CSS: cascade, box model, layout, flexbox, grid, sizing, spacing, color, focus",
+      "source": "webdev",
+      "include": [
+        "^src/site/content/en/learn/css/(box-model|selectors|the-cascade|specificity|inheritance|color|sizing|layout|flexbox|grid|spacing|logical-properties|overflow|focus|typography|functions|pseudo-classes|z-index)/index\\.md$"
+      ],
+      "perFileMax": 11000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "webdev-design",
+      "title": "web.dev Learn Responsive Design: layouts, media queries, typography, theming, navigation patterns",
+      "source": "webdev",
+      "include": [
+        "^src/site/content/en/learn/design/[^/]+/index\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 160000,
+      "transform": "md"
+    },
+    {
+      "id": "webdev-accessibility",
+      "title": "web.dev Learn Accessibility and Accessible guides",
+      "source": "webdev",
+      "include": [
+        "^src/site/content/en/learn/accessibility/(why|aria-html|color-contrast|design-ux|focus|forms|javascript|more-html|motion|patterns|structure|typography|test-manual|test-automated)/index\\.md$",
+        "^src/site/content/en/accessible/[^/]+/index\\.md$"
+      ],
+      "perFileMax": 8000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "webdev-performance",
+      "title": "web.dev: loading performance for pages, CSS, images and JavaScript",
+      "source": "webdev",
+      "include": [
+        "^src/site/content/en/fast/(why-speed-matters|what-is-speed|how-to-measure-speed|performance-budgets-101|your-first-performance-budget|prioritize-resources|preload-critical-assets|fetch-priority|defer-non-critical-css|extract-critical-css|minify-css|reduce-network-payloads-using-text-compression|optimize-webfont-loading|font-best-practices|lazy-loading|browser-level-image-lazy-loading|choose-the-right-image-format|compress-images|serve-responsive-images|serve-images-with-correct-dimensions|third-party-javascript|content-delivery-networks)/index\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 180000,
+      "transform": "md"
+    },
+    {
+      "id": "webdev-vitals-seo",
+      "title": "web.dev: Core Web Vitals, responsiveness and search discoverability",
+      "source": "webdev",
+      "include": [
+        "^src/site/content/en/(metrics|learn-core-web-vitals)/(.+/)?index\\.md$",
+        "^src/site/content/en/how-to-optimize-inp/(index|dom-size-and-interactivity|optimize-input-delay|script-evaluation-and-long-tasks)(/index)?\\.md$",
+        "^src/site/content/en/discoverable/(how-search-works|pass-lighthouse-seo-audit)/index\\.md$"
+      ],
+      "perFileMax": 14000,
+      "maxChars": 150000,
+      "transform": "md"
+    },
+    {
+      "id": "lighthouse-scoring",
+      "title": "Lighthouse documentation: scoring, results, throttling and variability",
+      "source": "lighthouse",
+      "include": [
+        "^docs/(scoring|understanding-results|variability|emulation|throttling)\\.md$"
+      ],
+      "perFileMax": 20000,
+      "maxChars": 70000,
+      "transform": "md"
+    },
+    {
+      "id": "vitals-and-normalize",
+      "title": "modern-normalize: the small cross-browser CSS base",
+      "source": "modern-normalize",
+      "include": [
+        "^(readme\\.md|modern-normalize\\.css)$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 12000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "web-development.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "web-development.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "web-development.extra/critiques.md"
+    }
+  ]
+}

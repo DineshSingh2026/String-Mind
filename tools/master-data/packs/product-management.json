@@ -1,0 +1,196 @@
+{
+  "_comment": "Pack spec for the Product Management master. Extractive only. Sources are process-oriented (18F product/methods guides, BMAD PM templates, spec-kit spec templates, GDS, opensource.guide); there is little worked-PRD material, so the playbook carries the PRD structure. Only English files are included.",
+  "domain": "product-management",
+  "docs": [
+    {
+      "id": "18f-product-guide",
+      "title": "18F Product Guide: discover, define, deliver, partners",
+      "source": "18f-guides",
+      "include": [
+        "^content/product/.+\\.md$"
+      ],
+      "exclude": [
+        "LICENSE\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "18f-methods",
+      "title": "18F Methods: user research and design methods",
+      "source": "18f-methods",
+      "include": [
+        "^_methods/[^_][^/]*\\.md$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "18f-methods-guide",
+      "title": "18F Methods guide: discover, decide, make, validate, metrics, user stories",
+      "source": "18f-guides",
+      "include": [
+        "^content/methods/.+\\.md$"
+      ],
+      "exclude": [
+        "/print\\.md$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "18f-agile",
+      "title": "18F Agile and modern product development",
+      "source": "18f-guides",
+      "include": [
+        "^content/agile/.+\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "18f-derisking",
+      "title": "18F De-risking government tech: planning, buying, delivering",
+      "source": "18f-guides",
+      "include": [
+        "^content/derisking(-government-tech)?/.+\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "18f-accessibility",
+      "title": "18F Accessibility guide",
+      "source": "18f-guides",
+      "include": [
+        "^content/accessibility/.+\\.md$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "18f-ux-content",
+      "title": "18F UX guide and content guide",
+      "source": "18f-guides",
+      "include": [
+        "^content/(ux-guide|content-guide)/.+\\.md$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "bmad-pm-templates",
+      "title": "BMAD PM templates: PRD, PRD-light, opportunity, pitch, launch, experiment",
+      "source": "bmad-method",
+      "include": [
+        "^skills/method/bmad-agent-pm/(SKILL\\.md|assets/template-(?!agent-spec).+\\.md|references/.+\\.md)$"
+      ],
+      "perFileMax": 14000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "bmad-planning-docs",
+      "title": "BMAD planning docs: requirements, specification, validation, planning paths",
+      "source": "bmad-method",
+      "include": [
+        "^docs/plan/.+\\.md$",
+        "^docs/(?!toolsmith).+/.+\\.md$"
+      ],
+      "exclude": [
+        "^docs/toolsmith/",
+        "^docs/(zh|fr|cs|es|pt|ja|ko|vi)[^/]*/"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "bmad-method-skills",
+      "title": "BMAD method skills: analyst, product owner, UX, architecture references",
+      "source": "bmad-method",
+      "include": [
+        "^skills/method/(bmad-agent-analyst|bmad-agent-po|bmad-ux|bmad-architecture)/.+\\.md$"
+      ],
+      "exclude": [
+        "/evals/"
+      ],
+      "perFileMax": 8000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "spec-kit-templates",
+      "title": "GitHub spec-kit: spec, plan, tasks and checklist templates and commands",
+      "source": "spec-kit",
+      "include": [
+        "^templates/.+\\.md$"
+      ],
+      "exclude": [
+        "^templates/vscode"
+      ],
+      "perFileMax": 14000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "spec-kit-docs",
+      "title": "GitHub spec-kit: spec-driven development docs and how-to",
+      "source": "spec-kit",
+      "include": [
+        "^(spec-driven|README|AGENTS)\\.md$",
+        "^docs/(how-to|workflows|community)/.+\\.md$",
+        "^docs/[^/]+\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "opensource-guide",
+      "title": "Open Source Guides (English): building community, finding users, metrics, leadership",
+      "source": "opensource-guide",
+      "include": [
+        "^_articles/[^/]+\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "gds-way",
+      "title": "GDS Way",
+      "source": "gds-way",
+      "include": [
+        "^README\\.md$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 20000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "product-management.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "product-management.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "product-management.extra/critiques.md"
+    }
+  ]
+}

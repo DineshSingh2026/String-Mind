@@ -1,0 +1,106 @@
+{
+  "_comment": "Pack spec for the Research & Analysis master. Sources are thin: The Turing Way (research practice, ethics, communication, reproducibility), GPT-Researcher docs (research-agent method, source handling, report prompts) and STORM (pre-writing, perspective-guided questioning, citation). QASPER ships as jsonl, which the builder does not transform, so it is not compiled (see masters/research-analysis/README.md). Extractive only.",
+  "domain": "research-analysis",
+  "docs": [
+    {
+      "id": "turing-way-reproducible",
+      "title": "The Turing Way: reproducible research (data, open, testing, documentation)",
+      "source": "turing-way",
+      "include": [
+        "^book/website/reproducible-research/(rdm|open|testing|code-quality|licensing)/.+\\.md$",
+        "^book/website/reproducible-research/[^/]+\\.md$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "turing-way-communication",
+      "title": "The Turing Way: communicating research (lay summaries, peer review, citable outputs)",
+      "source": "turing-way",
+      "include": [
+        "^book/website/communication/.+\\.md$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "turing-way-ethics-design",
+      "title": "The Turing Way: ethical research and project design",
+      "source": "turing-way",
+      "include": [
+        "^book/website/(ethical-research|project-design)/.+\\.md$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "turing-way-collaboration",
+      "title": "The Turing Way: collaboration and community practice",
+      "source": "turing-way",
+      "include": [
+        "^book/website/(collaboration|community-handbook/style)/.+\\.md$"
+      ],
+      "perFileMax": 4000,
+      "maxChars": 120000,
+      "transform": "md"
+    },
+    {
+      "id": "gptr-method",
+      "title": "GPT-Researcher: research method, architecture and prompts",
+      "source": "gpt-researcher",
+      "include": [
+        "^\\.claude/references/(architecture|components|deep-research|flows|prompts|multi-agents|retrievers)\\.md$",
+        "^README\\.md$",
+        "^docs/docs/gpt-researcher/(gptr|context)/.+\\.md$",
+        "^docs/blog/.+\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "gptr-benchmarks",
+      "title": "GPT-Researcher: evaluation and benchmark notes",
+      "source": "gpt-researcher",
+      "include": [
+        "^deep_agents/(README|BENCHMARK|SHARE_SUMMARY)\\.md$",
+        "^docs/docs/(faq|welcome|roadmap|contribute)[^/]*\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 60000,
+      "transform": "md"
+    },
+    {
+      "id": "storm-method",
+      "title": "STORM: pre-writing, perspective-guided question asking and cited article generation",
+      "source": "storm",
+      "include": [
+        "^README\\.md$",
+        "^examples/storm_examples/README\\.md$"
+      ],
+      "perFileMax": 20000,
+      "maxChars": 60000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "research-analysis.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "research-analysis.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "research-analysis.extra/critiques.md"
+    }
+  ]
+}

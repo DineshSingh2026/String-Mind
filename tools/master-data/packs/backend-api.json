@@ -1,0 +1,172 @@
+{
+  "_comment": "Pack spec for the Backend & API master. Extractive only. include/exclude are regexes on paths relative to the source folder.",
+  "domain": "backend-api",
+  "docs": [
+    {
+      "id": "openapi-spec-3-1",
+      "title": "OpenAPI Specification 3.1.2",
+      "source": "openapi-spec",
+      "include": [
+        "^versions/3\\.1\\.2\\.md$"
+      ],
+      "perFileMax": 185000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "openapi-guidance",
+      "title": "OpenAPI: style guide, README and proposals",
+      "source": "openapi-spec",
+      "include": [
+        "^(style-guide|README|SECURITY_CONSIDERATIONS)\\.md$",
+        "^proposals/.+\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 120000,
+      "transform": "md"
+    },
+    {
+      "id": "google-aip-general",
+      "title": "Google AIP: general API design (resources, methods, errors, pagination, filtering, versioning)",
+      "source": "google-aip",
+      "include": [
+        "^aip/general/\\d+\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 380000,
+      "transform": "md"
+    },
+    {
+      "id": "google-aip-other",
+      "title": "Google AIP: auth, cloud and app patterns",
+      "source": "google-aip",
+      "include": [
+        "^aip/(auth|cloud|apps)/\\d+\\.md$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "ms-azure-guidelines",
+      "title": "Microsoft Azure REST API guidelines",
+      "source": "microsoft-api-guidelines",
+      "include": [
+        "^azure/(Guidelines|ConsiderationsForServiceDesign|VersioningGuidelines)\\.md$"
+      ],
+      "perFileMax": 115000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "ms-graph-guidelines",
+      "title": "Microsoft Graph REST API guidelines and articles",
+      "source": "microsoft-api-guidelines",
+      "include": [
+        "^graph/GuidelinesGraph\\.md$",
+        "^graph/(articles|patterns)/.+\\.md$"
+      ],
+      "perFileMax": 40000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "zalando-models",
+      "title": "Zalando API guidelines: standard problem, money and header models (OpenAPI YAML)",
+      "source": "zalando-api-guidelines",
+      "include": [
+        "^models/.+\\.yaml$"
+      ],
+      "perFileMax": 20000,
+      "maxChars": 60000,
+      "transform": "md"
+    },
+    {
+      "id": "spectral-docs",
+      "title": "Spectral: linting concepts, rulesets and OpenAPI rules",
+      "source": "spectral",
+      "include": [
+        "^docs/(getting-started|guides|reference)/.+\\.md$"
+      ],
+      "perFileMax": 27000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "api-linter-rules",
+      "title": "Google api-linter: rule documentation",
+      "source": "api-linter",
+      "include": [
+        "^docs/rules/\\d+/.+\\.md$"
+      ],
+      "perFileMax": 2500,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "fastify-docs",
+      "title": "Fastify: routes, validation, errors, hooks and recommendations",
+      "source": "fastify",
+      "include": [
+        "^docs/(Guides|Reference)/.+\\.md$"
+      ],
+      "exclude": [
+        "Migration-Guide",
+        "Benchmarking",
+        "Contributing",
+        "Ecosystem",
+        "LTS",
+        "Warnings"
+      ],
+      "perFileMax": 14000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "nestjs-openapi-http",
+      "title": "NestJS: OpenAPI, HTTP, security and versioning",
+      "source": "nestjs-docs",
+      "include": [
+        "^content/(openapi|http|security)/.+\\.md$",
+        "^content/(pipes|guards|interceptors|exception-filters|controllers)\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "graphql-spec",
+      "title": "GraphQL specification (type system, validation, execution, response)",
+      "source": "graphql-spec",
+      "include": [
+        "^spec/Section.+\\.md$",
+        "^STYLE_GUIDE\\.md$"
+      ],
+      "perFileMax": 40000,
+      "maxChars": 190000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "YAML and OpenAPI authoring pitfalls + pre-submit checklist",
+      "file": "backend-api.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "OpenAPI 3.1 component recipes",
+      "file": "backend-api.extra/recipes.md"
+    },
+    {
+      "id": "opus-spectral-fixes",
+      "title": "Common Spectral violations and exact fixes",
+      "file": "backend-api.extra/spectral-fixes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak vs strong OpenAPI",
+      "file": "backend-api.extra/critiques.md"
+    }
+  ]
+}

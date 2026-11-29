@@ -1,0 +1,71 @@
+{
+  "_comment": "Pack spec for the Image Prompting master. The accepted corpus (Diffusers + InvokeAI docs) is thin on brand-set prompt writing, so the pack is mostly the authored playbook plus two authored extraDocs. Extractive docs only reproduce text from the sources.",
+  "domain": "image-prompting",
+  "docs": [
+    {
+      "id": "invokeai-prompting",
+      "title": "InvokeAI: prompting guide, advanced syntax and prompt tools",
+      "source": "invokeai",
+      "include": [
+        "^docs/src/content/docs/Users Guide/04\\.Image Generation/(prompting-guide|advanced-prompt-syntax|prompt-tools|generate-panel|parameters|01\\.introduction)\\.mdx?$"
+      ],
+      "perFileMax": 14000,
+      "maxChars": 80000,
+      "transform": "md"
+    },
+    {
+      "id": "invokeai-image-gen-advanced",
+      "title": "InvokeAI: image generation advanced topics",
+      "source": "invokeai",
+      "include": [
+        "^docs/src/content/docs/Users Guide/04\\.Image Generation/Advanced Topics/.+\\.mdx?$"
+      ],
+      "perFileMax": 8000,
+      "maxChars": 60000,
+      "transform": "md"
+    },
+    {
+      "id": "diffusers-prompting",
+      "title": "Diffusers: weighted prompts, image quality, seeds, schedulers and generation guides",
+      "source": "diffusers",
+      "include": [
+        "^docs/source/en/using-diffusers/(weighted_prompts|image_quality|reusing_seeds|schedulers|conditional_image_generation|controlling_generation|img2img|inpaint|ip_adapter)\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 90000,
+      "transform": "md"
+    },
+    {
+      "id": "diffusers-concepts",
+      "title": "Diffusers: conceptual guides",
+      "source": "diffusers",
+      "include": [
+        "^docs/source/en/conceptual/.+\\.md$"
+      ],
+      "exclude": [
+        "contribution",
+        "evaluation"
+      ],
+      "perFileMax": 8000,
+      "maxChars": 60000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "image-prompting.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "image-prompting.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "image-prompting.extra/critiques.md"
+    }
+  ]
+}

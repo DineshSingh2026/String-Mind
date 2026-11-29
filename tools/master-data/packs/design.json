@@ -1,0 +1,222 @@
+{
+  "_comment": "Pack spec for the UI/UX master. Each entry compiles files from one fetched source into one or more training documents (<=190K chars each, <=25 documents in total because of the platform's DOC_LIMITS). Extractive only: text is reproduced from the source, nothing is generated. include/exclude are regexes on the file path relative to the source folder.",
+  "domain": "design",
+  "docs": [
+    {
+      "id": "govuk-components",
+      "title": "GOV.UK Design System: components",
+      "source": "govuk-design-system",
+      "include": [
+        "^src/components/.+\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 380000,
+      "transform": "md"
+    },
+    {
+      "id": "govuk-patterns-styles",
+      "title": "GOV.UK Design System: patterns, styles and getting started",
+      "source": "govuk-design-system",
+      "include": [
+        "^src/(patterns|styles|get-started)/.+\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "polaris-components",
+      "title": "Shopify Polaris: component guidelines",
+      "source": "polaris",
+      "include": [
+        "^polaris\\.shopify\\.com/content/components/.+\\.mdx?$"
+      ],
+      "exclude": [
+        "/deprecated/"
+      ],
+      "perFileMax": 8000,
+      "maxChars": 380000,
+      "transform": "md"
+    },
+    {
+      "id": "polaris-design",
+      "title": "Shopify Polaris: foundations, design, patterns, tokens and content",
+      "source": "polaris",
+      "include": [
+        "^polaris\\.shopify\\.com/content/(design|patterns|foundations|tokens|content)/.+\\.mdx?$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "ant-design-spec",
+      "title": "Ant Design: design specification and values",
+      "source": "ant-design",
+      "include": [
+        "^docs/spec/.+\\.md$"
+      ],
+      "exclude": [
+        "\\.zh-CN\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "ant-design-components",
+      "title": "Ant Design: component usage docs",
+      "source": "ant-design",
+      "include": [
+        "^components/[^/]+/index\\.en-US\\.md$"
+      ],
+      "perFileMax": 5000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "material-web-docs",
+      "title": "Material Web: components and theming docs",
+      "source": "material-web",
+      "include": [
+        "^docs/.+\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "shadcn-components",
+      "title": "shadcn/ui: component docs",
+      "source": "shadcn-ui",
+      "include": [
+        "^apps/v4/content/docs/components/radix/.+\\.mdx$"
+      ],
+      "perFileMax": 5000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "carbon-docs",
+      "title": "Carbon Design System: guides and decisions",
+      "source": "carbon",
+      "include": [
+        "^docs/.+\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "primer-docs",
+      "title": "Primer primitives: design token docs and decisions",
+      "source": "primer-primitives",
+      "include": [
+        "^(contributor-docs/.+\\.md|[^/]+\\.md)$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "radix-docs",
+      "title": "Radix primitives: accessibility and behaviour notes",
+      "source": "radix-primitives",
+      "include": [
+        "^.+\\.md$"
+      ],
+      "exclude": [
+        "^\\.changeset/"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "open-props",
+      "title": "Open Props: design-token scales",
+      "source": "open-props",
+      "include": [
+        "^readme\\.md$",
+        "^src/props\\..+\\.css$"
+      ],
+      "perFileMax": 20000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "wcag-understanding",
+      "title": "WCAG 2.2: understanding success criteria",
+      "source": "wcag",
+      "include": [
+        "^understanding/.+\\.html$"
+      ],
+      "perFileMax": 8000,
+      "maxChars": 380000,
+      "transform": "html"
+    },
+    {
+      "id": "wcag-guidelines",
+      "title": "WCAG 2.2: guidelines and success criteria text",
+      "source": "wcag",
+      "include": [
+        "^guidelines/.+\\.html$"
+      ],
+      "perFileMax": 4000,
+      "maxChars": 190000,
+      "transform": "html"
+    },
+    {
+      "id": "aria-patterns",
+      "title": "WAI-ARIA Authoring Practices: accessible patterns",
+      "source": "aria-practices",
+      "include": [
+        "^content/(patterns|practices)/.+\\.html$"
+      ],
+      "exclude": [
+        "/examples/"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 380000,
+      "transform": "html"
+    },
+    {
+      "id": "axe-rules",
+      "title": "axe-core: accessibility rule descriptions",
+      "source": "axe-core",
+      "include": [
+        "^doc/.+\\.md$"
+      ],
+      "perFileMax": 20000,
+      "maxChars": 190000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "craft-kit",
+      "title": "Craft kit: making a page feel like a finished product",
+      "file": "design.craft/craft-kit.md"
+    },
+    {
+      "id": "craft-digest-1",
+      "title": "Exemplar digest 1: polished pages",
+      "file": "design.craft/exemplar-digest-1.md"
+    },
+    {
+      "id": "craft-digest-2",
+      "title": "Exemplar digest 2: polished pages",
+      "file": "design.craft/exemplar-digest-2.md"
+    },
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "design.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "design.extra/recipes.md"
+    }
+  ]
+}

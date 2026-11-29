@@ -1,0 +1,249 @@
+{
+  "_comment": "Pack spec for the Frontend Engineering master. React source was rejected (no licence); Vue, Svelte, Angular, Next.js, TypeScript, Lighthouse docs and web.dev are used. Extractive only.",
+  "domain": "frontend-eng",
+  "docs": [
+    {
+      "id": "webdev-accessibility",
+      "title": "web.dev Learn Accessibility: focus, JavaScript, ARIA, patterns, testing",
+      "source": "web-dev",
+      "include": [
+        "^src/site/content/en/learn/accessibility/.+/index\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "webdev-a11y-guides",
+      "title": "web.dev Accessible: keyboard access, focus, semantics, labels",
+      "source": "web-dev",
+      "include": [
+        "^src/site/content/en/accessible/.+/index\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 150000,
+      "transform": "md"
+    },
+    {
+      "id": "webdev-html-forms",
+      "title": "web.dev Learn HTML and Forms: dialog, focus, forms, validation, JavaScript",
+      "source": "web-dev",
+      "include": [
+        "^src/site/content/en/learn/(html/(dialog|focus|forms|details|tables|template|apis)|forms/(accessibility|javascript|validation|form-fields|fields|usability-testing|testing|data))/index\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "webdev-vitals",
+      "title": "web.dev Core Web Vitals and responsiveness",
+      "source": "web-dev",
+      "include": [
+        "^src/site/content/en/(metrics|learn-core-web-vitals|how-to-optimize-inp)/.+\\.md$",
+        "^src/site/content/en/fast/(debug-layout-shifts|lazy-loading|rail|performance-budgets-101|how-to-measure-speed)/index\\.md$"
+      ],
+      "exclude": [
+        "/authors/",
+        "/blog/"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "webdev-performance",
+      "title": "web.dev performance guides: loading, JavaScript, rendering",
+      "source": "web-dev",
+      "include": [
+        "^src/site/content/en/fast/[^/]+/index\\.md$"
+      ],
+      "exclude": [
+        "/codelab-",
+        "/image",
+        "/avoid-invisible",
+        "/cookie",
+        "/cdn",
+        "/chrome-ux",
+        "/webfont",
+        "/font-"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "angular-aria-a11y",
+      "title": "Angular: ARIA components and accessibility best practices",
+      "source": "angular",
+      "include": [
+        "^adev/src/content/guide/aria/.+\\.md$",
+        "^adev/src/content/best-practices/(a11y|error-handling)\\.md$",
+        "^adev/src/content/guide/drag-drop\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "angular-performance",
+      "title": "Angular: performance, runtime performance and signals",
+      "source": "angular",
+      "include": [
+        "^adev/src/content/best-practices/(performance|runtime-performance)/.+\\.md$",
+        "^adev/src/content/guide/(performance|signals)/.+\\.md$",
+        "^adev/src/content/guide/(zoneless|hydration|image-optimization)\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "angular-forms-templates",
+      "title": "Angular: forms, templates and components guides",
+      "source": "angular",
+      "include": [
+        "^adev/src/content/guide/(forms|templates|components|testing)/.+\\.md$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "vue-guide",
+      "title": "Vue: essentials, components, reactivity and best practices",
+      "source": "vue-docs",
+      "include": [
+        "^src/guide/(essentials|components|best-practices|built-ins|reusability|scaling-up|extras)/.+\\.md$"
+      ],
+      "exclude": [
+        "/demos/"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "vue-api-tutorial",
+      "title": "Vue: error reference, style guide and reactivity API",
+      "source": "vue-docs",
+      "include": [
+        "^src/(error-reference|style-guide)/.+\\.md$",
+        "^src/api/(reactivity-.+|composition-api-.+|built-in-.+|sfc-.+)\\.md$"
+      ],
+      "perFileMax": 8000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "svelte-docs",
+      "title": "Svelte: runes, template syntax, styling, runtime",
+      "source": "svelte",
+      "include": [
+        "^documentation/docs/0[1-7]-.+\\.md$"
+      ],
+      "exclude": [
+        "/index\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "svelte-reference",
+      "title": "Svelte: reference, errors and warnings",
+      "source": "svelte",
+      "include": [
+        "^documentation/docs/98-reference/.+\\.md$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 150000,
+      "transform": "md"
+    },
+    {
+      "id": "nextjs-guides",
+      "title": "Next.js: guides (client components, forms, lazy loading, streaming, testing)",
+      "source": "nextjs",
+      "include": [
+        "^docs/01-app/02-guides/(lazy-loading|forms|server-and-client-boundary|streaming|preserving-ui-state|preventing-flash-before-hydration|production-checklist|interactive-apps|single-page-applications|optimizing-prefetching|view-transitions|instant-navigation|debugging|third-party-libraries|scripts|videos|offline-support)\\.mdx?$",
+        "^docs/01-app/02-guides/(testing|client-side-data-fetching)/.+\\.mdx?$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "nextjs-getting-started",
+      "title": "Next.js: getting started and core concepts",
+      "source": "nextjs",
+      "include": [
+        "^docs/01-app/01-getting-started/.+\\.mdx$"
+      ],
+      "perFileMax": 8000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "nextjs-components",
+      "title": "Next.js: component API reference",
+      "source": "nextjs",
+      "include": [
+        "^docs/01-app/03-api-reference/02-components/.+\\.mdx$"
+      ],
+      "perFileMax": 4000,
+      "maxChars": 150000,
+      "transform": "md"
+    },
+    {
+      "id": "ts-handbook",
+      "title": "TypeScript Handbook: narrowing, types, functions, classes, modules",
+      "source": "typescript-website",
+      "include": [
+        "^packages/documentation/copy/en/handbook-v2/.+\\.md$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "ts-reference",
+      "title": "TypeScript: reference, JavaScript and get-started guides",
+      "source": "typescript-website",
+      "include": [
+        "^packages/documentation/copy/en/(reference|javascript|get-started)/.+\\.md$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 150000,
+      "transform": "md"
+    },
+    {
+      "id": "lighthouse-docs",
+      "title": "Lighthouse: scoring, throttling and performance docs",
+      "source": "lighthouse",
+      "include": [
+        "^docs/(scoring|throttling|v8-perf-faq|user-flows|readme|emulation|lantern)\\.md$",
+        "^readme\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 100000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "frontend-eng.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "frontend-eng.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "frontend-eng.extra/critiques.md"
+    }
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "_comment": "Pack spec for the Prompting master. Extractive only. Only English pages (*.en.mdx) of the Prompt Engineering Guide are used; code, changelogs and non-English translations are skipped.",
+  "domain": "prompting",
+  "docs": [
+    {
+      "id": "peg-intro-techniques",
+      "title": "Prompt Engineering Guide: introduction, elements, tips and techniques",
+      "source": "prompt-engineering-guide",
+      "include": [
+        "^pages/(introduction|techniques)/[^/]+\\.en\\.mdx$",
+        "^pages/(introduction|techniques)\\.en\\.mdx$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "peg-risks-guides",
+      "title": "Prompt Engineering Guide: risks, adversarial prompting and guides",
+      "source": "prompt-engineering-guide",
+      "include": [
+        "^pages/(risks|guides)/[^/]+\\.en\\.mdx$",
+        "^pages/(risks|guides)\\.en\\.mdx$",
+        "^pages/prompts/adversarial-prompting/[^/]+\\.en\\.mdx$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "peg-applications-prompts",
+      "title": "Prompt Engineering Guide: applications and example prompts",
+      "source": "prompt-engineering-guide",
+      "include": [
+        "^pages/applications/[^/]+\\.en\\.mdx$",
+        "^pages/prompts/(classification|coding|information-extraction|text-summarization|question-answering|reasoning|truthfulness|evaluation)/[^/]+\\.en\\.mdx$"
+      ],
+      "exclude": [
+        "finetuning"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "peg-context-agents",
+      "title": "Prompt Engineering Guide: context engineering, agents and function calling",
+      "source": "prompt-engineering-guide",
+      "include": [
+        "^pages/agents/[^/]+\\.en\\.mdx$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "anthropic-agent-prompts",
+      "title": "Anthropic cookbook: production agent prompts and patterns",
+      "source": "anthropic-cookbook",
+      "include": [
+        "^patterns/agents/.+\\.md$",
+        "^skills/custom_skills/.+\\.md$",
+        "^claude_agent_sdk/chief_of_staff_agent/\\.claude/(agents|output-styles)/.+\\.md$"
+      ],
+      "perFileMax": 14000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "anthropic-capabilities",
+      "title": "Anthropic cookbook: classification, summarization, extraction and moderation prompt guides",
+      "source": "anthropic-cookbook",
+      "include": [
+        "^capabilities/.+/README\\.md$",
+        "^capabilities/README\\.md$",
+        "^capabilities/content_moderation/data/.+policies\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "openai-prompting-articles",
+      "title": "OpenAI cookbook: prompting and reliability articles",
+      "source": "openai-cookbook",
+      "include": [
+        "^articles/[^/]+\\.md$",
+        "^examples/chatgpt/chatgpt_prompt_guide/.+\\.md$"
+      ],
+      "perFileMax": 14000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "dspy-learn",
+      "title": "DSPy: signatures, modules, optimizers and evaluation",
+      "source": "dspy",
+      "include": [
+        "^docs/docs/(learn|cheatsheet|faqs|getting-started)[^/]*(/.+)?\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "dspy-tutorials",
+      "title": "DSPy: tutorials and deep dives",
+      "source": "dspy",
+      "include": [
+        "^docs/docs/(tutorials|deep-dive|production)/.+\\.md$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "promptfoo-config",
+      "title": "promptfoo: prompt configuration, assertions and test cases",
+      "source": "promptfoo",
+      "include": [
+        "^site/docs/(configuration|intro|getting-started)[^/]*(/.+)?\\.md$"
+      ],
+      "exclude": [
+        "telemetry",
+        "rate-limits",
+        "huggingface"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "promptfoo-guides",
+      "title": "promptfoo: evaluation guides (LLM-as-judge, JSON, hallucinations, RAG, guardrails)",
+      "source": "promptfoo",
+      "include": [
+        "^site/docs/guides/(llm-as-a-judge|evaluate-json|prevent-llm-hallucinations|evaluate-rag|factuality-eval|testing-guardrails|testing-llm-chains|evaluate-llm-temperature|langchain-prompttemplate|text-to-sql-evaluation|choosing-best-gpt-model)\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "promptfoo-redteam",
+      "title": "promptfoo: red-teaming, prompt injection and LLM vulnerability references",
+      "source": "promptfoo",
+      "include": [
+        "^site/docs/red-team/(owasp-llm-top-10|llm-vulnerability-types|strategies/(prompt-injection|jailbreak|system-prompt)[^/]*|plugins/(prompt-extraction|hijacking|pii|excessive-agency|indirect-prompt-injection)[^/]*|quickstart|troubleshooting/[^/]+)\\.md$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "guidance-readme",
+      "title": "Guidance: constrained generation and structured prompting",
+      "source": "guidance",
+      "include": [
+        "^README\\.md$"
+      ],
+      "perFileMax": 20000,
+      "maxChars": 60000,
+      "transform": "md"
+    },
+    {
+      "id": "promptbase-readme",
+      "title": "Microsoft promptbase: Medprompt and prompting strategy notes",
+      "source": "microsoft-promptbase",
+      "include": [
+        "^(README|src/promptbase/generations/README)\\.md$"
+      ],
+      "perFileMax": 15000,
+      "maxChars": 60000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "prompting.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "prompting.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "prompting.extra/critiques.md"
+    }
+  ]
+}

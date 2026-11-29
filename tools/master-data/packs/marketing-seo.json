@@ -1,0 +1,141 @@
+{
+  "_comment": "Pack spec for the Marketing & SEO master. Thin data: no SEO textbook is licence-clear, so the pack is PostHog marketing/writing guidance, comparison and customer pages, Vale prose rules (write-good), Lighthouse SEO audit sources and docs, and GrowthBook experimentation docs. Extractive only.",
+  "domain": "marketing-seo",
+  "docs": [
+    {
+      "id": "posthog-writing-voice",
+      "title": "PostHog: tone, writing style and voice guides",
+      "source": "posthog-site",
+      "include": [
+        "^\\.claude/skills/(tone-writing-style|post-newsletter|x-article)/.+\\.md$",
+        "^\\.vale/README\\.md$"
+      ],
+      "perFileMax": 14000,
+      "maxChars": 120000,
+      "transform": "md"
+    },
+    {
+      "id": "posthog-marketing-posts",
+      "title": "PostHog posts on marketing, content, SEO/AEO, positioning and growth",
+      "source": "posthog-site",
+      "include": [
+        "^contents/blog/(aeo-advice|aeo-reporting|comparison-content-guide|running-content-at-posthog|turning-data-into-content|developer-marketing-questions|lifecycle-marketing|minimum-viable-product-marketing|posthog-marketing|repositioning-posthog|brand|analytics-tips-for-marketing-teams|transparent-enterprise-pricing|what-is-a-growth-engineer|experiments|is-google-analytics-illegal-microsite|how-to-get-hired-marketing)\\.mdx?$"
+      ],
+      "perFileMax": 22000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "posthog-compare-pages",
+      "title": "PostHog comparison landing pages (real conversion-oriented product pages)",
+      "source": "posthog-site",
+      "include": [
+        "^contents/compare/.+\\.mdx?$"
+      ],
+      "perFileMax": 5000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "posthog-customer-stories",
+      "title": "PostHog customer stories (claims with numbers and sources)",
+      "source": "posthog-site",
+      "include": [
+        "^contents/customers/.+\\.mdx?$"
+      ],
+      "perFileMax": 3500,
+      "maxChars": 150000,
+      "transform": "md"
+    },
+    {
+      "id": "posthog-growth-blog",
+      "title": "PostHog blog: product-led growth, pricing, launches and engineering-marketing",
+      "source": "posthog-site",
+      "include": [
+        "^contents/blog/.+\\.mdx?$"
+      ],
+      "exclude": [
+        "/_(includes|snippets)/"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 380000,
+      "transform": "md"
+    },
+    {
+      "id": "vale-write-good",
+      "title": "Vale write-good: prose rules (weasel words, passive voice, cliches, wordiness)",
+      "source": "vale",
+      "include": [
+        "^testdata/pkg/write-good/.+\\.(yml|md)$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 60000,
+      "transform": "md"
+    },
+    {
+      "id": "lighthouse-seo-audits",
+      "title": "Lighthouse SEO audits: what each audit checks and why",
+      "source": "lighthouse-seo",
+      "include": [
+        "^core/audits/seo/[^/]+\\.js$",
+        "^core/audits/(viewport|redirects)\\.js$",
+        "^core/audits/accessibility/(image-alt|document-title|link-name|html-has-lang|html-lang-valid|meta-viewport)\\.js$"
+      ],
+      "perFileMax": 4500,
+      "maxChars": 120000,
+      "transform": "md"
+    },
+    {
+      "id": "lighthouse-docs",
+      "title": "Lighthouse: scoring and understanding results",
+      "source": "lighthouse-seo",
+      "include": [
+        "^docs/(scoring|understanding-results|readme)\\.md$",
+        "^readme\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 100000,
+      "transform": "md"
+    },
+    {
+      "id": "growthbook-experimentation",
+      "title": "GrowthBook: experimentation, A/B testing and statistics docs",
+      "source": "growthbook",
+      "include": [
+        "^docs/(statistics|running-experiments|using|guide|experimentation-analysis|bandits)/.+\\.mdx?$",
+        "^docs/(experiments|overview|faq)\\.mdx?$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "posthog-experiments-docs",
+      "title": "PostHog docs: running experiments",
+      "source": "posthog-site",
+      "include": [
+        "^contents/docs/experiments/(best-practices|creating-an-experiment|analyzing-results|adding-experiment-code|exposures|holdouts)\\.mdx?$"
+      ],
+      "perFileMax": 6000,
+      "maxChars": 150000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "marketing-seo.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "marketing-seo.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "marketing-seo.extra/critiques.md"
+    }
+  ]
+}

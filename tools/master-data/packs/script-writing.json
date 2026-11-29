@@ -1,0 +1,64 @@
+{
+  "_comment": "Pack spec for the Script Writing master. Extractive only. The licence-gated sources are small (Fountain spec README and sample script, fountain-js readme and notes, afterwriting docs), so most craft guidance comes from the authored playbook and the authored craft reference listed in extraDocs.",
+  "domain": "script-writing",
+  "docs": [
+    {
+      "id": "fountain-spec",
+      "title": "Fountain markup: overview, components and sample script",
+      "source": "fountain-spec",
+      "include": [
+        "^README\\.markdown$",
+        "^FountainTests/.+\\.txt$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 60000,
+      "transform": "md"
+    },
+    {
+      "id": "fountain-js",
+      "title": "fountain-js: Fountain parser readme and notes",
+      "source": "fountain-js",
+      "include": [
+        "^readme\\.md$",
+        "^app/assets/js/notes\\.txt$"
+      ],
+      "perFileMax": 12000,
+      "maxChars": 60000,
+      "transform": "md"
+    },
+    {
+      "id": "afterwriting-docs",
+      "title": "afterwriting: screenplay tool docs and tutorials",
+      "source": "afterwriting",
+      "include": [
+        "^README\\.md$",
+        "^docs/(clients|tutorials/overview)\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 60000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "craft-reference",
+      "title": "Fountain syntax and short-screenplay craft reference (authored)",
+      "file": "script-writing.craft.md"
+    },
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "script-writing.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "script-writing.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "script-writing.extra/critiques.md"
+    }
+  ]
+}

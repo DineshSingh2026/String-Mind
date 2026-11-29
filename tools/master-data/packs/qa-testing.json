@@ -1,0 +1,138 @@
+{
+  "_comment": "Pack spec for the QA & Testing master. Extractive only; guidance folders only (docs, test practices, mocking, coverage, mutation testing, property-based testing).",
+  "domain": "qa-testing",
+  "docs": [
+    {
+      "id": "js-testing-best-practices",
+      "title": "JavaScript and Node.js testing best practices",
+      "source": "js-testing-best-practices",
+      "include": [
+        "^readme[.]md$"
+      ],
+      "perFileMax": 190000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "jest-docs",
+      "title": "Jest: matchers, mocks, async, setup and teardown",
+      "source": "jest",
+      "include": [
+        "^docs/(?!Migration|Upgrading|Tutorial|Webpack|Puppeteer|DynamoDB|MongoDB|JestCommunity|MoreResources|WatchPlugins)[^/]+[.]md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "vitest-guide",
+      "title": "Vitest: guide, mocking, coverage, snapshots",
+      "source": "vitest",
+      "include": [
+        "^docs/(guide|mocking)/[^/]+[.]md$",
+        "^docs/(mocking|coverage|snapshot|features|why|lifecycle|test-context|extending-matchers|comparisons|test-tags|testing-types)[.]md$"
+      ],
+      "exclude": [
+        "^docs/guide/(migration|browser|cli-generated)"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "playwright-core-docs",
+      "title": "Playwright: writing tests, assertions, fixtures, isolation, best practices",
+      "source": "playwright",
+      "include": [
+        "^docs/src/(best-practices-js|writing-tests-js|test-assertions-js|test-fixtures-js|test-parameterize-js|test-retries-js|test-timeouts-js|test-snapshots-js|test-annotations-js|test-parallel-js|test-global-setup-teardown-js|test-projects-js|locators|actionability|mock|clock|pom|auth|aria-snapshots|api-testing-js|test-components-js|test-configuration-js|test-use-options-js|test-reporters-js|ci|trace-viewer|debug|navigations|network|events|browser-contexts|accessibility-testing-js|test-sharding-js)[.]md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "testing-library",
+      "title": "Testing Library: guiding principles, queries, user-event, guides",
+      "source": "testing-library-docs",
+      "include": [
+        "^docs/(guiding-principles|guide-.+|guides-.+|intro|recipes|queries/.+|dom-testing-library/(api-async|api-events|api-queries|api-accessibility|api-configuration|api-debugging|cheatsheet|faq|intro|install|setup)|react-testing-library/(intro|api|example-intro|faq|cheatsheet)|user-event/(intro|setup|options|utility|convenience|keyboard|pointer))[.]mdx?$"
+      ],
+      "perFileMax": 8000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "stryker-mutation",
+      "title": "Stryker: mutation testing concepts, configuration and guides",
+      "source": "stryker-js",
+      "include": [
+        "^docs/.+[.]md$"
+      ],
+      "exclude": [
+        "runner[.]md$",
+        "^docs/plugins"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "hypothesis-pbt",
+      "title": "Hypothesis: property-based testing articles",
+      "source": "hypothesis",
+      "include": [
+        "^website/content/2016-0[4-9].+[.]md$",
+        "^website/content/2016-1.+[.]md$",
+        "^website/content/2017.+[.]md$",
+        "^website/content/2020.+[.]md$"
+      ],
+      "exclude": [
+        "release[.]md$",
+        "sponsorship",
+        "guest-posts"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "selenium-practices",
+      "title": "Selenium: test practices (encouraged, discouraged, design strategies)",
+      "source": "selenium-docs",
+      "include": [
+        "^website_and_docs/content/documentation/test_practices/.+[.]en[.]md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 190000,
+      "transform": "md"
+    },
+    {
+      "id": "selenium-webdriver-waits",
+      "title": "Selenium: waits, elements and support features",
+      "source": "selenium-docs",
+      "include": [
+        "^website_and_docs/content/documentation/webdriver/(waits|elements/(locators|finders|information)|support_features/.+)[.]en[.]md$"
+      ],
+      "perFileMax": 7000,
+      "maxChars": 100000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "qa-testing.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "qa-testing.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "qa-testing.extra/critiques.md"
+    }
+  ]
+}
