@@ -82,7 +82,7 @@ function PauseSwitch() {
   return (
     <Alert tone={paused ? 'warning' : 'success'} title={paused ? 'All background jobs are paused' : 'Background jobs are running'}>
       <p>{paused
-        ? 'No job runs while paused: master-course scoring and expiry, Hue Evaluation, training sessions, agent health checks, webhooks and the Hue Live stream all wait. New jobs stay queued and run after you resume.'
+        ? 'Paid master courses keep running (scoring, sending each step, expiry and refunds). Everything else waits: Hue Evaluation, training sessions, agent health checks, webhooks and the Hue Live stream. Waiting jobs stay queued and run after you resume.'
         : 'Jobs run as they come in. Pause stops all of them at once; nothing is deleted.'}</p>
       <Button size="sm" className="mt-3" variant={paused ? 'primary' : 'outline'} loading={busy === 'pause'} icon={paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />} onClick={() => void toggle()}>
         {paused ? 'Resume all jobs' : 'Pause all jobs'}

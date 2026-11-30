@@ -39,6 +39,23 @@ describe('pause all background jobs', () => {
     expect(logs.length + (await db().select().from(schema.auditLogs).where(eq(schema.auditLogs.action, 'jobs.pause'))).length).toBeGreaterThan(0);
   });
 
+  it('paid master-course jobs still run while everything else is paused', async () => {
+    const admin = await loginAdmin();
+    let course = 0; let other = 0;
+    registerJob('master_course.pause_probe', async () => { course++; });
+    registerJob('test.other_probe', async () => { other++; });
+    await admin.request('PUT', '/admin/jobs/pause', { paused: true });
+    forgetPauseState();
+    await enqueue('test.other_probe', {});
+    await enqueue('master_course.pause_probe', {});
+    await tick();
+    for (let i = 0; i < 50 && !course; i++) await sleep(20);
+    expect(course).toBe(1);
+    expect(other).toBe(0);
+    await admin.request('PUT', '/admin/jobs/pause', { paused: false });
+    forgetPauseState();
+  });
+
   it('health answers 503 while the server is shutting down', async () => {
     expect((await app.inject({ method: 'GET', url: '/health' })).statusCode).toBe(200);
     lifecycle.draining = true;

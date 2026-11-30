@@ -37,6 +37,8 @@ export interface CourseView {
     practiceSubmissions: number; lessonsAttempts: number; checkerError: { pre: boolean; post: boolean };
     /** whether the pre-test has reached the agent (not sent by every API version) */
     preDelivered?: boolean;
+    /** the agent's answer for the current step is in and being scored */
+    scoring?: boolean;
   };
   endReason?: string | null;
   certificate: { code: string; verifyUrl: string; issuedAt: string | null; revoked: boolean } | null;

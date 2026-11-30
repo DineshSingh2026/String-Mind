@@ -14,7 +14,7 @@
  * enrolment and use /admin/master-courses instead.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { and, desc, eq, type SQL } from 'drizzle-orm';
+import { and, desc, eq, isNull, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../../db/client.js';
 import { registerJob } from '../../jobs/queue.js';
@@ -154,7 +154,12 @@ export default async function routes(app: FastifyInstance) {
     const { course, agent } = await ownedCourse(req, 'agents.read');
     const view = courseView(course, agent);
     // running course: whether a cancel would still refund. Ended course: whether this server can make real PDFs.
-    if (!TERMINAL.includes(course.status)) return { ...view, progress: { ...view.progress, preDelivered: await preDeliveredForCancel(course) } };
+    if (!TERMINAL.includes(course.status)) {
+      // an answer for the current step is stored but not scored yet (scoring runs in the background)
+      const [waiting] = await db().select({ id: schema.masterCourseSubmissions.id }).from(schema.masterCourseSubmissions)
+        .where(and(eq(schema.masterCourseSubmissions.courseId, course.id), eq(schema.masterCourseSubmissions.stage, course.status), isNull(schema.masterCourseSubmissions.score))).limit(1);
+      return { ...view, progress: { ...view.progress, preDelivered: await preDeliveredForCancel(course), scoring: !!waiting && course.status !== 'lessons' } };
+    }
     const scorer = await scorerStatus().catch(() => null);
     return { ...view, ...(scorer ? { pdfAvailable: scorer.chromium } : {}) };
   });

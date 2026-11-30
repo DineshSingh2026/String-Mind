@@ -24,6 +24,8 @@ const MAX_CONCURRENCY = 4;
  * JOBS_PAUSED=false; other environments run. Read at most every 5 s.
  */
 export const JOBS_PAUSED_KEY = 'jobs.paused';
+/** Paid master courses keep running while everything else is paused (scoring, step delivery, expiry, refunds). */
+export const PAUSE_EXEMPT_PREFIX = 'master_course.';
 const defaultPaused = () => (process.env.JOBS_PAUSED === 'true' ? true : process.env.JOBS_PAUSED === 'false' ? false : config.isProd);
 let pauseCache: { at: number; paused: boolean; source: 'setting' | 'default' } | null = null;
 export async function jobsPauseState(fresh = false): Promise<{ paused: boolean; source: 'setting' | 'default' }> {
@@ -55,12 +57,13 @@ export async function enqueue(type: string, payload: Record<string, unknown>, op
   return job;
 }
 
-async function claim() {
+async function claim(onlyExempt = false) {
   // single-process claim; with real Postgres use FOR UPDATE SKIP LOCKED (kept compatible below)
+  const only = onlyExempt ? sql`AND type LIKE ${PAUSE_EXEMPT_PREFIX + '%'}` : sql``;
   const rows = await db().execute<{ id: string }>(sql`
     UPDATE jobs SET status = 'running', locked_at = now(), attempts = attempts + 1
     WHERE id = (
-      SELECT id FROM jobs WHERE status = 'queued' AND run_at <= now()
+      SELECT id FROM jobs WHERE status = 'queued' AND run_at <= now() ${only}
       ORDER BY run_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED
     ) RETURNING id`);
   const id = rowsOf<{ id: string }>(rows)[0]?.id;
@@ -90,9 +93,9 @@ async function runOne(job: typeof schema.jobs.$inferSelect) {
 }
 
 export async function tick() {
-  if ((await jobsPauseState()).paused) return;
+  const paused = (await jobsPauseState()).paused;
   while (running < MAX_CONCURRENCY && !stopping) {
-    const job = await claim();
+    const job = await claim(paused);
     if (!job) return;
     running++;
     void runOne(job).finally(() => { running--; if (!stopping) void tick().catch((e) => console.error('[jobs] tick error', e)); });
