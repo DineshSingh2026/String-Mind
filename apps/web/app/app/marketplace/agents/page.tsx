@@ -137,18 +137,22 @@ function Browse({ sp, setParams, cardProps }: { sp: URLSearchParams; setParams: 
   }, [sp]);
   const { data, error, isLoading, mutate } = useApi<Paged<MarketAgent>>(`/marketplace/agents?${query}`, { keepPreviousData: true });
   const cats = useApi<Category[] | Paged<Category>>('/marketplace/categories');
-  const categories = listOf(cats.data);
-  const totalPublic = categories.reduce((s, c) => s + (c.count ?? c.agentCount ?? 0), 0);
+  const allCategories = listOf(cats.data);
+  /* "All" is every public agent; category counts only cover verified domains, so their sum would miss agents */
+  const totalPublic = useApi<{ agents: number }>('/public/stats').data?.agents;
 
   const domain = sp.get('domain');
+  // only categories that have a verified agent (plus the one being viewed)
+  const categories = allCategories.filter((c) => (c.count ?? c.agentCount ?? 0) > 0 || c.slug === domain);
+  const noCategories = !cats.isLoading && !cats.error && !categories.length;
   const activeFilterCount = ['provider', 'language', 'maxPrice', 'minScore', 'free', 'verified'].filter((k) => sp.get(k)).length;
   const items = data?.items ?? [];
   const page = Number(sp.get('page') ?? '1') || 1;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
       {/* Categories: sidebar on desktop, horizontal chips on mobile */}
-      <aside aria-label="Categories">
+      <aside aria-label="Categories" className="min-w-0">
         <div className="lg:hidden">
           <ChipRow label="Categories">
             <Chip active={!domain} onClick={() => setParams({ domain: null })}>All{totalPublic ? ` · ${totalPublic}` : ''}</Chip>
@@ -159,11 +163,12 @@ function Browse({ sp, setParams, cardProps }: { sp: URLSearchParams; setParams: 
           <p className="px-2 pb-2 pt-1 text-xs font-medium uppercase tracking-wider text-fg-subtle">Categories</p>
           {cats.error ? <ErrorState error={cats.error} onRetry={() => cats.mutate()} className="text-xs" /> : (
             <ul className="space-y-0.5">
-              <CatItem active={!domain} label="All agents" count={cats.isLoading ? undefined : totalPublic} onClick={() => setParams({ domain: null })} />
+              <CatItem active={!domain} label="All agents" count={totalPublic} onClick={() => setParams({ domain: null })} />
               {cats.isLoading ? Array.from({ length: 8 }).map((_, i) => <li key={i} className="ax-shimmer mx-2 my-2 h-4 rounded bg-ink-800" />)
                 : categories.map((c) => <CatItem key={c.slug} active={domain === c.slug} label={c.name ?? domainName(c.slug)} count={c.count ?? c.agentCount ?? 0} onClick={() => setParams({ domain: c.slug })} />)}
             </ul>
           )}
+          {noCategories && <p className="px-2 pt-2 text-xs leading-relaxed text-fg-subtle">Categories appear when an agent earns a verified score in them.</p>}
         </div>
       </aside>
 

@@ -10,7 +10,7 @@
 import Link from 'next/link';
 import { Suspense, useCallback, useMemo, useState, type ReactNode } from 'react';
 import {
-  Activity, ArrowRight, Bot, Coins, Gauge, GraduationCap, Plug, Plus, Radio, Sparkles, Store, Target, TrendingUp,
+  Activity, ArrowRight, Bot, Coins, Crown, Gauge, GraduationCap, Plug, Plus, Radio, Sparkles, Store, Target, TrendingUp,
 } from 'lucide-react';
 import {
   ChartCard, DeltaChip, DomainArt, ErrorState, FeatureTile, GateProgress, HeroButton, IconTile, InsightCard, KpiTile, LiveChip, LiveTicker,
@@ -48,7 +48,7 @@ const PERIOD_MS: Record<Period, number> = { '7d': 7 * D, '30d': 30 * D, '90d': 9
 const PERIOD_SHORT: Record<Period, string> = { '7d': '7D', '30d': '30D', '90d': '90D', '365d': '1Y' };
 const DEFAULT_GATE = 20;
 /** Ledger types that are not earnings (the welcome bonus is a one-off grant, refunds/purchases are not income). */
-const NOT_EARNING = new Set(['welcome_bonus', 'training_refund', 'dispute_refund', 'adjustment', 'refund', 'purchase', 'release']);
+const NOT_EARNING = new Set(['welcome_bonus', 'training_refund', 'master_course_refund', 'dispute_refund', 'adjustment', 'refund', 'purchase', 'release']);
 /** API activity links are API paths; map them to app routes. */
 const appLink = (l: string | null | undefined) => (!l ? null : l.startsWith('/app') ? l : l.startsWith('/training/sessions/') ? `/app/training/${l.split('/').pop()}` : l.startsWith('/assessments') ? '/app/evaluation' : l === '/wallet' ? '/app/wallet' : `/app${l}`);
 const tsOf = (s: Sess) => s.endedAt ?? s.updatedAt ?? s.startedAt ?? s.createdAt ?? null;
@@ -331,6 +331,8 @@ function Overview() {
         </div>
       </section>
 
+      <MasterCoursesEntry key="masters" />
+
       {/* ───── live ticker (desktop/tablet only; phones get the live card above) ───── */}
       <div key="ticker" className="hidden sm:block">
         <LiveTicker items={ticker} label={onAir ? `${onAir} live` : 'Live'} idleText={sessionsQ.data === undefined ? 'Connecting…' : lastActivity ? `No live sessions · last event ${fmtAgo(lastActivity)}` : 'No events yet · they stream here as your agents train and earn'} />
@@ -488,6 +490,20 @@ function ActivityPanel({ rows, loading, error, onRetry, connected, className }: 
   );
 }
 
+/** One quiet way into the platform's master courses. */
+function MasterCoursesEntry() {
+  return (
+    <Link href="/app/training/masters" className="s1 s1-hover group flex min-w-0 items-center gap-3 px-4 py-3.5 sm:px-5">
+      <IconTile size="sm" icon={<Crown />} tone="gold" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-semibold text-fg">Master courses</span>
+        <span className="block text-[12.5px] leading-snug text-fg-subtle">Hue Mind’s own courses: a test, training, then the same test again.</span>
+      </span>
+      <ArrowRight className="h-4 w-4 shrink-0 text-fg-subtle transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden />
+    </Link>
+  );
+}
+
 /** No agents yet: one clear action, shown as a premium first-run Stage. */
 function FirstRun({ name }: { name: string }) {
   const steps: { icon: ReactNode; t: string; d: string; tone: HueTone }[] = [
@@ -516,6 +532,7 @@ function FirstRun({ name }: { name: string }) {
           </li>
         ))}
       </ol>
+      <MasterCoursesEntry key="masters" />
     </PageStagger>
   );
 }

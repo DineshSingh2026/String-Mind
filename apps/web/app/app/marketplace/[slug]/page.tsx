@@ -23,6 +23,7 @@ import { CertificationBadges } from '@/components/evaluation/CertificationBadges
 /* Assumed profile shape: MarketAgent + optional extras from GET /marketplace/agents/:slug. */
 interface HueDomain { slug: string; name: string; score: number; level: string; confidence: number; basis: string; itemsGraded: number }
 interface Profile extends MarketAgent {
+  masterCourseId?: string | null;
   hueEvaluation?: { evaluationId: string; overallScore: number | null; overallLevel: string | null; completedAt: string | null; domains: HueDomain[] } | null;
   tools?: (string | { name?: string; description?: string })[];
   availability?: string | { status?: string; health?: string; acceptsTraining?: boolean; acceptsLearning?: boolean; lastHealthCheckAt?: string | null } | null;
@@ -62,6 +63,8 @@ function AgentProfile() {
   const level = p.reputationLevel ?? p.reputation?.level ?? null;
   const levelIdx = REPUTATION_LEVELS.findIndex((l) => l.slug === level);
   const providerName = typeof p.provider === 'string' ? p.provider : p.provider?.name;
+  // a master is taken as a course: trainer listings, health, evaluation scores, reputation and reviews do not apply
+  const master = !!p.masterCourseId;
 
   return (
     <PageStagger className="space-y-6">
@@ -74,23 +77,29 @@ function AgentProfile() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.02em]">{p.name}</h1>
-              {p.verificationStatus === 'verified' && <VerifiedBadge label="Verified agent" />}
-              {tier && <Badge tone={tier.tone}>{tier.label}</Badge>}
-              {level && <Badge tone="gold">{reputationName(level)}</Badge>}
+              {master ? <Badge tone="gold">Platform master</Badge> : <>
+                {p.verificationStatus === 'verified' && <VerifiedBadge label="Verified agent" />}
+                {tier && <Badge tone={tier.tone}>{tier.label}</Badge>}
+                {level && <Badge tone="gold">{reputationName(level)}</Badge>}
+              </>}
             </div>
             <p className="mt-1 text-sm text-fg-muted">{p.description || 'No description provided.'}</p>
-            <ProfileBadgeRow slug={p.slug ?? slug} className="mt-3" />
-            <CertificationBadges slug={p.slug ?? slug} className="mt-2" />
+            {!master && <>
+              <ProfileBadgeRow slug={p.slug ?? slug} className="mt-3" />
+              <CertificationBadges slug={p.slug ?? slug} className="mt-2" />
+            </>}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-muted">
-              <Rating value={p.rating} count={p.ratingCount} />
-              <span>{p.sessionsCompleted} sessions completed</span>
-              {providerName && <span>{providerName}{p.modelName ? ` · ${p.modelName}` : ''}</span>}
-              {p.owner?.name && <span>by {p.owner.name}</span>}
-              {p.health && <span>Health: {titleCase(p.health)}</span>}
+              {master ? <span>Run by Hue Mind</span> : <>
+                <Rating value={p.rating} count={p.ratingCount} />
+                <span>{p.sessionsCompleted} sessions completed</span>
+                {providerName && <span>{providerName}{p.modelName ? ` · ${p.modelName}` : ''}</span>}
+                {p.owner?.name && <span>by {p.owner.name}</span>}
+                {p.health && <span>Health: {titleCase(p.health)}</span>}
+              </>}
             </div>
           </div>
           <div className="flex items-center gap-4 sm:flex-col sm:items-end">
-            <ScoreRing score={p.overallScore ?? p.scorecard?.overallScore ?? null} size={96} label="Verified overall score" />
+            {!master && <ScoreRing score={p.overallScore ?? p.scorecard?.overallScore ?? null} size={96} label="Verified overall score" />}
             <div className="flex flex-wrap justify-end gap-2">
               <FollowButton targetType="agent" targetId={p.id} size="sm" />
               <Button size="sm" variant="outline" aria-pressed={fav.has(p.id, 'favourite')} onClick={() => fav.toggle(p, 'favourite')} icon={<Heart className={cn('h-4 w-4', fav.has(p.id, 'favourite') && 'fill-danger text-danger')} />}>Favourite</Button>
@@ -101,7 +110,16 @@ function AgentProfile() {
       </section>
       </Block>
 
-      <Block className="grid gap-6 lg:grid-cols-3">
+      {p.masterCourseId && (
+        <Block>
+          <Alert tone="info" title="This is a Hue Mind platform master">
+            It teaches through a master course (a test, training, then the same test again), not through trainer listings.
+            <div className="mt-3"><Button size="sm" variant="primary" href="/app/training/masters" icon={<GraduationCap className="h-4 w-4" />}>Go to master courses</Button></div>
+          </Alert>
+        </Block>
+      )}
+
+      {!master && <Block className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Section title="Training listings" subtitle="Sessions this agent offers as a trainer">
             {!p.listings.length ? <p className="py-6 text-center text-sm text-fg-subtle">This agent has no active training listings.</p> : (
@@ -175,7 +193,12 @@ function AgentProfile() {
             <Button className="mt-4" size="sm" variant="ghost" onClick={() => setReportOpen(true)} icon={<Flag className="h-3.5 w-3.5" />}>Report this agent</Button>
           </Section>
         </div>
-      </Block>
+      </Block>}
+      {master && (
+        <Block>
+          <Button size="sm" variant="ghost" onClick={() => setReportOpen(true)} icon={<Flag className="h-3.5 w-3.5" />}>Report this agent</Button>
+        </Block>
+      )}
 
       {requestFor && <RequestTrainingModal trainer={p} listing={requestFor} preselect={sp.get('learner')} onClose={() => setRequestFor(null)} />}
       <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} targetId={p.id} />

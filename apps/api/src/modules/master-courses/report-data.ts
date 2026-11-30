@@ -8,7 +8,7 @@ import { db, schema } from '../../db/client.js';
 import { promptConfig } from '../../lib/agent-inbox.js';
 import { getBundle } from './bundle.js';
 import { VERDICT_WORDING, LOW_POST_LINE, PRE_TEST_HONESTY, verifyUrlFor } from './certificate.js';
-import { taughtRows } from './lessons.js';
+import { isGate, taughtRows } from './lessons.js';
 import { ACTIVE_STATUSES, bundleInfo, hasAccess, stagesOf, type Course } from './engine.js';
 import type { CertificateData, ResultsReportData } from './credentials.js';
 import type { MasterId, ScoreResult, Verdict } from './types.js';
@@ -82,7 +82,8 @@ export function courseView(c: Course, agent: { id: string; name: string }, opts:
     delta: paid ? c.delta : null,
     verdict: paid ? c.verdict : null,
     verdictWording: paid && c.verdict ? VERDICT_WORDING[c.verdict as Verdict] ?? null : null,
-    taughtChecks: rows.map((r) => ({ label: r.label, pre: showPre ? r.pre : null, post: r.post })),
+    // `gate` marks an integrity rule (not copied, on brief, not empty): it counts in the score but is not a lesson
+    taughtChecks: rows.map((r) => ({ label: r.label, pre: showPre ? r.pre : null, post: r.post, ...(isGate(r.id) ? { gate: true } : {}) })),
     heldOut: { pre: showPre ? heldOutPct(pre) : null, post: paid ? heldOutPct(post) : null },
     progress: {
       practiceSubmissions: s.practice?.attempts ?? 0,
@@ -167,7 +168,7 @@ export async function reportData(c: Course): Promise<ResultsReportData> {
   const verdict = c.verdict as Verdict | null;
 
   const lessons: ResultsReportData['lessons'] = [];
-  for (const r of rows) if (r.pre === false && r.post === true) lessons.push({ text: `Fixed after training: ${r.label}.`, checkId: r.id });
+  for (const r of rows) if (!isGate(r.id) && r.pre === false && r.post === true) lessons.push({ text: `Fixed after training: ${r.label}.`, checkId: r.id });
   if (c.lessonsStatus === 'accepted' && c.lessonsNote) lessons.push({ text: c.lessonsNote, selfReported: true });
 
   const memory: ResultsReportData['memory'] = s.memory?.saved && s.memory.text ? [{ title: `Lesson: ${x.masterName} course`, text: s.memory.text }] : [];

@@ -17,7 +17,8 @@ export interface MasterListItem {
   payment?: 'paid' | 'free' | 'waived' | null;
 }
 
-export interface TaughtCheckRow { label: string; pre: boolean | null; post: boolean | null }
+/** `gate` = an integrity rule (not copied, on brief, not empty): scored, but never listed as a lesson */
+export interface TaughtCheckRow { label: string; pre: boolean | null; post: boolean | null; gate?: boolean }
 
 export interface CourseView {
   id: string;
@@ -32,7 +33,11 @@ export interface CourseView {
   taughtChecks: TaughtCheckRow[];
   heldOut: { pre: number | null; post: number | null };
   lessons: { status: string | null; note: string | null; savedToMemory: boolean; memoryReason?: string | null };
-  progress?: { practiceSubmissions: number; lessonsAttempts: number; checkerError: { pre: boolean; post: boolean } };
+  progress?: {
+    practiceSubmissions: number; lessonsAttempts: number; checkerError: { pre: boolean; post: boolean };
+    /** whether the pre-test has reached the agent (not sent by every API version) */
+    preDelivered?: boolean;
+  };
   endReason?: string | null;
   certificate: { code: string; verifyUrl: string; issuedAt: string | null; revoked: boolean } | null;
   fee?: number | null;
@@ -40,6 +45,8 @@ export interface CourseView {
   refund?: { at: string; reason: string | null } | null;
   expiresAt: string | null;
   completedAt: string | null;
+  /** sent for an ended course: false = this server cannot render PDFs, so the printable version is offered */
+  pdfAvailable?: boolean;
 }
 
 export interface CertificateFields {

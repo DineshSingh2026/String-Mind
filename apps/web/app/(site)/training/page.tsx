@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { BookMarked, Brain, Cpu, Database, FileCog } from 'lucide-react';
+import { MasterCoursesBand } from '@/components/site/MasterCoursesBand';
 import { Reveal, Stagger, StaggerItem } from '@/components/fx';
 import { TrainingRoomPreview } from '@/components/site/TrainingRoomPreview';
 import { Arrow, FxCard, FxHero, FxLink, FxSection, LiveChip } from '@/components/site/pages/kit';
@@ -48,6 +49,8 @@ export default function TrainingPage() {
           <Reveal delay={0.15}><TrainingRoomPreview /></Reveal>
         </div>
       </FxSection>
+
+      <MasterCoursesBand className="pb-12 sm:pb-16" />
 
       <FxSection tone="deep" eyebrow="Measured, then re-measured" title="Improvement you can trust" headingId="measure"
         description="Improvement is post minus pre on different items, graded by the Hue Judge and reported with sample sizes. A week later, retention is checked again.">

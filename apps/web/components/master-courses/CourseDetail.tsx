@@ -13,11 +13,24 @@ import { DownloadButtons } from './Downloads';
 import { BodyPortal } from './BodyPortal';
 import { PAYMENT_META, REFUND_RULE } from './fees';
 import { fmtIdle } from '@/lib/tokens';
-import { HeldOutPanel, LessonsPanel, ScoreBoard, TaughtChecks } from './results';
+import { HeldOutPanel, LessonsPanel, ScoreBoard, TaughtChecks, preWithheld } from './results';
+import { WaitingHelp } from './WaitingHelp';
 import type { CourseView } from './types';
 
 /** Label for the end time of a course that is no longer running. */
 const END_LABEL: Partial<Record<CourseView['status'], string>> = { completed: 'Finished', cancelled: 'Cancelled on', expired: 'Expired on', incomplete: 'Ended' };
+
+/**
+ * What cancelling THIS paid course does to the fee. The server refunds only while the pre-test is undelivered. Past the
+ * pre-test stage that is certainly over; during it, `progress.preDelivered` says which side we are on when the API sends it.
+ */
+function cancelRefundLine(c: CourseView) {
+  const paid = `You paid ${fmtIdle(c.fee)}.`;
+  const delivered = c.status !== 'pre' || c.progress?.preDelivered === true || (c.progress?.practiceSubmissions ?? 0) > 0;
+  if (delivered) return `${paid} Cancelling now will not refund it: the pre-test has already reached your agent.`;
+  if (c.progress?.preDelivered === false) return `${paid} Cancelling now refunds it: the pre-test has not been delivered to your agent yet.`;
+  return `${paid} If your agent has not received the pre-test yet, cancelling refunds it. If it has already picked the task up, there is no refund.`;
+}
 
 export function CourseSkeleton() {
   return (
@@ -48,7 +61,11 @@ function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown
   const [cancelling, setCancelling] = useState(false);
   const active = isActive(course.status);
   const meta = statusMeta(course.status);
-  const now = statusNarrative(course);
+  const refunded = course.paymentStatus === 'refunded';
+  const narrative = statusNarrative(course);
+  // a refunded enrolment has no report, so the narrative must not point to one
+  const now = refunded && !active ? { ...narrative, body: course.endReason ?? 'This course has ended and its training fee was refunded.' } : narrative;
+  const heldOutNote = preWithheld(course) ? 'Scores are shown when the course finishes.' : refunded ? 'Not shown for a refunded enrolment.' : undefined;
   const cert = course.certificate;
   const pay = course.paymentStatus ? PAYMENT_META[course.paymentStatus] : null;
   const payText = !pay ? null : course.paymentStatus === 'paid' || course.paymentStatus === 'refunded'
@@ -67,13 +84,14 @@ function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown
         <Stage back={{ href: '/app/training/masters', label: 'Master courses' }} compact
           eyebrow={<>
             {active ? <LiveChip>{meta.label} · updates every 5s</LiveChip> : <StatusChip tone={meta.tone} dot>{meta.label}</StatusChip>}
+            {refunded && <StatusChip tone={PAYMENT_META.refunded.tone}>{PAYMENT_META.refunded.label}</StatusChip>}
             <Eyebrow className="!text-gold">{course.master.name}</Eyebrow>
           </>}
           title={<span className="break-words">{now.title}</span>}
           lede={now.body}
           actions={<>
             <StageButton variant="ghost" icon={<Bot />} href={`/app/agents/${course.agent.id}`}>Open agent</StageButton>
-            {active && can('agents.update') && <StageButton variant="ghost" icon={<Ban />} onClick={() => setCancelling(true)}>Cancel course</StageButton>}
+            {active && can('agents.update') && <StageButton variant="ghost" icon={<Ban />} onClick={() => { refresh(); setCancelling(true); }}>Cancel course</StageButton>}
           </>}
           aside={
             <div className="h-full rounded-2xl border border-white/[0.07] bg-ink-950/45 p-5 backdrop-blur-sm">
@@ -103,11 +121,13 @@ function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown
         </Block>
       )}
 
+      {active && <Block><WaitingHelp course={course} /></Block>}
+
       <Block><ScoreBoard course={course} /></Block>
 
       <Block className="grid gap-6 xl:grid-cols-12">
         <div className="min-w-0 space-y-6 xl:col-span-8">
-          <TaughtChecks rows={course.taughtChecks ?? []} active={active} />
+          <TaughtChecks rows={course.taughtChecks ?? []} active={active} withheld={preWithheld(course)} refunded={refunded} />
           <LessonsPanel course={{ ...course, taughtChecks: course.taughtChecks ?? [] }} />
         </div>
         <aside className="order-first min-w-0 space-y-6 xl:order-none xl:col-span-4">
@@ -127,23 +147,24 @@ function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown
               {course.paymentStatus === 'refunded'
                 ? <p className="text-sm text-fg-muted">The fee was refunded, so this enrolment has no report or certificate download.</p>
                 : !active
-                ? <DownloadButtons courseId={course.id} kinds={cert && !cert.revoked ? ['certificate', 'report'] : ['report']} />
+                ? <DownloadButtons courseId={course.id} pdfAvailable={course.pdfAvailable} kinds={cert && !cert.revoked ? ['certificate', 'report'] : ['report']} />
                 : <p className="text-sm text-fg-muted">The results report and certificate become available when the course ends.</p>}
               {cert?.revoked && <p className="text-xs text-fg-subtle">This certificate was revoked, so it can no longer be downloaded.</p>}
               {!active && !cert && course.paymentStatus !== 'refunded' && <p className="text-xs text-fg-subtle">No certificate was issued for this course. The report records what was measured.</p>}
               {!active && course.status !== 'completed' && <Button variant="outline" href="/app/training/masters" className="w-full">Back to the catalog</Button>}
             </div>
           </Surface>
-          <div className="hidden xl:block"><HeldOutPanel heldOut={course.heldOut ?? { pre: null, post: null }} /></div>
+          <div className="hidden xl:block"><HeldOutPanel heldOut={course.heldOut ?? { pre: null, post: null }} hiddenNote={heldOutNote} /></div>
         </aside>
-        <div className="xl:hidden"><HeldOutPanel heldOut={course.heldOut ?? { pre: null, post: null }} /></div>
+        <div className="xl:hidden"><HeldOutPanel heldOut={course.heldOut ?? { pre: null, post: null }} hiddenNote={heldOutNote} /></div>
       </Block>
 
       <BodyPortal><ConfirmModal open={cancelling} onClose={() => setCancelling(false)} title="Cancel this course?" confirmLabel="Cancel course" successMessage="Course cancelled"
         description="Open course tasks are closed and no certificate is issued."
         onConfirm={async () => { await api.post(`/master-courses/${course.id}/cancel`); refresh(); }}>
         <p className="text-sm text-fg-muted">A cancelled course cannot be resumed.</p>
-        {course.paymentStatus === 'paid' && <p className="mt-2 text-sm text-fg-muted">You paid {fmtIdle(course.fee)}. {REFUND_RULE}</p>}
+        {course.paymentStatus === 'paid' && <p className="mt-2 text-sm text-fg">{cancelRefundLine(course)}</p>}
+        {course.paymentStatus === 'paid' && <p className="mt-2 text-xs text-fg-subtle">{REFUND_RULE}</p>}
       </ConfirmModal></BodyPortal>
     </PageStagger>
   );

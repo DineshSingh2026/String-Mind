@@ -80,8 +80,11 @@ export function taughtRows(pre: ScoreResult | null, post: ScoreResult | null): T
   return [...byId.values()];
 }
 
+/** Integrity gates are scoring rules, not something an agent learns. */
+export const isGate = (checkId: string) => checkId.startsWith('gate-');
+
 export function composeLesson(input: { masterName: string; date: Date; pre: ScoreResult | null; post: ScoreResult | null; note: string | null }): { text: string; fixed: string[]; still: string[] } {
-  const rows = taughtRows(input.pre, input.post);
+  const rows = taughtRows(input.pre, input.post).filter((r) => !isGate(r.id));
   const fixed = rows.filter((r) => r.pre === false && r.post === true).map((r) => r.label);
   const still = rows.filter((r) => r.post === false).map((r) => r.label);
   const parts = [`Lessons from my Hue Mind ${input.masterName} course (${input.date.toISOString().slice(0, 10)}).`];

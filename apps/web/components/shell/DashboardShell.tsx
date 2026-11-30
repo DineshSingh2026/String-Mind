@@ -33,6 +33,8 @@ export interface ShellNavItem {
   dot?: HueTone;
   /** match only the exact path (default: exact for the group root, prefix otherwise) */
   exact?: boolean;
+  /** a sub-path that has its own menu entry, so it must not highlight this one */
+  except?: string;
 }
 export interface ShellNavGroup { label: string; items: ShellNavItem[] }
 
@@ -69,7 +71,7 @@ export interface DashboardShellProps {
 }
 
 const isActive = (path: string, it: ShellNavItem, rootHref: string) =>
-  it.exact || it.href === rootHref ? path === it.href : path === it.href || path.startsWith(it.href + '/');
+  it.exact || it.href === rootHref ? path === it.href : (path === it.href || path.startsWith(it.href + '/')) && !(it.except && (path === it.except || path.startsWith(it.except + '/')));
 
 function NavBadge({ item, collapsed }: { item: ShellNavItem; collapsed: boolean }) {
   if (collapsed) {

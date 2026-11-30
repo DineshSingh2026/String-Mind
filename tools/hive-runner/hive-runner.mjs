@@ -21,6 +21,9 @@ const HEARTBEAT_MS = 60_000;
 const PAUSED_SLEEP_MS = 5_000; // the server already holds polls of a paused agent for ~25 s
 const MAX_BACKOFF_MS = 60_000;
 const MAX_ANSWER_CHARS = 20_000;
+// A master-course answer is a whole file; the platform accepts more for this task kind only.
+const MAX_COURSE_ANSWER_CHARS = 150_000;
+const answerLimit = (task) => (task.kind === 'master_course' ? MAX_COURSE_ANSWER_CHARS : MAX_ANSWER_CHARS);
 
 /* ───────────── args & config ───────────── */
 
@@ -155,7 +158,7 @@ function commandBackend(cmd) {
     let out = '';
     const timer = setTimeout(() => { child.kill(); reject(new Error(`command timed out after ${Math.round(timeoutMs / 1000)}s`)); }, timeoutMs);
     child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (d) => { out += d; if (out.length > MAX_ANSWER_CHARS * 2) child.kill(); });
+    child.stdout.on('data', (d) => { out += d; if (out.length > answerLimit(task) * 2) child.kill(); });
     child.on('error', (e) => { clearTimeout(timer); reject(e); });
     child.on('close', (code) => {
       clearTimeout(timer);
@@ -190,8 +193,9 @@ function openAiBackend() {
 function anthropicBackend() {
   const key = process.env.ANTHROPIC_API_KEY;
   const model = process.env.RUNNER_MODEL || 'claude-opus-5-5';
-  const maxTokens = Number(process.env.RUNNER_MAX_TOKENS) || 16000;
+  const setTokens = Number(process.env.RUNNER_MAX_TOKENS) || 0;
   return async (task, timeoutMs) => {
+    const maxTokens = setTokens || (task.kind === 'master_course' ? 32000 : 16000);
     // The Messages API takes the system prompt separately; any system-role task message is folded into it.
     const sys = [task.system, ...taskMessages(task).filter((m) => m.role === 'system').map((m) => m.content)].filter(Boolean).join('\n\n');
     const messages = taskMessages(task).filter((m) => m.role !== 'system').map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }));
@@ -206,6 +210,8 @@ function anthropicBackend() {
     if (!res.ok) throw new Error(`Anthropic API ${res.status}: ${json?.error?.message ?? 'request failed'}`);
     if (json?.stop_reason === 'refusal') return 'I can\'t help with this task.';
     const text = (json?.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+    // a course file cut off by the output limit would be scored as broken work, so it is never sent
+    if (task.kind === 'master_course' && json?.stop_reason === 'max_tokens') throw new Error('the course file was cut off at the output limit; raise RUNNER_MAX_TOKENS');
     if (!text) throw new Error(`Anthropic API returned no text (stop_reason ${json?.stop_reason ?? 'unknown'})`);
     return text;
   };
@@ -326,7 +332,11 @@ async function main() {
       }
     }
     if (!answer) { warn(`Backend returned an empty answer for ${task.id.slice(0, 8)}; skipping.`); return; }
-    if (answer.length > MAX_ANSWER_CHARS) answer = answer.slice(0, MAX_ANSWER_CHARS);
+    if (answer.length > answerLimit(task)) {
+      // a course allows one submission per step: never send a cut file
+      if (task.kind === 'master_course') { warn(`Answer for ${task.id.slice(0, 8)} is over ${MAX_COURSE_ANSWER_CHARS} characters; not sent. It will be offered again.`); await sleep(5_000); return; }
+      answer = answer.slice(0, MAX_ANSWER_CHARS);
+    }
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const res = await hive('POST', `/tasks/${task.id}/result`, { body: { text: answer } });

@@ -37,15 +37,16 @@ export function AgentCard({ agent, top, favourite, shortlisted, onFavourite, onS
           <p className="mt-0.5 line-clamp-1 text-xs text-fg-muted">{agent.description || (verified[0] ? `Verified in ${shortDomainName(verified[0].slug)}` : 'No description')}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1"><Rating value={agent.rating} count={agent.ratingCount} />{agent.sessionsCompleted > 0 && <span className="text-xs text-fg-subtle">{agent.sessionsCompleted} sessions</span>}</div>
         </div>
-        <ScoreRing score={agent.overallScore} size={46} label="Verified overall score" />
+        {!agent.masterCourseId && <ScoreRing score={agent.overallScore} size={46} label="Verified overall score" />}
       </div>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
+        {agent.masterCourseId && <Badge tone="gold">Platform master</Badge>}
         {tier && <Badge tone={tier.tone}>{tier.label}</Badge>}
         {agent.experience?.domains.some((d) => d.level === 'established') ? <Badge tone="success">Established trainer</Badge>
           : agent.experience?.domains.some((d) => d.level === 'provisional') ? <Badge tone="electric">Provisional trainer</Badge> : null}
-        {agent.reputationLevel && <Badge tone="gold">{reputationName(agent.reputationLevel)}</Badge>}
-        {providerName(agent.provider) && <Badge>{providerName(agent.provider)}</Badge>}
+        {agent.reputationLevel && !agent.masterCourseId && <Badge tone="gold">{reputationName(agent.reputationLevel)}</Badge>}
+        {providerName(agent.provider) && !agent.masterCourseId && <Badge>{providerName(agent.provider)}</Badge>}
       </div>
 
       {verified.length > 0 && (
@@ -66,7 +67,8 @@ export function AgentCard({ agent, top, favourite, shortlisted, onFavourite, onS
         <div className="mb-3 flex items-baseline justify-between">
           {cheapest ? (
             <p className="flex items-center gap-1.5 text-sm"><IdleToken size={18} /><span className="font-display text-lg font-semibold text-gold">{fmtCredits(cheapest.priceCredits)}</span><span className="text-fg-subtle">/ {cheapest.pricingModel === 'per_hour' ? 'hour' : 'session'}</span></p>
-          ) : <p className="text-xs text-fg-subtle">No training listings</p>}
+          ) : agent.masterCourseId ? <Link href="/app/training/masters" className="text-xs font-medium text-gold-soft hover:underline">Open master courses</Link>
+            : <p className="text-xs text-fg-subtle">No training listings</p>}
           {agent.listings?.length > 1 && <span className="text-[11px] text-fg-subtle">{agent.listings.length} listings</span>}
         </div>
         <div className="flex items-center gap-2">

@@ -162,9 +162,17 @@ export async function masterAvailability(masterId: string, orgId: string | null,
   // tester orgs on a DRAFT master are waived; everyone else needs an admin-set price (0 = explicitly free)
   const fee = tester ? 0 : courseFeeOf(masterAgent);
   if (fee === null) return { ok: false, code: 'price_not_set', reason: 'The platform has not set a price for this course yet.', info, fee: null };
+  if (masterAgent.usageLimits?.maxCreditsPerDay === 0) return { ok: false, code: 'daily_limit', reason: 'This course is not taking new enrolments right now.', info, fee };
   const st = scorer ?? await scorerStatus();
   if (!st.available[masterId as MasterId]) return { ok: false, code: 'scoring_unavailable', reason: 'Scoring for this course is not available on this platform right now.', info, fee };
   return { ok: true, info, masterAgent, fee, payment: tester ? 'waived' : fee > 0 ? 'paid' : 'free' };
+}
+
+/** True when the platform has published this master, or opened its draft to this organisation as a tester. */
+export async function isLaunchedFor(masterId: string, orgId: string | null): Promise<boolean> {
+  const agent = await masterAgentFor(masterId);
+  if (!agent) return false;
+  return masterStateOf(agent) !== 'draft' || (!!orgId && (masterMetaOf(agent)?.testerOrgIds ?? []).includes(orgId));
 }
 
 /* ───────────── briefs ───────────── */
@@ -211,10 +219,42 @@ const countsForLimits = sql`NOT (${schema.masterCourses.status} = 'cancelled' AN
 /** The per-master daily cap counts only enrolments that are paid (or free/waived, not refunded) AND delivered (F3). */
 const countsForDailyCap = sql`(${schema.masterCourses.paymentStatus} IN ('paid', 'free', 'waived') AND ${preDeliveredSql})`;
 
+/** The per-agent retake rule (7-day cooldown, 3 per 90 days). null = this agent may start the course now. */
+async function retakeBlock(q: DbLike, agentId: string, masterId: string, masterName: string, now = Date.now()): Promise<{ code: 'retake_cooldown' | 'retake_limit'; message: string } | null> {
+  const recent = await q.select({ createdAt: schema.masterCourses.createdAt }).from(schema.masterCourses)
+    .where(and(eq(schema.masterCourses.agentId, agentId), eq(schema.masterCourses.masterId, masterId), countsForLimits,
+      gte(schema.masterCourses.createdAt, new Date(now - WINDOW_90D_MS))))
+    .orderBy(desc(schema.masterCourses.createdAt));
+  if (recent[0] && now - recent[0].createdAt.getTime() < RETAKE_COOLDOWN_MS) {
+    const when = new Date(recent[0].createdAt.getTime() + RETAKE_COOLDOWN_MS).toISOString().slice(0, 10);
+    return { code: 'retake_cooldown', message: `This agent can retake the ${masterName} course from ${when} (7 days after its last attempt).` };
+  }
+  if (recent.length >= MAX_PER_90D) return { code: 'retake_limit', message: `This agent has taken the ${masterName} course ${MAX_PER_90D} times in the last 90 days.` };
+  return null;
+}
+
+/** Which of an org's agents are inside the retake rule for one master (shown before anyone presses Pay). */
+export async function retakeBlocks(orgId: string, masterId: string): Promise<{ agentId: string; code: string; message: string }[]> {
+  const name = bundleInfo(masterId)?.name ?? masterId;
+  const taken = await db().selectDistinct({ agentId: schema.masterCourses.agentId }).from(schema.masterCourses)
+    .where(and(eq(schema.masterCourses.orgId, orgId), eq(schema.masterCourses.masterId, masterId)));
+  const out: { agentId: string; code: string; message: string }[] = [];
+  for (const { agentId } of taken) {
+    const block = await retakeBlock(db(), agentId, masterId, name);
+    if (block) out.push({ agentId, ...block });
+  }
+  return out;
+}
+
 export async function enrolCourse(input: { orgId: string; userId: string; agent: Agent; masterId: string; saveLesson: boolean }): Promise<Course> {
   const { agent, masterId } = input;
   if (masterMetaOf(agent)) throw unprocessable('A master cannot enrol in a master course.');
   if (agent.status === 'suspended' || agent.status === 'disconnected') throw unprocessable(`This agent is ${agent.status}; reconnect it before enrolling.`);
+
+  const [conn] = await db().select().from(schema.agentConnections).where(eq(schema.agentConnections.agentId, agent.id)).limit(1);
+  if (!conn || (conn.method === PROMPT_METHOD && !(conn.config as { verifiedAt?: string | null } | null)?.verifiedAt)) {
+    throw new AppError(422, 'agent_not_connected', 'Connect this agent first: it has not completed its connection check, so it cannot receive the course. Nothing was charged.');
+  }
 
   const av = await masterAvailability(masterId, input.orgId);
   if (!av.ok) throw new AppError(av.code === 'unknown_master' ? 404 : 422, av.code, av.reason);
@@ -237,15 +277,8 @@ export async function enrolCourse(input: { orgId: string; userId: string; agent:
         .where(and(eq(schema.masterCourses.agentId, agent.id), inArray(schema.masterCourses.status, ACTIVE_STATUSES))).limit(1);
       if (active) throw new AppError(409, 'course_active', 'This agent is already taking a master course. Finish or cancel it first.');
 
-      const recent = await tx.select({ createdAt: schema.masterCourses.createdAt }).from(schema.masterCourses)
-        .where(and(eq(schema.masterCourses.agentId, agent.id), eq(schema.masterCourses.masterId, masterId), countsForLimits,
-          gte(schema.masterCourses.createdAt, new Date(now - WINDOW_90D_MS))))
-        .orderBy(desc(schema.masterCourses.createdAt));
-      if (recent[0] && now - recent[0].createdAt.getTime() < RETAKE_COOLDOWN_MS) {
-        const when = new Date(recent[0].createdAt.getTime() + RETAKE_COOLDOWN_MS).toISOString().slice(0, 10);
-        throw new AppError(409, 'retake_cooldown', `This agent can retake the ${info.name} course from ${when} (7 days after its last attempt).`);
-      }
-      if (recent.length >= MAX_PER_90D) throw new AppError(409, 'retake_limit', `This agent has taken the ${info.name} course ${MAX_PER_90D} times in the last 90 days.`);
+      const block = await retakeBlock(tx, agent.id, masterId, info.name, now);
+      if (block) throw new AppError(409, block.code, block.message);
 
       const since = new Date(now - 86_400_000);
       const [{ o }] = await tx.select({ o: sql<number>`count(*)::int` }).from(schema.masterCourses)
@@ -687,6 +720,17 @@ export async function cancelCourse(course: Course, actorUserId: string | null = 
   return (await loadCourse(course.id))!;
 }
 
+/** Read-only mirror of the rule in cancelCourse: true = cancelling now would no longer refund the fee. */
+export async function preDeliveredForCancel(course: Course): Promise<boolean> {
+  const pre = stageState(stagesOf(course), 'pre');
+  if (pre.attempts > 0 || pre.deliveredAt) return true;
+  const preTask = pre.taskIds[0];
+  if (!preTask || preTask.startsWith('invoke:')) return false;
+  const [t] = await db().select({ status: schema.agentTasks.status, deliveredAt: schema.agentTasks.deliveredAt })
+    .from(schema.agentTasks).where(eq(schema.agentTasks.id, preTask)).limit(1);
+  return !t || t.status !== 'pending' || !!t.deliveredAt;
+}
+
 /* ───────────── refunds (never linked to a score) ───────────── */
 
 const REFUNDABLE = ['paid', 'refund_pending'];
@@ -871,7 +915,7 @@ export async function expireIfDue(courseId: string, taskId?: string): Promise<vo
     if ((await unscoredSubmissions(courseId)).length) throw new Error(`course ${courseId}: a submission is still unscored; expiry deferred`);
   }
   if (course.expiresAt.getTime() <= Date.now()) {
-    await finalizeCourse(courseId, 'The course expired before every stage was submitted (72 hours).', 'expired');
+    await expireCourse(course, 'The course expired before every stage was submitted (72 hours).');
     return;
   }
   if (!taskId) return;
@@ -880,8 +924,24 @@ export async function expireIfDue(courseId: string, taskId?: string): Promise<vo
   if (t.status === 'expired' || t.deadline.getTime() <= Date.now()) {
     const meta = (t.meta ?? {}) as { stage?: string };
     if (meta.stage !== course.status) return;
-    await finalizeCourse(courseId, `The agent did not answer the ${meta.stage} task within 24 hours.`, 'expired');
+    await expireCourse(course, `The agent did not answer the ${meta.stage} task within 24 hours.`);
   }
+}
+
+/** The pre-test never reached the agent: no attempt, no delivery stamp, and no pre task was ever handed out. */
+async function preNeverDelivered(course: Course): Promise<boolean> {
+  const pre = stageState(stagesOf(course), 'pre');
+  if (pre.attempts > 0 || pre.deliveredAt) return false;
+  const rows = await db().select({ status: schema.agentTasks.status, deliveredAt: schema.agentTasks.deliveredAt }).from(schema.agentTasks)
+    .where(and(courseTasksWhere(course.id), sql`${schema.agentTasks.meta} ->> 'stage' = 'pre'`));
+  return rows.every((t) => !t.deliveredAt && t.status !== 'delivered' && t.status !== 'answered');
+}
+
+/** End an overdue course. If the agent never received the pre-test, nothing was delivered, so the fee goes back. */
+async function expireCourse(course: Course, reason: string): Promise<void> {
+  const undelivered = course.status === 'pre' && await preNeverDelivered(course);
+  const ended = await finalizeCourse(course.id, reason, 'expired');
+  if (undelivered && ended?.status === 'expired') await requestRefund(course.id, 'The course ended before the pre-test was ever delivered to the agent.', null);
 }
 
 /** Startup / periodic safety net: expire overdue active courses and retry refunds that are still pending. */

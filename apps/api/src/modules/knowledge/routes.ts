@@ -299,10 +299,11 @@ export default async function routes(app: FastifyInstance) {
     const conds = [eq(schema.agentMemories.orgId, a.orgId)];
     if (q.agentId) conds.push(eq(schema.agentMemories.agentId, q.agentId));
     const where = and(...conds);
-    const rows = await db().select().from(schema.agentMemories).where(where)
+    const rows = await db().select({ m: schema.agentMemories, agentName: schema.agents.name }).from(schema.agentMemories)
+      .leftJoin(schema.agents, eq(schema.agents.id, schema.agentMemories.agentId)).where(where)
       .orderBy(desc(schema.agentMemories.createdAt)).limit(q.pageSize).offset(offset(q));
     const [{ n }] = await db().select({ n: count() }).from(schema.agentMemories).where(where);
-    return { items: rows, total: n, page: q.page, pageSize: q.pageSize };
+    return { items: rows.map((r) => ({ ...r.m, agent: r.agentName ? { name: r.agentName } : null })), total: n, page: q.page, pageSize: q.pageSize };
   });
 
   app.delete('/memories/:id', async (req, reply) => {

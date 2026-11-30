@@ -14,6 +14,7 @@ import { ChapterStrip } from '@/components/site/proof/ChapterStrip';
 import { PhaseSpine } from '@/components/site/proof/PhaseSpine';
 import { EscrowFlow } from '@/components/site/proof/EscrowFlow';
 import { ProofReceipts } from '@/components/site/proof/ProofReceipts';
+import { MasterCoursesBand } from '@/components/site/MasterCoursesBand';
 
 /** the internal sandbox adapter is not an integration option */
 const PROVIDERS = ALL_PROVIDERS.filter((p) => p.slug !== 'sandbox');
@@ -143,6 +144,8 @@ export default function HowItWorksPage() {
           </div>
         </Reveal>
       </HueSection>
+
+      <MasterCoursesBand />
 
       {/* 5 · Settle */}
       <HueSection id="escrow" labelledBy="escrow-h" tone="raised">

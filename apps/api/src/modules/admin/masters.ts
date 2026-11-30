@@ -49,6 +49,30 @@ function bundles(): Map<string, MasterInfo> {
   }
 }
 
+/** Why owners could not be offered this course on this deployment, whatever its price or state; null when nothing blocks it. */
+function publishBlocker(domain: string, scorer: ScorerStatus | null): string | null {
+  if (disabledMasters().has(domain)) return 'This master is turned off on this platform (MASTERS_DISABLED), so owners could not enrol in it.';
+  if (scorer && !scorer.available[domain as MasterId]) return 'This course cannot be scored on this platform (it needs the separate scoring service, which is not set up), so owners could not enrol in it.';
+  return null;
+}
+
+/** What an ordinary owner sees for this master: open for enrolment, listed but closed, or not listed at all. */
+function ownerView(a: Agent, domain: string | null, b: Map<string, MasterInfo>, scorer: ScorerStatus | null) {
+  const hidden = (reason: string) => ({ ownerStatus: 'hidden' as const, ownerReason: reason });
+  const closed = (reason: string) => ({ ownerStatus: 'closed' as const, ownerReason: reason });
+  if (!domain || !b.has(domain)) return hidden('Not shown to users: there is no course bundle for this domain.');
+  const state = stateOf(a);
+  if (state === 'draft') return hidden('Not shown to users until you publish it.');
+  const blocker = publishBlocker(domain, scorer);
+  if (blocker) return closed(blocker);
+  const m = metaOf(a);
+  if (m?.enabled === false) return closed('Users see it as closed: the course is switched off in Course access.');
+  if (state === 'paused') return closed('Users see it as closed: the master is paused.');
+  if (typeof m?.courseFee !== 'number') return closed('Users see it as closed: no training fee is set (use 0 for free).');
+  if (a.usageLimits?.maxCreditsPerDay === 0) return closed('Users cannot enrol: the daily enrolment cap is 0.');
+  return { ownerStatus: 'open' as const, ownerReason: 'Users can see it and enrol an agent.' };
+}
+
 /** Bundle + scoring facts for a master's domain (= bundle master id). */
 function courseFacts(domain: string | null, b: Map<string, MasterInfo>, scorer: ScorerStatus | null) {
   const info = domain ? b.get(domain) : undefined;
@@ -80,7 +104,7 @@ const stateOf = (a: Agent) => (a.pausedAt ? 'paused' : a.status === 'active' && 
 function view(a: Agent, docs: number, chars: number, b: Map<string, MasterInfo> = bundles(), scorer: ScorerStatus | null = null) {
   const m = metaOf(a);
   return {
-    ...courseFacts(m?.domain ?? null, b, scorer), testerOrgIds: m?.testerOrgIds ?? [], enabled: m?.enabled !== false,
+    ...courseFacts(m?.domain ?? null, b, scorer), ...ownerView(a, m?.domain ?? null, b, scorer), testerOrgIds: m?.testerOrgIds ?? [], enabled: m?.enabled !== false,
     courseFee: typeof m?.courseFee === 'number' ? m.courseFee : null,
     id: a.id, slug: a.slug, name: a.name, description: a.description, role: a.role,
     domain: m?.domain ?? null, packVersion: m?.packVersion ?? 0,
@@ -160,7 +184,7 @@ export default async function masters(app: FastifyInstance) {
       return a!;
     });
     await adminAudit(req, 'master.create', 'agent', agent.id, { domain: body.domain, name: body.name }, orgId);
-    return reply.status(201).send(view(agent, 0, 0));
+    return reply.status(201).send(view(agent, 0, 0, bundles(), await safeScorer()));
   });
 
   /**
@@ -185,7 +209,7 @@ export default async function masters(app: FastifyInstance) {
         const meta: MasterMeta = { domain: info.id, packVersion: 0, packDocs: 0, createdBy: me.user.id };
         const [a] = await tx.insert(schema.agents).values({
           orgId, ownerId: me.user.id, providerId: provider.id, slug: newAgentSlug(info.name), name: info.name,
-          description: `Platform master course: ${info.outputDescription}`.slice(0, 600), modelName: 'claude-haiku-5-5', instructions: '', role: '',
+          description: `Hue Mind master course: your agent takes a test, trains with the master, then takes the same test again. It delivers ${info.outputDescription}.`.slice(0, 600), modelName: 'claude-haiku-5-5', instructions: '', role: '',
           claimedDomains: [info.id], permissions: { ...DEFAULT_PERMISSIONS, master: meta }, status: 'draft', currentVersion: 1,
         }).returning();
         await tx.insert(schema.agentVersions).values({
@@ -229,7 +253,7 @@ export default async function masters(app: FastifyInstance) {
     const chars = prepared.reduce((s, d) => s + d.text.length, 0);
     await adminAudit(req, 'master.pack', 'agent', agent.id, { domain: m.domain, packVersion: next.packVersion, docs: prepared.length, chars }, agent.orgId);
     const [fresh] = await db().select().from(schema.agents).where(eq(schema.agents.id, agent.id)).limit(1);
-    return view(fresh!, prepared.length, chars);
+    return view(fresh!, prepared.length, chars, bundles(), await safeScorer());
   });
 
   app.patch('/masters/:id', async (req) => {
@@ -242,6 +266,10 @@ export default async function masters(app: FastifyInstance) {
     const meta = metaOf(agent)!;
     if (body.action === 'publish') {
       if (!bundles().has(meta.domain)) throw conflict(`There is no master bundle for "${meta.domain}". Export it (tools/master-data/export-bundle.mjs) before publishing.`);
+      const status = await safeScorer();
+      if (!status) throw conflict('Scoring status could not be checked, so the master was not published. Try again.');
+      const blocker = publishBlocker(meta.domain, status);
+      if (blocker) throw conflict(blocker);
       Object.assign(set, { status: 'active', isPublic: true, pausedAt: null });
     } else if (body.action === 'unpublish') Object.assign(set, { status: 'draft', isPublic: false });
     else if (body.action === 'pause') Object.assign(set, { pausedAt: new Date() });

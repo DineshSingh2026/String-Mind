@@ -19,6 +19,7 @@ import {
   Block, DomainArt, Eyebrow, FeatureTile, LiveChip, PageStagger, PanelHead, PillTabs, Stage, StageButton, Surface, TeaserState, fmtPts,
 } from '@/components/app/train/kit';
 import { ClosestMeter, GateLadder, ListingTile, ListingTileSkeleton, closestAgents } from '@/components/app/train/market';
+import { MarketplaceMasters, useMarketplaceMasters } from '@/components/master-courses/MarketplaceMasters';
 
 interface Category { slug: string; name: string; listingCount: number }
 const KEYS = ['q', 'domain', 'level', 'maxPrice', 'minImprovement', 'hasDocument', 'sort', 'page'] as const;
@@ -72,6 +73,11 @@ function Marketplace() {
   const railLocked = !!data && data.total === 0 && !active && !sp.get('q');
   const filters = railLocked ? <LockedFilters /> : <FilterPanel sp={sp} set={set} domains={domains} />;
   const level = sp.get('level') ?? 'all';
+  /* masters follow the search and domain filters; trainer-only filters (level, price, settlement, document) hide them */
+  const trainerOnly = ['level', 'maxPrice', 'minImprovement', 'hasDocument'].some((k) => sp.get(k));
+  const filtering = !!(active || sp.get('q'));
+  const masterMatches = useMarketplaceMasters({ q: sp.get('q'), domain: sp.get('domain') });
+  const mastersShown = !trainerOnly && masterMatches.items.length > 0;
   const featured = [...items].sort((a, b) => (b.results.avgImprovement ?? -99) - (a.results.avgImprovement ?? -99))[0];
 
   return (
@@ -112,6 +118,8 @@ function Marketplace() {
           </form>
         </Stage>
       </Block>
+
+      {(!filtering || mastersShown) && <Block><MarketplaceMasters q={sp.get('q')} domain={sp.get('domain')} /></Block>}
 
       {featured && featured.results.avgImprovement != null && !active && !sp.get('q') && (
         <Block className="grid gap-4 md:grid-cols-2">
@@ -157,10 +165,13 @@ function Marketplace() {
           {browse.error ? <ErrorState error={browse.error} onRetry={() => void browse.mutate()} what="The marketplace" />
             : !data ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <ListingTileSkeleton key={i} />)}</div>
               : !items.length ? (
-                active || sp.get('q') ? (
-                  <TeaserState seed="no-match" icon={<Store />} title="No training matches these filters"
-                    lede={`Only trainers who currently clear the gate (Hue Evaluation ${gate}+) are listed. Widen the search or clear filters.`}
-                    actions={<Button variant="primary" onClick={() => set(Object.fromEntries(KEYS.map((k) => [k, null])))}>Clear all filters</Button>} />
+                filtering ? (
+                  <TeaserState seed="no-match" icon={<Store />} title={mastersShown ? 'No trainer listings match' : 'No training matches these filters'}
+                    lede={`${mastersShown ? 'The matching Hue Mind masters are shown above. ' : masterMatches.launched.length ? 'These filters cover trainer listings. Hue Mind master courses are listed separately. ' : ''}Only trainers who currently clear the gate (Hue Evaluation ${gate}+) are listed. Widen the search or clear filters.`}
+                    actions={<>
+                      <Button variant="primary" onClick={() => set(Object.fromEntries(KEYS.map((k) => [k, null])))}>Clear all filters</Button>
+                      {masterMatches.launched.length > 0 && <Button variant="outline" href="/app/training/masters">Browse master courses</Button>}
+                    </>} />
                 ) : (
                   <EmptyMarket agents={agents} gate={gate} est={est} />
                 )

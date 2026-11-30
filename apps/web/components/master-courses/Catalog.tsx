@@ -10,11 +10,11 @@ import { listOf, type Paged } from '@/components/app/types';
 import { Block, DomainArt, Eyebrow, PageStagger, SectionHead, Stage, StageButton, StepTimeline, Surface, TeaserState } from '@/components/app/train/kit';
 import { COURSE_STEPS, deliverableLine, fmtDate, isActive, signed, statusMeta, verdictCopy } from './model';
 import { EnrolModal } from './EnrolModal';
-import { feeLabel } from './fees';
+import { PAYMENT_META, feeLabel } from './fees';
 import type { CourseView, MasterListItem } from './types';
 
 /** No price set means nobody can enrol (testers with a waived fee excepted). */
-const canStart = (m: MasterListItem) => m.available && (m.courseFee != null);
+export const canStart = (m: MasterListItem) => m.available && (m.courseFee != null);
 
 export function MasterCatalog() {
   const { can } = useSession();
@@ -57,7 +57,7 @@ export function MasterCatalog() {
       </Block>
 
       <Block as="section">
-        <SectionHead title="Your courses" sub="Scores appear as each test is checked" />
+        <SectionHead title="Your courses" sub="Scores are shown when a course finishes" />
         {mine.isLoading ? <Skeleton className="h-28 w-full rounded-2xl" />
           : mine.error && !mine.data ? <ErrorState error={mine.error} what="Your courses" onRetry={() => void mine.mutate()} />
             : !courses.length ? <Surface className="p-5"><p className="text-sm text-fg-muted">No courses yet. Pick a master below to enrol your first agent.</p></Surface>
@@ -83,7 +83,7 @@ export function MasterCatalog() {
   );
 }
 
-function MasterCard({ m, onEnrol }: { m: MasterListItem; onEnrol?: () => void }) {
+export function MasterCard({ m, onEnrol }: { m: MasterListItem; onEnrol?: () => void }) {
   const open = canStart(m);
   const priced = m.courseFee != null;
   return (
@@ -113,9 +113,10 @@ function MasterCard({ m, onEnrol }: { m: MasterListItem; onEnrol?: () => void })
   );
 }
 
-function CourseRow({ c }: { c: CourseView }) {
+export function CourseRow({ c }: { c: CourseView }) {
   const meta = statusMeta(c.status);
-  const v = c.status === 'completed' ? verdictCopy(c.preScore, c.postScore, c.verdict) : null;
+  const refunded = c.paymentStatus === 'refunded';
+  const v = c.status === 'completed' && !refunded ? verdictCopy(c.preScore, c.postScore, c.verdict) : null;
   return (
     <li>
       <Link href={`/app/training/masters/${c.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors hover:bg-white/[0.025] sm:px-5 md:flex-nowrap">
@@ -124,11 +125,14 @@ function CourseRow({ c }: { c: CourseView }) {
           <span className="block truncate text-xs text-fg-subtle">{c.agent.name}{c.completedAt ? ` · ${fmtDate(c.completedAt)}` : ''}</span>
         </span>
         <StatusChip tone={meta.tone} size="sm" dot live={isActive(c.status)}>{meta.label}</StatusChip>
-        <span className="font-display text-sm tabular-nums">
-          <span className="sr-only">Score before and after: </span><span className="text-fg-muted">{c.preScore ?? '—'}</span><span className="px-1.5 text-fg-subtle">→</span><span className="font-semibold">{c.postScore ?? '—'}</span>
-        </span>
+        {!refunded && (
+          <span className="font-display text-sm tabular-nums">
+            <span className="sr-only">Score before and after: </span><span className="text-fg-muted">{c.preScore ?? '—'}</span><span className="px-1.5 text-fg-subtle">→</span><span className="font-semibold">{c.postScore ?? '—'}</span>
+          </span>
+        )}
         <span className="ml-auto flex shrink-0 items-center justify-end gap-2 md:ml-0 md:min-w-[17rem]">
-          {v ? <StatusChip tone={v.tone} size="sm">{v.label} ({signed(v.delta)})</StatusChip> : null}
+          {refunded ? <StatusChip tone={PAYMENT_META.refunded.tone} size="sm">{PAYMENT_META.refunded.label}</StatusChip>
+            : v ? <StatusChip tone={v.tone} size="sm">{v.label} ({signed(v.delta)})</StatusChip> : null}
           <ArrowRight className="h-4 w-4 text-fg-subtle" aria-hidden />
         </span>
       </Link>

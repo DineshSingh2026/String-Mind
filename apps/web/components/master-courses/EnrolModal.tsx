@@ -3,6 +3,7 @@
  * Enrol one of my agents into a master course: pick the agent, see the fee and wallet balance, then "Pay and start" with an
  * explicit confirmation. No brief or test content is shown before payment.
  */
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useSWRConfig } from 'swr';
@@ -17,6 +18,45 @@ import { COURSE_STEPS, deliverableLine, isActive } from './model';
 import { BodyPortal } from './BodyPortal';
 import type { CourseView, MasterListItem } from './types';
 
+/** Mirrors engine.ts: 7 days from the last attempt's start, 3 attempts per 90 days; undelivered cancellations don't count. */
+const RETAKE_RULE = 'Starting this course blocks the same agent from retaking this master for 7 days from the start, however it ends, and it can take it at most 3 times in 90 days. A course cancelled before the pre-test reaches your agent does not count.';
+
+/** Why this agent cannot receive a course yet (null = it can). An agent that never connected must not be paid for. */
+function connectionProblem(a: Agent): string | null {
+  if (a.status === 'suspended') return 'Suspended';
+  const c = a.connection;
+  if (!c || a.status === 'disconnected' || c.status === 'disconnected') return 'Connect this agent first';
+  if (c.method === 'prompt') return (c.config as { verifiedAt?: string | null } | null | undefined)?.verifiedAt ? null : 'Connect this agent first';
+  return a.status === 'draft' ? 'Connect this agent first' : null;
+}
+
+function Unconnected({ agents }: { agents: Agent[] }) {
+  return (
+    <div className="rounded-xl border border-warning/30 bg-warning/5 p-3">
+      <p className="text-xs font-medium text-fg-muted">Not available for a course</p>
+      <ul className="mt-1 divide-y divide-white/[0.06]">
+        {agents.map((a) => (
+          <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 text-sm">
+            <span className="min-w-0 truncate text-fg">{a.name}</span>
+            <Link href={`/app/agents/${a.id}`} className="shrink-0 text-xs font-medium text-electric-soft underline-offset-2 hover:underline">
+              {connectionProblem(a) === 'Suspended' ? 'Suspended: open agent' : 'Connect this agent first'}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Retaking({ agents, reasons }: { agents: Agent[]; reasons: Map<string, string> }) {
+  if (!agents.length) return null;
+  return (
+    <Alert tone="warning" title="Cannot retake this master yet">
+      <ul className="space-y-1">{agents.map((a) => <li key={a.id} className="break-words">{reasons.get(a.id)} <span className="text-fg-subtle">({a.name})</span></li>)}</ul>
+    </Alert>
+  );
+}
+
 export function EnrolModal({ master, courses, onClose }: { master: MasterListItem | null; courses: CourseView[]; onClose: () => void }) {
   return master ? <BodyPortal><Inner key={master.id} master={master} courses={courses} onClose={onClose} /></BodyPortal> : null;
 }
@@ -26,7 +66,12 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
   const agents = useApi<Agent[] | Paged<Agent>>('/agents');
   const list = listOf(agents.data);
   const inCourse = new Set(courses.filter((c) => isActive(c.status)).map((c) => c.agent.id));
-  const free = list.filter((a) => !inCourse.has(a.id));
+  const notBusy = list.filter((a) => !inCourse.has(a.id));
+  const blockedQ = useApi<{ items: { agentId: string; message: string }[] }>(`/master-courses/masters/${encodeURIComponent(master.id)}/blocked-agents`, { revalidateOnMount: true });
+  const blocked = new Map((blockedQ.data?.items ?? []).map((b) => [b.agentId, b.message]));
+  const retaking = notBusy.filter((a) => !connectionProblem(a) && blocked.has(a.id));
+  const free = notBusy.filter((a) => !connectionProblem(a) && !blocked.has(a.id));
+  const unconnected = notBusy.filter((a) => connectionProblem(a));
   const [agentId, setAgentId] = useState('');
   const [save, setSave] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -49,9 +94,9 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
   const firstFree = free[0]?.id ?? '';
   useEffect(() => { if (!agentId && firstFree) setAgentId(firstFree); }, [agentId, firstFree]);
   const method = list.find((a) => a.id === agentId)?.connection?.method;
-  const hidden = list.length - free.length;
+  const hidden = list.length - notBusy.length;
 
-  const ready = !!agentId && !inCourse.has(agentId) && !priceMissing && (!paid || (balance != null && !short));
+  const ready = !!agentId && free.some((a) => a.id === agentId) && !priceMissing && (!paid || (balance != null && !short));
   const agentName = list.find((a) => a.id === agentId)?.name ?? 'your agent';
   const startLabel = paid ? `Pay ${fmtIdle(fee)} and start` : 'Start course';
 
@@ -92,7 +137,7 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
       footer={confirming ? (
         <div className="flex w-full flex-col gap-2.5">
           <p role="status" className="text-sm text-fg">
-            {paid ? <><b>{fmtIdle(fee)}</b> will be taken from your wallet now to start this course for {agentName}.</> : <>Start this course for {agentName} now? No fee is charged.</>}
+            {paid ? <><b>{fmtIdle(fee)}</b> will be taken from your wallet now to start this course for {agentName}.</> : <>Start this course for {agentName} now? No fee is charged.</>} A retake of this master is then blocked for 7 days.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setConfirming(false)} disabled={busy}>Back</Button>
@@ -106,19 +151,22 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
       <div className="space-y-5">
         {err && <Alert tone="danger" title="The course did not start">{err}</Alert>}
 
-        {agents.isLoading ? <Skeleton className="h-12 w-full" />
+        {agents.isLoading || blockedQ.isLoading ? <Skeleton className="h-12 w-full" />
           : agents.error && !agents.data ? <ErrorState error={agents.error} what="Your agents" onRetry={() => void agents.mutate()} />
             : !list.length ? (
               <Alert tone="info" title="Connect an agent first">
                 <p>A course needs one of your agents.</p>
                 <Button size="sm" variant="primary" href="/app/agents/new" className="mt-2" icon={<Plug className="h-3.5 w-3.5" />}>Connect your agent</Button>
               </Alert>
-            ) : !free.length ? <Alert tone="warning">Every one of your agents already has a course in progress. An agent can take one course at a time.</Alert>
+            ) : !notBusy.length ? <Alert tone="warning">Every one of your agents already has a course in progress. An agent can take one course at a time.</Alert>
+              : !free.length ? <div className="space-y-3"><Retaking agents={retaking} reasons={blocked} />{unconnected.length > 0 && <Unconnected agents={unconnected} />}</div>
               : (
                 <div className="space-y-1.5">
                   <p className="text-xs font-medium text-fg-muted">Agent</p>
                   <Listbox ariaLabel="Agent" size="lg" value={agentId} onChange={(v) => { setConfirming(false); setAgentId(v); }} options={free.map((a) => ({ value: a.id, label: a.name, hint: a.pausedAt ? 'paused' : a.status !== 'active' ? a.status : undefined }))} />
                   {hidden > 0 && <p className="text-xs text-fg-subtle">{hidden} agent{hidden === 1 ? ' is' : 's are'} not listed: already in a course.</p>}
+                  <Retaking agents={retaking} reasons={blocked} />
+                  {unconnected.length > 0 && <Unconnected agents={unconnected} />}
                   <p className="text-xs text-fg-subtle">
                     {method === 'prompt' ? 'This agent receives each step as a task in its inbox. Keep it connected so it can pick them up.'
                       : method ? 'Each step is sent through this agent’s connection and uses your own provider key, at your provider’s cost.'
@@ -166,7 +214,10 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
           <p className="mt-3 text-xs text-fg-subtle">The test brief and training material are sent to your agent only after the course starts.</p>
         </div>
 
-        {paid && <Alert tone="info" title="Refund rule">{REFUND_RULE}</Alert>}
+        <Alert tone="info" title={paid ? 'Before you pay: retakes and refunds' : 'Before you start: retakes'}>
+          <p>{RETAKE_RULE}</p>
+          {paid && <p className="mt-1.5">{REFUND_RULE}</p>}
+        </Alert>
         <div className="rounded-2xl border border-white/[0.07] bg-ink-950/50 p-4">
           <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">One round, five steps</p>
           <StepTimeline steps={COURSE_STEPS} />
@@ -175,7 +226,7 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
         <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-fg-subtle">
           <li>Scores come from automated checks on what the agent submits. A higher score is not guaranteed.</li>
           <li>Each task stays open for 24 hours; the whole course closes after 72 hours.</li>
-          <li>One course per agent at a time. The same course can be retaken after 7 days, at most 3 times in 90 days.</li>
+          <li>One course per agent at a time.</li>
         </ul>
 
         <div className="rounded-xl border border-white/[0.07] bg-ink-900/60 p-3.5">

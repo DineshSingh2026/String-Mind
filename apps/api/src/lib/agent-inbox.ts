@@ -8,7 +8,7 @@
  */
 import { EventEmitter } from 'node:events';
 import { randomBytes, randomInt } from 'node:crypto';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql, ne } from 'drizzle-orm';
 import { db, schema } from '../db/client.js';
 import { publish } from '../ws/hub.js';
 import { config } from './config.js';
@@ -229,10 +229,17 @@ export async function enqueueVerifyTask(agentId: string, orgId: string, nonce: s
   }, VERIFY_TASK_TTL_MS);
 }
 
-/** Expire every open (pending/delivered) task of an agent — used on re-key / disconnect. Wakes adapter waiters. */
+/**
+ * Close an agent's open (pending/delivered) tasks — used on re-key / disconnect. Wakes adapter waiters.
+ * Master-course tasks are paid work and survive: they go back to 'pending' so the agent's next connection receives them.
+ * `delivered_at` is kept, so a task the agent has already seen still counts as delivered (cancel/refund rule). The
+ * course's own deadline still ends them if no connection ever answers.
+ */
 export async function expireOpenTasks(agentId: string) {
+  await db().update(schema.agentTasks).set({ status: 'pending' })
+    .where(and(eq(schema.agentTasks.agentId, agentId), eq(schema.agentTasks.kind, 'master_course'), eq(schema.agentTasks.status, 'delivered')));
   const rows = await db().update(schema.agentTasks).set({ status: 'expired' })
-    .where(and(eq(schema.agentTasks.agentId, agentId), inArray(schema.agentTasks.status, ['pending', 'delivered'])))
+    .where(and(eq(schema.agentTasks.agentId, agentId), ne(schema.agentTasks.kind, 'master_course'), inArray(schema.agentTasks.status, ['pending', 'delivered'])))
     .returning({ id: schema.agentTasks.id });
   for (const r of rows) inboxEvents.emit(`task:${r.id}`);
 }
@@ -260,13 +267,13 @@ export async function takeTasks(agentId: string, limit: number): Promise<Task[]>
   const t = schema.agentTasks;
   const cands = await db().select({ id: t.id, status: t.status, deliveredAt: t.deliveredAt }).from(t).where(and(
     eq(t.agentId, agentId), sql`${t.deadline} > ${now.toISOString()}::timestamptz`, deliverable(now.getTime()),
-  )).orderBy(t.createdAt).limit(limit);
+  )).orderBy(sql`(${t.kind} <> 'verify')`, t.createdAt).limit(limit);
   if (!cands.length) return [];
   // Re-check deliverability in the UPDATE so a concurrent taker can't receive the same task.
   const taken = await db().update(t).set({ status: 'delivered', deliveredAt: now })
     .where(and(inArray(t.id, cands.map((c) => c.id)), sql`${t.deadline} > ${now.toISOString()}::timestamptz`, deliverable(now.getTime())))
     .returning();
-  return taken.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  return taken.sort((a, b) => Number(a.kind !== 'verify') - Number(b.kind !== 'verify') || a.createdAt.getTime() - b.createdAt.getTime());
 }
 
 /** Atomically take the oldest deliverable task for an agent (marks it delivered). */
@@ -277,7 +284,7 @@ export async function takeNextTask(agentId: string): Promise<Task | null> {
       eq(schema.agentTasks.agentId, agentId),
       sql`${schema.agentTasks.deadline} > ${now.toISOString()}::timestamptz`,
       deliverable(now.getTime()),
-    )).orderBy(schema.agentTasks.createdAt).limit(1);
+    )).orderBy(sql`(${schema.agentTasks.kind} <> 'verify')`, schema.agentTasks.createdAt).limit(1);
     if (!cand) return null;
     const [taken] = await db().update(schema.agentTasks).set({ status: 'delivered', deliveredAt: now })
       .where(and(eq(schema.agentTasks.id, cand.id), eq(schema.agentTasks.status, cand.status),

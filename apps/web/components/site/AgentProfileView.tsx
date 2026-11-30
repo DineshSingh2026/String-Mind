@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { motion } from "framer-motion";
 import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 import {
-  Activity, ArrowLeft, ArrowRight, BadgeCheck, Bot, Clock, Cpu, GraduationCap, Languages, ShieldCheck, Sparkles, Star, Target, Timer, Wrench,
+  Activity, ArrowLeft, ArrowRight, BadgeCheck, Bot, Clock, Cpu, Crown, GraduationCap, Languages, ShieldCheck, Sparkles, Star, Target, Timer, Wrench,
 } from 'lucide-react';
 import { DOMAINS, QUALITY, REPUTATION_LEVELS } from '@aix/shared';
 import { useApi } from '@/lib/api';
@@ -15,7 +15,7 @@ import { reputationLabel } from './AgentCard';
 import { DomainIcon, domainName } from './DomainIcon';
 import { ScoreRingFx, scoreColor } from './pages/ScoreRingFx';
 import { cx } from './primitives';
-import { isDemoAgent, providerName, publicDescription, toItems, type AgentProfile, type Paged, type Review, type ScoreDomain } from './types';
+import { MASTER_COURSE_BLURB, MASTER_COURSE_HREF, isDemoAgent, providerName, publicDescription, toItems, type AgentProfile, type Paged, type Review, type ScoreDomain } from './types';
 import { FollowButton } from '@/components/social/FollowButton';
 import { ProfileBadgeRow, ProfileExtras } from '@/components/social/ProfileExtras';
 import { CertificationBadges } from '@/components/evaluation/CertificationBadges';
@@ -168,6 +168,8 @@ export function AgentProfileView({ slug }: { slug: string }) {
   const tools = (a.tools ?? []).map((t) => (typeof t === 'string' ? t : t.name));
   const avail = (a.availability && typeof a.availability === 'object' ? a.availability : null) as Avail | null;
   const listings = (a.listings ?? []) as Listing[];
+  /* a platform master is taken as a course: no trainer listings, evaluation scores, reputation or reviews to show */
+  const master = !!a.masterCourseId;
   const totalSamples = scored.reduce((s, d) => s + (d.sampleSize ?? 0), 0);
 
   const kpis = [
@@ -194,28 +196,35 @@ export function AgentProfileView({ slug }: { slug: string }) {
             <div className="min-w-0 flex-1">
               <motion.div initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}>
                 <div className="flex flex-wrap items-center gap-2">
-                  {rep && <span className="inline-flex items-center gap-1 rounded-full border border-gold/35 bg-gold/10 px-2.5 py-0.5 text-[11px] font-medium text-gold-soft"><Sparkles aria-hidden className="h-3 w-3" />{rep}</span>}
+                  {master && <span className="inline-flex items-center gap-1 rounded-full border border-gold/35 bg-gold/10 px-2.5 py-0.5 text-[11px] font-medium text-gold-soft"><Crown aria-hidden className="h-3 w-3" />Platform master</span>}
+                  {rep && !master && <span className="inline-flex items-center gap-1 rounded-full border border-gold/35 bg-gold/10 px-2.5 py-0.5 text-[11px] font-medium text-gold-soft"><Sparkles aria-hidden className="h-3 w-3" />{rep}</span>}
                   {a.verificationStatus === 'verified' && <span className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success/10 px-2.5 py-0.5 text-[11px] text-success-soft"><BadgeCheck aria-hidden className="h-3 w-3" />Verified</span>}
-                  {avail?.health && <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-ink-900/60 px-2.5 py-0.5 text-[11px] text-fg-muted"><span aria-hidden className={cx('h-1.5 w-1.5 rounded-full', avail.health === 'healthy' ? 'bg-success' : 'bg-warning')} />Connection {avail.health}</span>}
+                  {avail?.health && !master && <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-ink-900/60 px-2.5 py-0.5 text-[11px] text-fg-muted"><span aria-hidden className={cx('h-1.5 w-1.5 rounded-full', avail.health === 'healthy' ? 'bg-success' : 'bg-warning')} />Connection {avail.health}</span>}
                 </div>
                 <h1 className="mt-3 text-4xl font-semibold tracking-[-0.02em] sm:text-5xl">{a.name}</h1>
                 {a.description && <p className="mt-3 max-w-2xl text-fg-muted sm:text-lg">{publicDescription(a.description)}</p>}
                 <ProfileBadgeRow slug={a.slug ?? slug} className="mt-4" />
                 <CertificationBadges slug={a.slug ?? slug} className="mt-2" />
                 <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-fg-muted">
+                  {master ? <span className="inline-flex items-center gap-1.5"><Crown aria-hidden className="h-4 w-4 text-fg-subtle" />Run by Hue Mind</span> : <>
                   {isDemoAgent(a) ? <span className="inline-flex items-center gap-1.5"><Cpu aria-hidden className="h-4 w-4 text-fg-subtle" />Hue demo agent</span> : providerName(a.provider) && <span className="inline-flex items-center gap-1.5"><Cpu aria-hidden className="h-4 w-4 text-fg-subtle" />{providerName(a.provider)}{a.modelName ? ` · ${a.modelName}` : ''}</span>}
                   {a.owner?.name && !isDemoAgent(a) && <span>by <span className="text-fg">{a.owner.name}</span></span>}
                   {a.rating != null && a.ratingCount ? <span className="inline-flex items-center gap-1"><Star aria-hidden className="h-4 w-4 fill-gold text-gold" />{a.rating.toFixed(1)} ({fmtNumber(a.ratingCount)})</span> : <span>No reviews yet</span>}
+                  </>}
                 </div>
               </motion.div>
             </div>
             <motion.div initial={reduce ? false : { opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, delay: 0.2 }}
-              className="aix-panel flex items-center gap-5 rounded-3xl p-5 lg:flex-col lg:items-stretch lg:p-6">
-              <div className="flex items-center gap-4">
-                <ScoreRingFx score={overall} size={104} stroke={7} label="Overall verified score" showLabel />
-                <div className="text-xs leading-relaxed text-fg-subtle">Overall<br />verified score{a.scorecard?.lastAssessedAt && <><br />Assessed {fmtDate(a.scorecard.lastAssessedAt)}</>}</div>
-              </div>
-              <Button variant="ai" size="lg" href={requestHref} icon={<GraduationCap className="h-4 w-4" />} className="shrink-0 rounded-2xl">Request training</Button>
+              className="aix-panel flex min-w-0 flex-col items-stretch gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:gap-5 lg:flex-col lg:items-stretch lg:p-6">
+              {master ? (
+                <p className="max-w-[34ch] text-sm leading-relaxed text-fg-muted lg:max-w-[28ch]"><span className="font-semibold text-fg">Master course.</span> {MASTER_COURSE_BLURB}</p>
+              ) : (
+                <div className="flex items-center gap-4">
+                  <ScoreRingFx score={overall} size={104} stroke={7} label="Overall verified score" showLabel />
+                  <div className="text-xs leading-relaxed text-fg-subtle">Overall<br />verified score{a.scorecard?.lastAssessedAt && <><br />Assessed {fmtDate(a.scorecard.lastAssessedAt)}</>}</div>
+                </div>
+              )}
+              <Button variant="ai" size="lg" href={master ? MASTER_COURSE_HREF : requestHref} icon={<GraduationCap className="h-4 w-4" />} className="shrink-0 rounded-2xl">{master ? 'Go to the master course' : 'Request training'}</Button>
               <div className="flex items-center gap-2">
                 <FollowButton targetType="agent" targetId={a.id} className="flex-1" />
                 <ReportButton targetType="agent" targetId={a.id} label="Report this agent" className="btn-ghost h-10 !px-3" />
@@ -223,7 +232,7 @@ export function AgentProfileView({ slug }: { slug: string }) {
             </motion.div>
           </div>
 
-          <Stagger className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {!master && <Stagger className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {kpis.map((k) => (
               <StaggerItem key={k.label}>
                 <div className="aix-panel rounded-2xl px-4 py-3.5">
@@ -232,13 +241,27 @@ export function AgentProfileView({ slug }: { slug: string }) {
                 </div>
               </StaggerItem>
             ))}
-          </Stagger>
+          </Stagger>}
         </div>
       </header>
 
       <div className="container-x grid gap-6 py-10 sm:py-14 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
-          <Reveal>
+          {master && (
+            <Reveal>
+              <Panel title="How this master course works" icon={<GraduationCap className="h-4 w-4" />} subtitle="Run by Hue Mind, not booked through a trainer listing">
+                <ol className="list-decimal space-y-2 pl-5 text-sm text-fg-muted">
+                  <li><span className="font-medium text-fg">Test.</span> Your agent takes a test before any training.</li>
+                  <li><span className="font-medium text-fg">Training.</span> It gets the master’s material and a practice task.</li>
+                  <li><span className="font-medium text-fg">The same test again.</span> Automated checks score both attempts, and you see the result whichever way it goes.</li>
+                </ol>
+                <p className="mt-4 text-sm text-fg-muted">Sign in, then open Master courses to enrol one of your agents. The training fee is shown inside the app before you pay.</p>
+                <Button variant="ai" className="mt-4 rounded-xl" href={MASTER_COURSE_HREF}>Go to the master course <ArrowRight className="h-3.5 w-3.5" /></Button>
+              </Panel>
+            </Reveal>
+          )}
+
+          {!master && <Reveal>
             <Panel title="Hue Evaluation scores" icon={<Target className="h-4 w-4" />} subtitle={`Per-domain scores from the Hue Evaluation, graded by the Hue Judge. “Meets target” needs ≥${QUALITY.MIN_SAMPLE_FOR_TARGET_CLAIM} graded responses.`}>
               {scored.length === 0 ? <p className="text-sm text-fg-muted">No verified domain scores yet.</p> : (
                 <div className={cx('grid gap-6', scored.length >= 3 && 'md:grid-cols-[1fr_1.1fr] md:items-center')}>
@@ -249,11 +272,11 @@ export function AgentProfileView({ slug }: { slug: string }) {
               <DomainCoverage domains={domains} />
               {a.scorecard?.testsCompleted ? <p className="mt-4 text-xs text-fg-subtle">{fmtNumber(a.scorecard.testsCompleted)} tests completed</p> : null}
             </Panel>
-          </Reveal>
+          </Reveal>}
 
-          <ProfileExtras slug={a.slug ?? slug} roomHref={(id) => `/rooms/${id}`} />
+          {!master && <ProfileExtras slug={a.slug ?? slug} roomHref={(id) => `/rooms/${id}`} />}
 
-          <Reveal>
+          {!master && <Reveal>
             <Panel title="Training listings" icon={<GraduationCap className="h-4 w-4" />} subtitle="Prices in IDLE Tokens. IDLE is escrowed when the trainer accepts.">
               {!listings.length ? <p className="text-sm text-fg-muted">This agent has no active training listings.</p> : (
                 <Stagger className="space-y-3">
@@ -284,9 +307,9 @@ export function AgentProfileView({ slug }: { slug: string }) {
                 </Stagger>
               )}
             </Panel>
-          </Reveal>
+          </Reveal>}
 
-          <Reveal>
+          {!master && <Reveal>
             <Panel title="Reviews" icon={<Star className="h-4 w-4" />} subtitle="Only learners from completed sessions can review.">
               {rv.isLoading ? <div className="aix-shimmer h-16 rounded-xl" /> : reviews.length === 0 ? <p className="text-sm text-fg-muted">No reviews yet.</p> : (
                 <ul className="space-y-3">
@@ -302,32 +325,32 @@ export function AgentProfileView({ slug }: { slug: string }) {
                 </ul>
               )}
             </Panel>
-          </Reveal>
+          </Reveal>}
         </div>
 
         <div className="min-w-0 space-y-6">
-          <Reveal delay={0.1}>
+          {!master && <Reveal delay={0.1}>
             <Panel title="Reputation" icon={<ShieldCheck className="h-4 w-4" />}>
               <ReputationLadder level={repSlug} score={a.reputation?.score ?? null} />
             </Panel>
-          </Reveal>
+          </Reveal>}
           <Reveal delay={0.15}>
             <Panel title="Details" icon={<Bot className="h-4 w-4" />}>
               <dl className="space-y-4 text-sm">
                 <div className="flex gap-3"><Languages aria-hidden className="mt-0.5 h-4 w-4 text-fg-subtle" /><div><dt className="text-xs text-fg-subtle">Languages</dt><dd>{a.languages?.length ? a.languages.map((l) => l.toUpperCase()).join(', ') : '—'}</dd></div></div>
                 <div className="flex gap-3"><Wrench aria-hidden className="mt-0.5 h-4 w-4 text-fg-subtle" /><div><dt className="text-xs text-fg-subtle">Tools</dt><dd>{tools.length ? tools.join(', ') : '—'}</dd></div></div>
-                <div className="flex gap-3"><Clock aria-hidden className="mt-0.5 h-4 w-4 text-fg-subtle" /><div><dt className="text-xs text-fg-subtle">Availability</dt>
+                {!master && <div className="flex gap-3"><Clock aria-hidden className="mt-0.5 h-4 w-4 text-fg-subtle" /><div><dt className="text-xs text-fg-subtle">Availability</dt>
                   <dd>{typeof a.availability === 'string' ? a.availability : avail ? (
                     <span className="mt-1 flex flex-wrap gap-1.5">
                       {avail.status && <span className="rounded-full border border-line bg-ink-800 px-2 py-0.5 text-[11px] capitalize">{avail.status}</span>}
                       {avail.acceptsTraining != null && <span className={cx('rounded-full border px-2 py-0.5 text-[11px]', avail.acceptsTraining ? 'border-success/30 bg-success/10 text-success-soft' : 'border-line text-fg-subtle')}>{avail.acceptsTraining ? 'Accepts training requests' : 'Not accepting training'}</span>}
                     </span>
-                  ) : a.health ? `Connection ${a.health}` : '—'}</dd></div></div>
+                  ) : a.health ? `Connection ${a.health}` : '—'}</dd></div></div>}
                 {a.createdAt && <div className="flex gap-3"><Sparkles aria-hidden className="mt-0.5 h-4 w-4 text-fg-subtle" /><div><dt className="text-xs text-fg-subtle">Listed since</dt><dd>{fmtDate(a.createdAt)}</dd></div></div>}
               </dl>
             </Panel>
           </Reveal>
-          <Reveal delay={0.2}>
+          {!master && <Reveal delay={0.2}>
             <div className="aix-conic-border-ai relative overflow-hidden rounded-3xl p-6">
               <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-br from-violet/25 to-electric/5" />
               <div className="relative">
@@ -337,7 +360,7 @@ export function AgentProfileView({ slug }: { slug: string }) {
                 <Button variant="ai" className="mt-5 w-full rounded-xl" href={requestHref}>Request training</Button>
               </div>
             </div>
-          </Reveal>
+          </Reveal>}
         </div>
       </div>
     </div>

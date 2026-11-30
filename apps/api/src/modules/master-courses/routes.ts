@@ -29,7 +29,7 @@ import { listMasters } from './bundle.js';
 import { renderPdf, scorerStatus } from './scorer-client.js';
 import { normaliseCertificateCode, verifyRow } from './certificate.js';
 import { renderCertificateHtml, renderReportHtml } from './credentials.js';
-import { JOB_EXPIRE, JOB_INVOKE, JOB_REFUND, JOB_SCORE, cancelCourse, retryRefund, enrolCourse, hasAccess, expireIfDue, invokeStage, masterAvailability, onCourseTaskAnswered, scoreAndAdvance, sweepExpiredCourses, type Course } from './engine.js';
+import { JOB_EXPIRE, JOB_INVOKE, JOB_REFUND, JOB_SCORE, cancelCourse, retryRefund, enrolCourse, hasAccess, expireIfDue, invokeStage, isLaunchedFor, masterAvailability, preDeliveredForCancel, retakeBlocks, onCourseTaskAnswered, scoreAndAdvance, sweepExpiredCourses, type Course } from './engine.js';
 import { certificateData, courseView, reportData } from './report-data.js';
 import type { Stage } from './types.js';
 
@@ -108,7 +108,9 @@ export default async function routes(app: FastifyInstance) {
     const scorer = await scorerStatus();
     const items = [];
     for (const m of listMasters()) {
-      const av = await masterAvailability(m.id, a.orgId, scorer);
+      let av = await masterAvailability(m.id, a.orgId, scorer);
+      // a master the platform never launched reads as not published (not as "turned off"), so owners are not shown it
+      if (!av.ok && !(await isLaunchedFor(m.id, a.orgId))) av = { ...av, code: 'not_published', reason: 'This master has not been launched yet.' };
       items.push({
         id: m.id, name: m.name, outputDescription: m.outputDescription, domainSlug: m.domainSlug, scoring: m.scoring,
         // the price for THIS org (0 for a waived tester org on a draft master); null = price not set / not offered
@@ -117,6 +119,13 @@ export default async function routes(app: FastifyInstance) {
       });
     }
     return { items };
+  });
+
+  // agents of the caller's org that the retake rule blocks for this master
+  app.get('/masters/:masterId/blocked-agents', async (req) => {
+    const a = requirePerm(req, 'agents.read');
+    const { masterId } = parse(z.object({ masterId: z.string().min(1).max(60) }), req.params);
+    return { items: await retakeBlocks(a.orgId, masterId) };
   });
 
   // per-route limit on enrolment (F3), on top of the global per-principal limit
@@ -143,7 +152,11 @@ export default async function routes(app: FastifyInstance) {
 
   app.get('/:id', async (req) => {
     const { course, agent } = await ownedCourse(req, 'agents.read');
-    return courseView(course, agent);
+    const view = courseView(course, agent);
+    // running course: whether a cancel would still refund. Ended course: whether this server can make real PDFs.
+    if (!TERMINAL.includes(course.status)) return { ...view, progress: { ...view.progress, preDelivered: await preDeliveredForCancel(course) } };
+    const scorer = await scorerStatus().catch(() => null);
+    return { ...view, ...(scorer ? { pdfAvailable: scorer.chromium } : {}) };
   });
 
   app.post('/:id/cancel', async (req) => {

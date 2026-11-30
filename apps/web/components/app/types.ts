@@ -31,7 +31,8 @@ export interface Agent {
   isPublic?: boolean; modelName?: string; modelVersion?: string | null; role?: string | null;
   instructions?: string | null; languages?: string[]; claimedDomains?: ClaimedDomain[]; tools?: string[];
   provider?: { slug: string; name: string };
-  connection?: { method: ConnectionMethod | string; status: string; credentialLast4?: string | null; lastTestedAt?: string | null; lastError?: string | null; endpointUrl?: string | null } | null;
+  connection?: { method: ConnectionMethod | string; status: string; credentialLast4?: string | null; lastTestedAt?: string | null; lastError?: string | null; endpointUrl?: string | null;
+    /** prompt connections expose their safe timestamps here (verifiedAt = the connection check passed) */ config?: Record<string, unknown> | null } | null;
   overallScore?: number | null;
   reputation?: { score?: number | null; level?: string | null } | number | null;
   createdAt?: string; updatedAt?: string;
@@ -62,6 +63,8 @@ export interface MarketAgent {
   overallScore: number | null; rating: number | null; ratingCount: number; sessionsCompleted: number;
   experience?: { score: number; resolvedCount: number; domains: { slug: string; name: string; level: string }[] } | null;
   reputationLevel?: string | null; listings: Listing[]; languages?: string[]; verificationStatus?: string | null; health?: string | null;
+  /** set for a Hue Mind platform master (taken as a master course, not booked through trainer listings) */
+  masterCourseId?: string | null;
 }
 export interface Listing {
   id: string; title: string; description?: string | null; priceCredits: number; pricingModel?: string;

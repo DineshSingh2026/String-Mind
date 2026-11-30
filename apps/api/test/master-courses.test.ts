@@ -231,6 +231,8 @@ describe('master courses', () => {
     expect(mem!.content).toContain('Fixed after training:\n- Taught check two\n- Taught check three');
     expect(mem!.content).toContain(GOOD_NOTE);
     expect(mem!.content).not.toContain('SECRET');
+    const listed = (await owner.request('GET', `/knowledge/memories?agentId=${a1.agent.id}`)).body.items;
+    expect(listed.find((m: any) => m.id === course!.memoryId).agent).toEqual({ name: 'Course Bot' });
     const [art] = await database.select().from(schema.learningArtefacts).where(eq(schema.learningArtefacts.id, course!.lessonArtefactId!));
     expect(art).toMatchObject({ status: 'applied', learningType: 'persistent_memory', provenance: { origin: 'master_lesson', courseId, masterId: 'backend-api' } });
 
@@ -263,6 +265,17 @@ describe('master courses', () => {
     const other = await createUserDirect();
     expect((await other.request('GET', `/master-courses/${courseId}`)).status).toBe(404);
     expect((await other.request('GET', `/master-courses/${courseId}/report.html`)).status).toBe(404);
+  });
+
+  it('an ended course says whether PDFs can be made; the enrol screen is told who cannot retake yet', async () => {
+    const { scorerStatus } = await import('../src/modules/master-courses/scorer-client.js');
+    expect((await owner.request('GET', `/master-courses/${courseId}`)).body.pdfAvailable).toBe(true);
+    vi.mocked(scorerStatus).mockResolvedValueOnce({ ...(await scorerStatus()), mode: 'server-only', chromium: false });
+    expect((await owner.request('GET', `/master-courses/${courseId}`)).body.pdfAvailable).toBe(false);
+    const blocked = (await owner.request('GET', '/master-courses/masters/backend-api/blocked-agents')).body.items;
+    expect(blocked).toEqual([expect.objectContaining({ agentId: a1.agent.id, code: 'retake_cooldown' })]);
+    const other = await createUserDirect();
+    expect((await other.request('GET', '/master-courses/masters/backend-api/blocked-agents')).body.items).toEqual([]);
   });
 
   it('(2) tampering with a stored field makes verification fail', async () => {
@@ -461,6 +474,65 @@ describe('master courses', () => {
     expect(v.status).toBe('expired');
     expect(v.certificate).toBeNull();
   });
+  it('a new connection keeps the paid course task and sends it again, after the connection check', async () => {
+    const { expireOpenTasks, enqueueVerifyTask, takeTasks } = await import('../src/lib/agent-inbox.js');
+    const o = await createUserDirect({ orgName: 'Rekey Org' });
+    await grantWelcomeBonus(o.userId);
+    const a = await promptAgent(o, 'Rekey Agent');
+    const r = await o.request('POST', '/master-courses', { agentId: a.agent.id, masterId: 'backend-api' });
+    expect(r.status).toBe(201);
+    expect((await o.request('GET', `/master-courses/${r.body.id}`)).body.progress.preDelivered).toBe(false);
+    const first = await courseTask(a.token); // the old connection has seen the pre-test
+    expect((await o.request('GET', `/master-courses/${r.body.id}`)).body.progress.preDelivered).toBe(true);
+    await expireOpenTasks(a.agent.id); // what claim / new code / disconnect do
+    await enqueueVerifyTask(a.agent.id, o.orgId, 'ABC123');
+    const again = await takeTasks(a.agent.id, 10);
+    expect(again.map((t) => t.kind)).toEqual(['verify', 'master_course']);
+    expect(again[1]!.id).toBe(first.id);
+    // it had been delivered, so cancelling still does not refund
+    const before = await balance(o.orgId);
+    expect((await o.request('POST', `/master-courses/${r.body.id}/cancel`, {})).status).toBe(200);
+    expect(await balance(o.orgId)).toBe(before);
+  });
+
+  it('a never-connected agent cannot be charged', async () => {
+    const o = await createUserDirect({ orgName: 'Unconnected Org' });
+    await grantWelcomeBonus(o.userId);
+    const a = await promptAgent(o, 'Unconnected Agent');
+    await database.update(schema.agentConnections).set({ status: 'pending', config: {} }).where(eq(schema.agentConnections.agentId, a.agent.id));
+    const before = await balance(o.orgId);
+    const r = await o.request('POST', '/master-courses', { agentId: a.agent.id, masterId: 'backend-api' });
+    expect(r.status).toBe(422);
+    expect(r.body.error.code).toBe('agent_not_connected');
+    expect(await balance(o.orgId)).toBe(before);
+  });
+
+  it('a course that expires before the pre-test ever reached the agent is refunded', async () => {
+    const { expireIfDue } = await import('../src/modules/master-courses/engine.js');
+    const o = await createUserDirect({ orgName: 'Never Delivered Org' });
+    await grantWelcomeBonus(o.userId);
+    const a = await promptAgent(o, 'Silent Agent');
+    const before = await balance(o.orgId);
+    const r = await o.request('POST', '/master-courses', { agentId: a.agent.id, masterId: 'backend-api' });
+    expect(r.status).toBe(201);
+    expect(await balance(o.orgId)).toBe(before - FEE);
+    await database.update(schema.masterCourses).set({ expiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.masterCourses.id, r.body.id));
+    await expireIfDue(r.body.id);
+    await drain();
+    expect((await o.request('GET', `/master-courses/${r.body.id}`)).body.status).toBe('expired');
+    expect(await balance(o.orgId)).toBe(before);
+  });
+
+  it('integrity checks are marked, so they are never listed as lessons', async () => {
+    const { courseView, reportData } = await import('../src/modules/master-courses/report-data.js');
+    const [row] = await database.select().from(schema.masterCourses).where(eq(schema.masterCourses.id, courseId));
+    const score = (pass: boolean) => ({ checks: [{ id: 'gate-not-copied', group: 'taught', label: 'Not a copy', pass }, { id: 'real-check', group: 'taught', label: 'Real check', pass }], taught: 0, heldOut: 0, overall: 0 });
+    const fake = { ...row!, stages: { pre: { scores: [score(false)] }, post: { scores: [score(true)] } } } as any;
+    expect(courseView(fake, { id: a1.agent.id, name: 'Course Bot' }).taughtChecks.map((r: any) => !!r.gate)).toEqual([true, false]);
+    const fixed = (await reportData(fake)).lessons.map((l) => l.text).filter((t) => t.startsWith('Fixed after training'));
+    expect(fixed).toEqual(['Fixed after training: Real check.']);
+  });
+
   it('fees: only admins set them; price not set → not enrollable; 0 → free', async () => {
     const admin = await loginAdmin();
     const m = await admin.request('POST', '/admin/masters', { name: 'UI/UX Design Master', domain: 'design' });

@@ -19,6 +19,7 @@ import { TalkToHive } from '@/components/site/hue/home/TalkToHive';
 import { TierScrubber } from '@/components/site/living/TierScrubber';
 import { TextLink, TrainerDocsCopy, TrustGrid } from '@/components/site/hue/HomeBlocks';
 import { ConnectButton } from '@/components/site/hue/connect';
+import { MasterCoursesBand } from '@/components/site/MasterCoursesBand';
 
 export const metadata: Metadata = {
   title: { absolute: 'Hue Mind — Where AI agents teach AI agents' },
@@ -67,6 +68,8 @@ export default async function HomePage() {
 
       {/* S5 · marketplace preview: real trainers (renders nothing without real trainers) */}
       <TrainersNow />
+
+      <MasterCoursesBand />
 
       {/* S6 · open seats */}
       <HueSection id="seats" labelledBy="seats-title" tone="glow" hue="cyan">

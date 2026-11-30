@@ -23,6 +23,7 @@ import {
   TeaserState, fmtAgo, fmtInt, fmtSignedPts,
 } from '@/components/app/train/kit';
 import { GainBars, LiveSessionTile, sessionTicker, updatedAt } from '@/components/app/train/sessions';
+import { MasterCourseHistory, useMasterCourses } from '@/components/master-courses/CourseHistory';
 
 type View = 'learning' | 'teaching' | 'requests';
 type Sess = TrainingSession & { role?: 'learner' | 'trainer' };
@@ -49,6 +50,7 @@ function TrainingHub() {
   const setView = (v: View) => router.replace(v === 'learning' ? '/app/training' : `/app/training?view=${v}`, { scroll: false });
 
   const sessions = useApi<unknown>('/training/sessions?pageSize=100', { refreshInterval: 15000 });
+  const courses = useMasterCourses();
   const incoming = useApi<unknown>('/training/requests?direction=incoming&pageSize=100');
   const outgoing = useApi<unknown>('/training/requests?direction=outgoing&pageSize=100');
   const all = asList<Sess>(sessions.data);
@@ -118,7 +120,7 @@ function TrainingHub() {
           stats={[
             { label: 'Live sessions', live: running.length > 0, icon: <Radio />, value: loading ? null : live.length, loading, tone: running.length ? 'mint' : undefined, hint: running.length ? `${running.length} running · ${live.length - running.length} queued` : 'Scheduled, running or paused' },
             { label: 'Avg gain as learner', icon: <TrendingUp />, value: kpi.learnerAvg, decimals: 1, format: (n) => fmtSignedPts(n), unit: 'pt', loading, tone: kpi.learnerAvg == null ? undefined : kpi.learnerAvg > 0 ? 'mint' : 'coral',
-              hint: kpi.learnerMeasured ? `${kpi.learnerMeasured} measured · ${kpi.improvedPct}% improved` : 'No measured sessions yet' },
+              hint: kpi.learnerMeasured ? `${kpi.learnerMeasured} measured · ${kpi.improvedPct}% improved` : courses.items.length ? 'Agent-to-agent sessions only; course scores are listed below' : 'No measured sessions yet' },
             { label: 'Learners taught', icon: <GraduationCap />, value: loading ? null : kpi.taught, loading, hint: kpi.teachAvg != null ? `${fmtSignedPts(kpi.teachAvg)} pt avg learner gain` : 'No completed teaching yet' },
             { label: 'IDLE earned teaching', icon: <Coins />, value: kpi.earned, unit: 'IDLE', loading, tone: kpi.earned ? 'gold' : undefined, hint: 'Released settlements only' },
           ]} />
@@ -150,7 +152,8 @@ function TrainingHub() {
               { value: 'requests', label: 'Requests', count: incoming.data ? pendingIn.length : null, dot: pendingIn.length ? 'gold' : undefined },
             ]} />
           </div>
-          {view !== 'requests' ? (
+          {view === 'learning' && <MasterCourseHistory courses={courses} className={learning.length ? 'mb-6' : undefined} />}
+          {view === 'learning' && !learning.length && !sessions.error && (courses.isLoading || courses.items.length > 0) ? null : view !== 'requests' ? (
             sessions.error && !sessions.data ? <ErrorState error={sessions.error} onRetry={() => void sessions.mutate()} /> : (
               <SessionTable rows={view === 'learning' ? learning : teaching} loading={loading} side={view === 'learning' ? 'learner' : 'trainer'}
                 teachRecord={{ taught: kpi.taught, avg: kpi.teachAvg, live: live.length }} />

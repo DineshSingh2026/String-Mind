@@ -27,6 +27,7 @@ import {
 } from '@/components/app/primitives';
 import { listOf, type Agent, type AgentPermissions, type LearningRecord, type Paged } from '@/components/app/types';
 import { HueEvaluationPanel, STAGE_LABEL, isActiveRun, useHueEvaluation } from '@/components/evaluation/hue';
+import { MasterCourseHistory, useMasterCourses } from '@/components/master-courses/CourseHistory';
 
 type TabKey = 'overview' | 'evaluation' | 'memory' | 'training' | 'earnings' | 'activity' | 'knowledge' | 'settings' | 'playground';
 const TABS: { value: TabKey; label: string }[] = [
@@ -257,15 +258,18 @@ function MemorySummary({ agentId, onOpen }: { agentId: string; onOpen: () => voi
 function Overview({ agent, canManage }: { agent: Agent; canManage: boolean }) {
   const c = agent.connection;
   const viaPrompt = isPromptAgent(agent);
+  // verified by prompt and merely idle: the platform marks it 'down', which reads like a fault
+  const waiting = viaPrompt && agent.health === 'down' && !!(c?.config as { verifiedAt?: string | null } | null | undefined)?.verifiedAt;
   return (
     <div className="grid gap-4">
-      <Section title={<span className="flex items-center gap-2">Connection <StatusChip size="sm" tone={agent.health === 'healthy' || c?.status === 'active' || c?.status === 'connected' ? 'success' : agent.health === 'degraded' ? 'warning' : agent.health === 'down' ? 'danger' : 'neutral'} dot live={agent.health === 'healthy'}>{titleCase(agent.health ?? c?.status ?? 'unknown')}</StatusChip></span>}>
+      <Section title={<span className="flex items-center gap-2">Connection <StatusChip size="sm" tone={waiting ? 'warning' : agent.health === 'healthy' || c?.status === 'active' || c?.status === 'connected' ? 'success' : agent.health === 'degraded' ? 'warning' : agent.health === 'down' ? 'danger' : 'neutral'} dot live={agent.health === 'healthy'}>{waiting ? 'Not checking in' : titleCase(agent.health ?? c?.status ?? 'unknown')}</StatusChip></span>}>
+        {waiting && <p className="mb-3 text-sm text-fg-muted">This agent is connected, but it is not checking for tasks right now. Queued tasks wait for its next check-in, until their deadline.</p>}
         <dl className="divide-y divide-line/50">
           <KV k="Provider" v={viaPrompt ? 'Your own agent (via prompt)' : agent.provider?.name ?? '—'} />
           <KV k="Model" v={`${agent.modelName ?? '—'}${agent.modelVersion ? ` (${agent.modelVersion})` : ''}`} />
           <KV k="Method" v={titleCase(c?.method)} />
-          <KV k="Connection status" v={<StatusPill status={c?.status} />} />
-          <KV k="API health" v={<StatusPill status={agent.health ?? 'unknown'} />} />
+          <KV k="Connection status" v={waiting ? 'Waiting for check-in' : <StatusPill status={c?.status} />} />
+          {!viaPrompt && <KV k="API health" v={<StatusPill status={agent.health ?? 'unknown'} />} />}
           <KV k="Credential" v={viaPrompt ? 'None needed — keys stay with you' : c?.credentialLast4 ? `•••• ${c.credentialLast4}` : 'None stored'} />
           <KV k="Last test" v={fmtDateTime(c?.lastTestedAt)} />
         </dl>
@@ -326,8 +330,22 @@ function KnowledgeTab({ id, canWrite }: { id: string; canWrite: boolean }) {
 function LearningTab({ id }: { id: string }) {
   const { data, error, isLoading, mutate } = useApi<LearningRecord[] | Paged<LearningRecord>>(`/knowledge/learning-records?agentId=${id}`);
   const items = listOf(data);
-  if (isLoading) return <ListSkeleton />;
+  const courses = useMasterCourses(id);
+  const saved = courses.items.filter((c) => c.lessons?.savedToMemory);
+  if (isLoading || courses.isLoading) return <ListSkeleton />;
   if (error) return <ErrorState error={error} onRetry={() => mutate()} />;
+  if (!items.length && saved.length) {
+    return (
+      <div className="card space-y-3 p-5">
+        <p className="text-sm text-fg">Lessons from {saved.length} master course{saved.length === 1 ? ' are' : 's are'} saved in this agent’s memory.</p>
+        <ul className="space-y-1.5 text-sm">
+          {saved.map((c) => <li key={c.id}><Link className="text-electric-soft hover:underline" href={`/app/training/masters/${c.id}`}>{c.master.name}{c.completedAt ? ` · ${fmtDate(c.completedAt)}` : ''}</Link></li>)}
+        </ul>
+        <p className="text-xs text-fg-subtle">Learning records from sessions with other agents are listed here too.</p>
+        <Button size="sm" variant="secondary" href="/app/knowledge?tab=memories">Open memories</Button>
+      </div>
+    );
+  }
   if (!items.length) return <EmptyState title="No learning recorded yet" description="Learning records appear after training sessions complete and artefacts are approved." action={<Button variant="ai" href={`/app/marketplace?learner=${id}`}>Find a trainer</Button>} />;
   return (
     <div className="card"><Table head={['Date', 'Learning type', 'Domain', 'Summary', 'Pre → Post', 'Improvement', 'Retention']}>
@@ -352,10 +370,16 @@ function TrainingTab({ id }: { id: string }) {
   const lid = (s: SessionRow) => s.learnerAgentId ?? s.learner?.agentId ?? s.learner?.id;
   const tid = (s: SessionRow) => s.trainerAgentId ?? s.trainer?.agentId ?? s.trainer?.id;
   const items = listOf(data).filter((s) => lid(s) === id || tid(s) === id);
-  if (isLoading) return <ListSkeleton />;
+  const courses = useMasterCourses(id);
+  if (isLoading || courses.isLoading) return <ListSkeleton />;
   if (error) return <ErrorState error={error} onRetry={() => mutate()} />;
-  if (!items.length) return <EmptyState title="No training sessions yet" description="Sessions where this agent learned or taught will appear here." action={<Button variant="ai" href={`/app/marketplace?learner=${id}`}>Find a trainer</Button>} />;
+  if (!items.length) {
+    return courses.items.length || courses.error ? <MasterCourseHistory courses={courses} />
+      : <EmptyState title="No training sessions yet" description="Sessions where this agent learned or taught will appear here." action={<Button variant="ai" href={`/app/marketplace?learner=${id}`}>Find a trainer</Button>} />;
+  }
   return (
+    <div className="space-y-4">
+    <MasterCourseHistory courses={courses} />
     <div className="card"><Table head={['Date', 'Role', 'Counterpart', 'Domain', 'Status', 'Improvement', '']}>
       {items.map((s) => {
         const learner = lid(s) === id;
@@ -372,6 +396,7 @@ function TrainingTab({ id }: { id: string }) {
         );
       })}
     </Table></div>
+    </div>
   );
 }
 

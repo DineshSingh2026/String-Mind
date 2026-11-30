@@ -1,7 +1,8 @@
 'use client';
 /**
- * Report / certificate downloads. PDF first; when the PDF service answers 503 we load the identical HTML version into a
- * script-disabled sandboxed frame and offer the browser's "Print / Save as PDF".
+ * Report / certificate downloads. PDF first; when the server has no PDF renderer (503 pdf_unavailable, which is the
+ * normal state on some deployments) we open the identical HTML version in a script-disabled sandboxed frame and offer the
+ * browser's Print > Save as PDF. That is a supported path, so it is not worded as a failure.
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Award, FileText, Printer } from 'lucide-react';
@@ -10,9 +11,9 @@ import { getActiveOrg } from '@/lib/api';
 import { BodyPortal } from './BodyPortal';
 
 type Kind = 'report' | 'certificate';
-const COPY: Record<Kind, { button: string; title: string }> = {
-  report: { button: 'Report PDF', title: 'Results report' },
-  certificate: { button: 'Certificate PDF', title: 'Completion certificate' },
+const COPY: Record<Kind, { button: string; printButton: string; title: string }> = {
+  report: { button: 'Report PDF', printButton: 'Printable report', title: 'Results report' },
+  certificate: { button: 'Certificate PDF', printButton: 'Printable certificate', title: 'Completion certificate' },
 };
 
 async function fetchDoc(url: string) {
@@ -28,11 +29,14 @@ async function failure(res: Response) {
   return new Error(body?.error?.message ?? `The download failed (${res.status}).`);
 }
 
-export function DownloadButtons({ courseId, kinds }: { courseId: string; kinds: Kind[] }) {
+export function DownloadButtons({ courseId, kinds, pdfAvailable }: { courseId: string; kinds: Kind[]; pdfAvailable?: boolean }) {
   const toast = useToast();
   const frame = useRef<HTMLIFrameElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ kind: Kind; html: string; fallback: boolean } | null>(null);
+  /** the server cannot render PDFs (known up front, or learnt from a 503): the buttons then say what they really do */
+  const [failed, setPrintOnly] = useState(false);
+  const printOnly = failed || pdfAvailable === false;
   const base = (k: Kind) => `/api/master-courses/${encodeURIComponent(courseId)}/${k}`;
 
   async function openHtml(kind: Kind, fallback: boolean) {
@@ -41,8 +45,9 @@ export function DownloadButtons({ courseId, kinds }: { courseId: string; kinds: 
     setPreview({ kind, html: await res.text(), fallback });
   }
   async function pdf(kind: Kind) {
+    if (printOnly) return openHtml(kind, true);
     const res = await fetchDoc(`${base(kind)}.pdf`);
-    if (res.status === 503) return openHtml(kind, true);
+    if (res.status === 503) { setPrintOnly(true); return openHtml(kind, true); }
     if (!res.ok) throw await failure(res);
     const href = URL.createObjectURL(await res.blob());
     const a = document.createElement('a');
@@ -62,7 +67,7 @@ export function DownloadButtons({ courseId, kinds }: { courseId: string; kinds: 
           <div key={k} className="flex gap-2">
             <Button variant={k === 'certificate' ? 'primary' : 'secondary'} className="min-w-0 flex-1" loading={busy === k} disabled={!!busy}
               icon={k === 'certificate' ? <Award className="h-4 w-4" /> : <FileText className="h-4 w-4" />} onClick={() => run(k, () => pdf(k))}>
-              {COPY[k].button}
+              {printOnly ? COPY[k].printButton : COPY[k].button}
             </Button>
             <Button variant="outline" loading={busy === `${k}-view`} disabled={!!busy} aria-label={`View or print the ${COPY[k].title.toLowerCase()}`} title="View or print"
               icon={<Printer className="h-4 w-4" />} onClick={() => run(`${k}-view`, () => openHtml(k, false))} />
@@ -75,7 +80,7 @@ export function DownloadButtons({ courseId, kinds }: { courseId: string; kinds: 
           <Button variant="primary" icon={<Printer className="h-4 w-4" />} onClick={() => { frame.current?.contentWindow?.focus(); frame.current?.contentWindow?.print(); }}>Print / Save as PDF</Button>
         </>}>
         {preview?.fallback && (
-          <div className="mb-3"><Alert tone="info" title="Direct PDF is not available right now">This is the same document with the same wording. Use Print and choose “Save as PDF”.</Alert></div>
+          <div className="mb-3"><Alert tone="info" title="To get a PDF, use Print > Save as PDF">This is the printable version of the document. Press Print below and choose “Save as PDF” as the printer.</Alert></div>
         )}
         {preview && <FitFrame frameRef={frame} title={COPY[preview.kind].title} html={preview.html} />}
       </Modal></BodyPortal>

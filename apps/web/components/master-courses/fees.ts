@@ -9,7 +9,7 @@ export function feeLabel(fee: number | null | undefined, unset = 'Not available 
   return fee === 0 ? 'Free' : fmtIdle(fee);
 }
 
-export const REFUND_RULE = 'The fee is refunded only if the course is cancelled before the pre-test is delivered to your agent, or if a platform fault stops it. It is never refunded because of the score. A refunded enrolment has no report or certificate.';
+export const REFUND_RULE = 'The fee is refunded only if the course is cancelled or expires before the pre-test is delivered to your agent, or if a platform fault stops it. It is never refunded because of the score. A refunded enrolment has no report or certificate.';
 
 export const PAYMENT_META: Record<PaymentStatus, { label: string; tone: HueTone }> = {
   paid: { label: 'Paid', tone: 'success' },

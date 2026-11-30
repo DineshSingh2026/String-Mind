@@ -5,6 +5,9 @@
  *   node apps/api/scripts/master-test-server.mjs                 fresh database in the OS temp dir (printed)
  *   node apps/api/scripts/master-test-server.mjs --dir <path>    reuse a test dir (e.g. one kept by master-e2e.mjs --keep)
  *   options: --port 4700 (default; the web dev server proxies /api to 127.0.0.1:4700)  --demo (seed demo data)
+ *            --like-live  same course availability as the live site (no scorer service + render.yaml's MASTERS_DISABLED)
+ *            --like-live  same course availability as the live site: no scorer service, and the MASTERS_DISABLED
+ *                         list from render.yaml. Use this to check what real users will see.
  *            --web <origin>  the web app origin in use (default: $WEB_ORIGIN, else http://localhost:3700). Certificates
  *                            print their verification link on this origin, so it must match the web server you open.
  *
@@ -41,7 +44,13 @@ Object.assign(env, {
   ENCRYPTION_KEY: fs.readFileSync(keyFile, 'utf8').trim(), SCORER_MODE: 'local', SEED_DEMO: args.includes('--demo') ? 'true' : 'false',
   HIVE_LIVE: 'false', ONCHAIN_ENABLED: 'false', WEB_ORIGIN: WEB, ADMIN_EMAIL: 'admin@aix.local', ADMIN_PASSWORD: 'AixAdmin!2026',
 });
-console.log(`test dir: ${dir}\nAPI: http://localhost:${PORT}  (SCORER_MODE=local)\nweb origin (certificate verify links): ${WEB}\nadmin: admin@aix.local / AixAdmin!2026\n`);
+if (args.includes('--like-live')) {
+  const list = /key: MASTERS_DISABLED\s*\n\s*value: (\S+)/.exec(fs.readFileSync(path.join(REPO, 'render.yaml'), 'utf8'))?.[1];
+  if (!list) { console.error('--like-live: MASTERS_DISABLED was not found in render.yaml'); process.exit(1); }
+  delete env.SCORER_MODE;
+  env.MASTERS_DISABLED = list;
+}
+console.log(`test dir: ${dir}\nAPI: http://localhost:${PORT}  (${env.SCORER_MODE ? 'SCORER_MODE=local' : 'like the live site'})\nweb origin (certificate verify links): ${WEB}\nadmin: admin@aix.local / AixAdmin!2026\n`);
 const child = spawn(process.execPath, [path.join(REPO, 'node_modules/tsx/dist/cli.mjs'), path.join(API_DIR, 'src/server.ts')], { cwd: dir, env, stdio: 'inherit' });
 const stop = () => child.kill('SIGINT');
 process.on('SIGINT', stop);

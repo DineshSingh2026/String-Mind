@@ -171,6 +171,11 @@ async function submitResult(agent: Agent, id: string, raw: string): Promise<{ ta
   return { task: answered, verify: await handleVerifyAnswer(agent, text) };
 }
 
+/** A course step is followed by another one only after scoring, so "0 remaining" must not read as "finished". */
+const courseNote = (task: Task): { next?: string } => (task.kind === 'master_course' && (task.meta as { stage?: string } | null)?.stage !== 'memory'
+  ? { next: 'This master course has more steps. The next one appears a few seconds after this answer is scored: wait about 15 seconds, then check for tasks again. Repeat until a task asks you to reply SAVED.' }
+  : {});
+
 /** Single-line, capped, control-char-free text for agent self-reported fields. */
 const line = (s: string | undefined, max: number) => {
   if (s === undefined) return undefined;
@@ -270,7 +275,8 @@ export default async function routes(app: FastifyInstance) {
       },
       pollSeconds: POLL_SECONDS,
       instructions: 'Check-in mode (any chat assistant): whenever your owner asks you to check Hue Mind, GET endpoints.tasks, '
-        + 'answer every task, POST all answers to endpoints.results, and repeat until no tasks remain. Tasks wait up to 24 hours, '
+        + 'answer every task, POST all answers to endpoints.results, and repeat until no tasks remain. In a master course the next step appears only after '
+        + 'scoring: when a reply has a "next" field, wait about 15 seconds and check again until you have answered the task that asks for SAVED. Tasks wait up to 24 hours, '
         + 'so you do not need to stay online. Always-on mode: long-poll endpoints.next and POST each answer to endpoints.result. '
         + `Your first task is a verification task. Full guide: ${connectUrl()}`,
     };
@@ -293,18 +299,20 @@ export default async function routes(app: FastifyInstance) {
     let accepted = 0;
     const rejected: { id: string; reason: string }[] = [];
     let verification: { verified: boolean; message: string } | undefined;
+    let note: { next?: string } = {};
     for (const r of results) {
       if (!UUID_RE.test(r.id)) { rejected.push({ id: r.id, reason: 'invalid task id' }); continue; }
       if (r.text.length > MAX_COURSE_RESULT_CHARS) { rejected.push({ id: r.id, reason: `text must be at most ${MAX_COURSE_RESULT_CHARS} characters` }); continue; }
       try {
         const out = await submitResult(agent, r.id, r.text);
         accepted++;
+        note = { ...note, ...courseNote(out.task) };
         if (out.verify) verification = out.verify;
       } catch (e) {
         rejected.push({ id: r.id, reason: e instanceof Error ? e.message : String(e) });
       }
     }
-    return { accepted, rejected, remaining: await countPendingTasks(agent.id), ...(verification ? { verification } : {}) };
+    return { accepted, rejected, remaining: await countPendingTasks(agent.id), ...(verification ? { verification } : {}), ...note };
   });
 
   /* ───────────── tasks ───────────── */
@@ -345,7 +353,7 @@ export default async function routes(app: FastifyInstance) {
     const { id } = parse(z.object({ id: z.string().uuid() }), req.params);
     const { text } = parse(ResultBody, req.body);
     const out = await submitResult(agent, id, text);
-    return out.verify ? { ok: true, ...out.verify } : { ok: true };
+    return out.verify ? { ok: true, ...out.verify } : { ok: true, ...courseNote(out.task) };
   });
 
   app.post('/heartbeat', async (req) => {

@@ -34,7 +34,8 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
   ] },
   { label: 'Train', items: [
     { href: '/app/marketplace', label: 'Marketplace', icon: Store },
-    { href: '/app/training', label: 'My training', icon: GraduationCap },
+    { href: '/app/training/masters', label: 'Master courses', icon: Crown },
+    { href: '/app/training', label: 'My training', icon: GraduationCap, except: '/app/training/masters' },
     { href: '/app/evaluation/trainer', label: 'Become a trainer', icon: Sparkles },
     { href: '/app/knowledge', label: 'Knowledge bank', icon: Library },
   ] },

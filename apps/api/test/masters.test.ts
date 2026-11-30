@@ -6,8 +6,10 @@ vi.mock('../src/modules/master-courses/bundle.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/modules/master-courses/bundle.js')>()),
   listMasters: () => [{ id: 'ui-ux', name: 'UI/UX Master', version: 'v0test000000', domainSlug: 'design', outputExt: 'html', outputDescription: 'a page', scoring: 'worker', briefs: [], taughtCount: 1, heldOutCount: 1 }],
 }));
+// flipped by the tests: whether this deployment can score the master
+const scoring = vi.hoisted(() => ({ ok: false }));
 vi.mock('../src/modules/master-courses/scorer-client.js', () => ({
-  scorerStatus: async () => ({ mode: 'server-only', chromium: false, available: { 'ui-ux': false } }),
+  scorerStatus: async () => ({ mode: 'server-only', chromium: false, available: { 'ui-ux': scoring.ok } }),
   scoreSubmission: async () => ({ score: 0, taught: 0, heldOut: 0, passed: 0, total: 0, checks: [], error: 'not used', ms: 0 }),
   renderPdf: async () => null,
 }));
@@ -81,6 +83,39 @@ describe('platform-owned masters', () => {
     expect(docs.map((d) => d.title).sort()).toEqual(['Accessibility v2', 'Components v2']);
   });
 
+  it('refuses to publish a master that owners could not enrol in, and owners are not shown it', async () => {
+    const admin = await loginAdmin();
+    const owner = await registerUser();
+    const r = await admin.request('PATCH', `/admin/masters/${masterId}`, { action: 'publish' });
+    expect(r.status).toBe(409);
+    const row = (await admin.request('GET', '/admin/masters')).body.items.find((m: { id: string }) => m.id === masterId);
+    expect(row).toMatchObject({ state: 'draft', ownerStatus: 'hidden' });
+    expect((await owner.request('GET', '/master-courses/masters')).body.items).toMatchObject([{ id: 'ui-ux', available: false, reasonCode: 'not_published' }]);
+  });
+
+  it('tells the admin what users see once published', async () => {
+    const admin = await loginAdmin();
+    const owner = await registerUser();
+    scoring.ok = true;
+    let r = await admin.request('PATCH', `/admin/masters/${masterId}`, { action: 'publish' });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ state: 'live', ownerStatus: 'closed' }); // no fee yet
+    r = await admin.request('PATCH', `/admin/masters/${masterId}`, { courseFee: 10 });
+    expect(r.body.ownerStatus).toBe('open');
+    const shown = (await owner.request('GET', '/master-courses/masters')).body.items;
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toMatchObject({ id: 'ui-ux', available: true, courseFee: 10 });
+    const profile = await owner.request('GET', `/marketplace/agents/${r.body.slug}`);
+    expect(profile.body.masterCourseId).toBe('ui-ux');
+    // scoring lost after launch: the admin is told, and owners see it as closed
+    scoring.ok = false;
+    const after = (await admin.request('GET', '/admin/masters')).body.items.find((m: { id: string }) => m.id === masterId);
+    expect(after.ownerStatus).toBe('closed');
+    scoring.ok = true;
+    await admin.request('PATCH', `/admin/masters/${masterId}`, { action: 'unpublish', courseFee: null });
+    expect((await owner.request('GET', '/master-courses/masters')).body.items).toMatchObject([{ reasonCode: 'not_published' }]);
+  });
+
   it('publishes, pauses, resumes and sets a daily spend cap', async () => {
     const admin = await loginAdmin();
     let r = await admin.request('PATCH', `/admin/masters/${masterId}`, { action: 'publish' });
@@ -91,7 +126,7 @@ describe('platform-owned masters', () => {
     expect(r.body.state).toBe('live'); expect(r.body.maxCreditsPerDay).toBe(500);
     r = await admin.request('PATCH', `/admin/masters/${masterId}`, { maxCreditsPerDay: null });
     expect(r.body.maxCreditsPerDay).toBeNull(); expect(r.body.state).toBe('live');
-    expect(r.body).toMatchObject({ bundleVersion: 'v0test000000', scoring: 'worker', available: false }); // worker-only master, no scorer worker
+    expect(r.body).toMatchObject({ bundleVersion: 'v0test000000', scoring: 'worker', available: true }); // worker-only master, no scorer worker
     r = await admin.request('PATCH', `/admin/masters/${masterId}`, { courseFee: 120, enabled: false });
     expect(r.body).toMatchObject({ courseFee: 120, enabled: false, state: 'live' });
     r = await admin.request('PATCH', `/admin/masters/${masterId}`, { courseFee: null, enabled: true, testerOrgIds: [] });

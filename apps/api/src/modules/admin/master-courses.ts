@@ -15,6 +15,7 @@ import { parse } from '../../lib/http.js';
 import { courseView } from '../master-courses/report-data.js';
 import { adminRefundCourse } from '../master-courses/engine.js';
 import { IdParam, actor, adminAudit } from './common.js';
+import { notifyOrg } from '../../lib/notify.js';
 
 export default async function masterCoursesAdmin(app: FastifyInstance) {
   app.get('/master-courses', async (req) => {
@@ -70,6 +71,7 @@ export default async function masterCoursesAdmin(app: FastifyInstance) {
       .where(and(eq(schema.masterCourses.id, id), isNotNull(schema.masterCourses.certificateCode), sql`${schema.masterCourses.revokedAt} is null`)).returning();
     if (!u) throw conflict('This certificate is already revoked.');
     await adminAudit(req, 'master_course.revoke', 'master_course', id, { certificateCode: c.certificateCode, reason }, c.orgId);
+    await notifyOrg(c.orgId, 'system', 'A course certificate was revoked', `Certificate ${c.certificateCode} was revoked by the platform: ${reason}`, `/app/training/masters/${id}`).catch(() => undefined);
     const [agent] = await db().select({ id: schema.agents.id, name: schema.agents.name }).from(schema.agents).where(eq(schema.agents.id, u.agentId)).limit(1);
     return { ...courseView(u, agent ?? { id: u.agentId, name: '' }, { admin: true }), revokedAt: u.revokedAt?.toISOString() ?? null, revokedReason: u.revokedReason };
   });

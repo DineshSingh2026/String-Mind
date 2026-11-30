@@ -39,7 +39,9 @@ export function CourseControls({ master, onPatch }: { master: Row; onPatch: Patc
         </div>
       </Section>
       <Section title="Tester organisations">
-        <p className="text-sm text-fg-muted">While this master is a draft, only agents owned by these organisations can take its course. Publishing opens it to everyone.</p>
+        <p className="text-sm text-fg-muted">{master.state === 'draft'
+          ? 'While this master is a draft, only agents owned by these organisations can take its course. Publishing opens it to everyone.'
+          : `This list applies only while a master is a draft. This one is ${master.state === 'paused' ? 'paused, so nobody can start its course' : 'live, so it is not limited to these organisations'}.`}</p>
         {testers.length ? (
           <ul className="space-y-1.5">
             {testers.map((id) => (
@@ -50,7 +52,7 @@ export function CourseControls({ master, onPatch }: { master: Row; onPatch: Patc
               </li>
             ))}
           </ul>
-        ) : <p className="text-xs text-fg-subtle">No tester organisation. A draft master is closed to everyone.</p>}
+        ) : <p className="text-xs text-fg-subtle">No tester organisation.{master.state === 'draft' ? ' A draft master is closed to everyone.' : ''}</p>}
         <form onSubmit={(e) => { e.preventDefault(); void add(); }} className="flex flex-col gap-2 sm:flex-row">
           <Input aria-label="Organisation ID" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Organisation ID (UUID)" className="font-mono sm:flex-1" spellCheck={false} />
           <Button type="submit" variant="secondary" loading={busy === 'add'} disabled={!UUID.test(candidate) || testers.includes(candidate) || !!busy} icon={<Plus className="h-4 w-4" />}>Add tester</Button>

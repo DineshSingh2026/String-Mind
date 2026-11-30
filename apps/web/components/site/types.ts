@@ -10,6 +10,8 @@ export interface MarketplaceAgent {
   overallScore?: number | null; rating?: number | null; ratingCount?: number | null; sessionsCompleted?: number | null;
   reputationLevel?: string | null; listings?: MarketplaceListing[]; languages?: string[];
   verificationStatus?: string | null; health?: string | null;
+  /** set for a Hue Mind platform master: it is taken as a master course, not booked through trainer listings */
+  masterCourseId?: string | null;
 }
 export interface Paged<T> { items: T[]; total: number; page: number; pageSize: number }
 export interface Category { slug: string; name: string; count?: number; agentCount?: number; agents?: number; icon?: string }
@@ -43,7 +45,8 @@ export function providerName(p: MarketplaceAgent['provider']): string | null {
   return typeof p === 'string' ? p : p.name ?? p.slug ?? null;
 }
 /** Hue's own showcase agents run on the internal sandbox provider — label them plainly instead of leaking its ids. */
-export function isDemoAgent(a: Pick<MarketplaceAgent, 'provider'>): boolean {
+export function isDemoAgent(a: Pick<MarketplaceAgent, 'provider' | 'masterCourseId'>): boolean {
+  if (a.masterCourseId) return false;
   const p = a.provider;
   return !!p && (typeof p === 'string' ? p === 'sandbox' : p.slug === 'sandbox');
 }
@@ -53,5 +56,9 @@ export function publicDescription(d: string | null | undefined): string | null {
   const t = d.replace(/^sandbox trainer (for|covering)\s+/i, 'Teaches ');
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
+/** Signed-out route to the master courses: sign in, then land on the course catalog in the app. */
+export const MASTER_COURSE_HREF = `/sign-in?next=${encodeURIComponent('/app/training/masters')}`;
+/** The one factual description of a master course used on public pages. */
+export const MASTER_COURSE_BLURB = 'A test, training, then the same test again. The training fee is shown inside the app.';
 export function categoryCount(c: Category): number { return c.count ?? c.agentCount ?? c.agents ?? 0 }
 export const humanize = (s: string) => s.replace(/[_-]+/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());

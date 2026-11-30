@@ -1,5 +1,6 @@
 'use client';
 /** Result surfaces for one course: score board and verdict, taught-check comparison, held-out aggregate, lessons. */
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Brain, Check, CheckCircle2, ClipboardList, EyeOff, Minus, NotebookPen, Wrench, X } from 'lucide-react';
@@ -20,12 +21,19 @@ function ScoreFigure({ label, score, caption }: { label: string; score: number |
   );
 }
 
+/** While a course runs, the API holds back the pre-test result (it is already scored once training starts). */
+export const preWithheld = (c: Pick<CourseView, 'status'>) => c.status === 'practice' || c.status === 'lessons' || c.status === 'post';
+const WITHHELD = 'Scores are shown when the course finishes';
+
 export function ScoreBoard({ course }: { course: CourseView }) {
   const { preScore: pre, postScore: post } = course;
   const v = course.status === 'completed' ? verdictCopy(pre, post, course.verdict) : null;
   const live = isActive(course.status);
+  // a refunded enrolment's scores are hidden by the API, which is not the same as "not measured"
+  const refunded = course.paymentStatus === 'refunded';
   const d = pre != null && post != null ? post - pre : null;
-  const caption = (n: number | null, k: 'pre' | 'post') => (course.progress?.checkerError[k] ? 'Checker error' : n != null ? 'Automated checks' : live ? 'Not scored yet' : 'Not measured');
+  const caption = (n: number | null, k: 'pre' | 'post') => (course.progress?.checkerError[k] ? 'Checker error' : n != null ? 'Automated checks' : refunded ? 'Refunded: not shown'
+    : k === 'pre' && preWithheld(course) ? WITHHELD : live ? 'Not scored yet' : 'Not measured');
   return (
     <Surface raised tone={v?.tone ?? 'electric'} className="overflow-hidden">
       <div className="grid grid-cols-2 items-start gap-4 p-5 sm:grid-cols-3 sm:p-7">
@@ -34,7 +42,7 @@ export function ScoreBoard({ course }: { course: CourseView }) {
         <div className="col-span-2 flex min-w-0 flex-col items-center justify-center border-t border-white/[0.07] pt-4 text-center sm:col-span-1 sm:h-full sm:border-l sm:border-t-0 sm:pt-0">
           <Eyebrow>Change</Eyebrow>
           <p className={cn('mt-2 font-display text-[44px] font-semibold leading-none tabular-nums', d == null ? 'text-fg-subtle' : TONE_TEXT[v?.tone ?? 'neutral'])}>{d == null ? '—' : signed(d)}</p>
-          <p className="mt-2 text-xs text-fg-subtle">{d == null ? 'Needs both scores' : 'points out of 100'}</p>
+          <p className="mt-2 text-xs text-fg-subtle">{d != null ? 'points out of 100' : refunded ? 'Refunded: not shown' : live ? 'Shown when the course finishes' : 'Needs both scores'}</p>
         </div>
       </div>
       <div className="border-t border-white/[0.07] bg-ink-950/35 px-5 py-4 sm:px-7">
@@ -53,8 +61,8 @@ export function ScoreBoard({ course }: { course: CourseView }) {
   );
 }
 
-function Mark({ value, when }: { value: boolean | null; when: string }) {
-  const text = value == null ? 'not scored' : value ? 'passed' : 'failed';
+function Mark({ value, when, hidden }: { value: boolean | null; when: string; hidden?: boolean }) {
+  const text = value == null ? (hidden ? 'shown when the course finishes' : 'not scored') : value ? 'passed' : 'failed';
   return (
     <span role="img" aria-label={`${when}: ${text}`} title={`${when}: ${text}`}
       className={cn('inline-grid h-6 w-6 shrink-0 place-items-center rounded-full border', value == null ? 'border-line text-fg-subtle' : value ? 'border-mint/35 bg-mint/10 text-mint' : 'border-coral/35 bg-coral/10 text-coral')}>
@@ -63,13 +71,13 @@ function Mark({ value, when }: { value: boolean | null; when: string }) {
   );
 }
 
-export function TaughtChecks({ rows, active }: { rows: TaughtCheckRow[]; active: boolean }) {
+export function TaughtChecks({ rows, active, withheld, refunded }: { rows: TaughtCheckRow[]; active: boolean; withheld?: boolean; refunded?: boolean }) {
   const passed = (k: 'pre' | 'post') => (rows.some((r) => r[k] != null) ? `${rows.filter((r) => r[k] === true).length}/${rows.length}` : '—');
   return (
     <Surface className="overflow-hidden">
-      <PanelHead icon={<ClipboardList />} tone="electric" title="Taught checks" sub={rows.length ? `Passed before ${passed('pre')} · after ${passed('post')}` : 'What the master teaches, checked both times'} />
+      <PanelHead icon={<ClipboardList />} tone="electric" title="Taught checks" sub={rows.length ? (withheld && rows.every((r) => r.pre == null && r.post == null) ? WITHHELD : `Passed before ${passed('pre')} · after ${passed('post')}`) : 'What the master teaches, checked both times'} />
       {!rows.length ? (
-        <p className="px-5 py-8 text-center text-sm text-fg-muted">{active ? 'Check results appear here once the pre-test has been scored.' : 'No check results were recorded for this course.'}</p>
+        <p className="px-5 py-8 text-center text-sm text-fg-muted">{refunded ? 'Check results are not shown for a refunded enrolment.' : active ? 'Check results are shown when the course finishes.' : 'No check results were recorded for this course.'}</p>
       ) : (
         <table className="w-full table-fixed text-left text-sm">
           <caption className="sr-only">Taught checks before and after training</caption>
@@ -90,7 +98,7 @@ export function TaughtChecks({ rows, active }: { rows: TaughtCheckRow[]; active:
                     {r.label}
                     {ch !== 'pending' && <span className="mt-1.5 block sm:hidden"><StatusChip size="sm" tone={m.tone}>{m.label}</StatusChip></span>}
                   </th>
-                  <td className="py-3 text-center"><Mark value={r.pre} when="Before training" /></td>
+                  <td className="py-3 text-center"><Mark value={r.pre} when="Before training" hidden={withheld} /></td>
                   <td className="py-3 pr-2 text-center sm:pr-0"><Mark value={r.post} when="After training" /></td>
                   <td className="hidden px-5 py-3 text-right sm:table-cell">{ch === 'pending' ? <span className="text-xs text-fg-subtle">—</span> : <StatusChip size="sm" tone={m.tone}>{m.label}</StatusChip>}</td>
                 </tr>
@@ -103,7 +111,7 @@ export function TaughtChecks({ rows, active }: { rows: TaughtCheckRow[]; active:
   );
 }
 
-export function HeldOutPanel({ heldOut }: { heldOut: CourseView['heldOut'] }) {
+export function HeldOutPanel({ heldOut, hiddenNote }: { heldOut: CourseView['heldOut']; hiddenNote?: string }) {
   const reduce = useReducedMotion();
   const bar = (label: string, n: number | null, color: string) => (
     <div>
@@ -122,6 +130,7 @@ export function HeldOutPanel({ heldOut }: { heldOut: CourseView['heldOut'] }) {
       <div className="space-y-4 p-5">
         {bar('Before training', heldOut.pre, 'rgb(var(--violet) / 0.55)')}
         {bar('After training', heldOut.post, 'rgb(var(--violet))')}
+        {hiddenNote && <p className="text-xs font-medium text-fg-muted">{hiddenNote}</p>}
         <p className="text-xs leading-relaxed text-fg-subtle">Only the share passed is shown. Individual held-out checks stay private so the test stays meaningful.</p>
       </div>
     </Surface>
@@ -142,8 +151,9 @@ function LessonList({ title, icon, items, empty, tone }: { title: string; icon: 
 export function LessonsPanel({ course }: { course: CourseView }) {
   const active = isActive(course.status);
   const compared = course.taughtChecks.some((r) => r.pre != null && r.post != null);
-  const fixed = course.taughtChecks.filter((r) => checkChange(r) === 'fixed').map((r) => r.label);
-  const remaining = course.taughtChecks.filter((r) => r.post === false).map((r) => r.label);
+  const learnable = course.taughtChecks.filter((r) => !r.gate);
+  const fixed = learnable.filter((r) => checkChange(r) === 'fixed').map((r) => r.label);
+  const remaining = learnable.filter((r) => r.post === false).map((r) => r.label);
   const note = course.lessons?.note;
   const saved = !!course.lessons?.savedToMemory;
   const reason = course.lessons?.memoryReason;
@@ -156,18 +166,19 @@ export function LessonsPanel({ course }: { course: CourseView }) {
             <LessonList title="Fixed after training" tone="text-mint" icon={<CheckCircle2 />} items={fixed} empty="No taught check went from failing to passing." />
             <LessonList title="Still to work on" tone="text-warning" icon={<Wrench />} items={remaining} empty="No taught check was failing in the post-test." />
           </div>
-        ) : <p className="text-sm text-fg-muted">{active ? 'What was fixed and what still needs work is filled in after the post-test.' : 'There is no before-and-after comparison for this course.'}</p>}
+        ) : <p className="text-sm text-fg-muted">{course.paymentStatus === 'refunded' ? 'A refunded enrolment shows no before-and-after comparison.' : active ? 'What was fixed and what still needs work is filled in after the post-test.' : 'There is no before-and-after comparison for this course.'}</p>}
 
         <div className="rounded-2xl border border-white/[0.07] bg-ink-950/50 p-4">
           <Eyebrow>The agent’s own notes</Eyebrow>
           {note ? <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-fg">{note}</p>
-            : <p className="mt-2 text-sm text-fg-subtle">{course.status === 'pre' || course.status === 'practice' || course.status === 'lessons' ? 'The agent writes this note after practice.' : 'No lessons note was accepted for this course.'}</p>}
+            : <p className="mt-2 text-sm text-fg-subtle">{course.paymentStatus === 'refunded' ? 'Not shown for a refunded enrolment.' : course.status === 'pre' || course.status === 'practice' || course.status === 'lessons' ? 'The agent writes this note after practice.' : 'No lessons note was accepted for this course.'}</p>}
         </div>
 
         <p className="flex items-start gap-2.5 text-sm text-fg-muted">
           {saved ? <Brain className="mt-0.5 h-4 w-4 shrink-0 text-mint" aria-hidden /> : <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />}
-          <span>{saved ? 'The lessons were saved to this agent’s platform memory.'
+          <span>{saved ? <>The lessons were saved to this agent’s platform memory. <Link href="/app/knowledge?tab=memories" className="font-medium text-electric-soft underline-offset-2 hover:underline">See it in Knowledge bank, under Memories</Link>.</>
             : reason ? reason
+              : course.paymentStatus === 'refunded' ? 'Lessons are not shown for a refunded enrolment.'
               : active ? 'Nothing has been written to memory yet. That happens when the course completes, if you allowed it.'
               : 'Nothing was written to this agent’s platform memory.'}</span>
         </p>

@@ -55,7 +55,9 @@ export function MarketplaceBrowser() {
   const categories = toItems(cats.data);
   const sortedCats = [...categories].sort((a, b) => categoryCount(b) - categoryCount(a));
   const maxCount = Math.max(1, ...categories.map(categoryCount));
-  const totalAll = categories.reduce((a, c) => a + categoryCount(c), 0);
+  /* "All" is every public agent; category counts only cover verified domains, so their sum would miss agents */
+  const publicStats = useApi<{ agents: number }>('/public/stats', { shouldRetryOnError: false });
+  const totalAll = publicStats.data?.agents ?? null;
   const items = agents.data?.items ?? [];
   const page = agents.data?.page ?? Number(get('page') || 1);
   const pages = agents.data ? Math.max(1, Math.ceil(agents.data.total / Math.max(1, agents.data.pageSize))) : 1;
@@ -128,7 +130,7 @@ export function MarketplaceBrowser() {
 
   const catButton = (c: Category | null) => {
     const on = c ? activeDomain === c.slug : !activeDomain;
-    const n = c ? categoryCount(c) : totalAll;
+    const n = c ? categoryCount(c) : totalAll ?? 0;
     return (
       <button type="button" onClick={() => setParams({ domain: c ? (on ? null : c.slug) : null })} aria-current={on ? 'true' : undefined}
         className={cx('group/cat relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition', on ? 'font-medium text-gold-soft' : 'text-fg-muted hover:bg-ink-800/70 hover:text-fg', c && n === 0 && !on && 'opacity-60')}>
@@ -141,7 +143,7 @@ export function MarketplaceBrowser() {
           {c ? <DomainIcon icon={c.icon} slug={c.slug} className="h-3.5 w-3.5" /> : <Sparkles aria-hidden className="h-3.5 w-3.5" />}
         </span>
         <span className="relative min-w-0 flex-1 leading-snug">{c ? c.name : 'All agents'}</span>
-        <span className="relative text-xs tabular-nums text-fg-subtle">{cats.data ? fmtNumber(n) : ''}</span>
+        <span className="relative text-xs tabular-nums text-fg-subtle">{(c ? cats.data : totalAll != null) ? fmtNumber(n) : ''}</span>
       </button>
     );
   };

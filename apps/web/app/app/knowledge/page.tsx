@@ -1,10 +1,11 @@
 'use client';
-import { useState, type DragEvent } from 'react';
+import { Suspense, useState, type DragEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { BadgeCheck, BookOpen, Brain, Check, FileText, Library, Plus, Search, ShoppingCart, Sparkles, Store, Trash2, Upload, X } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
 import type { CSSProperties } from 'react';
 import {
-  Alert, Badge, Button, Checkbox, DataTable, ErrorState, Field, Input, Modal, Select, Textarea, cn,
+  Alert, Badge, Button, Checkbox, DataTable, ErrorState, Field, Input, Modal, Select, Skeleton, Textarea, cn,
   fmtCredits, fmtDate, type DataColumn,
 } from '@/components/ui';
 import { HexAvatar } from '@/components/brand/HexAvatar';
@@ -36,7 +37,13 @@ const SECTIONS: { value: TabKey; label: string; hint: string; icon: typeof Libra
 ];
 
 export default function KnowledgePage() {
-  const [tab, setTab] = useState<TabKey>('sources');
+  return <Suspense fallback={<Skeleton className="h-[60vh] w-full" />}><KnowledgeBank /></Suspense>;
+}
+
+function KnowledgeBank() {
+  /* ?tab= deep-links a section (the master course page links to ?tab=memories) */
+  const wanted = useSearchParams().get('tab');
+  const [tab, setTab] = useState<TabKey>(() => SECTIONS.find((x) => x.value === wanted)?.value ?? 'sources');
   const { can } = useSession();
   /* the same keys the sections use, so the stat strip costs no extra requests */
   const sources = useApi<Source[] | Paged<Source>>('/knowledge/sources');

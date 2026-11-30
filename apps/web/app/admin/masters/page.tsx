@@ -25,6 +25,11 @@ function Availability({ m }: { m: Row }) {
   if (m.available == null) return <span className="text-xs text-fg-subtle">—</span>;
   return <Status value={m.available ? 'available' : 'unavailable'} tone={m.available ? 'success' : 'warning'} />;
 }
+const OWNER_LABEL: Record<string, string> = { open: 'Open to users', closed: 'Shown as closed', hidden: 'Not shown' };
+function OwnerView({ m }: { m: Row }) {
+  if (!m.ownerStatus) return <span className="text-xs text-fg-subtle">—</span>;
+  return <span title={m.ownerReason}><Status value={OWNER_LABEL[m.ownerStatus] ?? m.ownerStatus} tone={m.ownerStatus === 'open' ? 'success' : m.ownerStatus === 'closed' ? 'warning' : 'neutral'} /></span>;
+}
 const TONE = { live: 'success', paused: 'warning', draft: 'neutral' } as const;
 type Action = 'publish' | 'unpublish' | 'pause' | 'resume';
 const ACTION_COPY: Record<Action, { title: string; confirm: string; tone: 'primary' | 'danger' }> = {
@@ -56,7 +61,7 @@ export default function MastersPage() {
 
   const items = list.data?.items ?? [];
   const live = items.filter((m) => m.state === 'live').length;
-  const scorable = items.filter((m) => m.available).length;
+  const openToUsers = items.filter((m) => m.ownerStatus === 'open').length;
   const scorer = list.data?.scorer;
   // platform masters whose course bundle has no master yet (the bulk button only shows while some are missing)
   const missing = PLATFORM_MASTERS.filter((p) => !items.some((m) => m.domain === p.id)).length;
@@ -77,7 +82,7 @@ export default function MastersPage() {
       <AdminKpiGrid cols={3}>
         <AdminKpi label="Masters" value={list.data ? items.length : null} icon={<Crown className="h-4 w-4" />} tone="gold" loading={!list.data} exact />
         <AdminKpi label="Live" value={list.data ? live : null} icon={<Play className="h-4 w-4" />} tone="success" loading={!list.data} exact hint="Published and not paused" />
-        <AdminKpi label="Scoring available" value={list.data ? scorable : null} icon={<Cpu className="h-4 w-4" />} tone="violet" loading={!list.data} exact hint={list.data ? `of ${items.length} masters` : undefined} />
+        <AdminKpi label="Open to users" value={list.data ? openToUsers : null} icon={<Cpu className="h-4 w-4" />} tone="violet" loading={!list.data} exact hint="Users can enrol an agent now" />
       </AdminKpiGrid>
 
       {scorer && (
@@ -110,6 +115,7 @@ export default function MastersPage() {
           { key: 'scoring', header: 'Scoring', hideBelow: 'xl', cell: (r) => <span className="text-xs text-fg-muted">{SCORING_LABEL[r.scoring] ?? r.scoring ?? '—'}</span> },
           { key: 'available', header: 'Availability', cell: (r) => <Availability m={r} /> },
           { key: 'cap', header: 'Daily cap', align: 'right', hideBelow: 'xl', cell: (r) => <span className="text-xs text-fg-muted">{r.maxCreditsPerDay == null ? 'Default (50)' : fmtNumber(r.maxCreditsPerDay)}</span> },
+          { key: 'owners', header: 'Users see', cell: (r) => <OwnerView m={r} /> },
           { key: 'state', header: 'State', align: 'right', cell: (r) => <Status value={r.state} tone={TONE[r.state as keyof typeof TONE]} live={r.state === 'live'} /> },
         ]} />
 
@@ -117,7 +123,7 @@ export default function MastersPage() {
 
       <Drawer open={!!open} onClose={() => setOpen(null)} width="lg" title={current?.name} description={current?.domain ?? undefined}
         footer={current ? <div className="flex flex-wrap justify-end gap-2">
-          {current.state === 'draft' && <Button variant="primary" icon={<Power className="h-4 w-4" />} disabled={!current.bundleVersion} onClick={() => setAct({ r: current, action: 'publish' })}>Publish</Button>}
+          {current.state === 'draft' && <Button variant="primary" icon={<Power className="h-4 w-4" />} disabled={!current.bundleVersion || current.available === false} onClick={() => setAct({ r: current, action: 'publish' })}>Publish</Button>}
           {current.state === 'paused' && <Button variant="primary" icon={<Play className="h-4 w-4" />} onClick={() => setAct({ r: current, action: 'resume' })}>Resume</Button>}
           {current.state === 'live' && <Button variant="secondary" icon={<Pause className="h-4 w-4" />} onClick={() => setAct({ r: current, action: 'pause' })}>Pause</Button>}
           {current.state !== 'draft' && <Button variant="danger" icon={<Power className="h-4 w-4" />} onClick={() => setAct({ r: current, action: 'unpublish' })}>Unpublish</Button>}
@@ -134,6 +140,7 @@ export default function MastersPage() {
               ['Daily enrolment cap', current.maxCreditsPerDay == null ? 'Default (50)' : fmtNumber(current.maxCreditsPerDay)],
               ['Master ID', <IdCode key="i" id={current.id} chars={13} />], ['Created', <When key="c" at={current.createdAt} relative={false} />],
             ]} />
+            {current.ownerStatus && <Alert tone={current.ownerStatus === 'open' ? 'success' : current.ownerStatus === 'closed' ? 'warning' : 'info'} title={`What users see: ${OWNER_LABEL[current.ownerStatus] ?? current.ownerStatus}`}>{current.ownerReason}</Alert>}
             {current.bundleVersion && current.available === false && <Alert tone="warning" title="Courses cannot run">{current.disabledByEnv ? 'This master is turned off by the platform configuration (MASTERS_DISABLED).' : 'Scoring for this course is not available on this platform right now.'}</Alert>}
             {!current.bundleVersion && <Alert tone="warning" title="No course bundle">A master cannot be published until a course bundle for its domain ships with the app.</Alert>}
             <CourseControls key={current.id} master={current} onPatch={(body) => apply(current.id, body)} />

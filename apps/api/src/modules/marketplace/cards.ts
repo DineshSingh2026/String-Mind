@@ -7,6 +7,7 @@
  */
 import { and, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import { db, schema } from '../../db/client.js';
+import { PLATFORM_ORG_SLUG } from '../../db/seed.js';
 import { activeCertifications } from '../certification/service.js';
 
 export type AgentRow = typeof schema.agents.$inferSelect;
@@ -61,6 +62,8 @@ export interface AgentCard {
     qualifiedDomains: string[];
   } | null;
   languages: string[]; verificationStatus: string; health: string; createdAt: Date;
+  /** set for a platform master (platform organisation only): its course bundle id, so clients label it and link the course */
+  masterCourseId: string | null;
 }
 
 export interface CardContext {
@@ -130,11 +133,12 @@ export async function buildCards(agents: AgentRow[]): Promise<{ cards: AgentCard
   const orgIds = [...new Set(agents.map((a) => a.orgId))];
   const [providers, orgs, domains] = await Promise.all([
     providerIds.length ? db().select().from(schema.agentProviders).where(inArray(schema.agentProviders.id, providerIds)) : [],
-    orgIds.length ? db().select({ id: schema.organisations.id, name: schema.organisations.name }).from(schema.organisations).where(inArray(schema.organisations.id, orgIds)) : [],
+    orgIds.length ? db().select({ id: schema.organisations.id, name: schema.organisations.name, slug: schema.organisations.slug }).from(schema.organisations).where(inArray(schema.organisations.id, orgIds)) : [],
     db().select({ slug: schema.capabilityDomains.slug, name: schema.capabilityDomains.name }).from(schema.capabilityDomains),
   ]);
   const pMap = new Map(providers.map((p) => [p.id, p]));
   const oMap = new Map(orgs.map((o) => [o.id, o.name]));
+  const platformOrgIds = new Set(orgs.filter((o) => o.slug === PLATFORM_ORG_SLUG).map((o) => o.id));
   const dMap = new Map(domains.map((d) => [d.slug, d.name]));
   const cards = agents.map((a): AgentCard => {
     const c = caps.get(a.id) ?? [];
@@ -162,6 +166,7 @@ export async function buildCards(agents: AgentRow[]): Promise<{ cards: AgentCard
         qualifiedDomains: domainRows.filter((x) => x.level !== 'none').map((x) => x.domainSlug),
       } : null,
       languages: a.languages, verificationStatus: a.verificationStatus, health: a.health, createdAt: a.createdAt,
+      masterCourseId: platformOrgIds.has(a.orgId) ? (a.permissions as { master?: { domain?: string } }).master?.domain ?? null : null,
     };
   });
   return { cards, ctx: { caps, rep } };

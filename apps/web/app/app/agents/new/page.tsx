@@ -123,7 +123,9 @@ export default function ConnectAgentPage() {
     return <Alert tone="warning" title="You can't connect agents">Your role in this organisation doesn't include the <code>agents.create</code> permission. Ask an owner or admin.</Alert>;
   }
 
-  const verified = mode === 'key' ? !!test?.ok : false;
+  /* prompt agents are connected only once the server says so: showing the connect step is not enough */
+  const promptState = useConnectionStatus(mode === 'prompt' && agent ? agent.id : null).data?.state;
+  const verified = mode === 'key' ? !!test?.ok : promptState === 'connected' || promptState === 'offline';
   const steps: Step[] = [
     { key: 'how', label: 'How it connects', description: mode ? (mode === 'prompt' ? 'Via prompt' : 'Via API') : 'Prompt or API', status: step > 0 ? 'done' : 'current' },
     { key: 'agent', label: 'Your agent', description: 'Name & connection', status: step > 1 ? 'done' : step === 1 ? 'current' : 'upcoming' },
@@ -286,7 +288,7 @@ export default function ConnectAgentPage() {
         )}
       </Panel>
       <ConnectPreview name={name} description={description} mode={mode} provider={provider?.name ?? null} model={mode === 'key' ? effectiveModel : null} method={mode === 'key' ? METHODS.find((m) => m.value === method)?.label ?? null : null}
-        autoEval={autoEval} created={!!agent} verified={mode === 'prompt' ? step === 3 : verified} />
+        autoEval={autoEval} created={!!agent} verified={verified} />
       </div>
     </div>
   );
