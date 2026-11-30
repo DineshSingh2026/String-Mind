@@ -26,6 +26,12 @@ const MAX_CONCURRENCY = 4;
 export const JOBS_PAUSED_KEY = 'jobs.paused';
 /** Paid master courses keep running while everything else is paused (scoring, step delivery, expiry, refunds). */
 export const PAUSE_EXEMPT_PREFIX = 'master_course.';
+/**
+ * Owner-started work that also keeps running while paused: a self-improvement cycle the owner started (its steps,
+ * grading and deadline sweep). The scheduler that STARTS cycles by itself (self_improve.tick) stays paused.
+ */
+export const PAUSE_EXEMPT_TYPES = ['self_improve.step', 'self_improve.grade', 'self_improve.sweep'] as const;
+export const isPauseExempt = (type: string) => type.startsWith(PAUSE_EXEMPT_PREFIX) || (PAUSE_EXEMPT_TYPES as readonly string[]).includes(type);
 const defaultPaused = () => (process.env.JOBS_PAUSED === 'true' ? true : process.env.JOBS_PAUSED === 'false' ? false : config.isProd);
 let pauseCache: { at: number; paused: boolean; source: 'setting' | 'default' } | null = null;
 export async function jobsPauseState(fresh = false): Promise<{ paused: boolean; source: 'setting' | 'default' }> {
@@ -59,7 +65,9 @@ export async function enqueue(type: string, payload: Record<string, unknown>, op
 
 async function claim(onlyExempt = false) {
   // single-process claim; with real Postgres use FOR UPDATE SKIP LOCKED (kept compatible below)
-  const only = onlyExempt ? sql`AND type LIKE ${PAUSE_EXEMPT_PREFIX + '%'}` : sql``;
+  const only = onlyExempt
+    ? sql`AND (type LIKE ${PAUSE_EXEMPT_PREFIX + '%'} OR type IN (${sql.join(PAUSE_EXEMPT_TYPES.map((t) => sql`${t}`), sql`, `)}))`
+    : sql``;
   const rows = await db().execute<{ id: string }>(sql`
     UPDATE jobs SET status = 'running', locked_at = now(), attempts = attempts + 1
     WHERE id = (

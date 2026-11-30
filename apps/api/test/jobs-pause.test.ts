@@ -56,6 +56,21 @@ describe('pause all background jobs', () => {
     forgetPauseState();
   });
 
+  it('owner-started self-improvement steps run while paused; the self-starting scheduler does not', async () => {
+    const admin = await loginAdmin();
+    await admin.request('PUT', '/admin/jobs/pause', { paused: true });
+    forgetPauseState();
+    const step = await enqueue('self_improve.step', { cycleId: '00000000-0000-0000-0000-000000000000' });
+    const sched = await enqueue('self_improve.tick', {});
+    await tick();
+    const status = async (id: string) => (await db().select({ s: schema.jobs.status }).from(schema.jobs).where(eq(schema.jobs.id, id)))[0]!.s;
+    for (let i = 0; i < 50 && (await status(step!.id)) !== 'completed'; i++) await sleep(20);
+    expect(await status(step!.id)).toBe('completed');
+    expect(await status(sched!.id)).toBe('queued');
+    await admin.request('PUT', '/admin/jobs/pause', { paused: false });
+    forgetPauseState();
+  });
+
   it('health answers 503 while the server is shutting down', async () => {
     expect((await app.inject({ method: 'GET', url: '/health' })).statusCode).toBe(200);
     lifecycle.draining = true;
