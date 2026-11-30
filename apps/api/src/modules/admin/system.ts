@@ -5,6 +5,7 @@ import { db, schema } from '../../db/client.js';
 import { badRequest, notFound } from '../../lib/errors.js';
 import { PageQuery, offset, parse } from '../../lib/http.js';
 import { IdParam, adminAudit } from './common.js';
+import { JOBS_PAUSED_KEY, forgetPauseState, jobsPauseState } from '../../jobs/queue.js';
 
 const isUuid = (s: string) => z.string().uuid().safeParse(s).success;
 
@@ -83,6 +84,17 @@ export default async function system(app: FastifyInstance) {
     const [{ total }] = await db().select({ total: count() }).from(schema.jobs).where(where);
     const items = await db().select().from(schema.jobs).where(where).orderBy(desc(schema.jobs.createdAt)).limit(q.pageSize).offset(offset(q));
     return { items, total: Number(total), page: q.page, pageSize: q.pageSize };
+  });
+
+  app.get('/jobs/pause', async () => jobsPauseState(true));
+  app.put('/jobs/pause', async (req) => {
+    const { paused } = parse(z.object({ paused: z.boolean() }), req.body);
+    const actorId = req.auth!.user.id;
+    await db().insert(schema.systemSettings).values({ key: JOBS_PAUSED_KEY, value: paused, updatedBy: actorId })
+      .onConflictDoUpdate({ target: schema.systemSettings.key, set: { value: paused, updatedBy: actorId, updatedAt: new Date() } });
+    forgetPauseState();
+    await adminAudit(req, paused ? 'jobs.pause' : 'jobs.resume', 'system_setting', JOBS_PAUSED_KEY, { paused });
+    return jobsPauseState(true);
   });
 
   app.post('/jobs/:id/retry', async (req) => {

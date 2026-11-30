@@ -18,6 +18,30 @@ let stopping = false;
 const inFlight = new Set<string>();
 const MAX_CONCURRENCY = 4;
 
+/**
+ * Admin pause for ALL background jobs (system setting `jobs.paused`). While paused, nothing is claimed: jobs keep
+ * queueing and run after a resume. With no saved setting, production starts paused (owner decision, 2026-11-30) unless
+ * JOBS_PAUSED=false; other environments run. Read at most every 5 s.
+ */
+export const JOBS_PAUSED_KEY = 'jobs.paused';
+const defaultPaused = () => (process.env.JOBS_PAUSED === 'true' ? true : process.env.JOBS_PAUSED === 'false' ? false : config.isProd);
+let pauseCache: { at: number; paused: boolean; source: 'setting' | 'default' } | null = null;
+export async function jobsPauseState(fresh = false): Promise<{ paused: boolean; source: 'setting' | 'default' }> {
+  const view = () => ({ paused: pauseCache!.paused, source: pauseCache!.source });
+  if (!fresh && pauseCache && Date.now() - pauseCache.at < 5_000) return view();
+  try {
+    const [row] = await db().select({ value: schema.systemSettings.value }).from(schema.systemSettings).where(eq(schema.systemSettings.key, JOBS_PAUSED_KEY)).limit(1);
+    const v = row?.value as unknown;
+    pauseCache = row ? { at: Date.now(), paused: v === true || (typeof v === 'object' && v !== null && (v as { paused?: unknown }).paused === true), source: 'setting' }
+      : { at: Date.now(), paused: defaultPaused(), source: 'default' };
+  } catch {
+    // database hiccup: keep the last known state (or the default) rather than starting work blindly
+    pauseCache = { at: Date.now(), paused: pauseCache?.paused ?? defaultPaused(), source: pauseCache?.source ?? 'default' };
+  }
+  return view();
+}
+export function forgetPauseState() { pauseCache = null; }
+
 export function registerJob(type: string, handler: Handler) {
   if (handlers.has(type)) throw new Error(`Job handler already registered: ${type}`);
   handlers.set(type, handler);
@@ -66,6 +90,7 @@ async function runOne(job: typeof schema.jobs.$inferSelect) {
 }
 
 export async function tick() {
+  if ((await jobsPauseState()).paused) return;
   while (running < MAX_CONCURRENCY && !stopping) {
     const job = await claim();
     if (!job) return;

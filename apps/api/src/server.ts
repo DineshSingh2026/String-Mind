@@ -3,6 +3,7 @@ import { initDb, closeDb } from './db/client.js';
 import { migrate } from './db/migrate.js';
 import { seed } from './db/seed.js';
 import { config } from './lib/config.js';
+import { lifecycle } from './lib/lifecycle.js';
 import { startWorker, stopWorker } from './jobs/queue.js';
 import { registerAllJobs } from './modules/index.js';
 import { ensureOnchainTickScheduled } from './modules/onchain/worker.js';
@@ -31,9 +32,13 @@ async function main() {
     if (shuttingDown) return;
     shuttingDown = true;
     console.log(`[aix] ${signal} received — shutting down gracefully`);
-    const force = setTimeout(() => { console.error('[aix] forced exit after 25s'); process.exit(1); }, 25_000);
+    const force = setTimeout(() => { console.error('[aix] forced exit after 28s'); process.exit(1); }, 28_000);
     force.unref();
     try {
+      // Keep answering for a few seconds: during a deploy or restart the platform still routes some requests here
+      // until it has moved traffic to the new server. Closing at once turns those requests into 502 errors.
+      lifecycle.draining = true;
+      if (config.isProd) await new Promise((r) => setTimeout(r, 10_000));
       await app.close();          // stop accepting requests, finish in-flight ones, close sockets
       await stopWorker();         // let running jobs finish (≤10s) or release them back to the queue
       await closeDb();

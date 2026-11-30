@@ -1,7 +1,7 @@
 'use client';
 /** Jobs: the durable background queue (evaluations, training orchestration, memory sync, webhooks…). Retry failed jobs. */
 import { useEffect, useState } from 'react';
-import { ArrowRight, Cog, RotateCcw } from 'lucide-react';
+import { ArrowRight, Cog, Pause, Play, RotateCcw } from 'lucide-react';
 import {
   Alert, Button, Drawer, Input,
 } from '@/components/ui';
@@ -9,7 +9,7 @@ import { NumberTween, PulseDot, SegmentedControl } from '@/components/admin/kit'
 import { toneStyle } from '@/components/admin/deck';
 import { cn, type HueTone } from '@/components/ui';
 import { AdminHeader } from '@/components/admin/deck';
-import { api } from '@/lib/api';
+import { api, useApi } from '@/lib/api';
 import { AdminTable, MobileRow, DetailList, IdCode, JsonBlock, Primary, Section, Status, Toolbar, When, useAdminMutation, type Row } from '@/components/admin/ui';
 import { useAdminHealth } from '@/components/shell/AdminShell';
 import type { Health } from '@/components/admin/data';
@@ -29,6 +29,7 @@ export default function JobsPage() {
   return (
     <div className="space-y-5">
       <AdminHeader icon={<Cog />} tone="electric" eyebrow="System" title="Jobs" description="Durable background work: Hue Evaluation steps, training orchestration, memory sync, webhooks and health checks. Fix the cause, then retry failed jobs." />
+      <PauseSwitch />
       <QueueLanes j={j} active={status} onPick={setStatus} />
       <AdminTable title="Queue" path={`/admin/jobs?${new URLSearchParams({ ...(status ? { status } : {}), ...(type ? { type } : {}) })}`} onRowClick={setOpen} refreshInterval={15000}
         empty={`No ${status || ''} jobs${type ? ` of type ${type}` : ''}`}
@@ -68,6 +69,25 @@ export default function JobsPage() {
         )}
       </Drawer>
     </div>
+  );
+}
+
+/** One switch for every background job. Paused jobs stay queued and run after a resume. */
+function PauseSwitch() {
+  const q = useApi<{ paused: boolean; source: 'setting' | 'default' }>('/admin/jobs/pause', { refreshInterval: 15000 });
+  const { busy, run } = useAdminMutation('/admin/jobs', '/admin/system-health');
+  const paused = q.data?.paused;
+  if (!q.data) return null;
+  const toggle = async () => { if (await run('pause', () => api.put('/admin/jobs/pause', { paused: !paused }), paused ? 'Background jobs resumed' : 'Background jobs paused')) void q.mutate(); };
+  return (
+    <Alert tone={paused ? 'warning' : 'success'} title={paused ? 'All background jobs are paused' : 'Background jobs are running'}>
+      <p>{paused
+        ? 'No job runs while paused: master-course scoring and expiry, Hue Evaluation, training sessions, agent health checks, webhooks and the Hue Live stream all wait. New jobs stay queued and run after you resume.'
+        : 'Jobs run as they come in. Pause stops all of them at once; nothing is deleted.'}</p>
+      <Button size="sm" className="mt-3" variant={paused ? 'primary' : 'outline'} loading={busy === 'pause'} icon={paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />} onClick={() => void toggle()}>
+        {paused ? 'Resume all jobs' : 'Pause all jobs'}
+      </Button>
+    </Alert>
   );
 }
 

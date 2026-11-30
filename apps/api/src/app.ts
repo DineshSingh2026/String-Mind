@@ -14,6 +14,7 @@ import { sql } from 'drizzle-orm';
 import { db, schema } from './db/client.js';
 import { subscribe } from './ws/hub.js';
 import { MODULES } from './modules/index.js';
+import { lifecycle } from './lib/lifecycle.js';
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -82,6 +83,7 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   app.setNotFoundHandler((req, reply) => reply.status(404).send({ error: { code: 'not_found', message: `Route ${req.method} ${req.url} not found` } }));
 
   app.get('/health', async () => {
+    if (lifecycle.draining) throw new AppError(503, 'draining', 'This server is shutting down; a new one is taking over.');
     await db().execute(sql`select 1`).catch(() => { throw new AppError(503, 'db_down', 'Database unavailable'); });
     return { status: 'ok', time: new Date().toISOString(), database: config.DATABASE_URL ? 'postgres' : 'pglite' };
   });

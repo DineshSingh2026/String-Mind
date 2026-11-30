@@ -1,0 +1,51 @@
+// Admin switch that pauses every background job; health check while the server drains.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { loginAdmin, registerUser, setup, teardown } from './helpers.js';
+import { db, schema } from '../src/db/client.js';
+import { enqueue, forgetPauseState, registerJob, tick } from '../src/jobs/queue.js';
+import { lifecycle } from '../src/lib/lifecycle.js';
+
+let app: Awaited<ReturnType<typeof setup>>;
+beforeAll(async () => { app = await setup(); });
+afterAll(async () => { await teardown(); });
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe('pause all background jobs', () => {
+  it('is admin-only, audited, and stops jobs from being claimed until resumed', async () => {
+    const user = await registerUser();
+    expect((await user.request('PUT', '/admin/jobs/pause', { paused: true })).status).toBe(403);
+    const admin = await loginAdmin();
+    // test environment: runs by default
+    expect((await admin.request('GET', '/admin/jobs/pause')).body).toEqual({ paused: false, source: 'default' });
+
+    let ran = 0;
+    registerJob('test.pause_probe', async () => { ran++; });
+    expect((await admin.request('PUT', '/admin/jobs/pause', { paused: true })).body).toMatchObject({ paused: true, source: 'setting' });
+    const job = await enqueue('test.pause_probe', {});
+    await tick();
+    await sleep(50);
+    expect(ran).toBe(0);
+    const [queued] = await db().select().from(schema.jobs).where(eq(schema.jobs.id, job!.id));
+    expect(queued!.status).toBe('queued');
+
+    expect((await admin.request('PUT', '/admin/jobs/pause', { paused: false })).body.paused).toBe(false);
+    forgetPauseState();
+    await tick();
+    for (let i = 0; i < 50 && !ran; i++) await sleep(20);
+    expect(ran).toBe(1);
+    const logs = await db().select().from(schema.auditLogs).where(eq(schema.auditLogs.action, 'admin.jobs.pause'));
+    expect(logs.length + (await db().select().from(schema.auditLogs).where(eq(schema.auditLogs.action, 'jobs.pause'))).length).toBeGreaterThan(0);
+  });
+
+  it('health answers 503 while the server is shutting down', async () => {
+    expect((await app.inject({ method: 'GET', url: '/health' })).statusCode).toBe(200);
+    lifecycle.draining = true;
+    try {
+      const r = await app.inject({ method: 'GET', url: '/health' });
+      expect(r.statusCode).toBe(503);
+      expect(JSON.parse(r.body).error.code).toBe('draining');
+    } finally { lifecycle.draining = false; }
+  });
+});

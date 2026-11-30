@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Award, FileText, Printer } from 'lucide-react';
 import { Alert, Button, Modal, useToast } from '@/components/ui';
-import { getActiveOrg } from '@/lib/api';
+import { fetchWithRetry, getActiveOrg } from '@/lib/api';
 import { BodyPortal } from './BodyPortal';
 
 type Kind = 'report' | 'certificate';
@@ -19,7 +19,7 @@ const COPY: Record<Kind, { button: string; printButton: string; title: string }>
 async function fetchDoc(url: string) {
   const org = getActiveOrg();
   try {
-    return await fetch(url, { credentials: 'include', headers: org ? { 'x-aix-org': org } : {} });
+    return await fetchWithRetry(url, { credentials: 'include', headers: org ? { 'x-aix-org': org } : {} });
   } catch {
     throw new Error('Cannot reach the Hue Mind API.');
   }
