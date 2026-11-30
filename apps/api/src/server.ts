@@ -8,6 +8,7 @@ import { startWorker, stopWorker } from './jobs/queue.js';
 import { registerAllJobs } from './modules/index.js';
 import { ensureOnchainTickScheduled } from './modules/onchain/worker.js';
 import { ensureHiveLiveScheduled } from './modules/hive-live/engine.js';
+import { ensureSweepScheduled as ensureSelfImproveSweep, ensureTickScheduled as ensureSelfImproveTick } from './modules/self-improve/engine.js';
 
 async function main() {
   const db = await initDb();
@@ -19,11 +20,14 @@ async function main() {
   await startWorker();
   await ensureOnchainTickScheduled().catch((e) => console.error('[onchain] could not schedule the worker', e));
   await ensureHiveLiveScheduled().catch((e) => console.error('[hive-live] could not schedule the showcase stream', e));
+  await ensureSelfImproveTick().catch((e) => console.error('[self-improve] could not schedule the cycle scheduler', e));
+  await ensureSelfImproveSweep().catch((e) => console.error('[self-improve] could not schedule the sweep', e));
   // Self-healing: during a rolling deploy the previous server can consume (and drop) a queued tick it does not know.
   // Re-arm the self-rescheduling streams every minute; each ensure* is a no-op when a tick is already queued.
   setInterval(() => {
     void ensureHiveLiveScheduled().catch(() => undefined);
     void ensureOnchainTickScheduled().catch(() => undefined);
+    void ensureSelfImproveTick().catch(() => undefined);
   }, 60_000).unref();
   console.log(`\n  Hue Mind API ready  →  http://localhost:${config.PORT}   (db: ${config.DATABASE_URL ? 'postgres' : 'pglite ' + config.PGLITE_DIR})\n`);
 

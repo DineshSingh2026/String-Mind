@@ -34,7 +34,7 @@ export const MAX_COURSE_RESULT_BYTES = 400_000;
 export function resultTooLarge(kind: string, text: string): string | null {
   const limit = resultLimitFor(kind);
   if (text.length > limit) return `text must be at most ${limit} characters`;
-  if (kind === 'master_course' && Buffer.byteLength(text, 'utf8') > MAX_COURSE_RESULT_BYTES) {
+  if ((kind === 'master_course' || kind === 'self_improve') && Buffer.byteLength(text, 'utf8') > MAX_COURSE_RESULT_BYTES) {
     return `text must be at most ${MAX_COURSE_RESULT_BYTES} bytes (UTF-8) for a master-course deliverable; the task is still open, so send a smaller file`;
   }
   return null;
@@ -192,11 +192,12 @@ export function cleanText(s: string, max: number): string {
   return s.replace(/\u0000/g, '').slice(0, max);
 }
 
-export type TaskKind = 'verify' | 'assessment' | 'training' | 'playground' | 'health' | 'debate' | 'pro_exam' | 'live_check' | 'experience_replay' | 'memory_sync' | 'master_course';
+export type TaskKind = 'verify' | 'assessment' | 'training' | 'playground' | 'health' | 'debate' | 'pro_exam' | 'live_check' | 'experience_replay' | 'memory_sync' | 'master_course' | 'self_improve';
 
-/** Largest answer accepted for a task of this kind: 150K chars for master-course deliverables, 20K otherwise. */
+/** Largest answer accepted for a task of this kind: 150K chars for master-course / self-improvement deliverables, 20K otherwise. */
 export function resultLimitFor(kind: string): number {
-  return kind === 'master_course' ? MAX_COURSE_RESULT_CHARS : MAX_RESULT_CHARS;
+  // self-improvement on a master track answers with the same whole-file deliverables as the course
+  return kind === 'master_course' || kind === 'self_improve' ? MAX_COURSE_RESULT_CHARS : MAX_RESULT_CHARS;
 }
 
 /**

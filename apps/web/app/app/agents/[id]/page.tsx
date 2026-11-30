@@ -7,6 +7,7 @@
 import Link from 'next/link';
 import { TrainerListingCard } from '@/components/app/TrainerListingCard';
 import { ExperienceTab } from '@/components/app/ExperienceTab';
+import { SelfImproveTab } from '@/components/app/SelfImproveTab';
 import { WalletTab } from '@/components/app/WalletTab';
 import { AgentHero } from '@/components/app/AgentHero';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -29,10 +30,10 @@ import { listOf, type Agent, type AgentPermissions, type LearningRecord, type Pa
 import { HueEvaluationPanel, STAGE_LABEL, isActiveRun, useHueEvaluation } from '@/components/evaluation/hue';
 import { MasterCourseHistory, useMasterCourses } from '@/components/master-courses/CourseHistory';
 
-type TabKey = 'overview' | 'evaluation' | 'memory' | 'training' | 'earnings' | 'activity' | 'knowledge' | 'settings' | 'playground';
+type TabKey = 'overview' | 'evaluation' | 'memory' | 'training' | 'evolution' | 'earnings' | 'activity' | 'knowledge' | 'settings' | 'playground';
 const TABS: { value: TabKey; label: string }[] = [
   { value: 'overview', label: 'Overview' }, { value: 'evaluation', label: 'Hue Evaluation' }, { value: 'memory', label: 'Memory' },
-  { value: 'training', label: 'Training' }, { value: 'earnings', label: 'Earnings & wallet' }, { value: 'activity', label: 'Activity' },
+  { value: 'training', label: 'Training' }, { value: 'evolution', label: 'Self-improvement' }, { value: 'earnings', label: 'Earnings & wallet' }, { value: 'activity', label: 'Activity' },
   { value: 'knowledge', label: 'Knowledge' }, { value: 'settings', label: 'Settings' }, { value: 'playground', label: 'Playground' },
 ];
 const LEGACY_TAB: Record<string, TabKey> = {
@@ -146,6 +147,7 @@ function AgentDetail() {
             <div><h3 className="t-h3 mb-3">What it has learned</h3><LearningTab id={id} /></div>
           </div>
         )}
+        {tab === 'evolution' && <SelfImproveTab id={id} canEdit={can('agents.update')} />}
         {tab === 'earnings' && (
           <div className="space-y-6">
             <EarningsTab id={id} />
@@ -487,7 +489,7 @@ function ConfigTab({ agent, canEdit, onSaved }: { agent: Agent; canEdit: boolean
   );
 }
 
-interface Version { id?: string; version: number; instructions?: string | null; createdAt: string; createdBy?: { name: string } | null; note?: string | null; current?: boolean; isCurrent?: boolean }
+interface Version { id?: string; version: number; instructions?: string | null; createdAt: string; createdBy?: { name: string } | null; note?: string | null; current?: boolean; isCurrent?: boolean; status?: string; source?: string }
 function VersionsTab({ id, canEdit, onRolledBack }: { id: string; canEdit: boolean; onRolledBack: () => void }) {
   const { data, error, isLoading, mutate } = useApi<Version[] | Paged<Version>>(`/agents/${id}/versions`);
   const [target, setTarget] = useState<number | null>(null);
@@ -502,9 +504,11 @@ function VersionsTab({ id, canEdit, onRolledBack }: { id: string; canEdit: boole
         {items.map((v, i) => (
           <li key={v.version} className="card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-medium">Version {v.version} {(v.current || v.isCurrent || (i === 0 && v.current === undefined && v.isCurrent === undefined)) && <Badge tone="success">Current</Badge>}</p>
+              <p className="font-medium">Version {v.version} {(v.current || v.isCurrent || (i === 0 && v.current === undefined && v.isCurrent === undefined)) && <Badge tone="success">Current</Badge>}
+                {v.status === 'candidate' && <Badge tone="gold">Under test</Badge>}{v.status === 'rejected' && <Badge tone="neutral">Not released</Badge>}
+                {v.source === 'self_improve' && v.status === 'released' && <Badge tone="violet">Self-improved</Badge>}</p>
               <div className="flex items-center gap-3 text-xs text-fg-subtle">{fmtDateTime(v.createdAt)}{v.createdBy?.name && ` · ${v.createdBy.name}`}
-                {canEdit && i > 0 && <Button size="sm" variant="outline" onClick={() => setTarget(v.version)} icon={<RotateCcw className="h-3.5 w-3.5" />}>Roll back</Button>}</div>
+                {canEdit && i > 0 && (v.status ?? 'released') === 'released' && !(v.current || v.isCurrent) && <Button size="sm" variant="outline" onClick={() => setTarget(v.version)} icon={<RotateCcw className="h-3.5 w-3.5" />}>Roll back</Button>}</div>
             </div>
             {v.instructions && <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap rounded-lg bg-ink-950 p-3 font-mono text-[11px] text-fg-muted">{v.instructions}</pre>}
           </li>

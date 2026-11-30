@@ -316,6 +316,8 @@ export default async function routes(app: FastifyInstance) {
     const [target] = await db().select().from(schema.agentVersions)
       .where(and(eq(schema.agentVersions.agentId, id), eq(schema.agentVersions.version, version))).limit(1);
     if (!target) throw notFound('Version');
+    // a self-improvement candidate that never went live (under test, awaiting approval or rejected) is not a rollback target
+    if (target.status !== 'released') throw conflict(`Version ${version} was never released (${target.status}), so it cannot be rolled back to.`);
     if (version === agent.currentVersion) throw conflict(`Version ${version} is already the current version`);
     const newVersion = await db().transaction(async (tx) => {
       const [last] = await tx.select({ v: schema.agentVersions.version }).from(schema.agentVersions)

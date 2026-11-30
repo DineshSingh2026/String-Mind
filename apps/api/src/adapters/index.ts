@@ -53,6 +53,11 @@ export interface InvokeContextOptions extends Pick<ContextOptions, 'sessionId' |
   withContext?: boolean; contextQuery?: string;
   /** how many retrieved items to inject (default: engine/context.ts) */
   contextLimit?: number;
+  /**
+   * Use these instructions instead of the agent's live ones for this call only (self-improvement: a candidate version
+   * is tested side by side with the live version without ever going live).
+   */
+  instructionsOverride?: string;
 }
 
 /**
@@ -90,8 +95,9 @@ export async function buildInvocationSystem(
       }
     }
   }
+  const instructions = opts.instructionsOverride ?? agent.instructions;
   const system = [
-    agent.instructions?.trim(),
+    instructions?.trim(),
     agent.role?.trim() ? `Your role: ${agent.role.trim()}` : '',
     req.system?.trim(),
     context?.text ?? '',

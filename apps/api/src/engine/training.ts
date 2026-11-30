@@ -1055,7 +1055,9 @@ async function applyInstructionUpdate(art: typeof schema.learningArtefacts.$infe
   await db().transaction(async (tx) => {
     const [agent] = await tx.select().from(schema.agents).where(eq(schema.agents.id, art.learnerAgentId)).limit(1);
     if (!agent) return;
-    const version = agent.currentVersion + 1;
+    // max + 1, not currentVersion + 1: a self-improvement candidate may already hold the next number
+    const [last] = await tx.select({ v: sql<number>`max(${schema.agentVersions.version})` }).from(schema.agentVersions).where(eq(schema.agentVersions.agentId, agent.id));
+    const version = Math.max(agent.currentVersion, Number(last?.v ?? 0)) + 1;
     const instructions = `${agent.instructions}${agent.instructions ? '\n' : ''}${art.content}`.trim();
     await tx.insert(schema.agentVersions).values({
       agentId: agent.id, version, instructions, role: agent.role, changeNote: `Training update (artefact ${art.id})`,

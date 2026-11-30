@@ -187,9 +187,16 @@ export const agentVersions = pgTable('agent_versions', {
   role: text('role').notNull().default(''),
   config: jsonb('config').$type<Record<string, unknown>>().notNull().default({}),
   changeNote: text('change_note').notNull().default(''),
-  /** 'manual' | 'training' | 'rollback' */
+  /** 'manual' | 'training' | 'rollback' | 'self_improve' */
   source: text('source').notNull().default('manual'),
   sourceSessionId: uuid('source_session_id'),
+  /**
+   * 'released' (was or is live) | 'candidate' (a self-improvement draft under test or awaiting approval; never live)
+   * | 'rejected' (a candidate that failed its gate test or was declined). Only released versions can be rolled back to.
+   */
+  status: text('status').notNull().default('released'),
+  /** self-improvement cycle that produced this version (source 'self_improve') */
+  sourceCycleId: uuid('source_cycle_id'),
   createdBy: uuid('created_by').references(() => users.id),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('agent_versions_uq').on(t.agentId, t.version)]);
@@ -1826,3 +1833,97 @@ export const masterCourseSubmissions = pgTable('master_course_submissions', {
   score: jsonb('score').$type<Record<string, unknown> | null>(),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('master_course_submissions_uq').on(t.courseId, t.stage, t.attempt)]);
+
+
+/* ───────────────────────────── Self-improvement (agents improve themselves) ───────────────────────────── */
+
+/** Owner settings for an agent's self-improvement loop (one row per agent; absent = off). */
+export const selfImproveSettings = pgTable('self_improve_settings', {
+  agentId: uuid('agent_id').primaryKey().references(() => agents.id, { onDelete: 'cascade' }),
+  orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'cascade' }),
+  /** scheduled cycles run only while enabled; a manual run is always allowed */
+  enabled: boolean('enabled').notNull().default(false),
+  /** a passed candidate goes live without waiting for the owner */
+  autoApprove: boolean('auto_approve').notNull().default(false),
+  maxCyclesPerDay: integer('max_cycles_per_day').notNull().default(1),
+  /** track keys the schedule may use ('experience:<domain>' | 'master:<id>'); empty = every eligible track */
+  tracks: jsonb('tracks').$type<string[]>().notNull().default([]),
+  /** consecutive finished cycles without a promotion; the schedule pauses itself at the limit */
+  noGainStreak: integer('no_gain_streak').notNull().default(0),
+  /** why the schedule paused itself ('no_gain'), null while running */
+  pausedReason: text('paused_reason'),
+  updatedBy: uuid('updated_by').references(() => users.id),
+  createdAt: createdAt(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * One self-improvement cycle: practise on the agent's own problems → outside grading → the agent writes revised rules
+ * → candidate version → gate test (current vs candidate on problems the agent never sees) → promote / reject.
+ */
+export const selfImproveCycles = pgTable('self_improve_cycles', {
+  id: id(),
+  agentId: uuid('agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
+  orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'cascade' }),
+  /** 'experience:<domainSlug>' | 'master:<masterId>' */
+  track: text('track').notNull(),
+  /** 'experience' (graded against the agent's own recorded outcomes) | 'master' (graded by the master's checker) */
+  trackKind: text('track_kind').notNull(),
+  domainSlug: text('domain_slug'),
+  masterId: text('master_id'),
+  /** 'manual' | 'schedule' */
+  trigger: text('trigger').notNull().default('manual'),
+  /** 'practice' | 'reflect' | 'gate' | 'awaiting_approval' | 'promoted' | 'rejected' | 'discarded' | 'failed' | 'cancelled' | 'stale' */
+  status: text('status').notNull().default('practice'),
+  /** 'sync' (agent called by the platform) | 'async' (prompt agent answers from its inbox) */
+  mode: text('mode').notNull().default('sync'),
+  baseVersion: integer('base_version').notNull(),
+  candidateVersion: integer('candidate_version'),
+  practiceScore: real('practice_score'),
+  gateCurrent: real('gate_current'),
+  gateCandidate: real('gate_candidate'),
+  gain: real('gain'),
+  /** the revised rule list the agent wrote (exactly what the candidate adds to its instructions) */
+  rules: text('rules'),
+  /** the agent's short explanation of what it changed and why (shown to the owner, not added to the agent) */
+  note: text('note'),
+  /** decision details: wins/losses/ties, regression per domain, reasons */
+  decision: jsonb('decision').$type<Record<string, unknown>>().notNull().default({}),
+  error: text('error'),
+  requestedBy: uuid('requested_by').references(() => users.id),
+  decidedBy: uuid('decided_by').references(() => users.id),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('self_improve_cycles_agent_idx').on(t.agentId, t.createdAt),
+  index('self_improve_cycles_status_idx').on(t.status),
+  // at most one open cycle per agent (a second candidate on the same base version would compete with the first)
+  uniqueIndex('self_improve_cycles_open_uq').on(t.agentId).where(sql`status in ('practice','reflect','gate','awaiting_approval')`),
+]);
+
+/** One question in a cycle: a practice problem, a reflection request, or a gate/regression problem for one arm. */
+export const selfImproveItems = pgTable('self_improve_items', {
+  id: id(),
+  cycleId: uuid('cycle_id').notNull().references(() => selfImproveCycles.id, { onDelete: 'cascade' }),
+  /** 'practice' | 'reflect' | 'gate' | 'regression' */
+  phase: text('phase').notNull(),
+  /** 'current' | 'candidate' (gate/regression), null for practice/reflect (always the current version) */
+  arm: text('arm'),
+  ordinal: integer('ordinal').notNull(),
+  /** experience id or master brief id */
+  refId: text('ref_id'),
+  domainSlug: text('domain_slug'),
+  prompt: text('prompt').notNull(),
+  /** hidden reference (experience track) — never sent to the agent */
+  expected: text('expected').notNull().default(''),
+  avoid: text('avoid').notNull().default(''),
+  taskId: uuid('task_id'),
+  /** 'pending' | 'answered' | 'graded' | 'expired' */
+  status: text('status').notNull().default('pending'),
+  response: text('response'),
+  score: real('score'),
+  grade: jsonb('grade').$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: createdAt(),
+  gradedAt: timestamp('graded_at', { withTimezone: true }),
+}, (t) => [index('self_improve_items_cycle_idx').on(t.cycleId, t.phase)]);
