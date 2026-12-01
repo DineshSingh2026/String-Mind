@@ -169,7 +169,6 @@ async function one<T = Record<string, unknown>>(tx: Tx, q: SQL): Promise<T | und
 
 /** Ids that queued/failed jobs may reference in their payload (shallow scan, one level deep). */
 async function demoJobIds(tx: Tx): Promise<string[]> {
-  const idSet = new Set<string>();
   const sources = [
     ...TEMP_TABLES.map((t) => `select id::text as id from ${t}`),
     `select id::text as id from capability_assessments where agent_id in ${AGENTS} or org_id in ${ORGS}`,
@@ -181,14 +180,15 @@ async function demoJobIds(tx: Tx): Promise<string[]> {
     `select id::text as id from evidence_submissions where agent_id in ${AGENTS} or org_id in ${ORGS}`,
     `select id::text as id from knowledge_documents where org_id in ${ORGS}`,
   ];
-  for (const r of await rows<{ id: string }>(tx, sql.raw(sources.join(' union all ')))) idSet.add(r.id);
-  const jobs = await rows<{ id: string; type: string; payload: unknown }>(tx, sql`select id, type, payload from jobs where status <> 'completed'`);
-  const hit = (v: unknown, depth = 0): boolean => {
-    if (typeof v === 'string') return idSet.has(v);
-    if (depth > 2 || !v || typeof v !== 'object') return false;
-    return Object.values(v as Record<string, unknown>).some((x) => hit(x, depth + 1));
-  };
-  return jobs.filter((j) => j.type === HIVE_LIVE_JOB || hit(j.payload)).map((j) => j.id);
+  // Matched inside the database: production can hold a very large backlog of paused jobs, and loading every payload into
+  // this 512 MB process ran it out of memory. Any uuid inside a payload that belongs to demo data marks the job.
+  await tx.execute(sql.raw(`create temp table if not exists demo_ref_ids (id uuid primary key) on commit drop`));
+  await tx.execute(sql.raw(`insert into demo_ref_ids (id) select distinct x.id::uuid from (${sources.join(' union all ')}) x on conflict do nothing`));
+  const found = await rows<{ id: string }>(tx, sql`select j.id::text as id from jobs j where j.status <> 'completed' and (
+      j.type = ${HIVE_LIVE_JOB}
+      or exists (select 1 from regexp_matches(coalesce(j.payload::text, ''), '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', 'gi') m
+                 where lower(m[1])::uuid in (select id from demo_ref_ids)))`);
+  return found.map((r) => r.id);
 }
 
 async function computeMoney(tx: Tx): Promise<DemoMoney> {

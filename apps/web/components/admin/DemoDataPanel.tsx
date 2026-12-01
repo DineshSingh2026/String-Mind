@@ -106,8 +106,19 @@ function MoneyBlock({ money }: { money: Money }) {
   );
 }
 
+interface PreviewTask { status: 'idle' | 'running' | 'done' | 'error'; startedAt: string | null; preview: Preview | null; error: string | null }
+interface RemoveTask { status: 'idle' | 'running' | 'done' | 'error'; startedAt: string | null; result: Result | null; error: string | null }
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export function DemoDataPanel() {
-  const q = useApi<Preview>('/admin/demo-data/preview', { shouldRetryOnError: false });
+  // The preview runs in the background on the server (it can take longer than the web proxy waits); poll until it is ready.
+  const t = useApi<PreviewTask>('/admin/demo-data/preview?background=1', { shouldRetryOnError: false, refreshInterval: (d) => (d?.status === 'running' ? 3000 : 0) });
+  const q = {
+    data: t.data?.status === 'done' ? t.data.preview ?? undefined : undefined,
+    error: t.error ?? (t.data?.status === 'error' ? Object.assign(new Error(t.data.error ?? 'The preview failed.'), { status: 500 }) : undefined),
+    isLoading: t.isLoading || t.data?.status === 'running' || t.data?.status === 'idle',
+    mutate: async () => { const r = await api.get<PreviewTask>('/admin/demo-data/preview?background=1&refresh=1'); await t.mutate(r, { revalidate: false }); return r.preview ?? undefined; },
+  };
   const revalidate = useRevalidate();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
@@ -119,28 +130,33 @@ export function DemoDataPanel() {
   const inputId = useId();
 
   const p = q.data;
-  const forbidden = q.error?.status === 403;
+  const forbidden = (q.error as { status?: number } | undefined)?.status === 403;
+  const finish = async (r: Result) => {
+    setResult(r); setOpen(false); setTyped('');
+    await q.mutate().catch(() => undefined);
+    await revalidate('/admin/settings', '/admin/overview', '/admin/command-center', '/admin/wallets');
+  };
   const run = async () => {
     setBusy(true); setErr(null);
     try {
-      const r = await api.post<Result>('/admin/demo-data/remove', { confirm: typed.trim() });
-      setResult(r); setOpen(false); setTyped('');
-      await q.mutate();
-      await revalidate('/admin/settings', '/admin/overview', '/admin/command-center', '/admin/wallets');
-    } catch (e) {
-      // A 4xx is a real answer (wrong phrase, blocked, not allowed). Anything else may be the web proxy giving up on a
-      // long request while the API is still finishing the transaction: check the real state before saying it failed.
-      const status = (e as { status?: number }).status ?? 0;
-      if (status >= 400 && status < 500) { setErr(errorMessage(e)); setBusy(false); return; }
+      // Starts the removal in the background on the server and returns at once; then poll its status.
+      await api.post<RemoveTask>('/admin/demo-data/remove', { confirm: typed.trim(), background: true });
       setChecking(true);
-      for (let i = 0; i < 40; i++) {
-        await new Promise((r) => setTimeout(r, 5000));
+      for (let i = 0; i < 360; i++) { // up to 30 minutes
+        await sleep(5000);
+        const s = await api.get<RemoveTask>('/admin/demo-data/remove/status').catch(() => null);
+        if (!s || s.status === 'running') continue;
+        if (s.status === 'done' && s.result) { await finish(s.result); return; }
+        if (s.status === 'error') { setErr(`${s.error ?? 'The removal failed.'} Nothing was changed: it runs in one transaction.`); return; }
+        // 'idle' means the server restarted mid-way: the transaction was rolled back, or it finished just before. Check the real state.
         const fresh = await q.mutate().catch(() => undefined);
-        if (fresh?.nothingToDo) { setOpen(false); setTyped(''); setChecking(false); setBusy(false); await revalidate('/admin/settings', '/admin/overview', '/admin/command-center', '/admin/wallets'); return; }
+        if (fresh?.nothingToDo) { setOpen(false); setTyped(''); await revalidate('/admin/settings', '/admin/overview', '/admin/command-center', '/admin/wallets'); return; }
+        setErr('The server restarted before the removal finished, so nothing was changed. Please try again.'); return;
       }
-      setChecking(false);
-      setErr(`${errorMessage(e)} The removal may still be running on the server: reload this page in a few minutes. It runs in one transaction, so it either finished completely or changed nothing.`);
-    } finally { setBusy(false); }
+      setErr('The removal is still running on the server. Reload this page in a few minutes to see the result.');
+    } catch (e) {
+      setErr(errorMessage(e));
+    } finally { setChecking(false); setBusy(false); }
   };
 
   const removedAt = result?.removedAt ?? p?.removed?.at ?? null;
@@ -151,7 +167,12 @@ export function DemoDataPanel() {
     <AdminPanel id="demo-data" eyebrow="Danger zone" title="Demo data"
       subtitle="Remove the demo and showcase data (Hue Live trainings and debates, demo agents and users) for good. Real organisations, agents, users, admins and master agents are kept."
       actions={removedAt && p?.nothingToDo ? <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-[12px] font-semibold text-success-soft"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden />Removed</span> : undefined}>
-      {q.isLoading ? <Skeleton className="h-48" /> : forbidden ? <QuietNote>Only a super admin can see or remove demo data.</QuietNote> : q.error ? <ErrorState error={q.error} what="The demo data preview" onRetry={() => void q.mutate()} /> : p ? (
+      {q.isLoading ? (
+        <div className="space-y-3" role="status" aria-live="polite">
+          <p className="text-[14px] text-fg-muted">Counting the demo data on the server. On a large database this can take a minute or two; this panel updates by itself.</p>
+          <Skeleton className="h-40" />
+        </div>
+      ) : forbidden ? <QuietNote>Only a super admin can see or remove demo data.</QuietNote> : q.error ? <ErrorState error={q.error} what="The demo data preview" onRetry={() => void q.mutate()} /> : p ? (
         <div className="space-y-4" aria-live="polite">
           {result && !result.nothingToDo && (
             <Alert tone="success" title={`Demo data removed on ${fmtDate(result.removedAt)}`}>
