@@ -18,13 +18,22 @@ export async function migrate(db: DB) {
     const { migrate: run } = await import('drizzle-orm/postgres-js/migrator');
     const ssl = sslOption();
     const client = postgres(dbUrl()!, { max: 1, onnotice: () => undefined, ...(ssl !== undefined ? { ssl } : {}) });
+    const step = (m: string) => console.log(`[boot] ${new Date().toISOString()} migrate: ${m}`);
     try {
-      await client`select pg_advisory_lock(${MIGRATION_LOCK_KEY})`;
+      const pc = client as unknown as PgClient;
+      await acquireMigrationLock(pc, step);
+      // Never wait forever for a table lock: report the blocker and, if it is a stuck session, end it (see unblock()).
+      await client`set lock_timeout = '30s'`;
       const mdb = drizzle(client) as unknown as DB;
-      await applyExtensions(mdb);
-      await run(drizzle(client), { migrationsFolder: MIGRATIONS });
-      await applyIntegrityRules(mdb);
+      step('extensions');
+      await withUnblock(pc, step, 'extensions', () => applyExtensions(mdb));
+      step('migrations');
+      await withUnblock(pc, step, 'migrations', () => run(drizzle(client), { migrationsFolder: MIGRATIONS }));
+      step('integrity rules');
+      await withUnblock(pc, step, 'integrity rules', () => applyIntegrityRules(mdb));
+      await client`set lock_timeout = 0`;
       await client`select pg_advisory_unlock(${MIGRATION_LOCK_KEY})`;
+      step('done');
     } finally {
       await client.end({ timeout: 5 });
     }
@@ -34,6 +43,52 @@ export async function migrate(db: DB) {
   const { migrate: run } = await import('drizzle-orm/pglite/migrator');
   await run(db, { migrationsFolder: MIGRATIONS });
   await applyIntegrityRules(db);
+}
+
+/* ───────────── never hang at boot (Render gives up with "no open ports") ───────────── */
+
+type PgClient = { (strings: TemplateStringsArray, ...values: unknown[]): Promise<unknown[]>; unsafe: (q: string) => Promise<unknown[]> };
+
+/**
+ * The migration advisory lock is held for seconds by a healthy migrator. A holder that keeps it for a minute is a
+ * session left behind by a crashed or timed-out deploy: log it, end it, and take the lock.
+ */
+async function acquireMigrationLock(client: PgClient, step: (m: string) => void) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    for (let i = 0; i < 60; i++) {
+      const [r] = (await client`select pg_try_advisory_lock(${MIGRATION_LOCK_KEY}) as ok`) as { ok: boolean }[];
+      if (r?.ok) { step('migration lock acquired'); return; }
+      await new Promise((res) => setTimeout(res, 1000));
+    }
+    const holders = (await client`select a.pid, a.state, now() - a.backend_start as age, left(coalesce(a.query, ''), 160) as query
+      from pg_locks l join pg_stat_activity a on a.pid = l.pid
+      where l.locktype = 'advisory' and l.objid = ${MIGRATION_LOCK_KEY} and l.granted and a.pid <> pg_backend_pid()`) as Record<string, unknown>[];
+    console.error('[boot] migration lock held for 60 s by', JSON.stringify(holders));
+    for (const h of holders) await client`select pg_terminate_backend(${Number(h.pid)})`;
+  }
+  throw new Error('could not acquire the migration lock');
+}
+
+/**
+ * Runs a boot step; if it fails on the 30 s lock timeout, logs the sessions blocking it and ends the ones that have
+ * been in a transaction for over 2 minutes (stuck work from an old or failed instance: it rolls back as a whole),
+ * then retries. Healthy short transactions are never ended.
+ */
+async function withUnblock<T>(client: PgClient, step: (m: string) => void, name: string, fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try { return await fn(); }
+    catch (e) {
+      const code = (e as { code?: string }).code;
+      if (code !== '55P03' || attempt >= 4) throw e; // 55P03 = lock_not_available (lock_timeout)
+      const blockers = (await client`select a.pid, a.state, now() - a.xact_start as tx_age, left(coalesce(a.query, ''), 200) as query
+        from pg_stat_activity a
+        where a.pid <> pg_backend_pid() and a.datname = current_database() and a.xact_start is not null
+          and now() - a.xact_start > interval '2 minutes'`) as Record<string, unknown>[];
+      console.error(`[boot] ${name}: waited 30 s for a table lock; long transactions:`, JSON.stringify(blockers));
+      for (const b of blockers) await client`select pg_terminate_backend(${Number(b.pid)})`;
+      step(`${name}: retrying after ending ${blockers.length} stuck session(s)`);
+    }
+  }
 }
 
 async function applyExtensions(db: DB) {

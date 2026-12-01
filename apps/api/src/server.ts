@@ -11,14 +11,21 @@ import { ensureOnchainTickScheduled } from './modules/onchain/worker.js';
 import { autoRemoveDemoDataAtBoot } from './modules/demo-data/service.js';
 
 async function main() {
+  const step = (m: string) => console.log(`[boot] ${new Date().toISOString()} ${m}`);
+  step('connecting to the database');
   const db = await initDb();
+  step('migrations');
   await migrate(db);
+  step('seed');
   await seed(db, { demo: config.SEED_DEMO });
   registerAllJobs();
   // Job policy v2 (one-time): jobs run by default; clear the old "production starts paused" switch before the worker starts.
+  step('job policy');
   await migrateJobsPolicy().catch((e) => console.error('[jobs] job policy migration failed', e));
+  step('starting the HTTP server');
   const app = await buildApp();
   await app.listen({ port: config.PORT, host: config.HOST });
+  step(`listening on port ${config.PORT}`);
   await startWorker();
   // No periodic background activity (owner decision 2026-12-01). The only timer-driven job left is the on-chain payment
   // gateway, and only when ONCHAIN_ENABLED=true (ensureOnchainTickScheduled is a no-op otherwise).
