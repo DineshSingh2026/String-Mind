@@ -6,7 +6,7 @@ import { database, loginAdmin, setup, teardown } from './helpers.js';
 import { schema } from '../src/db/client.js';
 import { seed } from '../src/db/seed.js';
 import { RETIRED_JOB_TYPES, disabledJobTypes, drain, enqueue, forgetPauseState, isJobTypeDisabled, jobsPauseState } from '../src/jobs/queue.js';
-import { JOBS_POLICY_KEY, cleanupJobBacklog, migrateJobsPolicy, pruneJobHistory, recoverUserWorkAtBoot } from '../src/jobs/maintenance.js';
+import { JOBS_POLICY_KEY, LEGACY_PURGE_KEY, cleanupJobBacklog, migrateJobsPolicy, pruneJobHistory, purgeLegacyFailedJobs, recoverUserWorkAtBoot } from '../src/jobs/maintenance.js';
 
 beforeAll(async () => { await setup(); });
 afterAll(async () => { await teardown(); });
@@ -142,5 +142,27 @@ describe('seed in production', () => {
     expect(orgs).toHaveLength(0);
     const users = await database.select().from(schema.users).where(inArray(schema.users.email, ['demo@aix.local', 'learner@aix.local']));
     expect(users).toHaveLength(0);
+  });
+});
+
+describe('one-time purge of leftover failed jobs', () => {
+  it('deletes failed rows created before boot only, and runs once', async () => {
+    const bootAt = new Date();
+    const [oldFailed, oldQueued] = await insertJobs([
+      jobRow('training.run', 'failed', { createdAt: ago(2 * HOUR) }),
+      jobRow('training.run', 'queued', { createdAt: ago(2 * HOUR), runAt: new Date(Date.now() + 24 * HOUR) }),
+    ]);
+    const [newFailed] = await insertJobs([jobRow('training.run', 'failed', { createdAt: new Date(bootAt.getTime() + 1000) })]);
+    expect(await purgeLegacyFailedJobs(bootAt)).toBeGreaterThanOrEqual(1);
+    expect(await exists(oldFailed!.id)).toBe(false);
+    expect(await exists(oldQueued!.id)).toBe(true);
+    expect(await exists(newFailed!.id)).toBe(true);
+    await purgeLegacyFailedJobs(bootAt, true);
+    const flag = await database.select().from(schema.systemSettings).where(eq(schema.systemSettings.key, LEGACY_PURGE_KEY));
+    expect(flag).toHaveLength(1);
+    const [later] = await insertJobs([jobRow('training.run', 'failed', { createdAt: ago(3 * HOUR) })]);
+    expect(await purgeLegacyFailedJobs(bootAt, true)).toBe(0); // already done: never runs again
+    expect(await exists(later!.id)).toBe(true);
+    await database.delete(schema.jobs).where(inArray(schema.jobs.id, [oldQueued!.id, newFailed!.id, later!.id]));
   });
 });

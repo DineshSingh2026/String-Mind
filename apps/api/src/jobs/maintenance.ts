@@ -167,3 +167,25 @@ export async function bootJobMaintenance(): Promise<void> {
   } catch (e) { console.error('[jobs] retention failed', e); }
   startJobRetention();
 }
+
+/* ───────────── one-time purge of the pre-policy job backlog ───────────── */
+
+export const LEGACY_PURGE_KEY = 'jobs.legacy_purged';
+
+/**
+ * One-time clean-up after the switch to job policy v2: every failed job row created before this boot is leftover from the
+ * paused period or from demo data that no longer exists (its target was deleted, so it can only fail). Deleted in
+ * batches with SQL only. Runs once (marked in system_settings); a second pass a few minutes later catches backlog jobs
+ * that were still retrying at boot. Failed jobs created after this boot are real and are kept (7-day retention).
+ */
+export async function purgeLegacyFailedJobs(bootAt: Date, final = false): Promise<number> {
+  const done = rowsOf<{ value: unknown }>(await db().execute(sql`SELECT value FROM system_settings WHERE key = ${LEGACY_PURGE_KEY}`))[0];
+  if (done) return 0;
+  const n = await deleteInBatches(sql`status = 'failed' AND created_at < ${bootAt.toISOString()}::timestamptz`);
+  if (final) {
+    await db().execute(sql`INSERT INTO system_settings (key, value, updated_at) VALUES (${LEGACY_PURGE_KEY}, ${JSON.stringify({ at: new Date().toISOString() })}::jsonb, now())
+      ON CONFLICT (key) DO NOTHING`);
+  }
+  if (n && !config.isTest) console.log(`[jobs] removed ${n} leftover failed job rows from before job policy v2`);
+  return n;
+}

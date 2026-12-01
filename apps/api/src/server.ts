@@ -5,7 +5,7 @@ import { seed } from './db/seed.js';
 import { config } from './lib/config.js';
 import { lifecycle } from './lib/lifecycle.js';
 import { startWorker, stopWorker } from './jobs/queue.js';
-import { bootJobMaintenance, migrateJobsPolicy, stopJobRetention } from './jobs/maintenance.js';
+import { bootJobMaintenance, migrateJobsPolicy, purgeLegacyFailedJobs, stopJobRetention } from './jobs/maintenance.js';
 import { registerAllJobs } from './modules/index.js';
 import { ensureOnchainTickScheduled } from './modules/onchain/worker.js';
 import { autoRemoveDemoDataAtBoot } from './modules/demo-data/service.js';
@@ -29,8 +29,15 @@ async function main() {
   }
   // In the background (never blocks start or health): queue cleanup, one recovery pass for interrupted user work,
   // retention (then hourly), and afterwards the one-time automatic demo-data removal (production only).
+  const bootAt = new Date();
   void bootJobMaintenance()
     .then(() => autoRemoveDemoDataAtBoot())
+    // then, once ever: drop failed job rows left over from before job policy v2 (now, and again after 10 min)
+    .then(() => purgeLegacyFailedJobs(bootAt))
+    .then(() => {
+      if (config.isTest) return;
+      setTimeout(() => { void purgeLegacyFailedJobs(bootAt, true).catch((e) => console.error('[jobs] legacy purge failed', e)); }, 10 * 60_000).unref();
+    })
     .catch((e) => console.error('[boot] background maintenance failed', e));
   console.log(`\n  Hue Mind API ready  →  http://localhost:${config.PORT}   (db: ${config.DATABASE_URL ? 'postgres' : 'pglite ' + config.PGLITE_DIR})\n`);
 
