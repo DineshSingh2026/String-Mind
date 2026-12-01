@@ -168,7 +168,7 @@ export async function ensureJobIndexes(): Promise<void> {
 }
 
 export async function bootJobMaintenance(): Promise<void> {
-  try { await ensureJobIndexes(); } catch (e) { console.error('[jobs] index check failed', e); }
+
   try {
     const c = await cleanupJobBacklog();
     if (c.disabledOrUnknown + c.retiredSchedules + c.stale) console.log(`[jobs] boot cleanup removed ${c.disabledOrUnknown} switched-off/unknown, ${c.retiredSchedules} retired schedule and ${c.stale} stale queued job rows`);

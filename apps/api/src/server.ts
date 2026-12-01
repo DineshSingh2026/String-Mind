@@ -6,7 +6,7 @@ import { seed } from './db/seed.js';
 import { config } from './lib/config.js';
 import { lifecycle } from './lib/lifecycle.js';
 import { startWorker, stopWorker } from './jobs/queue.js';
-import { bootJobMaintenance, migrateJobsPolicy, purgeLegacyFailedJobs, stopJobRetention } from './jobs/maintenance.js';
+import { bootJobMaintenance, ensureJobIndexes, migrateJobsPolicy, purgeLegacyFailedJobs, stopJobRetention } from './jobs/maintenance.js';
 import { registerAllJobs } from './modules/index.js';
 import { ensureOnchainTickScheduled } from './modules/onchain/worker.js';
 import { autoRemoveDemoDataAtBoot } from './modules/demo-data/service.js';
@@ -68,16 +68,25 @@ async function main() {
   }
   // In the background (never blocks start or health): queue cleanup, one recovery pass for interrupted user work,
   // retention (then hourly), and afterwards the one-time automatic demo-data removal (production only).
+  // Order matters: each step starts on its own so nothing optional can hold the others up.
+  //  1. drop failed job rows left over from before job policy v2 (fast, first; again after the demo removal and after 10 min)
+  //  2. in parallel: the automatic demo removal, and queue cleanup → recovery → retention
+  //  3. last, optional: the jobs indexes (CREATE INDEX CONCURRENTLY waits for every older transaction, so never first)
   const bootAt = new Date();
-  void bootJobMaintenance()
-    .then(() => autoRemoveDemoDataAtBoot())
-    // then, once ever: drop failed job rows left over from before job policy v2 (now, and again after 10 min)
-    .then(() => purgeLegacyFailedJobs(bootAt))
-    .then(() => {
+  console.log('[jobs] start-up clean-up: removing leftover failed jobs, then demo data and queue clean-up');
+  void purgeLegacyFailedJobs(bootAt)
+    .catch((e) => console.error('[jobs] legacy purge failed', e))
+    .then(() => Promise.allSettled([
+      autoRemoveDemoDataAtBoot()
+        .then((outcome) => { console.log(`[demo-data] automatic removal at boot: ${outcome}`); return purgeLegacyFailedJobs(bootAt); })
+        .catch((e) => console.error('[demo-data] automatic removal failed', e)),
+      bootJobMaintenance().catch((e) => console.error('[jobs] boot maintenance failed', e)),
+    ]))
+    .then(() => ensureJobIndexes().catch((e) => console.error('[jobs] index build failed', e)))
+    .finally(() => {
       if (config.isTest) return;
       setTimeout(() => { void purgeLegacyFailedJobs(bootAt, true).catch((e) => console.error('[jobs] legacy purge failed', e)); }, 10 * 60_000).unref();
-    })
-    .catch((e) => console.error('[boot] background maintenance failed', e));
+    });
   console.log(`\n  Hue Mind API ready  →  http://localhost:${config.PORT}   (db: ${config.DATABASE_URL ? 'postgres' : 'pglite ' + config.PGLITE_DIR})\n`);
 
   let shuttingDown = false;
