@@ -11,7 +11,7 @@
  *   startJobRetention()      hourly unref'd timer (not a queued job) running pruneJobHistory()
  */
 import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import { db, rowsOf, schema } from '../db/client.js';
+import { db, dbDriver, rowsOf, schema } from '../db/client.js';
 import { config } from '../lib/config.js';
 import { JOBS_PAUSED_KEY, JOBS_POLICY_VERSION, disabledJobTypes, enqueue, forgetPauseState, registeredJobTypes } from './queue.js';
 
@@ -152,7 +152,23 @@ export async function recoverUserWorkAtBoot(): Promise<string[]> {
  * The whole boot sequence after the worker started (runs in the background; never blocks start or health):
  * backlog cleanup → recovery passes → first retention pass → hourly retention.
  */
+/** Jobs indexes, built after start-up without blocking writers (CONCURRENTLY on Postgres; plain on the embedded test DB). */
+export async function ensureJobIndexes(): Promise<void> {
+  const how = dbDriver() === 'postgres' ? 'CONCURRENTLY ' : '';
+  for (const [name, cols] of [['jobs_type_status_idx', '"type", "status"'], ['jobs_status_completed_idx', '"status", "completed_at"']] as const) {
+    const found = rowsOf(await db().execute(sql`SELECT 1 FROM pg_indexes WHERE indexname = ${name}`));
+    if (found.length) continue;
+    try { await db().execute(sql.raw(`CREATE INDEX ${how}IF NOT EXISTS "${name}" ON "jobs" USING btree (${cols})`)); }
+    catch (e) {
+      console.error(`[jobs] could not build index ${name}`, e);
+      // a failed CONCURRENTLY build leaves an invalid index behind: drop it so the next start can retry
+      await db().execute(sql.raw(`DROP INDEX ${how}IF EXISTS "${name}"`)).catch(() => undefined);
+    }
+  }
+}
+
 export async function bootJobMaintenance(): Promise<void> {
+  try { await ensureJobIndexes(); } catch (e) { console.error('[jobs] index check failed', e); }
   try {
     const c = await cleanupJobBacklog();
     if (c.disabledOrUnknown + c.retiredSchedules + c.stale) console.log(`[jobs] boot cleanup removed ${c.disabledOrUnknown} switched-off/unknown, ${c.retiredSchedules} retired schedule and ${c.stale} stale queued job rows`);
