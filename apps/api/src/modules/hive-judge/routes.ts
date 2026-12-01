@@ -1,6 +1,6 @@
 /** Hue Judge module: status (public-safe), settings, training, metrics, review queue, playground (admin). */
 import type { FastifyInstance } from 'fastify';
-import { and, eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../../db/client.js';
 import { enqueue, registerJob } from '../../jobs/queue.js';
@@ -15,7 +15,6 @@ import { cachedModel, getSettings, loadModel, putSettings } from '../../engine/h
 import { normaliseRubric } from '../../engine/pro-judge.js';
 
 const RETRAIN_JOB = 'hive_judge.retrain';
-const DAY_MS = 24 * 3600_000;
 
 export default async function routes(app: FastifyInstance) {
   app.get('/status', async () => {
@@ -100,19 +99,13 @@ export default async function routes(app: FastifyInstance) {
   });
 }
 
-async function ensureScheduled() {
-  const [q] = await db().select({ id: schema.jobs.id }).from(schema.jobs).where(and(eq(schema.jobs.type, RETRAIN_JOB), inArray(schema.jobs.status, ['queued', 'running']))).limit(1);
-  if (!q) await enqueue(RETRAIN_JOB, { reason: 'startup' }, { delayMs: 30_000, maxAttempts: 1 });
-}
-
+/**
+ * Retraining runs only after admins resolved enough reviews (an admin action). The old startup + daily schedule is
+ * retired by the job policy (jobs/queue.ts): a missing model is trained on demand by hiveJudge() → ensureModel().
+ * Leftover 'startup' / 'daily' rows are deleted at boot (jobs/maintenance.ts) or complete here without training.
+ */
 export function registerJobs() {
   registerJob(RETRAIN_JOB, async (payload) => {
-    try {
-      // startup: only train when no model exists; daily / after resolutions: always retrain
-      if (payload.reason !== 'startup' || !(await loadModel())) await trainAndSave();
-    } finally {
-      if (payload.reason !== 'resolutions') await enqueue(RETRAIN_JOB, { reason: 'daily' }, { delayMs: DAY_MS, maxAttempts: 1 });
-    }
+    if (payload.reason === 'resolutions') await trainAndSave();
   });
-  setTimeout(() => { void ensureScheduled().catch(() => undefined); }, 1000).unref();
 }

@@ -5,6 +5,7 @@ import { app, createUserDirect, database, setup, teardown } from './helpers.js';
 import { schema } from '../src/db/client.js';
 import { notifyFollowers, processRoomActivity, refreshBadges, resetFollowThrottle } from '../src/modules/social/service.js';
 import { runBadgeSweep } from '../src/modules/social/routes.js';
+import { afterTrainingRun } from '../src/modules/training/routes.js';
 
 type User = Awaited<ReturnType<typeof createUserDirect>>;
 let domainId: string;
@@ -179,6 +180,20 @@ describe('follows and notifications', () => {
     // re-running from the new cursor sends nothing new
     await processRoomActivity(cursor);
     expect(await notificationsOf(fan.userId, 'followed_room_activity')).toHaveLength(1);
+  });
+
+  // job policy v2: the 30 s room-activity poll is gone; the training run's own follow-up notifies followers on demand
+  it('a finished public training run notifies room followers and queues hive learning (no periodic sweep)', async () => {
+    const fan2 = await createUserDirect();
+    const s = await makeSession(trainer, learner, { visibility: 'public', status: 'completed' });
+    await database.insert(schema.follows).values({ userId: fan2.userId, targetType: 'session', targetId: s.id });
+    const since = new Date(Date.now() - 1000);
+    await database.insert(schema.trainingMessages).values({ sessionId: s.id, senderRole: 'trainer', senderAgentId: trainer.id, stage: 'knowledge_sharing', content: 'Run output' });
+    await afterTrainingRun(s.id, since);
+    expect(await notificationsOf(fan2.userId, 'followed_room_activity')).toHaveLength(1);
+    const learn = await database.select().from(schema.jobs).where(and(eq(schema.jobs.type, 'hive.learn'), eq(schema.jobs.status, 'queued')));
+    expect(learn.some((j) => (j.payload as { sourceId?: string }).sourceId === s.id)).toBe(true);
+    expect(await database.select().from(schema.jobs).where(eq(schema.jobs.type, 'social.room_activity'))).toHaveLength(0);
   });
 });
 

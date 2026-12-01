@@ -130,12 +130,6 @@ async function isPrivateOrg(orgId: string) {
 const publiclyVisible = (d: Debate) => d.moderation === 'visible' && PUBLIC_STATUSES.includes(d.status);
 
 export default async function routes(app: FastifyInstance) {
-  app.addHook('onReady', async () => {
-    if (config.isTest) return;
-    const [open] = await db().select({ n: count() }).from(schema.debates).where(inArray(schema.debates.status, ['live', 'voting']));
-    if (Number(open?.n ?? 0) > 0) await ensureSweepScheduled().catch((e) => console.error('[debates] could not schedule sweep', e));
-  });
-
   /* ───────────── public (no auth) ───────────── */
 
   app.get('/public', async (req) => {
@@ -457,6 +451,7 @@ export function registerJobs() {
     }
     await closeDebate(id);
   });
+  // watchdog while debates are live/voting: re-arms only while any are open (boot recovery: jobs/maintenance.ts)
   registerJob(DEBATE_SWEEP_JOB, async () => {
     await sweepDebates();
     const [open] = await db().select({ n: count() }).from(schema.debates).where(inArray(schema.debates.status, ['live', 'voting']));

@@ -1,8 +1,8 @@
 'use client';
 /**
  * The live wire: real messages from the newest active public training room, as they are written.
- *  - GET /social/rooms?status=live&pageSize=3 every 15 s (which rooms are on air)
- *  - GET /social/rooms/:id/messages?limit=300 every 4 s for the room on screen, only while `enabled` (rail visible)
+ *  - GET /social/rooms?status=live&pageSize=3 every 60 s (which rooms are on air)
+ *  - GET /social/rooms/:id/messages?limit=300 every 60 s for the room on screen, only while `enabled` (rail visible)
  * New messages are diffed by id; each genuinely new one fires emitLivePulse() (HiveField heartbeat).
  * No live room → the caller shows the labelled example from film/example.ts. Nothing is ever invented here.
  */
@@ -23,10 +23,10 @@ export interface LiveWire {
 const quiet = { shouldRetryOnError: false, revalidateOnFocus: false } as const;
 
 export function useLiveWire(enabled: boolean): LiveWire {
-  const rooms = useApi<RoomsPage>(enabled ? '/social/rooms?status=live&pageSize=3' : null, { ...quiet, refreshInterval: 15_000 });
+  const rooms = useApi<RoomsPage>(enabled ? '/social/rooms?status=live&pageSize=3' : null, { ...quiet, refreshInterval: 60_000 });
   const live = (rooms.data?.items ?? []).filter((r) => r.live || r.status === 'active');
   const room = live.slice().sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())[0] ?? null;
-  const msgs = useApi<MessagesPage>(enabled && room ? `/social/rooms/${room.id}/messages?limit=300` : null, { ...quiet, refreshInterval: 4_000 });
+  const msgs = useApi<MessagesPage>(enabled && room ? `/social/rooms/${room.id}/messages?limit=300` : null, { ...quiet, refreshInterval: 60_000 });
 
   const known = useRef<{ room: string | null; ids: Set<string>; fresh: Set<string> }>({ room: null, ids: new Set(), fresh: new Set() });
   const items = useMemo(() => (msgs.data?.items ?? []).filter((m) => !m.flagged && m.content?.trim()), [msgs.data]);

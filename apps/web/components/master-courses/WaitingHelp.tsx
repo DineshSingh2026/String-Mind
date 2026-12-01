@@ -11,7 +11,7 @@ import type { CourseView } from './types';
 
 export function WaitingHelp({ course }: { course: CourseView }) {
   const id = course.agent.id;
-  const agent = useApi<Agent>(`/agents/${id}`, { refreshInterval: 15000 });
+  const agent = useApi<Agent>(`/agents/${id}`, { refreshInterval: 60000 });
   const a = agent.data;
   const viaPrompt = a?.connection?.method === 'prompt';
   const conn = useConnectionStatus(viaPrompt ? id : null, { slow: true }).data;

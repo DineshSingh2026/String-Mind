@@ -74,7 +74,7 @@ export function AgentHero({ agent, badges, subtitle, actions, overallScore }: {
 
 /** The agent's latest real events (GET /owner/agents/:id/activity), newest first. */
 export function AgentPulse({ agentId }: { agentId: string }) {
-  const act = useApi<Act>(`/owner/agents/${agentId}/activity?page=1&pageSize=6`, { refreshInterval: 15000 });
+  const act = useApi<Act>(`/owner/agents/${agentId}/activity?page=1&pageSize=6`, { refreshInterval: 60000 });
   return (
     <Section title="Latest activity" flush>
       {act.data?.items.length ? (

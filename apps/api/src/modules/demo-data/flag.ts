@@ -13,7 +13,7 @@ import { db, schema, type DbOrTx } from '../../db/client.js';
 
 export const DEMO_REMOVED_KEY = 'demo.removed';
 
-export interface DemoRemovedFlag { at: string; by: string | null; byEmail: string | null; auditLogId?: string | null }
+export interface DemoRemovedFlag { at: string; by: string | null; byEmail: string | null; auditLogId?: string | null; trigger?: string }
 
 let removed: DemoRemovedFlag | null = null;
 let stopping = false;
@@ -23,7 +23,7 @@ export async function demoRemovedFlag(q?: DbOrTx): Promise<DemoRemovedFlag | nul
   const [row] = await (q ?? db()).select({ value: schema.systemSettings.value }).from(schema.systemSettings)
     .where(eq(schema.systemSettings.key, DEMO_REMOVED_KEY)).limit(1);
   const v = row?.value as Partial<DemoRemovedFlag> | null | undefined;
-  removed = v && typeof v === 'object' && typeof v.at === 'string' ? { at: v.at, by: v.by ?? null, byEmail: v.byEmail ?? null, auditLogId: v.auditLogId ?? null } : null;
+  removed = v && typeof v === 'object' && typeof v.at === 'string' ? { at: v.at, by: v.by ?? null, byEmail: v.byEmail ?? null, auditLogId: v.auditLogId ?? null, ...(typeof v.trigger === 'string' ? { trigger: v.trigger } : {}) } : null;
   return removed;
 }
 

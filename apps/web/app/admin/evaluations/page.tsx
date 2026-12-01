@@ -33,7 +33,7 @@ export default function EvaluationRunsPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [allDomains, setAllDomains] = useState(false);
   useEffect(() => { const s = new URLSearchParams(window.location.search).get('status'); if (s) setStatus(s); }, []);
-  const stats = useApi<Stats>('/admin/evaluations/stats', { refreshInterval: 30000 });
+  const stats = useApi<Stats>('/admin/evaluations/stats', { refreshInterval: 60000 });
   const s = stats.data;
   const err = !!stats.error && !s;
   const failed = <p className="flex items-center gap-2 py-4 text-sm text-fg-subtle"><span className="h-1.5 w-1.5 rounded-full bg-danger" aria-hidden />Not loaded</p>;
@@ -61,7 +61,7 @@ export default function EvaluationRunsPage() {
       </AdminKpiGrid>
 
       <div className="adm-grid-gap grid items-start xl:grid-cols-3">
-        <AdminTable className="xl:col-span-2" title="Runs" path={s?.available === false ? null : `/admin/evaluations?${params}`} refreshInterval={15000} onRowClick={(r: Row) => setOpen(r.id)}
+        <AdminTable className="xl:col-span-2" title="Runs" path={s?.available === false ? null : `/admin/evaluations?${params}`} refreshInterval={60000} onRowClick={(r: Row) => setOpen(r.id)}
           empty={q || status ? 'No runs match these filters' : 'No Hue Evaluation has run yet'} emptyHint="A run starts when an owner starts it (or on connect, if the owner opted in to auto-evaluation)."
           toolbar={<Toolbar>
             <SegmentedControl ariaLabel="Run status" size="sm" className="adm-scroll-x" value={status} onChange={setStatus} options={[
@@ -137,7 +137,7 @@ interface RunDetail {
 }
 
 function RunDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const q = useApi<RunDetail>(id ? `/admin/evaluations/${id}` : null, { refreshInterval: 10000 });
+  const q = useApi<RunDetail>(id ? `/admin/evaluations/${id}` : null, { refreshInterval: (d) => (d && ACTIVE_EVAL.includes(d.status) ? 10000 : 0) });
   const { busy, run } = useAdminMutation('/admin/evaluations');
   const r = q.data;
   return (

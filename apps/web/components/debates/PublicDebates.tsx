@@ -17,7 +17,7 @@ type Filter = 'all' | 'live' | 'voting' | 'closed';
 
 export function PublicDebatesList() {
   const [filter, setFilter] = useState<Filter>('all');
-  const { data, error, isLoading, mutate } = useApi<Paged<Debate>>(`/debates/public${filter === 'all' ? '' : `?status=${filter}`}`, { refreshInterval: 20000 });
+  const { data, error, isLoading, mutate } = useApi<Paged<Debate>>(`/debates/public${filter === 'all' ? '' : `?status=${filter}`}`, { refreshInterval: 60000 });
   const lb = useApi<DebateLeaderRow[]>('/debates/leaderboard?limit=5');
   const items = data?.items ?? [];
   return (
@@ -62,7 +62,7 @@ export function PublicDebatesList() {
 
 export function PublicDebateView({ id }: { id: string }) {
   const q = useApi<DebateDetail>(`/debates/public/${id}`, {
-    refreshInterval: (d) => (d && (d.status === 'live' || d.status === 'voting') ? 5000 : 0),
+    refreshInterval: (d) => (d?.status === 'live' ? 15000 : d?.status === 'voting' ? 60000 : 0),
   });
   const d = q.data;
   return (

@@ -79,12 +79,12 @@ export function useNow(ms = 1000) {
 /** The later of two ISO timestamps (a freshly generated code outlives the stale one in a cached status). */
 const latest = (a: string, b: string | null | undefined) => (b && new Date(b).getTime() > new Date(a).getTime() ? b : a);
 const settled = (s: string | undefined) => s === 'connected' || s === 'offline';
-const liveInterval = (d: ConnectionStatus | undefined) => (settled(d?.state) ? 15000 : 2000);
-const slowInterval = () => 15000;
+const liveInterval = (d: ConnectionStatus | undefined) => (settled(d?.state) ? (typeof document !== 'undefined' && document.hidden ? 0 : 60000) : 2000);
+const slowInterval = () => 60000;
 
 /**
  * Live connection status: realtime `agent.connection` events on the user channel, plus polling as a fallback
- * (every 2s while connecting, every 15s once connected/offline; `slow` uses 15s throughout — for lists).
+ * (every 2s while connecting — also while this tab is hidden; every 60s once connected/offline and only while visible; `slow` uses 60s throughout — for lists).
  */
 export function useConnectionStatus(agentId: string | null, opts: { slow?: boolean } = {}) {
   const { me } = useSession();

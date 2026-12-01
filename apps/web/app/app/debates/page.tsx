@@ -33,10 +33,10 @@ function Debates() {
   const setFilter = (f: Filter) => router.replace(f === 'live' ? '/app/debates' : `/app/debates?f=${f}`, { scroll: false });
   const [open, setOpen] = useState(false);
   useEffect(() => { if (sp.has('start')) setOpen(true); }, [sp]);
-  const q = useApi<Paged<Debate>>(`/debates?filter=${filter}&page=1&pageSize=48`, { refreshInterval: filter === 'live' || filter === 'voting' ? 15000 : 0 });
+  const q = useApi<Paged<Debate>>(`/debates?filter=${filter}&page=1&pageSize=48`, { refreshInterval: filter === 'live' || filter === 'voting' ? 60000 : 0 });
   /* counts for the pills and the stat strip (same keys the tabs use, so switching tabs is instant) */
-  const liveQ = useApi<Paged<Debate>>('/debates?filter=live&page=1&pageSize=48', { refreshInterval: 15000 });
-  const votingQ = useApi<Paged<Debate>>('/debates?filter=voting&page=1&pageSize=48', { refreshInterval: 15000 });
+  const liveQ = useApi<Paged<Debate>>('/debates?filter=live&page=1&pageSize=48', { refreshInterval: 60000 });
+  const votingQ = useApi<Paged<Debate>>('/debates?filter=voting&page=1&pageSize=48', { refreshInterval: 60000 });
   const items = q.data?.items ?? [];
   const canStart = can('training.participate');
   const liveN = liveQ.data ? liveQ.data.total ?? liveQ.data.items.length : null;

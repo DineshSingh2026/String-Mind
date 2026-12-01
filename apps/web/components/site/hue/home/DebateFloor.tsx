@@ -88,7 +88,7 @@ export function DebateFloor() {
   const L = live.data?.items ?? [], V = voting.data?.items ?? [], C = closed.data?.items ?? [];
   const pick = !settled ? null : L.find(argued) ?? V.find(argued) ?? C.find(argued) ?? L[0] ?? null;
   const { data: d } = useApi<DebateDetail>(pick ? `/debates/public/${pick.id}` : null, {
-    refreshInterval: (cur) => (inView && (cur?.status ?? pick?.status) === 'live' ? 5000 : 0), shouldRetryOnError: false,
+    refreshInterval: (cur) => (inView && (cur?.status ?? pick?.status) === 'live' ? 60_000 : 0), shouldRetryOnError: false,
   });
 
   // messages that arrive after the first load type in; the ones already there are shown whole

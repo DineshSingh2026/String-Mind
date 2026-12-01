@@ -31,7 +31,7 @@ export default function JobsPage() {
       <AdminHeader eyebrow="System" title="Jobs" description="Durable background work: Hue Evaluation steps, training orchestration, memory sync, webhooks and health checks. Fix the cause, then retry failed jobs." />
       <PauseSwitch />
       <QueueLanes j={j} active={status} onPick={setStatus} />
-      <AdminTable title="Queue" path={`/admin/jobs?${new URLSearchParams({ ...(status ? { status } : {}), ...(type ? { type } : {}) })}`} onRowClick={setOpen} refreshInterval={15000}
+      <AdminTable title="Queue" path={`/admin/jobs?${new URLSearchParams({ ...(status ? { status } : {}), ...(type ? { type } : {}) })}`} onRowClick={setOpen} refreshInterval={60000}
         empty={`No ${status || ''} jobs${type ? ` of type ${type}` : ''}`}
         toolbar={<Toolbar>
           <SegmentedControl ariaLabel="Job status" size="sm" value={status} onChange={setStatus} options={[
@@ -72,9 +72,9 @@ export default function JobsPage() {
   );
 }
 
-/** One switch for every background job. Paused jobs stay queued and run after a resume. */
+/** Emergency stop for the job queue (off by default). Paused jobs stay queued and run after a resume. */
 function PauseSwitch() {
-  const q = useApi<{ paused: boolean; source: 'setting' | 'default' }>('/admin/jobs/pause', { refreshInterval: 15000 });
+  const q = useApi<{ paused: boolean; source: 'setting' | 'default' }>('/admin/jobs/pause', { refreshInterval: 60000 });
   const { busy, run } = useAdminMutation('/admin/jobs', '/admin/system-health');
   const paused = q.data?.paused;
   if (!q.data) return null;
@@ -85,8 +85,8 @@ function PauseSwitch() {
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2.5"><span className="v2-serif text-[21px] leading-tight text-fg">{paused ? 'All background jobs are paused' : 'Background jobs are running'}</span><Status value={paused ? 'paused' : 'running'} tone={paused ? 'warning' : 'success'} label={paused ? 'Paused' : 'Running'} live={!paused} /></p>
         <p className="mt-1 max-w-[80ch] text-[14px] leading-relaxed text-fg-muted">{paused
-          ? 'Paid master courses keep running (scoring, sending each step, expiry and refunds). Everything else waits: Hue Evaluation, training sessions, agent health checks, webhooks and the Hue Live stream. Waiting jobs stay queued and run after you resume.'
-          : 'Jobs run as they come in. Pause stops all of them at once; nothing is deleted.'}</p>
+          ? 'Emergency stop is on. Paid master courses and self-improvement cycles an owner started keep running. Everything else (evaluations, training, knowledge uploads, pro exams, evidence checks, webhooks, debates) waits in the queue and runs after you resume. Nothing is deleted.'
+          : 'Only work that a user or admin starts runs here: evaluations, training, master courses, knowledge uploads, pro exams, evidence checks, refunds, webhooks, debates and self-improvement cycles. Nothing runs on a timer (no health polling, showcase stream or background sweeps). Use Pause only as an emergency stop; nothing is deleted.'}</p>
       </div>
       <Button className="shrink-0" variant={paused ? 'primary' : 'outline'} loading={busy === 'pause'} icon={paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />} onClick={() => void toggle()}>
         {paused ? 'Resume all jobs' : 'Pause all jobs'}

@@ -45,7 +45,7 @@ export default function TrainingSessionPage() {
   const sessionQ = useApi<TrainingSession>(sessionId ? `/training/sessions/${sessionId}` : null);
   const s = sessionQ.data;
   const isLive = !!s && LIVE_STATUSES.includes(s.status);
-  const reportQ = useApi<SessionReport>(sessionId ? `/training/sessions/${sessionId}/report` : null, { refreshInterval: isLive ? 15000 : 0 });
+  const reportQ = useApi<SessionReport>(sessionId ? `/training/sessions/${sessionId}/report` : null, { refreshInterval: isLive ? 60000 : 0 });
   const msgsQ = useApi<unknown>(sessionId ? `/training/sessions/${sessionId}/messages` : null);
   const rep = reportQ.data;
 
@@ -68,7 +68,7 @@ export default function TrainingSessionPage() {
   const { connected } = useRealtime(sessionId ? `session:${sessionId}` : null, onEvent);
   useEffect(() => {
     if (connected || !isLive) return;
-    const t = setInterval(() => { void sessionQ.mutate(); void msgsQ.mutate(); }, 10000);
+    const t = setInterval(() => { if (document.hidden) return; void sessionQ.mutate(); void msgsQ.mutate(); }, 10000);
     return () => clearInterval(t);
   }, [connected, isLive, sessionQ.mutate, msgsQ.mutate]);
 

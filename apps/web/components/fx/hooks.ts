@@ -5,21 +5,21 @@ import { useSWRConfig } from 'swr';
 import { useApi } from '@/lib/api';
 import type { NetworkData, PublicStatsData } from './types';
 
-/** SWR fetch of GET /public/network (refreshes every 30s). */
+/** SWR fetch of GET /public/network (refreshes every 60s). */
 export function useNetworkData() {
-  const { data, error, isLoading } = useApi<NetworkData>('/public/network', { refreshInterval: 30_000, shouldRetryOnError: false });
+  const { data, error, isLoading } = useApi<NetworkData>('/public/network', { refreshInterval: 60_000, shouldRetryOnError: false });
   return { data: data ?? null, error, isLoading };
 }
 
 /**
- * SWR fetch of GET /public/stats (refreshes every 30s). When the page seeded a server snapshot (StatsProvider), the
+ * SWR fetch of GET /public/stats (refreshes every 60s). When the page seeded a server snapshot (StatsProvider), the
  * first refresh waits for the interval: a refetch during hydration would let late-hydrating parts render a newer
  * value than the server HTML (a hydration mismatch), and every consumer must show the same number.
  */
 export function usePublicStats() {
   const { fallback } = useSWRConfig();
   const seeded = !!(fallback as Record<string, unknown> | undefined)?.['/public/stats'];
-  const { data, error, isLoading } = useApi<PublicStatsData>('/public/stats', { refreshInterval: 30_000, shouldRetryOnError: false, ...(seeded ? { revalidateOnMount: false } : {}) });
+  const { data, error, isLoading } = useApi<PublicStatsData>('/public/stats', { refreshInterval: 60_000, shouldRetryOnError: false, ...(seeded ? { revalidateOnMount: false } : {}) });
   return { data: data ?? null, error, isLoading };
 }
 
@@ -154,9 +154,9 @@ export function canvasFont(weight: number, size: number, kind: 'sans' | 'display
 
 export interface HiveLiveStatus { enabled: boolean; liveDebates: number; liveRooms: number }
 
-/** GET /hive-live/status — is a Hue Live showcase on air right now? (refreshes every 30 s) */
+/** GET /hive-live/status — is a Hue Live showcase on air right now? (loaded once; the showcase stream is switched off server-side) */
 export function useHiveLiveStatus() {
-  const { data, error, isLoading } = useApi<HiveLiveStatus>('/hive-live/status', { refreshInterval: 30_000, shouldRetryOnError: false });
+  const { data, error, isLoading } = useApi<HiveLiveStatus>('/hive-live/status', { refreshInterval: 0, shouldRetryOnError: false });
   return { data: data ?? null, error, isLoading };
 }
 

@@ -5,30 +5,33 @@ import { seed } from './db/seed.js';
 import { config } from './lib/config.js';
 import { lifecycle } from './lib/lifecycle.js';
 import { startWorker, stopWorker } from './jobs/queue.js';
+import { bootJobMaintenance, migrateJobsPolicy, stopJobRetention } from './jobs/maintenance.js';
 import { registerAllJobs } from './modules/index.js';
 import { ensureOnchainTickScheduled } from './modules/onchain/worker.js';
-import { ensureHiveLiveScheduled } from './modules/hive-live/engine.js';
-import { ensureSweepScheduled as ensureSelfImproveSweep, ensureTickScheduled as ensureSelfImproveTick } from './modules/self-improve/engine.js';
+import { autoRemoveDemoDataAtBoot } from './modules/demo-data/service.js';
 
 async function main() {
   const db = await initDb();
   await migrate(db);
   await seed(db, { demo: config.SEED_DEMO });
   registerAllJobs();
+  // Job policy v2 (one-time): jobs run by default; clear the old "production starts paused" switch before the worker starts.
+  await migrateJobsPolicy().catch((e) => console.error('[jobs] job policy migration failed', e));
   const app = await buildApp();
   await app.listen({ port: config.PORT, host: config.HOST });
   await startWorker();
+  // No periodic background activity (owner decision 2026-12-01). The only timer-driven job left is the on-chain payment
+  // gateway, and only when ONCHAIN_ENABLED=true (ensureOnchainTickScheduled is a no-op otherwise).
   await ensureOnchainTickScheduled().catch((e) => console.error('[onchain] could not schedule the worker', e));
-  await ensureHiveLiveScheduled().catch((e) => console.error('[hive-live] could not schedule the showcase stream', e));
-  await ensureSelfImproveTick().catch((e) => console.error('[self-improve] could not schedule the cycle scheduler', e));
-  await ensureSelfImproveSweep().catch((e) => console.error('[self-improve] could not schedule the sweep', e));
-  // Self-healing: during a rolling deploy the previous server can consume (and drop) a queued tick it does not know.
-  // Re-arm the self-rescheduling streams every minute; each ensure* is a no-op when a tick is already queued.
-  setInterval(() => {
-    void ensureHiveLiveScheduled().catch(() => undefined);
-    void ensureOnchainTickScheduled().catch(() => undefined);
-    void ensureSelfImproveTick().catch(() => undefined);
-  }, 60_000).unref();
+  if (config.ONCHAIN_ENABLED) {
+    // Self-healing during a rolling deploy: the previous server can consume (and drop) a queued tick; no-op when queued.
+    setInterval(() => { void ensureOnchainTickScheduled().catch(() => undefined); }, 60_000).unref();
+  }
+  // In the background (never blocks start or health): queue cleanup, one recovery pass for interrupted user work,
+  // retention (then hourly), and afterwards the one-time automatic demo-data removal (production only).
+  void bootJobMaintenance()
+    .then(() => autoRemoveDemoDataAtBoot())
+    .catch((e) => console.error('[boot] background maintenance failed', e));
   console.log(`\n  Hue Mind API ready  →  http://localhost:${config.PORT}   (db: ${config.DATABASE_URL ? 'postgres' : 'pglite ' + config.PGLITE_DIR})\n`);
 
   let shuttingDown = false;
@@ -44,6 +47,7 @@ async function main() {
       lifecycle.draining = true;
       if (config.isProd) await new Promise((r) => setTimeout(r, 10_000));
       await app.close();          // stop accepting requests, finish in-flight ones, close sockets
+      stopJobRetention();
       await stopWorker();         // let running jobs finish (≤10s) or release them back to the queue
       await closeDb();
     } catch (err) {

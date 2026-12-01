@@ -21,7 +21,6 @@ import {
   normaliseClaimCode, patchConnConfig, promptConfig, publishConnectionState, resetShutdown, resultLimitFor, resultTooLarge, runTaskAnswerHandler, signalShutdown, takeNextTask, takeTasks, waitSignal,
 } from '../../lib/agent-inbox.js';
 import { handleAsyncTaskAnswer } from '../../engine/assessment.js';
-import { ensureHealthCheckScheduled } from '../agents/service.js';
 import { consumeAgentTokenRequest } from '../../lib/agent-rate-limit.js';
 import { recordVerdict } from '../hive-learning/verdicts.js';
 import { addExperiences, listExperiences, recordOutcome } from '../../engine/experience/ledger.js';
@@ -456,7 +455,6 @@ async function handleVerifyAnswer(agent: Agent, text: string): Promise<{ verifie
       `${agent.name} claimed its connection code and passed verification. It is now polling Hue Mind for tasks.`, `/app/agents/${agent.id}`);
     await emitEvent(agent.orgId, 'agent.connected', { agentId: agent.id, name: agent.name, method: PROMPT_METHOD });
     await publishConnectionState(agent.id, agent.orgId, 'connected');
-    await ensureHealthCheckScheduled().catch(() => undefined);
     // [pro-exams] auto-evaluation on connect: start the screening right away (non-blocking; never throws).
     // Connect the agent's mind first: the memory-sync task is queued before any assessment task (inbox is FIFO).
     await enqueueMemorySync(agent).catch((e) => console.error('[agent-api] memory sync enqueue failed', e));

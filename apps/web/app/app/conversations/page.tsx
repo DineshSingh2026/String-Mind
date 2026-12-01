@@ -30,7 +30,7 @@ function Inbox() {
   const router = useRouter();
   const selectedId = sp.get('s');
   const select = (id: string | null) => router.replace(id ? `/app/conversations?s=${id}` : '/app/conversations', { scroll: false });
-  const q = useApi<unknown>('/training/sessions?pageSize=100', { refreshInterval: 20000 });
+  const q = useApi<unknown>('/training/sessions?pageSize=100', { refreshInterval: 60000 });
   const [filter, setFilter] = useState<Filter>('all');
   const [term, setTerm] = useState('');
   const all = asList<TrainingSession>(q.data);
@@ -128,7 +128,7 @@ function Row({ s, active, onOpen }: { s: TrainingSession; active: boolean; onOpe
 function Thread({ s }: { s: TrainingSession }) {
   const learner = sideAgent(s, 'learner'); const trainer = sideAgent(s, 'trainer');
   const isLive = LIVE_STATUSES.includes(s.status);
-  const msgs = useApi<unknown>(`/training/sessions/${s.id}/messages`, { refreshInterval: isLive ? 15000 : 0 });
+  const msgs = useApi<unknown>(`/training/sessions/${s.id}/messages`, { refreshInterval: isLive ? 60000 : 0 });
   const [pushed, setPushed] = useState<TrainingMessage[]>([]);
   const onEvent = useCallback((event: string, data: any) => {
     if (event === 'message' && data) { const m = (data.message ?? data) as TrainingMessage; if (m.id) setPushed((p) => (p.some((x) => x.id === m.id) ? p : [...p, m])); }

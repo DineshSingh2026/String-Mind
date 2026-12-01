@@ -27,7 +27,7 @@ export function CommsHeader({ title, description, actions, meta, stats, aside, l
   title: ReactNode; description?: ReactNode; actions?: ReactNode; meta?: ReactNode; stats?: StageStat[]; aside?: ReactNode;
   live?: { label: ReactNode; idle?: boolean } | null; children?: ReactNode; ticker?: boolean;
 }) {
-  const q = useApi<unknown>('/training/sessions?pageSize=100', { refreshInterval: 20000 });
+  const q = useApi<unknown>('/training/sessions?pageSize=100', { refreshInterval: 60000 });
   const all = asList<TrainingSession>(q.data);
   const running = all.filter((s) => s.status === 'active');
   const last = all.map(updatedAt).filter(Boolean).sort().at(-1) ?? null;

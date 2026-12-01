@@ -297,7 +297,11 @@ export interface DemoRemovalResult {
 
 let running = false;
 
-export async function removeDemoData(req: FastifyRequest, actor: { id: string; email: string }): Promise<DemoRemovalResult> {
+/**
+ * `req` supplies the IP for the audit log (null for the automatic boot removal). `opts.trigger` is recorded in the audit
+ * log and the flag (e.g. 'auto at boot'); a manual removal from the admin panel has no trigger.
+ */
+export async function removeDemoData(req: Pick<FastifyRequest, 'ip'> | null, actor: { id: string; email: string }, opts: { trigger?: string } = {}): Promise<DemoRemovalResult> {
   if (running) throw new AppError(409, 'demo_removal_running', 'A demo data removal is already running. Wait for it to finish.');
   running = true;
   // Stop starting new showcase work in this process, and let a tick that is mid-way finish first.
@@ -319,7 +323,7 @@ export async function removeDemoData(req: FastifyRequest, actor: { id: string; e
       if (pre.blockers.length) throw new AppError(409, 'demo_removal_blocked', pre.blockers.join(' '));
       const removalId = randomUUID();
       const now = new Date();
-      const reason = 'demo data removed by the owner';
+      const reason = opts.trigger ? `demo data removed automatically (${opts.trigger})` : 'demo data removed by the owner';
 
       // 1) Lock every demo session first (same order as settlement: session → wallets), so an in-flight showcase run
       //    cannot settle underneath us; deleting the session makes that run stop at its next step.
@@ -396,15 +400,16 @@ export async function removeDemoData(req: FastifyRequest, actor: { id: string; e
 
       const totalRowsDeleted = Object.values(deleted).reduce((s, v) => s + v, 0);
       const summary = {
+        ...(opts.trigger ? { trigger: opts.trigger, automatic: true } : {}),
         removalId, deleted, totalRowsDeleted, organisationsArchived: archived, users,
         money: { wallets: money.wallets.map(({ orgName, available, locked, withdrawable, total }) => ({ orgName, available, locked, withdrawable, total })), platformRevenueReversed: money.platformRevenue.amount, revenueByType: money.platformRevenue.byType,
           escrowRefunds: pre.money.escrowRefunds.map(({ learnerOrgName, amount }) => ({ learnerOrgName, amount })), totalToIssuance: money.totalToIssuance, transactions: reversals.map((r) => r.transactionId) },
         inFlightTrainingsStopped: pre.inFlightTrainings, jobsCancelled: pre.jobIds.length,
       };
       const [log] = await tx.insert(schema.auditLogs).values({
-        actorUserId: actor.id, actorType: 'admin', action: 'admin.demo_data.remove', targetType: 'system_setting', targetId: DEMO_REMOVED_KEY, ip: req.ip ?? null, metadata: summary,
+        actorUserId: actor.id, actorType: 'admin', action: 'admin.demo_data.remove', targetType: 'system_setting', targetId: DEMO_REMOVED_KEY, ip: req?.ip ?? null, metadata: summary,
       }).returning({ id: schema.auditLogs.id });
-      const flag: DemoRemovedFlag = { at: now.toISOString(), by: actor.id, byEmail: actor.email, auditLogId: log!.id };
+      const flag: DemoRemovedFlag = { at: now.toISOString(), by: actor.id, byEmail: actor.email, auditLogId: log!.id, ...(opts.trigger ? { trigger: opts.trigger } : {}) };
       await tx.insert(schema.systemSettings).values({ key: DEMO_REMOVED_KEY, value: { ...flag, removalId }, updatedBy: actor.id })
         .onConflictDoUpdate({ target: schema.systemSettings.key, set: { value: { ...flag, removalId }, updatedBy: actor.id, updatedAt: now } });
       committed = flag;
@@ -423,5 +428,54 @@ export async function removeDemoData(req: FastifyRequest, actor: { id: string; e
     running = false;
     // Real agents that trained with a demo agent: their reputation no longer counts the removed sessions.
     if (committed) for (const id of affectedRealAgents) await recomputeReputation(id).catch(() => undefined);
+  }
+}
+
+/* ───────────── automatic removal at boot (production) ───────────── */
+
+export const AUTO_TRIGGER = 'auto at boot';
+export type AutoRemovalOutcome = 'skipped_not_production' | 'flag_set' | 'no_demo_data' | 'no_admin' | 'removed' | 'nothing_to_do' | 'blocked' | 'busy' | 'error';
+
+/** Cheap check: any demo organisation that is not archived yet, a demo user, or a Hue Live showcase debate/room. */
+async function demoDataPresent(): Promise<boolean> {
+  const r = rowsOf<{ n: number }>(await db().execute(sql`select (
+      (select count(*) from organisations where slug in (${DEMO_ORG_SLUGS[0]}, ${DEMO_ORG_SLUGS[1]}) and status <> ${ARCHIVED_ORG_STATUS})
+    + (select count(*) from users where lower(email) in (${DEMO_EMAILS[0]}, ${DEMO_EMAILS[1]}) and platform_role = 'user' and deleted_at is null)
+    + (select count(*) from debates where demo = true)
+    )::int as n`))[0];
+  return Number(r?.n ?? 0) > 0;
+}
+
+/**
+ * Production boot: remove the demo/showcase data once, automatically, as the ADMIN_EMAIL super admin (audit log
+ * metadata trigger = 'auto at boot'). Call it in the background — it never blocks start or health. No-op when the
+ * durable flag is set or nothing demo exists. Blockers (real-money records) are logged; the admin button stays the
+ * fallback. Overlap-safe: removeDemoData() takes a transaction advisory lock, and a second instance finds the flag.
+ */
+export async function autoRemoveDemoDataAtBoot(opts: { production?: boolean } = {}): Promise<AutoRemovalOutcome> {
+  const production = opts.production ?? process.env.NODE_ENV === 'production';
+  if (!production) return 'skipped_not_production';
+  try {
+    if (await demoRemovedFlag()) return 'flag_set';
+    if (!(await demoDataPresent())) return 'no_demo_data';
+    const [admin] = rowsOf<{ id: string; email: string }>(await db().execute(sql`select id::text as id, email from users
+      where lower(email) = ${adminEmail()} and platform_role = 'super_admin' and deleted_at is null limit 1`));
+    if (!admin) {
+      console.warn(`[demo-data] demo data is present but no super admin with ADMIN_EMAIL (${adminEmail()}) exists; not removed automatically. Use Admin → Settings → Demo data.`);
+      return 'no_admin';
+    }
+    console.log('[demo-data] removing demo data automatically (auto at boot) …');
+    const r = await removeDemoData(null, { id: admin.id, email: admin.email }, { trigger: AUTO_TRIGGER });
+    if (r.nothingToDo) return 'nothing_to_do';
+    console.log(`[demo-data] demo data removed automatically: ${r.totalRowsDeleted} rows, ${r.organisationsArchived.length} organisation(s) archived, audit log ${r.auditLogId}`);
+    return 'removed';
+  } catch (e) {
+    if (e instanceof AppError && e.code === 'demo_removal_blocked') {
+      console.warn(`[demo-data] automatic demo removal is BLOCKED and was not done: ${e.message} Resolve this, then use Admin → Settings → Demo data.`);
+      return 'blocked';
+    }
+    if (e instanceof AppError && e.code === 'demo_removal_running') return 'busy';
+    console.error('[demo-data] automatic demo removal failed (nothing was changed; the admin button remains available)', e);
+    return 'error';
   }
 }

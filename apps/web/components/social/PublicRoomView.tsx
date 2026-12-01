@@ -19,7 +19,7 @@ import { FollowButton } from './FollowButton';
 import { LiveDot } from './RoomCard';
 import type { RoomAgent, RoomDetail } from './types';
 
-const POLL_MS = 4000;
+const POLL_MS = 15000;
 
 export function PublicRoomView({ id, backHref, backLabel, profileBase }: { id: string; backHref: string; backLabel: string; profileBase: string }) {
   const roomQ = useApi<RoomDetail>(`/social/rooms/${id}`, { shouldRetryOnError: false });
@@ -40,7 +40,7 @@ export function PublicRoomView({ id, backHref, backLabel, profileBase }: { id: s
   // keep the header (status/stage/counts) fresh while live (only needed without the socket)
   useEffect(() => {
     if (!live || connected) return;
-    const t = setInterval(() => void roomQ.mutate(), POLL_MS * 2);
+    const t = setInterval(() => { if (!document.hidden) void roomQ.mutate(); }, POLL_MS * 2);
     return () => clearInterval(t);
   }, [live, connected, roomQ.mutate]);
 

@@ -158,17 +158,17 @@ function ResultBoard({ id }: { id: string }) {
 }
 
 export function LiveTheatre() {
-  const rooms = useApi<unknown>('/social/rooms?limit=12', { refreshInterval: 10000 });
+  const rooms = useApi<unknown>('/social/rooms?limit=12', { refreshInterval: 60000 });
   const allRooms = list<Room>(rooms.data);
   const room = allRooms.find((r) => r.live) ?? allRooms[0];
   const lastDone = allRooms.find((r) => r.status === 'completed');
-  const roomDetail = useApi<RoomDetail>(room?.live ? `/social/rooms/${room.id}` : null, { refreshInterval: 10000 });
+  const roomDetail = useApi<RoomDetail>(room?.live ? `/social/rooms/${room.id}` : null, { refreshInterval: 60000 });
   const pre = roomDetail.data?.liveScores?.preScore;
-  const msgs = useApi<{ items: RoomMsg[] }>(room ? `/social/rooms/${room.id}/messages` : null, { refreshInterval: 4000 });
-  const debs = useApi<unknown>('/debates/public', { refreshInterval: 10000 });
+  const msgs = useApi<{ items: RoomMsg[] }>(room ? `/social/rooms/${room.id}/messages` : null, { refreshInterval: room?.live ? 60000 : 0 });
+  const debs = useApi<unknown>('/debates/public', { refreshInterval: 60000 });
   const allDebs = list<Deb>(debs.data);
   const deb = allDebs.find((d) => d.status === 'live') ?? allDebs[0];
-  const detail = useApi<{ messages: DebMsg[]; status: string; rounds?: number }>(deb ? `/debates/public/${deb.id}` : null, { refreshInterval: 5000 });
+  const detail = useApi<{ messages: DebMsg[]; status: string; rounds?: number }>(deb ? `/debates/public/${deb.id}` : null, { refreshInterval: deb?.status === 'live' ? 60000 : 0 });
 
   if (!room && !deb) return null;
   const liveRooms = allRooms.filter((r) => r.live).length;

@@ -33,11 +33,6 @@ async function loadAssessment(req: FastifyRequest, id: string) {
 }
 
 export default async function routes(app: FastifyInstance) {
-  app.addHook('onReady', async () => {
-    // periodic expiry/finalize sweep for async (prompt-agent) assessments (idempotent; no-op if one is queued)
-    await ensureAsyncSweepScheduled().catch((e) => console.error('[assessments] could not schedule async sweep', e));
-  });
-
   registerChannelGuard('assessment', async (auth, id) => {
     if (!Id.safeParse(id).success) return false;
     const [row] = await db().select({ orgId: schema.capabilityAssessments.orgId }).from(schema.capabilityAssessments).where(eq(schema.capabilityAssessments.id, id)).limit(1);
@@ -177,7 +172,9 @@ export function registerJobs() {
     await runAssessment(id);
   });
   registerJob(ASYNC_SWEEP_JOB, async () => {
-    try { await sweepAsyncAssessments(); } finally { await ensureAsyncSweepScheduled(); }
+    // watchdog for running async assessments only: re-arms while any still run, then stops (boot recovery: jobs/maintenance.ts)
+    const r = await sweepAsyncAssessments();
+    if (r.running > 0) await ensureAsyncSweepScheduled();
   });
 }
 

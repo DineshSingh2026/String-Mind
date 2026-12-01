@@ -18,7 +18,7 @@ import {
   PROMPT_METHOD, buildConnectPrompt, connectionStatusView, expireOpenTasks, freshClaim, openTaskStats, pingInboxAgent, promptConfig, publishConnectionState,
 } from '../../lib/agent-inbox.js';
 import {
-  ConnectionSchema, DEFAULT_PERMISSIONS, PermissionsSchema, ProfileFields, adapterHttpError, agentView, ensureHealthCheckScheduled,
+  ConnectionSchema, DEFAULT_PERMISSIONS, PermissionsSchema, ProfileFields, adapterHttpError, agentView,
   getProviderById, getProviderBySlug, healthCheckAll, newAgentSlug, prepareConnection, revokePromptConnection, runHealthCheck, validateKnowledgeSources,
 } from './service.js';
 
@@ -90,11 +90,6 @@ async function hasCompletedAssessment(agentId: string) {
 }
 
 export default async function routes(app: FastifyInstance) {
-  app.addHook('onReady', async () => {
-    // schedule the periodic health check (idempotent; no-op if one is queued)
-    await ensureHealthCheckScheduled().catch((e) => console.error('[agents] could not schedule health check', e));
-  });
-
   app.get('/providers', async () => {
     const rows = await db().select().from(schema.agentProviders).orderBy(schema.agentProviders.createdAt);
     return rows.filter((p) => p.status !== 'disabled').map((p) => ({
@@ -407,5 +402,6 @@ export default async function routes(app: FastifyInstance) {
 
 /** Register background job handlers for this module (called once at startup). */
 export function registerJobs() {
+  // periodic polling is switched off by the job policy (jobs/queue.ts); the handler stays so a leftover row is recognised
   registerJob('agents.health_check', async () => { await healthCheckAll(); });
 }

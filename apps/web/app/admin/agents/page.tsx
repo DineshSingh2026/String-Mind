@@ -102,7 +102,7 @@ interface Overview {
 }
 
 function AgentDrawer({ agent, onClose, onAct }: { agent: Row | null; onClose: () => void; onAct: (a: Act) => void }) {
-  const ev = useApi<Overview>(agent ? `/agents/${agent.id}/evaluation` : null, { shouldRetryOnError: false, refreshInterval: 15000 });
+  const ev = useApi<Overview>(agent ? `/agents/${agent.id}/evaluation` : null, { shouldRetryOnError: false, refreshInterval: (d) => (d?.current && ACTIVE_EVAL.includes(d.current.status) ? 15000 : 60000) });
   const { busy, run } = useAdminMutation(agent ? `/agents/${agent.id}/evaluation` : '/agents/', '/admin/evaluations');
   const o = ev.data;
   const running = !!o?.current && ACTIVE_EVAL.includes(o.current.status);

@@ -14,7 +14,7 @@ import type { FastifyInstance } from 'fastify';
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../../db/client.js';
-import { enqueue, registerJob } from '../../jobs/queue.js';
+import { registerJob } from '../../jobs/queue.js';
 import { audit } from '../../lib/audit.js';
 import { requireAdmin, requireAuth, requirePerm } from '../../lib/auth.js';
 import { conflict, notFound, unprocessable } from '../../lib/errors.js';
@@ -26,7 +26,6 @@ import {
 } from './service.js';
 
 export const CERT_SWEEP_JOB = 'certification.sweep';
-const DAY_MS = 24 * 3600_000;
 
 type CertRow = typeof schema.agentCertifications.$inferSelect;
 
@@ -90,10 +89,6 @@ async function agentOverview(agent: typeof schema.agents.$inferSelect) {
 }
 
 export default async function routes(app: FastifyInstance) {
-  app.addHook('onReady', async () => {
-    await ensureSweepScheduled().catch((e) => console.error('[certification] could not schedule sweep', e));
-  });
-
   app.get('/rules', async () => ({ rules: CERTIFICATION_RULES }));
 
   app.get('/', async (req) => {
@@ -165,20 +160,11 @@ export default async function routes(app: FastifyInstance) {
 
 /* ───────────── jobs ───────────── */
 
-async function ensureSweepScheduled() {
-  const [q] = await db().select({ id: schema.jobs.id }).from(schema.jobs)
-    .where(and(eq(schema.jobs.type, CERT_SWEEP_JOB), inArray(schema.jobs.status, ['queued', 'running']))).limit(1);
-  // first run shortly after boot (catches expiries missed while the server was down), then daily
-  if (!q) await enqueue(CERT_SWEEP_JOB, {}, { delayMs: 5 * 60_000, maxAttempts: 1 });
-}
-
+/**
+ * The daily expiry sweep is switched off by the job policy (jobs/queue.ts): reads already ignore expired certifications
+ * (activeCertifications / validity checks), and jobs/maintenance.ts runs sweepCertifications() once at boot to settle
+ * stored statuses. The handler stays registered so a leftover row is recognised (the queue drops it without running).
+ */
 export function registerJobs() {
-  registerJob(CERT_SWEEP_JOB, async () => {
-    try {
-      await sweepCertifications();
-      await db().delete(schema.jobs).where(and(eq(schema.jobs.type, CERT_SWEEP_JOB), inArray(schema.jobs.status, ['completed', 'failed'])));
-    } finally {
-      await enqueue(CERT_SWEEP_JOB, {}, { delayMs: DAY_MS, maxAttempts: 1 });
-    }
-  });
+  registerJob(CERT_SWEEP_JOB, async () => { await sweepCertifications(); });
 }

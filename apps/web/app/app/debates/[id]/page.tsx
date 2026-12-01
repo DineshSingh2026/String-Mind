@@ -45,7 +45,7 @@ export default function DebateRoomPage() {
   /* polling fallback while the socket is down */
   useEffect(() => {
     if (connected || !active) return;
-    const t = setInterval(() => void q.mutate(), 5000);
+    const t = setInterval(() => { if (!document.hidden) void q.mutate(); }, 5000);
     return () => clearInterval(t);
   }, [connected, active, q]);
 

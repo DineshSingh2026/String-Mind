@@ -15,7 +15,7 @@ import { notFound, unprocessable } from '../../lib/errors.js';
 import { PageQuery, offset, parse } from '../../lib/http.js';
 import { enqueue, registerJob } from '../../jobs/queue.js';
 import {
-  HIVE_LEARN_JOB, HIVE_SWEEP_JOB, HiveSettings, ensureHiveSweepScheduled, enqueueHiveLearning, getHiveSettings, hiveModelInfo, hiveStatus,
+  HIVE_LEARN_JOB, HIVE_SWEEP_JOB, HiveSettings, enqueueHiveLearning, getHiveSettings, hiveModelInfo, hiveStatus,
   loadPublicTranscript, runHiveLearning, saveHiveSettings, sweepHiveLearning, todayRunStats, todaySpendCents, utcDayStart,
 } from './service.js';
 import { deleteVerdict, listVerdicts, recordVerdict } from './verdicts.js';
@@ -55,10 +55,6 @@ async function decorateLessons(rows: LessonRow[]) {
 }
 
 export default async function routes(app: FastifyInstance) {
-  app.addHook('onReady', async () => {
-    await ensureHiveSweepScheduled().catch((e) => console.error('[hive] could not schedule learning sweep', e));
-  });
-
   /* ───── verdicts ───── */
   app.post('/verdicts', async (req, reply) => {
     const a = requirePerm(req, 'knowledge.write');
@@ -175,9 +171,9 @@ export function registerJobs() {
     if (!z.string().uuid().safeParse(sourceId).success) throw new Error('hive.learn requires a sourceId');
     await runHiveLearning(sourceType, sourceId, { retry: payload.retry === true });
   });
-  registerJob(HIVE_SWEEP_JOB, async () => {
-    try { await sweepHiveLearning(); } finally { await ensureHiveSweepScheduled(); }
-  });
+  // periodic sweep retired by the job policy (jobs/queue.ts): learning is queued when a room/debate finishes.
+  // The handler stays so a leftover row is recognised; it runs one pass and never reschedules.
+  registerJob(HIVE_SWEEP_JOB, async () => { await sweepHiveLearning(); });
 }
 
 export { enqueueHiveLearning };

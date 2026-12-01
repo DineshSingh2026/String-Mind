@@ -19,20 +19,53 @@ const inFlight = new Set<string>();
 const MAX_CONCURRENCY = 4;
 
 /**
- * Admin pause for ALL background jobs (system setting `jobs.paused`). While paused, nothing is claimed: jobs keep
- * queueing and run after a resume. With no saved setting, production starts paused (owner decision, 2026-11-30) unless
- * JOBS_PAUSED=false; other environments run. Read at most every 5 s.
+ * Admin emergency pause for background jobs (system setting `jobs.paused`). While paused, nothing is claimed except the
+ * exempt types below: jobs keep queueing and run after a resume. Jobs RUN by default (owner decision 2026-12-01: real
+ * customers must never be blocked); JOBS_PAUSED=true in the environment pauses when no setting is saved. Read at most
+ * every 5 s. A saved setting from the old "production starts paused" era is cleared once by the jobs-policy migration
+ * (jobs/maintenance.ts).
  */
 export const JOBS_PAUSED_KEY = 'jobs.paused';
 /** Paid master courses keep running while everything else is paused (scoring, step delivery, expiry, refunds). */
 export const PAUSE_EXEMPT_PREFIX = 'master_course.';
-/**
- * Owner-started work that also keeps running while paused: a self-improvement cycle the owner started (its steps,
- * grading and deadline sweep). The scheduler that STARTS cycles by itself (self_improve.tick) stays paused.
- */
+/** Owner-started work that also keeps running while paused: a self-improvement cycle the owner started (its steps, grading and deadline sweep). */
 export const PAUSE_EXEMPT_TYPES = ['self_improve.step', 'self_improve.grade', 'self_improve.sweep'] as const;
 export const isPauseExempt = (type: string) => type.startsWith(PAUSE_EXEMPT_PREFIX) || (PAUSE_EXEMPT_TYPES as readonly string[]).includes(type);
-const defaultPaused = () => (process.env.JOBS_PAUSED === 'true' ? true : process.env.JOBS_PAUSED === 'false' ? false : config.isProd);
+const defaultPaused = () => process.env.JOBS_PAUSED === 'true';
+
+/**
+ * Job policy (owner decision 2026-12-01, version 2): no background "batch" activity — nothing runs by itself on a timer,
+ * roams data or grows tables. Only work a user/admin starts (and its necessary follow-ups) is queued. These periodic,
+ * self-rescheduling types are switched off: enqueueing one is a logged no-op, queued rows are deleted at boot
+ * (jobs/maintenance.ts) and a row that still reaches the worker (e.g. queued by an older instance during a rolling
+ * deploy) is dropped without running.
+ *   agents.health_check   polled every connected agent every 10 min → health is checked on demand (Test connection, use)
+ *   social.room_activity  30 s poll for follower notifications → sent when a public training run finishes
+ *   social.badges_sweep   periodic badge recompute → refreshed when a training/review/debate/certification changes, and on profile view
+ *   hive.sweep            re-queued hive learning on a timer → learning is queued when a room/debate finishes
+ *   hive_live.tick        Hue Live showcase stream (demo activity)
+ *   self_improve.tick     scheduled self-improvement cycles → owners start cycles themselves
+ *   certification.sweep   daily expiry sweep → expiry is applied when certifications are read; one pass at boot
+ *   onchain.tick          on-chain worker, unless ONCHAIN_ENABLED=true (then it is the payment gateway and must run)
+ */
+export const JOBS_POLICY_VERSION = 2;
+export const RETIRED_JOB_TYPES = [
+  'agents.health_check', 'social.room_activity', 'social.badges_sweep', 'hive.sweep', 'hive_live.tick', 'self_improve.tick', 'certification.sweep',
+] as const;
+export function disabledJobTypes(): string[] {
+  return [...RETIRED_JOB_TYPES, ...(config.ONCHAIN_ENABLED ? [] : ['onchain.tick'])];
+}
+export const isJobTypeDisabled = (type: string) => disabledJobTypes().includes(type);
+const noopLogged = new Map<string, number>();
+function logDisabled(type: string) {
+  const last = noopLogged.get(type) ?? 0;
+  if (Date.now() - last < 10 * 60_000) return; // at most one line per type per 10 min
+  noopLogged.set(type, Date.now());
+  if (!config.isTest) console.warn(`[jobs] '${type}' is switched off by the job policy (no periodic background activity); not queued`);
+}
+/** Job types that have a registered handler in this process. */
+export const registeredJobTypes = () => [...handlers.keys()];
+
 let pauseCache: { at: number; paused: boolean; source: 'setting' | 'default' } | null = null;
 export async function jobsPauseState(fresh = false): Promise<{ paused: boolean; source: 'setting' | 'default' }> {
   const view = () => ({ paused: pauseCache!.paused, source: pauseCache!.source });
@@ -55,7 +88,9 @@ export function registerJob(type: string, handler: Handler) {
   handlers.set(type, handler);
 }
 
+/** Queue a job. Returns null (and queues nothing) when the job policy switched the type off. */
 export async function enqueue(type: string, payload: Record<string, unknown>, opts: { delayMs?: number; maxAttempts?: number } = {}) {
+  if (isJobTypeDisabled(type)) { logDisabled(type); return null; }
   const [job] = await db().insert(schema.jobs).values({
     type, payload, runAt: new Date(Date.now() + (opts.delayMs ?? 0)), maxAttempts: opts.maxAttempts ?? 3,
   }).returning();
@@ -81,6 +116,12 @@ async function claim(onlyExempt = false) {
 }
 
 async function runOne(job: typeof schema.jobs.$inferSelect) {
+  if (isJobTypeDisabled(job.type)) {
+    // queued by an older instance (rolling deploy) or before the policy: drop it without running
+    await db().delete(schema.jobs).where(eq(schema.jobs.id, job.id)).catch(() => undefined);
+    logDisabled(job.type);
+    return;
+  }
   const h = handlers.get(job.type);
   inFlight.add(job.id);
   try {

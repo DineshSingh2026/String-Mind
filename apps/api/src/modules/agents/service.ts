@@ -15,7 +15,6 @@ import { slugify } from '../../lib/http.js';
 import { assertSafeUrlForSave } from '../../lib/net-guard.js';
 import { notify } from '../../lib/notify.js';
 import { emitEvent } from '../../lib/webhooks.js';
-import { enqueue } from '../../jobs/queue.js';
 
 export type Agent = typeof schema.agents.$inferSelect;
 export type Provider = typeof schema.agentProviders.$inferSelect;
@@ -230,33 +229,23 @@ export async function runHealthCheck(agentId: string, opts: { source: 'manual' |
       `Hue Mind could not reach ${agent.name}: ${result.error ?? 'unknown error'}. Check the agent's connection settings.`, `/app/agents/${agentId}`);
     await emitEvent(agent.orgId, 'agent.health_failed', { agentId, name: agent.name, error: result.error ?? null, kind: result.kind ?? null });
   }
-  if (result.ok) await ensureHealthCheckScheduled();
   return result;
 }
 
-export const HEALTH_INTERVAL_MS = 10 * 60_000;
-
-/** Enqueue the next `agents.health_check` run unless one is already queued. */
-export async function ensureHealthCheckScheduled() {
-  const [q] = await db().select({ id: schema.jobs.id }).from(schema.jobs)
-    .where(and(eq(schema.jobs.type, 'agents.health_check'), eq(schema.jobs.status, 'queued'))).limit(1);
-  if (!q) await enqueue('agents.health_check', {}, { delayMs: HEALTH_INTERVAL_MS, maxAttempts: 1 });
-}
-
-/** Scheduled job body: checks every active, connected agent (bounded concurrency), then reschedules. */
+/**
+ * Checks every active, connected agent (bounded concurrency). The periodic `agents.health_check` job that called this
+ * every 10 minutes is switched off by the job policy (jobs/queue.ts): health is checked on demand — when the owner tests
+ * the connection, when the agent connects or is used. Kept for an explicit admin/ops call; it never reschedules itself.
+ */
 export async function healthCheckAll() {
-  try {
-    const rows = await db().select({ id: schema.agents.id }).from(schema.agents)
-      .innerJoin(schema.agentConnections, eq(schema.agentConnections.agentId, schema.agents.id))
-      .where(and(eq(schema.agents.status, 'active'), isNull(schema.agents.deletedAt), sql`${schema.agentConnections.status} <> 'disconnected'`));
-    const ids = rows.map((r) => r.id);
-    const CONCURRENCY = 4;
-    for (let i = 0; i < ids.length; i += CONCURRENCY) {
-      await Promise.all(ids.slice(i, i + CONCURRENCY).map((id) => runHealthCheck(id, { source: 'scheduled' })
-        .catch((e) => console.error(`[agents] health check ${id} crashed: ${e instanceof Error ? e.message : e}`))));
-    }
-  } finally {
-    await ensureHealthCheckScheduled();
+  const rows = await db().select({ id: schema.agents.id }).from(schema.agents)
+    .innerJoin(schema.agentConnections, eq(schema.agentConnections.agentId, schema.agents.id))
+    .where(and(eq(schema.agents.status, 'active'), isNull(schema.agents.deletedAt), sql`${schema.agentConnections.status} <> 'disconnected'`));
+  const ids = rows.map((r) => r.id);
+  const CONCURRENCY = 4;
+  for (let i = 0; i < ids.length; i += CONCURRENCY) {
+    await Promise.all(ids.slice(i, i + CONCURRENCY).map((id) => runHealthCheck(id, { source: 'scheduled' })
+      .catch((e) => console.error(`[agents] health check ${id} crashed: ${e instanceof Error ? e.message : e}`))));
   }
 }
 

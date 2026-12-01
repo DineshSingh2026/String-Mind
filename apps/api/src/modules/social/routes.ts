@@ -11,8 +11,9 @@
  *                     GET    /social/rooms/:id/messages?after=ISO       viewer-safe transcript (no auth; public + visible only)
  *                     PATCH  /social/rooms/:id/visibility               { visibility } — participant org + training.participate
  *
- * Jobs: `social.room_activity` (notify followers about new messages in public rooms; cursor in the payload) and
- * `social.badges_sweep` (refresh badges for agents with recent activity, full sweep every ~hour).
+ * No periodic jobs (job policy, jobs/queue.ts): follower notifications are sent when a public training run finishes
+ * (notifyRoomActivity) and badges are refreshed on change and on profile view. `social.room_activity` /
+ * `social.badges_sweep` handlers remain only so leftover rows are recognised.
  * Private sessions are never readable here; `moderation = 'removed'` hides a room completely.
  */
 import type { FastifyInstance } from 'fastify';
@@ -24,11 +25,12 @@ import { requireAuth, requirePerm } from '../../lib/auth.js';
 import { audit } from '../../lib/audit.js';
 import { badRequest, notFound } from '../../lib/errors.js';
 import { PageQuery, offset, parse } from '../../lib/http.js';
-import { enqueue, registerJob } from '../../jobs/queue.js';
+import { registerJob } from '../../jobs/queue.js';
+import { enqueueHiveLearning } from '../hive-learning/service.js';
 import { publish } from '../../ws/hub.js';
 import { publicAgentWhere } from '../marketplace/cards.js';
 import {
-  agentsForFullSweep, agentsWithActivitySince, badgeStats, confirmCountForAgent, processRoomActivity, pruneOwnJobs, refreshBadges,
+  agentsForFullSweep, agentsWithActivitySince, badgeStats, confirmCountForAgent, processRoomActivity, refreshBadges,
 } from './service.js';
 
 export const ROOM_ACTIVITY_JOB = 'social.room_activity';
@@ -146,10 +148,6 @@ async function resolveFollowTarget(targetType: string, targetId: string, userId:
 /* ───────────── routes ───────────── */
 
 export default async function routes(app: FastifyInstance) {
-  app.addHook('onReady', async () => {
-    await ensureScheduled().catch((e) => console.error('[social] could not schedule jobs', e));
-  });
-
   /* ───── public profile extras ───── */
   app.get('/agents/:slug/profile-extras', async (req) => {
     const { slug } = parse(z.object({ slug: z.string().min(1).max(200) }), req.params);
@@ -159,6 +157,7 @@ export default async function routes(app: FastifyInstance) {
     if (!agent) throw notFound('Agent');
     const a = agent.a;
     const S = schema;
+    await refreshBadgesOnView(a.id);
 
     const [badgeRows, stats, artefacts, artefactTotal, hive, rooms, records, followers] = await Promise.all([
       db().select().from(S.agentBadges).where(eq(S.agentBadges.agentId, a.id)),
@@ -345,22 +344,38 @@ export default async function routes(app: FastifyInstance) {
       .where(eq(schema.trainingSessions.id, s.id)).returning({ id: schema.trainingSessions.id, visibility: schema.trainingSessions.visibility });
     await audit({ action: 'training.session.visibility', targetType: 'training_session', targetId: s.id, metadata: { from: s.visibility, to: body.visibility } }, req);
     publish(`session:${s.id}`, 'visibility', { visibility: body.visibility });
+    // a finished room made public is learned from now (the periodic hive learning sweep is switched off)
+    if (body.visibility === 'public' && s.status === 'completed' && s.moderation === 'visible') await enqueueHiveLearning('session', s.id).catch(() => undefined);
     return u;
   });
 }
 
 /* ───────────── jobs ───────────── */
 
-async function ensureJob(type: string, payload: Record<string, unknown>, delayMs: number) {
-  const [q] = await db().select({ id: schema.jobs.id }).from(schema.jobs)
-    .where(and(eq(schema.jobs.type, type), inArray(schema.jobs.status, ['queued', 'running']))).limit(1);
-  if (!q) await enqueue(type, payload, { delayMs, maxAttempts: 1 });
+/*
+ * The periodic room-activity poll (30 s) and badge sweep are switched off by the job policy (jobs/queue.ts: no
+ * background batch activity). Instead:
+ *   - follower notifications for a public room are sent when a training run of that room finishes (training job →
+ *     notifyRoomActivity), and
+ *   - badges are refreshed when the facts behind them change (training run end, review, debate close, certification)
+ *     and, at most every few minutes per agent, when a public profile is viewed.
+ * The handlers below stay registered so leftover rows are recognised; the queue drops them without running.
+ */
+
+/** Followers of a public room (and of its speaking agents) hear about new messages since `since`. Never throws. */
+export async function notifyRoomActivity(sessionId: string, since: Date): Promise<void> {
+  await processRoomActivity(since, { sessionId }).catch((e) => console.error(`[social] room activity for ${sessionId} failed: ${e instanceof Error ? e.message : e}`));
 }
 
-export async function ensureScheduled() {
-  const now = new Date().toISOString();
-  await ensureJob(ROOM_ACTIVITY_JOB, { since: now }, ROOM_ACTIVITY_INTERVAL_MS);
-  await ensureJob(BADGES_SWEEP_JOB, { since: now, run: 0 }, BADGES_SWEEP_INTERVAL_MS);
+const badgeViewRefresh = new Map<string, number>();
+const BADGE_VIEW_REFRESH_MS = 5 * 60_000;
+/** On-demand badge refresh for a profile view, at most once per agent every 5 minutes (in-process). */
+async function refreshBadgesOnView(agentId: string) {
+  const last = badgeViewRefresh.get(agentId) ?? 0;
+  if (Date.now() - last < BADGE_VIEW_REFRESH_MS) return;
+  badgeViewRefresh.set(agentId, Date.now());
+  if (badgeViewRefresh.size > 5000) badgeViewRefresh.clear();
+  await refreshBadges(agentId).catch((e) => console.error(`[social] refreshBadges ${agentId} failed: ${e instanceof Error ? e.message : e}`));
 }
 
 function parseSince(v: unknown, fallbackMs: number) {
@@ -376,23 +391,9 @@ export async function runBadgeSweep(since: Date, full: boolean) {
 }
 
 export function registerJobs() {
-  registerJob(ROOM_ACTIVITY_JOB, async (payload) => {
-    const since = parseSince(payload.since, ROOM_ACTIVITY_INTERVAL_MS);
-    let next = since;
-    try {
-      next = await processRoomActivity(since);
-    } finally {
-      await enqueue(ROOM_ACTIVITY_JOB, { since: next.toISOString() }, { delayMs: ROOM_ACTIVITY_INTERVAL_MS, maxAttempts: 1 });
-    }
-  });
+  registerJob(ROOM_ACTIVITY_JOB, async (payload) => { await processRoomActivity(parseSince(payload.since, ROOM_ACTIVITY_INTERVAL_MS)); });
   registerJob(BADGES_SWEEP_JOB, async (payload) => {
-    const startedAt = new Date();
     const run = Number(payload.run ?? 0) || 0;
-    try {
-      await runBadgeSweep(parseSince(payload.since, BADGES_SWEEP_INTERVAL_MS), run % FULL_SWEEP_EVERY === 0);
-      await pruneOwnJobs([ROOM_ACTIVITY_JOB, BADGES_SWEEP_JOB]);
-    } finally {
-      await enqueue(BADGES_SWEEP_JOB, { since: startedAt.toISOString(), run: run + 1 }, { delayMs: BADGES_SWEEP_INTERVAL_MS, maxAttempts: 1 });
-    }
+    await runBadgeSweep(parseSince(payload.since, BADGES_SWEEP_INTERVAL_MS), run % FULL_SWEEP_EVERY === 0);
   });
 }

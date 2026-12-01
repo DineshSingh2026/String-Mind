@@ -1,5 +1,5 @@
 'use client';
-/** Live ops: everything in flight right now (GET /admin/live, every 10 s) plus queue health (GET /admin/system-health). */
+/** Live ops: everything in flight right now (GET /admin/live, every 60 s) plus queue health (GET /admin/system-health). */
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { Activity, Gauge, GraduationCap, Radio, ServerCog, Swords } from 'lucide-react';
@@ -20,7 +20,7 @@ const stageLabel = (k: string) => STAGES.find((s) => s.key === k)?.label ?? huma
 const mins = (s: number) => (s < 90 ? `${s}s` : s < 5400 ? `${Math.round(s / 60)}m` : `${(s / 3600).toFixed(1)}h`);
 
 export default function LiveOpsPage() {
-  const live = useLive(10000);
+  const live = useLive(60000);
   const health = useAdminHealth();
   const cc = useCommandCenter();
   const hj = (health.data as Health | undefined)?.jobs;
@@ -40,9 +40,9 @@ export default function LiveOpsPage() {
   return (
     <div className="adm-stack">
       <AdminHeader eyebrow="Home" title="Live ops"
-        description="Everything happening on the platform this minute: sessions, evaluations, debates, jobs and the latest events. Refreshes every 10 seconds."
+        description="Everything happening on the platform this minute: sessions, evaluations, debates, jobs and the latest events. Refreshes every minute."
         live={d ? (d.sessions.count > 0 ? { label: `Live · ${d.sessions.count} ${d.sessions.count === 1 ? 'session' : 'sessions'}` } : { label: 'Quiet · nothing on air', quiet: true }) : null}
-        meta={d ? <span className="inline-flex items-center gap-2 text-fg-subtle"><CountdownRing every={10} stamp={d.generatedAt} />Updated <When at={d.generatedAt} /> · next refresh in 10s</span> : undefined} />
+        meta={d ? <span className="inline-flex items-center gap-2 text-fg-subtle"><CountdownRing every={60} stamp={d.generatedAt} />Updated <When at={d.generatedAt} /> · next refresh in 1 min</span> : undefined} />
       {live.error && <AdminError error={live.error} onRetry={() => void live.mutate()} />}
 
       <section className="v2-card overflow-hidden rounded-[22px] p-1.5 sm:p-2" aria-label="Live counts">

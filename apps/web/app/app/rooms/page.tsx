@@ -8,7 +8,7 @@ import { Block, PageStagger, StageButton } from '@/components/app/train/kit';
 
 export default function AppRoomsPage() {
   /* same key as the list's first page: one request feeds the header and the grid */
-  const q = useApi<RoomList>('/social/rooms?status=all&pageSize=12', { refreshInterval: 15000 });
+  const q = useApi<RoomList>('/social/rooms?status=all&pageSize=12', { refreshInterval: 60000 });
   const items = q.data?.items ?? [];
   const watching = items.reduce((n, r) => n + (r.followers ?? 0), 0);
   const messages = items.filter((r) => r.live).reduce((n, r) => n + (r.messageCount ?? 0), 0);

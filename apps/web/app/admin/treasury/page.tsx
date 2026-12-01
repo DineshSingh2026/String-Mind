@@ -30,13 +30,13 @@ const ENV_KEY: Record<string, string> = { MID: 'ONCHAIN_TREASURY_ADDRESS', ADMIN
 
 export default function TreasuryPage() {
   const toast = useToast();
-  const ov = useApi<Overview>('/onchain/admin/overview', { refreshInterval: 20000 });
+  const ov = useApi<Overview>('/onchain/admin/overview', { refreshInterval: 60000 });
   const enabled = ov.data?.enabled === true;
-  const pending = useApi<{ items: Wd[] }>(enabled ? '/onchain/admin/withdrawals?status=pending' : null, { refreshInterval: 20000 });
-  const processing = useApi<{ items: Wd[] }>(enabled ? '/onchain/admin/withdrawals?status=processing' : null, { refreshInterval: 20000 });
-  const failedDeps = useApi<{ items: Dep[] }>(enabled ? '/onchain/admin/deposits?status=failed' : null, { refreshInterval: 30000 });
-  const fees = useApi<{ items: Fee[] }>(enabled ? '/onchain/admin/settlements?limit=20' : null, { refreshInterval: 20000 });
-  const issues = useApi<{ items: Issue[] }>(enabled ? '/onchain/admin/issues' : null, { refreshInterval: 30000 });
+  const pending = useApi<{ items: Wd[] }>(enabled ? '/onchain/admin/withdrawals?status=pending' : null, { refreshInterval: 60000 });
+  const processing = useApi<{ items: Wd[] }>(enabled ? '/onchain/admin/withdrawals?status=processing' : null, { refreshInterval: 60000 });
+  const failedDeps = useApi<{ items: Dep[] }>(enabled ? '/onchain/admin/deposits?status=failed' : null, { refreshInterval: 60000 });
+  const fees = useApi<{ items: Fee[] }>(enabled ? '/onchain/admin/settlements?limit=20' : null, { refreshInterval: 60000 });
+  const issues = useApi<{ items: Issue[] }>(enabled ? '/onchain/admin/issues' : null, { refreshInterval: 60000 });
   const [busy, setBusy] = useState<string | null>(null);
   const [form, setForm] = useState<Settings | null>(null);
   const [ask, setAsk] = useState<{ kind: 'decline' | 'resolve'; id: string; text: string } | null>(null);

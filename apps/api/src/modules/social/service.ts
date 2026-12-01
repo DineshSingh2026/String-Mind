@@ -178,7 +178,7 @@ export async function agentsForFullSweep(): Promise<string[]> {
  * Room activity: notify followers about new messages in PUBLIC, visible training sessions created after `since`.
  * Returns the newest message timestamp processed (the next cursor).
  */
-export async function processRoomActivity(since: Date): Promise<Date> {
+export async function processRoomActivity(since: Date, opts: { sessionId?: string } = {}): Promise<Date> {
   const S = schema;
   const rows = await db().select({
     id: S.trainingMessages.id, sessionId: S.trainingMessages.sessionId, senderAgentId: S.trainingMessages.senderAgentId,
@@ -187,6 +187,7 @@ export async function processRoomActivity(since: Date): Promise<Date> {
     .innerJoin(S.trainingSessions, eq(S.trainingSessions.id, S.trainingMessages.sessionId))
     .where(and(
       sql`${S.trainingMessages.createdAt} > ${since.toISOString()}::timestamptz`,
+      ...(opts.sessionId ? [eq(S.trainingMessages.sessionId, opts.sessionId)] : []),
       eq(S.trainingSessions.visibility, 'public'), ne(S.trainingSessions.moderation, 'removed'),
     ))
     .orderBy(S.trainingMessages.createdAt).limit(1000);

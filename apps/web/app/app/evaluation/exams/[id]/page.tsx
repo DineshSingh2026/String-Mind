@@ -40,7 +40,7 @@ export default function ExamPage() {
   const { data: e, error, isLoading, mutate } = useApi<ExamView>(`/pro-exams/${id}`);
   const live = !e || LIVE.includes(e.status);
   const { connected } = useRealtime(live || e?.status === 'awaiting_judge' ? `pro-exam:${id}` : null, () => { void mutate(); });
-  useApi<ExamView>(live ? `/pro-exams/${id}` : null, { refreshInterval: connected ? 20000 : 3000, onSuccess: (d) => void mutate(d, { revalidate: false }) });
+  useApi<ExamView>(live ? `/pro-exams/${id}` : null, { refreshInterval: connected ? 60000 : 3000, onSuccess: (d) => void mutate(d, { revalidate: false }) });
 
   const act = async (what: 'cancel' | 'regrade') => {
     setBusy(what);

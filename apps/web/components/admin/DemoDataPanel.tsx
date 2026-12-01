@@ -22,7 +22,7 @@ interface Money {
   totalToIssuance: number;
 }
 interface Preview {
-  removed: { at: string; by: string | null; byEmail: string | null } | null;
+  removed: { at: string; by: string | null; byEmail: string | null; trigger?: string } | null;
   nothingToDo: boolean;
   organisations: { id: string; name: string; slug: string; status: string }[];
   users: { email: string }[];
@@ -185,7 +185,7 @@ export function DemoDataPanel() {
             <div className="flex items-start gap-3 rounded-2xl border border-success/25 bg-success/[0.04] p-4">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-success-soft" aria-hidden />
               <div className="text-[14px]">
-                <p className="font-semibold text-fg">Demo data removed on {fmtDate(removedAt)}{p.removed?.byEmail ? ` by ${p.removed.byEmail}` : ''}.</p>
+                <p className="font-semibold text-fg">Demo data removed on {fmtDate(removedAt)}{p.removed?.trigger ? ` automatically when the server started (${p.removed.trigger})` : p.removed?.byEmail ? ` by ${p.removed.byEmail}` : ''}.</p>
                 <p className="mt-1 text-fg-muted">Nothing demo is left. It will not be seeded or simulated again, even if SEED_DEMO or HIVE_LIVE are still set on the server. The full summary is in the audit log (action admin.demo_data.remove).</p>
               </div>
             </div>

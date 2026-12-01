@@ -25,6 +25,8 @@ import {
 } from '../../engine/training.js';
 import { escrowTraining, getCommissionBps } from '../wallet/ledger.js';
 import { assertAgentActive } from '../owner-controls/service.js';
+import { processRoomActivity, refreshBadges } from '../social/service.js';
+import { enqueueHiveLearning } from '../hive-learning/service.js';
 
 type Agent = typeof schema.agents.$inferSelect;
 type Session = typeof schema.trainingSessions.$inferSelect;
@@ -442,9 +444,37 @@ function publicSession(s: Session) {
   return { ...rest, progress: { topicIndex: p.topicIndex ?? 0, topics: Array.isArray(p.topics) ? p.topics.length : 0, exercises: Array.isArray(p.exerciseIds) ? p.exerciseIds.length : 0 } };
 }
 
+/**
+ * Follow-ups of one training run (never throws): followers of a public room hear about its new messages; when the
+ * session has finished both agents' badges are refreshed, and a completed public room is queued for hive learning.
+ * Replaces the old periodic social sweeps and the hive learning sweep (job policy, jobs/queue.ts).
+ */
+export async function afterTrainingRun(sessionId: string, since: Date): Promise<void> {
+  try {
+    const [s] = await db().select({ visibility: schema.trainingSessions.visibility, status: schema.trainingSessions.status, moderation: schema.trainingSessions.moderation,
+      learner: schema.trainingSessions.learnerAgentId, trainer: schema.trainingSessions.trainerAgentId })
+      .from(schema.trainingSessions).where(eq(schema.trainingSessions.id, sessionId)).limit(1);
+    if (!s) return;
+    if (s.visibility === 'public') await processRoomActivity(since, { sessionId });
+    if (['completed', 'failed', 'cancelled', 'disputed'].includes(s.status)) await Promise.allSettled([refreshBadges(s.learner), refreshBadges(s.trainer)]);
+    if (s.status === 'completed' && s.visibility === 'public' && s.moderation === 'visible') await enqueueHiveLearning('session', sessionId);
+  } catch (e) {
+    console.error(`[training] follow-ups for ${sessionId} failed: ${e instanceof Error ? e.message : e}`);
+  }
+}
+
 /** Register background job handlers for this module (called once at startup). */
 export function registerJobs() {
-  registerJob(TRAINING_RUN_JOB, async (payload) => { await runTrainingSession(String(payload.sessionId)); });
+  registerJob(TRAINING_RUN_JOB, async (payload) => {
+    const sessionId = String(payload.sessionId);
+    const startedAt = new Date(Date.now() - 1000);
+    try {
+      await runTrainingSession(sessionId);
+    } finally {
+      // on-demand follow-ups of this run (replace the old periodic social sweeps): room followers and badges
+      await afterTrainingRun(sessionId, startedAt);
+    }
+  });
   registerJob(TRAINING_RETENTION_JOB, async (payload) => { await runRetentionCheck(String(payload.sessionId)); });
   registerChannelGuard('session', async (auth, id) => {
     if (auth.user.platformRole === 'admin' || auth.user.platformRole === 'super_admin') return true;

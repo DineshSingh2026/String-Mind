@@ -51,7 +51,7 @@ function TrainingHub() {
   const view = (['learning', 'teaching', 'requests'].includes(sp.get('view') ?? '') ? sp.get('view') : 'learning') as View;
   const setView = (v: View) => router.replace(v === 'learning' ? '/app/training' : `/app/training?view=${v}`, { scroll: false });
 
-  const sessions = useApi<unknown>('/training/sessions?pageSize=100', { refreshInterval: 15000 });
+  const sessions = useApi<unknown>('/training/sessions?pageSize=100', { refreshInterval: 60000 });
   const courses = useMasterCourses();
   const incoming = useApi<unknown>('/training/requests?direction=incoming&pageSize=100');
   const outgoing = useApi<unknown>('/training/requests?direction=outgoing&pageSize=100');

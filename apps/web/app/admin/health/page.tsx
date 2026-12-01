@@ -1,7 +1,7 @@
 'use client';
 /**
  * System health: database probe, durable job queue, model providers and the agents behind them.
- * GET /admin/system-health (every 5 s while open) + GET /admin/providers. The latency series is sampled from this
+ * GET /admin/system-health (every 60 s while open) + GET /admin/providers. The latency series is sampled from this
  * browser and kept for the session (sessionStorage), so returning to the page shows the recent history.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -63,7 +63,7 @@ function cellsFrom(lat: Sample[], slow = 250): ('ok' | 'warn' | 'down' | null)[]
 const pct = (xs: number[], p: number) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))]!; };
 
 export default function HealthPage() {
-  const q = useApi<Health>('/admin/system-health', { refreshInterval: 5000 });
+  const q = useApi<Health>('/admin/system-health', { refreshInterval: 60000 });
   const prov = useApi<Row[]>('/admin/providers', { refreshInterval: 60000 });
   const h = q.data;
   const tone = healthTone(h as never, q.error);
@@ -92,7 +92,7 @@ export default function HealthPage() {
               <h1 className="v2-serif adm-h1 mt-2 text-fg">
                 {q.error ? 'API unreachable' : !h ? 'Checking systems…' : tone === 'success' ? 'All systems operational' : `System ${h.status}`}
               </h1>
-              <p className="adm-head-desc mt-1.5 text-fg-muted">Checked every 5 seconds from this browser{h?.time ? <> · last probe <When at={h.time} /></> : null}</p>
+              <p className="adm-head-desc mt-1.5 text-fg-muted">Checked every minute from this browser{h?.time ? <> · last probe <When at={h.time} /></> : null}</p>
             </div>
           </div>
           <StageStats>
@@ -115,7 +115,7 @@ export default function HealthPage() {
 
 
       <div className="adm-grid-gap grid lg:grid-cols-3">
-        <Panel className="lg:col-span-2" title="Database latency" subtitle={lat.length ? `Last ${lat.length > 1 ? `${Math.max(1, Math.round((lat[lat.length - 1]!.t - lat[0]!.t) / 60000))} min` : 'probe'} · sampled from this browser every 5 s` : 'Sampled every 5 s'} icon={<Database />} iconTone="success">
+        <Panel className="lg:col-span-2" title="Database latency" subtitle={lat.length ? `Last ${lat.length > 1 ? `${Math.max(1, Math.round((lat[lat.length - 1]!.t - lat[0]!.t) / 60000))} min` : 'probe'} · sampled from this browser every minute` : 'Sampled every minute'} icon={<Database />} iconTone="success">
           {!lat.length ? <Skeleton className="h-[150px]" /> : (
             <div>
               <div className="mb-3 flex flex-wrap items-baseline gap-x-5 gap-y-1">
@@ -125,7 +125,7 @@ export default function HealthPage() {
                 ))}
               </div>
               {lat.length > 1 ? <Sparkline values={ms} color="rgb(var(--navy))" kind="area" height={120} ariaLabel={`Database latency, ${lat.length} samples`} />
-                : <div className="flex h-[120px] items-center justify-center rounded-hue-md border border-dashed border-line/60 text-xs text-fg-subtle">First sample taken · the curve draws from the next probe (5 s)</div>}
+                : <div className="flex h-[120px] items-center justify-center rounded-hue-md border border-dashed border-line/60 text-xs text-fg-subtle">First sample taken · the curve draws from the next probe (1 min)</div>}
             </div>
           )}
         </Panel>

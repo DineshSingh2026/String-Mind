@@ -1,7 +1,8 @@
 /**
  * Seeding. Core reference data is always idempotently seeded (domains, skills, providers,
  * role permissions, default commission, (dormant) token packages, platform wallets, admin user,
- * benchmark datasets). Demo data (sandbox agents etc.) only when `demo` is true; demo
+ * benchmark datasets). Demo data (sandbox agents etc.) only when `demo` is true AND not in production (demo data is for
+ * local development and tests only; production never gets it, whatever SEED_DEMO says); demo
  * agents' scores are produced by REAL assessment runs through the job queue — never inserted.
  */
 import bcrypt from 'bcryptjs';
@@ -15,7 +16,8 @@ import { demoRemovedFlag } from '../modules/demo-data/flag.js';
 
 export const PLATFORM_ORG_SLUG = 'aix-platform';
 
-export async function seed(db: DB, opts: { demo: boolean }) {
+export async function seed(db: DB, opts: { demo: boolean; production?: boolean }) {
+  const production = opts.production ?? process.env.NODE_ENV === 'production';
   // Role permissions
   for (const [role, perms] of Object.entries(ROLE_PERMISSIONS)) {
     for (const permission of perms) {
@@ -91,8 +93,9 @@ export async function seed(db: DB, opts: { demo: boolean }) {
   await seedBenchmarks(db);
   // Once the owner removed the demo data (admin → Settings → Demo data), it is never seeded again, even with SEED_DEMO=true.
   const removed = await demoRemovedFlag(db);
-  if (opts.demo && removed) console.log(`[seed] demo data was removed on ${removed.at}; SEED_DEMO is ignored`);
-  if (opts.demo && !removed) {
+  if (opts.demo && production) console.log('[seed] production: demo data is never seeded (SEED_DEMO is ignored)');
+  else if (opts.demo && removed) console.log(`[seed] demo data was removed on ${removed.at}; SEED_DEMO is ignored`);
+  if (opts.demo && !removed && !production) {
     await seedDemo(db);
     await seedDemoDebates(db);
     await seedDemoRooms(db);

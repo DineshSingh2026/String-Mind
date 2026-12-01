@@ -35,8 +35,8 @@ function Qr({ text }: { text: string }) {
 export function WalletTab({ id, canDeposit, canPayout }: { id: string; canDeposit: boolean; canPayout: boolean }) {
   const status = useApi<Status>('/onchain/status');
   const enabled = status.data?.enabled === true;
-  const wallet = useApi<WalletInfo>(enabled ? `/onchain/agents/${id}/wallet` : null, { refreshInterval: 20000 });
-  const wds = useApi<{ items: Withdrawal[] }>(enabled ? `/onchain/agents/${id}/withdrawals` : null, { refreshInterval: 20000 });
+  const wallet = useApi<WalletInfo>(enabled ? `/onchain/agents/${id}/wallet` : null, { refreshInterval: 60000 });
+  const wds = useApi<{ items: Withdrawal[] }>(enabled ? `/onchain/agents/${id}/withdrawals` : null, { refreshInterval: 60000 });
   const [sig, setSig] = useState(''); const [addr, setAddr] = useState(''); const [amount, setAmount] = useState('');
   const [msg, setMsg] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null); const [busy, setBusy] = useState<string | null>(null); const [copied, setCopied] = useState(false);
   const refresh = () => { void wallet.mutate(); void wds.mutate(); };

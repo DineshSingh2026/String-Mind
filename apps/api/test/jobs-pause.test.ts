@@ -56,7 +56,9 @@ describe('pause all background jobs', () => {
     forgetPauseState();
   });
 
-  it('owner-started self-improvement steps run while paused; the self-starting scheduler does not', async () => {
+  // The self-starting scheduler (self_improve.tick) used to stay queued while paused; job policy v2 switched it off
+  // entirely, so enqueueing it is now a no-op (covered in jobs-policy.test.ts).
+  it('owner-started self-improvement steps run while paused; the self-starting scheduler is switched off', async () => {
     const admin = await loginAdmin();
     await admin.request('PUT', '/admin/jobs/pause', { paused: true });
     forgetPauseState();
@@ -66,7 +68,7 @@ describe('pause all background jobs', () => {
     const status = async (id: string) => (await db().select({ s: schema.jobs.status }).from(schema.jobs).where(eq(schema.jobs.id, id)))[0]!.s;
     for (let i = 0; i < 50 && (await status(step!.id)) !== 'completed'; i++) await sleep(20);
     expect(await status(step!.id)).toBe('completed');
-    expect(await status(sched!.id)).toBe('queued');
+    expect(sched).toBeNull();
     await admin.request('PUT', '/admin/jobs/pause', { paused: false });
     forgetPauseState();
   });

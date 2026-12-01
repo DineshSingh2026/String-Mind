@@ -5,7 +5,7 @@
  *   POST /agents/:id/self-improve/cycles                { track }  run one cycle now
  *   GET  /agents/:id/self-improve/cycles/:cycleId       one cycle with its problems, scores and rules
  *   POST /agents/:id/self-improve/cycles/:cycleId/approve | /reject | /cancel
- * Jobs: self_improve.step, self_improve.grade, self_improve.sweep, self_improve.tick. Inbox kind: self_improve.
+ * Jobs: self_improve.step, self_improve.grade, self_improve.sweep (self_improve.tick, the scheduler, is switched off by the job policy). Inbox kind: self_improve.
  */
 import type { FastifyInstance } from 'fastify';
 import { and, eq } from 'drizzle-orm';
@@ -20,7 +20,7 @@ import { getOwnedAgent } from '../../lib/tenancy.js';
 import { onTaskAnswered } from '../../lib/agent-inbox.js';
 import { parseTrack } from './rules.js';
 import {
-  GRADE_JOB, MAX_CYCLES_PER_DAY, STEP_JOB, SWEEP_JOB, TICK_JOB, advance, cancelCycle, cycleDetail, ensureSweepScheduled, ensureTickScheduled, gradeItem,
+  GRADE_JOB, MAX_CYCLES_PER_DAY, STEP_JOB, SWEEP_JOB, TICK_JOB, advance, cancelCycle, cycleDetail, ensureSweepScheduled, gradeItem,
   onSelfImproveTaskAnswered, overview, promote, rejectCycle, startCycle, sweep, tick,
 } from './engine.js';
 
@@ -67,7 +67,6 @@ export default async function routes(app: FastifyInstance) {
     if (prev) await db().update(schema.selfImproveSettings).set(values).where(eq(schema.selfImproveSettings.agentId, id));
     else await db().insert(schema.selfImproveSettings).values({ agentId: id, orgId: agent.orgId, ...values });
     await audit({ action: 'agent.self_improve.settings', targetType: 'agent', targetId: id, metadata: body }, req);
-    await ensureTickScheduled().catch(() => undefined);
     return overview(id);
   });
 
@@ -122,9 +121,8 @@ export function registerJobs() {
     const { open } = await sweep();
     if (open > 0) await ensureSweepScheduled();
   });
-  registerJob(TICK_JOB, async () => {
-    await tick();
-    await ensureTickScheduled();
-  });
+  // scheduled cycles (self_improve.tick) are switched off by the job policy (jobs/queue.ts); owners start cycles themselves.
+  // The handler stays registered so a leftover row is recognised; the queue drops it without running.
+  registerJob(TICK_JOB, async () => { await tick(); });
   onTaskAnswered('self_improve', onSelfImproveTaskAnswered);
 }

@@ -11,6 +11,9 @@ import type { HueTone } from '@/components/ui/tokens';
 import { api, useApi } from '@/lib/api';
 import { ConfirmModal, useAction } from '@/components/app/primitives';
 
+/** Scheduled cycles are switched off server-side (no timer-started work on Hue Mind); manual cycles work as before. */
+const SCHEDULE_AVAILABLE = false;
+
 interface TrackInfo { key: string; kind: 'experience' | 'master'; id: string; label: string; eligible: boolean; reason: string | null; practiceCases?: number; heldOutCases?: number; lastCycleAt?: string | null }
 interface CycleSummary {
   id: string; track: string; trackKind: 'experience' | 'master'; trackLabel: string; trigger: string; status: string; mode: string;
@@ -70,6 +73,7 @@ export function SelfImproveTab({ id, canEdit }: { id: string; canEdit: boolean }
   const s = d.settings;
   const open = d.open;
   const capReached = d.limits.cyclesToday >= s.maxCyclesPerDay;
+  const scheduleOn = SCHEDULE_AVAILABLE && s.enabled && !s.pausedReason;
   const eligible = d.tracks.filter((t) => t.eligible);
   const inSchedule = (k: string) => !s.tracks.length || s.tracks.includes(k);
 
@@ -87,11 +91,11 @@ export function SelfImproveTab({ id, canEdit }: { id: string; canEdit: boolean }
     <div className="space-y-6">
       <Panel icon={<Sparkles />} iconTone="violet" accent title="Self-improvement"
         subtitle="Your agent practises on its own problems, rewrites its rules, and a new version goes live only if it beats the live version on problems it has never seen."
-        actions={<StatusChip tone={s.enabled && !s.pausedReason ? 'mint' : 'neutral'} live={s.enabled && !s.pausedReason} dot>{s.enabled ? (s.pausedReason ? 'Schedule paused' : 'Schedule on') : 'Manual only'}</StatusChip>}>
+        actions={<StatusChip tone={scheduleOn ? 'mint' : 'neutral'} live={scheduleOn} dot>{scheduleOn ? 'Schedule on' : 'Manual only'}</StatusChip>}>
         <div className="grid gap-4 md:grid-cols-3">
           <div className="flex items-start justify-between gap-3 rounded-xl border border-line/60 bg-ink-850/60 p-3">
-            <div className="min-w-0"><p className="text-sm font-medium">Run on a schedule</p><p className="text-xs text-fg-subtle">Starts cycles by itself, up to the daily limit, on the tracks you pick below.</p></div>
-            <Toggle checked={s.enabled} disabled={!canEdit || busy === 'settings'} onChange={(v) => save({ enabled: v }, v ? 'Schedule on' : 'Schedule off')} label="Run cycles on a schedule" />
+            <div className="min-w-0"><p className="text-sm font-medium">Run on a schedule</p><p className="text-xs text-fg-subtle">{SCHEDULE_AVAILABLE ? 'Starts cycles by itself, up to the daily limit, on the tracks you pick below.' : 'Automatic cycles are switched off on Hue Mind for now. Start a cycle yourself below.'}</p></div>
+            <Toggle checked={scheduleOn} disabled={!SCHEDULE_AVAILABLE || !canEdit || busy === 'settings'} onChange={(v) => save({ enabled: v }, v ? 'Schedule on' : 'Schedule off')} label="Run cycles on a schedule" />
           </div>
           <div className="flex items-start justify-between gap-3 rounded-xl border border-line/60 bg-ink-850/60 p-3">
             <div className="min-w-0"><p className="text-sm font-medium">Approve automatically</p><p className="text-xs text-fg-subtle">A version that passes the gate test goes live without waiting for you.</p></div>
@@ -107,7 +111,7 @@ export function SelfImproveTab({ id, canEdit }: { id: string; canEdit: boolean }
           {d.limits.cyclesToday} of {s.maxCyclesPerDay} cycle(s) used today. Each cycle uses about 10 to 30 of your agent&apos;s calls, on its own connection and cost.
           What changes is your agent&apos;s instructions (its rules), never the model itself. You can roll back any version in Settings.
         </p>
-        {s.pausedReason === 'no_gain' && (
+        {SCHEDULE_AVAILABLE && s.pausedReason === 'no_gain' && (
           <div className="mt-3"><Alert tone="warning" title="The schedule paused itself">
             The last {d.limits.noGainLimit} cycles did not produce a better version, so it stopped to save your agent&apos;s calls. Add more solved cases in the Memory tab, then switch the schedule on again.
           </Alert></div>
@@ -157,7 +161,7 @@ export function SelfImproveTab({ id, canEdit }: { id: string; canEdit: boolean }
                 </div>
                 {t.eligible && canEdit && (
                   <div className="flex items-center gap-3">
-                    {s.enabled && <label className="flex items-center gap-1.5 text-xs text-fg-muted"><input type="checkbox" className="accent-[rgb(var(--gold))]" checked={inSchedule(t.key)} onChange={(e) => toggleTrack(t.key, e.target.checked)} />In schedule</label>}
+                    {scheduleOn && <label className="flex items-center gap-1.5 text-xs text-fg-muted"><input type="checkbox" className="accent-[rgb(var(--gold))]" checked={inSchedule(t.key)} onChange={(e) => toggleTrack(t.key, e.target.checked)} />In schedule</label>}
                     <Button size="sm" variant="secondary" disabled={!!open || capReached} loading={busy === `run:${t.key}`} onClick={() => start(t.key)} icon={<Play className="h-3.5 w-3.5" />}
                       title={open ? 'A cycle is already open' : capReached ? 'Daily limit reached' : undefined}>Run a cycle</Button>
                   </div>

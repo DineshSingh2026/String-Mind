@@ -27,9 +27,9 @@ export interface DebateCard { id: string; title: string; status: string; agentA:
 
 const quiet = { shouldRetryOnError: false, revalidateOnFocus: false } as const;
 
-/** GET /hive-live/status — is anything on air right now? (refreshes every 30 s) */
+/** GET /hive-live/status — is anything on air right now? (loaded once) */
 export function useHiveLiveStatus() {
-  const { data, error } = useApi<HiveLiveStatus>('/hive-live/status', { ...quiet, refreshInterval: 30_000 });
+  const { data, error } = useApi<HiveLiveStatus>('/hive-live/status', { ...quiet, refreshInterval: 0 });
   return { data: error ? null : data ?? null, error };
 }
 

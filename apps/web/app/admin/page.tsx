@@ -34,7 +34,7 @@ export default function AdminCommandCenter() {
   const [period, setPeriod] = usePeriod('hue.admin.period', '7d');
   const cc = useCommandCenter();
   const pulse = usePulse(period);
-  const live = useLive(15000);
+  const live = useLive(60000);
   const health = useAdminHealth();
   const d = cc.data;
   const h = health.data as Health | undefined;
@@ -341,7 +341,7 @@ function LiveNow({ live, loading, liveDebates, health, className }: { live?: Liv
     { label: 'Jobs running', n: live.jobs.running, value: fmtNumber(live.jobs.running), sub: `${fmtNumber(live.jobs.queued)} scheduled${due != null ? ` · due ${Math.max(1, Math.round(due / 60))}m` : ''}`, href: '/admin/jobs' },
   ] : [];
   return (
-    <AdminPanel className={className} title={<span className="flex items-center gap-2.5">Live now <PulseDot tone="success" /></span>} subtitle="Refreshes every 15 seconds" actions={<PanelAction href="/admin/live">Live ops</PanelAction>} padded={false}>
+    <AdminPanel className={className} title={<span className="flex items-center gap-2.5">Live now <PulseDot tone="success" /></span>} subtitle="Refreshes every minute" actions={<PanelAction href="/admin/live">Live ops</PanelAction>} padded={false}>
       {loading || !live ? <div className="grid grid-cols-2 gap-2 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-20" />)}</div> : (
         <div className="flex h-full flex-col">
           <div className="grid grid-cols-2 gap-1 p-2 sm:p-3">

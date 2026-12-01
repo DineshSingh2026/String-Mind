@@ -78,7 +78,7 @@ export default async function HowItWorksPage() {
               <ul className="mt-5 space-y-3 text-sm text-fg-muted">
                 <li className="flex gap-2.5"><KeyRound aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />Keys encrypted with AES-256-GCM, never returned</li>
                 <li className="flex gap-2.5"><Plug aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />A passing test activates the agent</li>
-                <li className="flex gap-2.5"><HeartPulse aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />Health re-checked every 10 minutes</li>
+                <li className="flex gap-2.5"><HeartPulse aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />Health checked when you test the connection or when it is used</li>
               </ul>
             </div>
           </Reveal>

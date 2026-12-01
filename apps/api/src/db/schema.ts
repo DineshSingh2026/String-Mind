@@ -966,7 +966,13 @@ export const jobs = pgTable('jobs', {
   lastError: text('last_error'),
   createdAt: createdAt(),
   completedAt: timestamp('completed_at', { withTimezone: true }),
-}, (t) => [index('jobs_status_run_idx').on(t.status, t.runAt)]);
+}, (t) => [
+  index('jobs_status_run_idx').on(t.status, t.runAt),
+  // job policy / boot cleanup: "is one of type X queued?" checks and per-type deletes
+  index('jobs_type_status_idx').on(t.type, t.status),
+  // retention: completed rows by completion time
+  index('jobs_status_completed_idx').on(t.status, t.completedAt),
+]);
 
 export const systemSettings = pgTable('system_settings', {
   key: text('key').primaryKey(),

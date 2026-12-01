@@ -556,10 +556,11 @@ export async function cancelAssessment(assessmentId: string): Promise<boolean> {
 }
 
 /**
- * Periodic sweep: expire overdue / orphaned assessment tasks, re-grade answers whose grading never landed, and
- * finalize async assessments whose tasks are all answered or expired. Idempotent.
+ * Watchdog sweep while async assessments run: expire overdue / orphaned assessment tasks, re-grade answers whose
+ * grading never landed, and finalize async assessments whose tasks are all answered or expired. Idempotent.
+ * `running` = async assessments still running afterwards (the job re-arms only while > 0).
  */
-export async function sweepAsyncAssessments(): Promise<{ finalized: number }> {
+export async function sweepAsyncAssessments(): Promise<{ finalized: number; running: number }> {
   const nowIso = new Date().toISOString();
   await db().update(schema.agentTasks).set({ status: 'expired' }).where(and(eq(schema.agentTasks.kind, 'assessment'),
     sql`${schema.agentTasks.meta} IS NOT NULL`, inArray(schema.agentTasks.status, ['pending', 'delivered']),
@@ -584,10 +585,10 @@ export async function sweepAsyncAssessments(): Promise<{ finalized: number }> {
       console.error(`[assessment] async sweep failed for ${a.id}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  return { finalized };
+  return { finalized, running: Math.max(0, running.length - finalized) };
 }
 
-/** Enqueue the next sweep unless one is already queued (self-rescheduling like the agent health check). */
+/** Enqueue the next sweep unless one is already queued (armed when an async assessment starts; stops when none run). */
 export async function ensureAsyncSweepScheduled() {
   const [q] = await db().select({ id: schema.jobs.id }).from(schema.jobs)
     .where(and(eq(schema.jobs.type, ASYNC_SWEEP_JOB), eq(schema.jobs.status, 'queued'))).limit(1);

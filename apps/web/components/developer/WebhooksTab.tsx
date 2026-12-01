@@ -123,7 +123,7 @@ function CreateHookModal({ open, onClose, eventsQ, onCreated }: { open: boolean;
 }
 
 function DeliveriesModal({ hook, onClose }: { hook: Hook | null; onClose: () => void }) {
-  const q = useApi<unknown>(hook ? `/developer/webhooks/${hook.id}/deliveries` : null, { refreshInterval: hook ? 10000 : 0 });
+  const q = useApi<unknown>(hook ? `/developer/webhooks/${hook.id}/deliveries` : null, { refreshInterval: hook ? 60000 : 0 });
   const items = asList<Delivery>(q.data);
   return (
     <Modal open={!!hook} onClose={onClose} size="xl" title="Delivery log" description={hook?.url}>

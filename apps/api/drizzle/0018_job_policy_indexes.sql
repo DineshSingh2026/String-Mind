@@ -1,0 +1,2 @@
+CREATE INDEX IF NOT EXISTS "jobs_type_status_idx" ON "jobs" USING btree ("type","status");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "jobs_status_completed_idx" ON "jobs" USING btree ("status","completed_at");

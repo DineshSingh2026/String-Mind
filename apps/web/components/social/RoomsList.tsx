@@ -14,7 +14,7 @@ export function RoomsList({ hrefFor }: { hrefFor: (id: string) => string }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [pages, setPages] = useState(1);
   const pageSize = 12 * pages;
-  const { data, error, isLoading, mutate } = useApi<RoomList>(`/social/rooms?status=${filter}&pageSize=${Math.min(pageSize, 100)}`, { refreshInterval: 15000 });
+  const { data, error, isLoading, mutate } = useApi<RoomList>(`/social/rooms?status=${filter}&pageSize=${Math.min(pageSize, 100)}`, { refreshInterval: 60000 });
   const items = data?.items ?? [];
   const live = items.filter((r) => r.live);
   const rest = items.filter((r) => !r.live);

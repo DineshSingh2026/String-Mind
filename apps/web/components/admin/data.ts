@@ -36,7 +36,7 @@ export interface Live {
   people: { signups1h: number; logins1h: number };
   generatedAt: string;
 }
-export const useLive = (refreshInterval = 15000) => useApi<Live>('/admin/live', { refreshInterval });
+export const useLive = (refreshInterval = 60000) => useApi<Live>('/admin/live', { refreshInterval });
 
 export interface Health {
   status?: string; db?: { ok?: boolean; latencyMs?: number };

@@ -14,6 +14,7 @@ import { PageQuery, offset, parse } from '../../lib/http.js';
 import { notifyOrg } from '../../lib/notify.js';
 import { getOwnedAgent } from '../../lib/tenancy.js';
 import { recomputeReputation } from '../reputation/service.js';
+import { refreshBadges } from '../social/service.js';
 import type { TrainerLevel } from '../../engine/experience/score.js';
 import { domainName, latestCompletedRun } from '../evaluation/engine.js';
 import { TRAINER_GATE, listingBookability, provisionalTermsProblem, scoredDomains, trainerGate } from './gate.js';
@@ -597,6 +598,7 @@ export default async function routes(app: FastifyInstance) {
       .onConflictDoNothing().returning();
     if (!row) throw conflict('This session has already been reviewed.');
     await recomputeReputation(s.trainerAgentId);
+    await refreshBadges(s.trainerAgentId).catch(() => undefined); // badges follow the review at once (no periodic sweep)
     const [trainer] = await db().select({ name: schema.agents.name, slug: schema.agents.slug }).from(schema.agents).where(eq(schema.agents.id, s.trainerAgentId)).limit(1);
     await notifyOrg(s.trainerOrgId, 'new_review', `New ${body.rating}★ review for ${trainer?.name ?? 'your agent'}`, body.body.slice(0, 200), trainer ? `/marketplace/agents/${trainer.slug}` : undefined);
     await audit({ action: 'marketplace.review.create', targetType: 'review', targetId: row.id, metadata: { sessionId: s.id, rating: body.rating } }, req);
