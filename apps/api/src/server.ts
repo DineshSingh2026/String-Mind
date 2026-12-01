@@ -1,5 +1,6 @@
 import { buildApp } from './app.js';
-import { initDb, closeDb } from './db/client.js';
+import { sql } from 'drizzle-orm';
+import { initDb, closeDb, db as dbConn, dbDriver, rowsOf } from './db/client.js';
 import { migrate } from './db/migrate.js';
 import { seed } from './db/seed.js';
 import { config } from './lib/config.js';
@@ -10,10 +11,40 @@ import { registerAllJobs } from './modules/index.js';
 import { ensureOnchainTickScheduled } from './modules/onchain/worker.js';
 import { autoRemoveDemoDataAtBoot } from './modules/demo-data/service.js';
 
+/**
+ * Start-up must never hang (Render gives up with "no open ports"). Until the server listens, every 20 s: find sessions
+ * of THIS process that wait on a lock, and the sessions blocking them; a blocker whose transaction is over a minute old
+ * is stuck work from an older instance (for example a long demo-data removal): log it and end it. It rolls back as a
+ * whole, and its work is redone by this instance.
+ */
+function startBootUnstick(step: (m: string) => void) {
+  const bootAt = new Date();
+  const t = setInterval(async () => {
+    if (dbDriver() !== 'postgres') return;
+    try {
+      const rows = rowsOf<{ pid: number; tx_age: string; state: string; query: string }>(await dbConn().execute(sql`
+        select distinct b.pid, (now() - b.xact_start)::text as tx_age, b.state, left(coalesce(b.query, ''), 200) as query
+        from pg_stat_activity w
+        cross join lateral unnest(pg_blocking_pids(w.pid)) as bp(pid)
+        join pg_stat_activity b on b.pid = bp.pid
+        where w.datname = current_database() and w.wait_event_type = 'Lock' and w.backend_start >= ${bootAt.toISOString()}::timestamptz
+          and b.xact_start is not null and now() - b.xact_start > interval '1 minute'`));
+      for (const r of rows) {
+        console.error('[boot] start-up blocked by a stuck session; ending it:', JSON.stringify(r));
+        await dbConn().execute(sql`select pg_terminate_backend(${r.pid})`);
+      }
+      if (rows.length) step(`ended ${rows.length} stuck session(s)`);
+    } catch (e) { console.error('[boot] unstick check failed', e); }
+  }, 20_000);
+  t.unref();
+  return t;
+}
+
 async function main() {
   const step = (m: string) => console.log(`[boot] ${new Date().toISOString()} ${m}`);
   step('connecting to the database');
   const db = await initDb();
+  const unstick = startBootUnstick(step);
   step('migrations');
   await migrate(db);
   step('seed');
@@ -26,6 +57,7 @@ async function main() {
   const app = await buildApp();
   await app.listen({ port: config.PORT, host: config.HOST });
   step(`listening on port ${config.PORT}`);
+  clearInterval(unstick);
   await startWorker();
   // No periodic background activity (owner decision 2026-12-01). The only timer-driven job left is the on-chain payment
   // gateway, and only when ONCHAIN_ENABLED=true (ensureOnchainTickScheduled is a no-op otherwise).
