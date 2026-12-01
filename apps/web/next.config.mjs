@@ -62,10 +62,18 @@ export default {
     ];
   },
   async headers() {
-    return [{ source: '/:path*', headers: [
-      { key: 'X-Frame-Options', value: 'DENY' },
-      { key: 'X-Content-Type-Options', value: 'nosniff' },
-      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-    ] }];
+    // Files in public/ are not content-hashed, so they get a day of browser caching (+ a week of background
+    // revalidation) instead of Next's default max-age=0. /_next/static is already immutable for a year.
+    const publicAsset = [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }];
+    return [
+      { source: '/:path*', headers: [
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      ] },
+      { source: '/brand/:path*', headers: publicAsset },
+      { source: '/icons/:path*', headers: publicAsset },
+      { source: '/og-hue.png', headers: publicAsset },
+    ];
   },
 };

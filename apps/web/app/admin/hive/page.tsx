@@ -7,8 +7,9 @@
 import { useEffect, useState } from 'react';
 import { BookOpenCheck, Coins, Cpu, RefreshCw, Sparkles, Zap } from 'lucide-react';
 import {
-  Alert, Button, DataTable, EmptyState, ErrorState, Field, Input, Panel, ProgressRing, Skeleton, StatusChip, Toggle, useToast, type DataColumn,
+  Alert, Button, DataTable, EmptyState, ErrorState, Field, Input, ProgressRing, Skeleton, StatusChip, Toggle, useToast, type DataColumn,
 } from '@/components/ui';
+import { AdminPanel as Panel } from '@/components/admin/lux';
 import { fmtNumber } from '@/components/admin/format';
 import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
@@ -74,7 +75,7 @@ export default function AdminHueLearningPage() {
   const columns: DataColumn<Run>[] = [
     { key: 'source', header: 'Source', primary: true, cell: (r) => (
       <div className="min-w-0">
-        <Primary title={r.sourceTitle ?? 'Untitled'} sub={<span className="inline-flex items-center gap-1.5"><StatusChip tone={r.sourceType === 'debate' ? 'violet' : 'cyan'} size="sm">{r.sourceType === 'debate' ? 'Debate' : 'Room'}</StatusChip><IdCode id={r.sourceId} /></span>} />
+        <Primary title={r.sourceTitle ?? 'Untitled'} sub={<span className="inline-flex items-center gap-1.5"><Status value={r.sourceType} tone="neutral" live={false} label={r.sourceType === 'debate' ? 'Debate' : 'Room'} /><IdCode id={r.sourceId} /></span>} />
         {r.error && <p className="mt-1 max-w-sm truncate text-[11px] text-danger-soft" title={r.error}>{r.error}</p>}
       </div>
     ) },
@@ -88,16 +89,15 @@ export default function AdminHueLearningPage() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="adm-stack">
       <AdminHeader
-        eyebrow={<><Sparkles className="h-3.5 w-3.5" aria-hidden />Training</>}
+        eyebrow="Training"
         title="Hue learning"
         description="Hue Mind reads finished public rooms and closed debates and keeps up to 3 lessons from each, using the platform evaluator model. Costs are real token counts x the prices below. The daily cap resets at 00:00 UTC."
         meta={s.data && <>
-          <StatusChip tone={s.data.model ? (s.data.settings.enabled ? 'success' : 'warning') : 'danger'} dot live={!!s.data.model && s.data.settings.enabled}>
-            {!s.data.model ? 'No evaluator model' : s.data.settings.enabled ? 'Automatic learning on' : 'Automatic learning off'}
-          </StatusChip>
-          {s.data.model && <StatusChip tone="neutral" size="sm" icon={<Cpu className="h-3 w-3" />}>{s.data.model.provider} · {s.data.model.model}</StatusChip>}
+          <Status value="learning" tone={s.data.model ? (s.data.settings.enabled ? 'success' : 'warning') : 'danger'} live={!!s.data.model && s.data.settings.enabled}
+            label={!s.data.model ? 'No evaluator model' : s.data.settings.enabled ? 'Automatic learning on' : 'Automatic learning off'} />
+          {s.data.model && <Status value="model" tone="neutral" live={false} label={<span className="inline-flex items-center gap-1"><Cpu className="h-3 w-3" aria-hidden />{s.data.model.provider} · {s.data.model.model}</span>} />}
         </>}
       />
 
@@ -108,26 +108,29 @@ export default function AdminHueLearningPage() {
       )}
 
       {runs.error ? <ErrorState error={runs.error} onRetry={() => void runs.mutate()} /> : (
-        <AdminKpiGrid cols={4}>
-          <AdminKpi label="Runs today (UTC)" value={today?.runs ?? null} loading={!runs.data} icon={<Zap className="h-4 w-4" />} tone="cyan" exact />
-          <AdminKpi label="Lessons today" value={today?.lessons ?? null} loading={!runs.data} icon={<BookOpenCheck className="h-4 w-4" />} tone="mint" exact hint={runs.data ? `${fmtNumber(runs.data.lessonTotal)} kept in total` : undefined} />
-          <AdminKpi label="Spend today" value={today ? usd(today.spendCents) : null} loading={!runs.data} icon={<Coins className="h-4 w-4" />} tone="gold" hint={today ? `of ${usd(today.capCents)} daily cap` : undefined} />
-          <AdminKpi label="Tokens today" value={today ? today.inputTokens + today.outputTokens : null} loading={!runs.data} icon={<Cpu className="h-4 w-4" />} tone="violet" hint={today ? `${fmtNumber(today.inputTokens)} in · ${fmtNumber(today.outputTokens)} out` : undefined} />
+        <AdminKpiGrid>
+          <AdminKpi label="Runs today (UTC)" value={today?.runs ?? null} loading={!runs.data} icon={<Zap />} exact />
+          <AdminKpi label="Lessons today" value={today?.lessons ?? null} loading={!runs.data} icon={<BookOpenCheck />} exact hint={runs.data ? `${fmtNumber(runs.data.lessonTotal)} kept in total` : undefined} />
+          <AdminKpi label="Spend today" value={today ? usd(today.spendCents) : null} loading={!runs.data} icon={<Coins />} hint={today ? `of ${usd(today.capCents)} daily cap` : undefined} />
+          <AdminKpi label="Tokens today" value={today ? today.inputTokens + today.outputTokens : null} loading={!runs.data} icon={<Cpu />} hint={today ? `${fmtNumber(today.inputTokens)} in · ${fmtNumber(today.outputTokens)} out` : undefined} />
         </AdminKpiGrid>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <Panel title="Settings" subtitle="Applies to every new run" icon={<Sparkles className="h-4 w-4" />} iconTone="gold"
-          footer={form && <div className="flex flex-wrap items-center justify-end gap-2">{dirty && <span className="mr-auto text-xs text-warning">Unsaved changes</span>}
+      <div className="adm-grid-gap grid items-start lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <Panel title="Settings" subtitle="Applies to every new run" icon={<Sparkles />} iconTone="gold"
+          footer={form && <div className="flex flex-wrap items-center justify-end gap-2">{dirty && <span className="mr-auto text-[13px] font-semibold text-[rgb(118_68_4)]">Unsaved changes</span>}
             <Button variant="ghost" size="sm" disabled={!dirty} onClick={() => s.data && setForm(s.data.settings)}>Discard</Button>
             <Button variant="primary" size="sm" loading={saving} disabled={!dirty} onClick={() => void save()}>Save settings</Button></div>}>
           {s.error ? <ErrorState error={s.error} onRetry={() => void s.mutate()} /> : !form ? <Skeleton className="h-48" /> : (
             <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-              <Toggle checked={form.enabled} onChange={(v) => setForm({ ...form, enabled: v })} label="Automatic learning enabled" />
+              <div className="flex min-h-[56px] items-center gap-4 rounded-2xl border border-line bg-ink-950/60 px-4 py-3">
+                <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold text-fg">Automatic learning</p><p className="text-[12.5px] text-fg-subtle">{form.enabled ? 'On: new finished rooms and debates are read' : 'Off: nothing new is read'}</p></div>
+                <Toggle checked={form.enabled} onChange={(v) => setForm({ ...form, enabled: v })} label="Automatic learning enabled" />
+              </div>
               <Field label="Daily cap (US cents)" hint={`= ${usd(form.dailyCapCents)} per UTC day`} htmlFor="cap">
                 <Input id="cap" type="number" min={0} step={1} value={form.dailyCapCents} onChange={num('dailyCapCents')} />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="adm-grid-gap grid sm:grid-cols-2">
                 <Field label="Input price (cents / million tokens)" htmlFor="pin">
                   <Input id="pin" type="number" min={0} step="any" value={form.inputPricePerMTokCents} onChange={num('inputPricePerMTokCents')} />
                 </Field>
@@ -139,12 +142,12 @@ export default function AdminHueLearningPage() {
           )}
         </Panel>
 
-        <Panel title="Daily cap" subtitle={today ? `Since ${new Date(today.dayStartUtc).toUTCString().slice(0, 22)} UTC` : undefined} icon={<Coins className="h-4 w-4" />} iconTone="coral">
+        <Panel title="Today's spend" subtitle={today ? `Since ${new Date(today.dayStartUtc).toUTCString().slice(0, 22)} UTC` : undefined}>
           {!runs.data ? <Skeleton className="h-40" /> : (
             <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
               <ProgressRing value={pct} size={128} tone={pct == null ? 'neutral' : pct >= 100 ? 'danger' : pct >= 80 ? 'warning' : 'success'} label={pct == null ? '—' : `${Math.round(pct)}%`} sublabel="of cap used" />
               <div className="min-w-0 flex-1 space-y-2 text-sm">
-                <p><span className="t-num text-2xl">{today ? usd(today.spendCents) : '—'}</span> <span className="text-fg-muted">of {today ? usd(today.capCents) : '—'}</span></p>
+                <p><span className="v2-num text-[28px]">{today ? usd(today.spendCents) : '—'}</span> <span className="text-fg-muted">of {today ? usd(today.capCents) : '—'}</span></p>
                 {pct != null && pct >= 100
                   ? <p className="text-xs text-danger-soft">Cap reached: new runs are skipped until 00:00 UTC and retried automatically the next day.</p>
                   : <p className="text-xs text-fg-muted">Runs continue until the spend reaches the cap; the cap is checked before each run.</p>}
@@ -157,9 +160,9 @@ export default function AdminHueLearningPage() {
       <Panel title="Recent runs" subtitle={runs.data ? `${fmtNumber(runs.data.total)} in total · latest 50 shown` : undefined} padded={false}
         actions={<SegmentedControl ariaLabel="Filter runs" size="sm" value={filter} onChange={setFilter}
           options={[{ value: 'all', label: 'All', count: counts.all }, { value: 'done', label: 'Done', count: counts.done }, { value: 'skipped', label: 'Skipped', count: counts.skipped }, { value: 'failed', label: 'Failed', count: counts.failed }]} />}>
-        <div className="p-2 sm:p-3">
+        <div className="adm-dt">
           <DataTable<Run> columns={columns} rows={runs.data ? shown : undefined} rowKey={(r) => r.id} loading={!runs.data && !runs.error} cardsBelow="lg" defaultSort={{ key: 'when', dir: 'desc' }}
-            empty={<EmptyState title={filter === 'all' ? 'No runs yet' : 'No runs with this status'} description={filter === 'all' ? 'A run is recorded when a public room completes or a debate closes.' : undefined} />} />
+            empty={<span className="block py-2 text-[14px] text-fg-muted"><span className="block font-semibold text-fg">{filter === 'all' ? 'No runs yet' : 'No runs with this status'}</span>{filter === 'all' ? 'A run is recorded when a public room completes or a debate closes.' : ''}</span>} />
         </div>
       </Panel>
     </div>

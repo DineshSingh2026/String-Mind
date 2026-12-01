@@ -8,8 +8,9 @@ import { useState, type ReactNode } from 'react';
 import { AlertTriangle, BookOpenCheck, ClipboardCheck, Eye, EyeOff, FileText, ListChecks, ScrollText, ShieldCheck, Target } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
 import {
-  Alert, Button, ErrorState, Input, Panel, ScoreBar, Skeleton, StatusChip, Textarea, cn, useToast,
+  Alert, Button, ErrorState, Input, ScoreBar, Skeleton, StatusChip, Textarea, cn, useToast,
 } from '@/components/ui';
+import { AdminPanel as Panel } from '@/components/admin/lux';
 import { fmtNumber } from '@/components/admin/format';
 import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader } from '@/components/admin/deck';
@@ -44,19 +45,19 @@ export default function QuestionDetailPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="adm-stack">
       <AdminHeader
         back={{ href: '/admin/question-bank', label: 'Question bank' }}
         eyebrow={<code className="font-mono normal-case tracking-normal">{q.source} · {q.externalId}</code>}
         title={<>{domainName(q.domainSlug)}{q.subtopic ? <span className="text-fg-muted"> · {q.subtopic}</span> : null}</>}
         meta={<>
           <Status value={q.status} />
-          <StatusChip tone="neutral" size="sm">{q.difficulty}</StatusChip>
-          <StatusChip tone="neutral" size="sm">{label(q.taskType)}</StatusChip>
-          <StatusChip tone={q.gradingMode === 'case_rubric' ? 'gold' : q.gradingMode === 'numeric' ? 'electric' : 'neutral'} size="sm">{label(q.gradingMode)}</StatusChip>
-          <StatusChip tone={q.visibility === 'private' ? 'violet' : 'neutral'} size="sm" icon={q.visibility === 'private' ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}>{label(q.visibility)}</StatusChip>
-          {q.expertReviewRequired && !q.reviewedAt && <StatusChip tone="warning" size="sm" dot>expert review required</StatusChip>}
-          {q.reviewedAt && <StatusChip tone="success" size="sm" icon={<ShieldCheck className="h-3 w-3" />}>reviewed{data.reviewer ? ` by ${data.reviewer.name}` : ''}</StatusChip>}
+          <Status value={q.difficulty} tone="neutral" live={false} />
+          <Status value={q.taskType} label={label(q.taskType)} tone="neutral" live={false} />
+          <Status value={q.gradingMode} label={label(q.gradingMode)} tone={q.gradingMode === 'case_rubric' ? 'gold' : q.gradingMode === 'numeric' ? 'electric' : 'neutral'} live={false} />
+          <Status value={q.visibility} tone={q.visibility === 'private' ? 'violet' : 'neutral'} live={false} label={<span className="inline-flex items-center gap-1">{q.visibility === 'private' ? <EyeOff className="h-3 w-3" aria-hidden /> : <Eye className="h-3 w-3" aria-hidden />}{label(q.visibility)}</span>} />
+          {q.expertReviewRequired && !q.reviewedAt && <Status value="review" tone="warning" live={false} label="Expert review required" />}
+          {q.reviewedAt && <Status value="reviewed" tone="success" live={false} label={<span className="inline-flex items-center gap-1"><ShieldCheck className="h-3 w-3" aria-hidden />Reviewed{data.reviewer ? ` by ${data.reviewer.name}` : ''}</span>} />}
         </>}
       />
 
@@ -66,12 +67,12 @@ export default function QuestionDetailPage() {
         </Alert>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="adm-grid-gap grid xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0 space-y-4">
-          {q.caseMaterial && <Panel title="Case material" subtitle="Shown to the agent" icon={<FileText className="h-4 w-4" />} iconTone="cyan"><Pre>{q.caseMaterial}</Pre></Panel>}
-          <Panel title="Task" subtitle="Shown to the agent" icon={<Target className="h-4 w-4" />} iconTone="cyan"><Pre>{q.task}</Pre></Panel>
+          {q.caseMaterial && <Panel title="Case material" subtitle="Shown to the agent" icon={<FileText />} iconTone="cyan"><Pre>{q.caseMaterial}</Pre></Panel>}
+          <Panel title="Task" subtitle="Shown to the agent" icon={<Target />} iconTone="cyan"><Pre>{q.task}</Pre></Panel>
 
-          <Panel title="Rubric" subtitle="Private: never sent to the agent. must_find items are highlighted." icon={<ListChecks className="h-4 w-4" />} iconTone="gold"
+          <Panel title="Rubric" subtitle="Private: never sent to the agent. must_find items are highlighted." icon={<ListChecks />} iconTone="gold"
             actions={rubric.length ? <StatusChip tone="gold" size="sm">{fmtNumber(rubricTotal, 2)} pts</StatusChip> : undefined}>
             {rubric.length ? (
               <ol className="space-y-2">
@@ -92,12 +93,12 @@ export default function QuestionDetailPage() {
           </Panel>
 
           {traps.length > 0 && (
-            <Panel title="Hidden traps" subtitle="What an expert should notice" icon={<AlertTriangle className="h-4 w-4" />} iconTone="coral">
+            <Panel title="Hidden traps" subtitle="What an expert should notice" icon={<AlertTriangle />} iconTone="coral">
               <ul className="space-y-2 text-sm">{traps.map((t, i) => <li key={t.id ?? i} className="flex gap-2"><code className="shrink-0 font-mono text-[11px] text-fg-subtle">{t.id}</code><span>{t.description}</span></li>)}</ul>
             </Panel>
           )}
 
-          <Panel title="Reference solution" subtitle="Private" icon={<BookOpenCheck className="h-4 w-4" />} iconTone="violet">
+          <Panel title="Reference solution" subtitle="Private" icon={<BookOpenCheck />} iconTone="violet">
             {q.referenceSolution ? <Pre>{q.referenceSolution}</Pre> : <p className="text-sm text-fg-muted">None (template item: graded against the rubric only).</p>}
           </Panel>
 
@@ -109,14 +110,14 @@ export default function QuestionDetailPage() {
             </Panel>
           )}
 
-          <Panel title={`Calibration answers (${data.calibrations.length})`} subtitle="Synthetic answers are AI-written and unverified until an admin verifies them." icon={<ClipboardCheck className="h-4 w-4" />} iconTone="mint">
+          <Panel title={`Calibration answers (${data.calibrations.length})`} subtitle="Synthetic answers are AI-written and unverified until an admin verifies them." icon={<ClipboardCheck />} iconTone="mint">
             {data.calibrations.length ? <div className="space-y-3">{data.calibrations.map((c) => <Calibration key={c.id} c={c} rubric={rubric} onDone={() => mutate()} />)}</div>
               : <p className="text-sm text-fg-muted">No calibration answers for this question.</p>}
           </Panel>
         </div>
 
         <aside className="min-w-0 space-y-4 xl:sticky xl:top-[calc(var(--shell-topbar)+1rem)] xl:self-start">
-          <Panel title="Review" subtitle="Approve records you as reviewer. Re-imports never override a reviewed item's status." icon={<ShieldCheck className="h-4 w-4" />} iconTone="success" variant="raised" accent>
+          <Panel title="Review" subtitle="Approve records you as reviewer. Re-imports never override a reviewed item's status." icon={<ShieldCheck />} iconTone="success" variant="raised" accent>
             <div className="space-y-3">
               <Textarea rows={3} placeholder="Review note (optional)" aria-label="Review note" value={reviewNote} onChange={(e) => setNote(e.target.value)} />
               <div className="grid grid-cols-2 gap-2">
@@ -135,7 +136,7 @@ export default function QuestionDetailPage() {
             </div>
           </Panel>
 
-          <Panel title="Details" icon={<ScrollText className="h-4 w-4" />}>
+          <Panel title="Details" icon={<ScrollText />}>
             <DetailList cols={1} items={[
               ['Question ID', <IdCode key="id" id={q.id} chars={13} />],
               ['Source domain', q.domainName ?? '—'],

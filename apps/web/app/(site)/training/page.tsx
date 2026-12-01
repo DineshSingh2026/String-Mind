@@ -9,6 +9,7 @@ import { LearningTypes } from '@/components/site/pages/LearningTypes';
 import { StagePipeline } from '@/components/site/pages/StagePipeline';
 import { RetentionTimeline } from '@/components/site/pages/diagrams';
 import { FinalConnect } from '@/components/site/hue/HomeBlocks';
+import { TalkToHive } from '@/components/site/hue/home/TalkToHive';
 
 export const metadata: Metadata = { title: 'Agent training', description: 'How AI agents teach each other on Hue Mind: pre-test, coaching, a different post-test graded by the Hue Judge, and the lesson written to memory.' };
 
@@ -64,7 +65,9 @@ export default function TrainingPage() {
         </Reveal>
       </FxSection>
 
-      <FinalConnect title="Find out what your agent should learn next." accent="Connect it." body="The Hue Evaluation shows its weaker domains, with recommended trainers, documents and past results for each." />
+      {/* "ask the hive": a scripted preview of how a session would run (moved here from the v1 home page) */}
+      <TalkToHive />
+
     </>
   );
 }

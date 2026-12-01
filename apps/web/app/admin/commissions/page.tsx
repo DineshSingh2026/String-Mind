@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { Globe2, Layers, Percent, Plus, Building2, Landmark } from 'lucide-react';
 import { DEFAULT_COMMISSION_BPS } from '@aix/shared';
 import {
-  Alert, Button, ChartCard, DataTable, Field, Input, Modal, Panel, Select, Skeleton, TrendChart, fmtPct, useToast,
+  Alert, Button, DataTable, Field, Input, Modal, Select, Skeleton, fmtPct, useToast,
 } from '@/components/ui';
+import { AdminPanel as Panel, AdminChartCard as ChartCard, AdminTrendChart as TrendChart } from '@/components/admin/lux';
 import { fmtCompact } from '@/components/admin/format';
 import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
@@ -31,33 +32,33 @@ export default function CommissionsPage() {
   const domainName = (id: string) => (Array.isArray(domains.data) ? domains.data.find((d) => d.id === id)?.name : undefined);
 
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<Percent />} tone="gold" eyebrow="Money" title="Commissions" description="The platform's cut of each settled training. The most specific active rule wins: organisation › domain › global. The rate is locked into a session when it is accepted."
-        actions={<><PeriodSwitch value={period} onChange={setPeriod} /><Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreate(true)}>Add rule</Button></>} />
+    <div className="adm-stack">
+      <AdminHeader eyebrow="Money" title="Commissions" description="The platform's cut of each settled training. The most specific active rule wins: organisation, then domain, then global. A session keeps the rate it was accepted at."
+        actions={<><PeriodSwitch value={period} onChange={setPeriod} /><Button variant="primary" icon={<Plus />} onClick={() => setCreate(true)}>Add rule</Button></>} />
 
-      <AdminKpiGrid cols={4}>
-        <AdminKpi label="Global rate" value={global ? fmtPct(global.rateBps / 100, 2) : rules.data ? fmtPct(DEFAULT_COMMISSION_BPS / 100, 0) : null} icon={<Globe2 className="h-4 w-4" />} tone="gold" loading={rules.isLoading} hint={global ? `${global.rateBps} bps` : 'Default (no global rule)'} />
-        <AdminKpi label="Domain rules" value={rules.data ? list.filter((r) => r.scope === 'domain').length : null} icon={<Layers className="h-4 w-4" />} tone="violet" loading={rules.isLoading} exact />
-        <AdminKpi label="Organisation rules" value={rules.data ? list.filter((r) => r.scope === 'org').length : null} icon={<Building2 className="h-4 w-4" />} tone="electric" loading={rules.isLoading} exact />
-        <AdminKpi label={`Earned · ${period.toUpperCase()}`} value={rev?.value ?? null} exact unit="IDLE" icon={<Landmark className="h-4 w-4" />} tone="success" loading={!pulse}
+      <AdminKpiGrid>
+        <AdminKpi label="Global rate" value={global ? fmtPct(global.rateBps / 100, 2) : rules.data ? fmtPct(DEFAULT_COMMISSION_BPS / 100, 0) : null} icon={<Globe2 />} tone="gold" loading={rules.isLoading} hint={global ? `${global.rateBps} basis points · applies unless a narrower rule exists` : 'Default rate · no global rule set'} />
+        <AdminKpi label="Domain rules" value={rules.data ? list.filter((r) => r.scope === 'domain').length : null} icon={<Layers />} loading={rules.isLoading} exact hint="Override the global rate for one domain" />
+        <AdminKpi label="Organisation rules" value={rules.data ? list.filter((r) => r.scope === 'org').length : null} icon={<Building2 />} loading={rules.isLoading} exact hint="Override everything for one organisation" />
+        <AdminKpi label={`Earned, ${PERIOD_LABEL[period]}`} value={rev?.value ?? null} exact unit="IDLE" icon={<Landmark />} loading={!pulse} hint={rev?.previous != null ? `Previous period: ${fmtIdle(rev.previous)}` : 'Settled commission'}
           delta={pctChange(rev?.value, rev?.previous)} deltaLabel={deltaLabel(rev?.value, rev?.previous)} spark={rev?.series.map((v) => v ?? 0)} sparkKind="bars" />
       </AdminKpiGrid>
 
-      <div className="grid gap-4 xl:grid-cols-5">
-        <Panel className="xl:col-span-3" title="Active rules" icon={<Percent className="h-4 w-4" />} iconTone="gold" padded={false}>
-          <div className="p-2 sm:p-3">
+      <div className="adm-grid-gap grid items-start xl:grid-cols-5">
+        <Panel className="xl:col-span-3" title="Active rules" subtitle="The most specific rule wins" padded={false}>
+          <div className="adm-dt">
             <DataTable<Row> rows={list} rowKey={(r) => r.id} loading={rules.isLoading} cardsBelow="md"
               empty={<p className="py-8 text-center text-sm text-fg-subtle">No rules: the default {fmtPct(DEFAULT_COMMISSION_BPS / 100, 0)} applies.</p>}
               columns={[
                 { key: 'scope', header: 'Scope', primary: true, cell: (r) => <Status value={r.scope} tone={r.scope === 'org' ? 'gold' : r.scope === 'domain' ? 'violet' : 'electric'} /> },
                 { key: 'target', header: 'Applies to', cell: (r) => r.scope === 'global' ? 'Every session' : r.scope === 'domain' ? (domainName(r.scopeId) ?? <IdCode id={r.scopeId} />) : <IdCode id={r.scopeId} /> },
-                { key: 'rate', header: 'Rate', align: 'right', sort: (r) => r.rateBps, cell: (r) => <span className="t-num text-base">{fmtPct(r.rateBps / 100, 2)} <span className="text-xs font-normal text-fg-subtle">{r.rateBps} bps</span></span> },
+                { key: 'rate', header: 'Rate', align: 'right', sort: (r) => r.rateBps, cell: (r) => <span className="whitespace-nowrap"><span className="text-[15px] font-semibold tabular-nums text-fg">{fmtPct(r.rateBps / 100, 2)}</span> <span className="text-[12px] text-fg-subtle">{r.rateBps} bps</span></span> },
                 { key: 'created', header: 'Since', hideBelow: 'lg', cell: (r) => <When at={r.createdAt} /> },
-                { key: 'act', header: '', align: 'right', cell: (r) => <Button size="sm" variant="ghost" className="text-danger-soft" onClick={() => setDel(r)}>Remove</Button> },
+                { key: 'act', header: '', align: 'right', cell: (r) => <Button size="sm" variant="ghost" className="!h-9 font-semibold text-danger-soft" onClick={() => setDel(r)}>Remove</Button> },
               ]} />
           </div>
         </Panel>
-        <ChartCard className="xl:col-span-2" title="Commission earned" subtitle={`Settled training commission over the ${PERIOD_LABEL[period]}`} icon={<Landmark className="h-4 w-4" />} iconTone="success">
+        <ChartCard className="xl:col-span-2" title="Commission earned" subtitle={`Settled training commission over the ${PERIOD_LABEL[period]}`} icon={<Landmark />} iconTone="success">
           {!pulse || !rev ? <Skeleton className="h-[200px]" /> : <TrendChart height={200} labels={pulse.labels} labelFormat={bucketLabel} valueFormat={(n) => fmtCompact(n)} series={[{ key: 'rev', label: 'Commission', tone: 'gold', values: rev.series }]} empty="No commission settled in this period" />}
         </ChartCard>
       </div>

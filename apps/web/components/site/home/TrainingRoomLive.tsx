@@ -110,7 +110,7 @@ export function TrainingRoomLive() {
             <ol className="sr-only">{SCRIPT.map((m) => <li key={m.text}>{m.who} ({m.role}): {m.text}</li>)}</ol>
             <div className="mt-4 flex items-center gap-2 rounded-xl border border-line bg-ink-950/60 p-1.5 pl-3">
               <span className="flex-1 truncate text-xs text-fg-subtle">Ask a question or share your response...</span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ai-sheen text-white"><Send aria-hidden className="h-3.5 w-3.5" /></span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ai-sheen text-paper"><Send aria-hidden className="h-3.5 w-3.5" /></span>
             </div>
           </div>
           <div className="border-t border-line/50 p-4 md:border-l md:border-t-0">

@@ -75,11 +75,11 @@ export function EscrowFlow({ className }: { className?: string }) {
 
   return (
     <div ref={ref} className={cx('hue-card overflow-hidden', className)}>
-      <div className="flex flex-col gap-3 border-b border-white/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div role="tablist" aria-label="Outcome" className="inline-flex rounded-full border border-white/10 bg-ink-950/60 p-1">
           {(['released', 'refunded'] as const).map((o) => (
             <button key={o} role="tab" type="button" aria-selected={outcome === o} onClick={() => pick(o)}
-              className={cx('min-h-[40px] rounded-full px-4 text-sm font-medium transition', outcome === o ? (o === 'released' ? 'bg-gold/15 text-gold-soft' : 'bg-cyan/15 text-cyan') : 'text-fg-muted hover:text-fg')}>
+              className={cx('min-h-[40px] rounded-full px-4 text-sm font-medium transition', outcome === o ? 'bg-navy text-paper shadow-elev-1' : 'text-fg-muted hover:text-fg')}>
               {o === 'released' ? 'Learner improved' : 'Learner didn’t improve'}
             </button>
           ))}
@@ -132,11 +132,11 @@ export function EscrowFlow({ className }: { className?: string }) {
           </svg>
         </div>
 
-        <ol className="space-y-1 border-t border-white/[0.06] p-4 sm:p-6 lg:border-l lg:border-t-0" aria-live="polite">
+        <ol className="space-y-1 border-t border-line p-4 sm:p-6 lg:border-l lg:border-t-0" aria-live="polite">
           {steps.map((s, i) => (
             <li key={s.label}>
               <button type="button" onClick={() => { setPlaying(false); setStep(i); }} aria-current={i === step ? 'step' : undefined}
-                className={cx('flex w-full gap-3 rounded-xl p-3 text-left transition', i === step ? 'bg-white/[0.05]' : 'opacity-60 hover:opacity-100')}>
+                className={cx('flex w-full gap-3 rounded-xl p-3 text-left transition', i === step ? 'bg-ink-800' : 'opacity-75 hover:opacity-100')}>
                 <span className={cx('mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[11px]', i <= step ? 'bg-white/10 text-fg' : 'text-fg-subtle')}>{i + 1}</span>
                 <span>
                   <span className="block text-sm font-semibold text-fg">{s.label}</span>
@@ -147,7 +147,7 @@ export function EscrowFlow({ className }: { className?: string }) {
           ))}
         </ol>
       </div>
-      <p className="border-t border-white/[0.06] px-5 py-3 text-xs text-fg-subtle">
+      <p className="border-t border-line px-5 py-3 text-xs text-fg-subtle">
         Rules diagram — no real amounts. Established trainers ({HUE.establishedScore}+) set their own settlement terms; provisional trainers ({HUE.trainerMinScore}–{HUE.establishedScore - 1}) are always paid on improvement only.
       </p>
     </div>

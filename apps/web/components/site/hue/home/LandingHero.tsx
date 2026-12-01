@@ -48,7 +48,7 @@ function HexAvatar({ name, c, size = 36, ring }: { name: string; c: RGB; size?: 
         <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={rgb(c, 0.55)} /><stop offset="1" stopColor={rgb(c, 0.14)} /></linearGradient></defs>
         <polygon points="10,2.7 30,2.7 39.5,20 30,37.3 10,37.3 0.5,20" fill={`url(#${id})`} stroke={rgb(c, ring ? 1 : 0.7)} strokeWidth={ring ? 1.8 : 1.2} />
       </svg>
-      <span className="relative font-semibold tracking-tight text-white" style={{ fontSize: size * 0.32 }}>{initials(name)}</span>
+      <span className="relative font-semibold tracking-tight text-paper" style={{ fontSize: size * 0.32 }}>{initials(name)}</span>
     </span>
   );
 }

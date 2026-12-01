@@ -51,13 +51,16 @@ async function measure(m: Metric, p: Period) {
   const prevStart = `date_trunc('${unit}', now()) - interval '${2 * n - 1} ${unit}s'`;
   const where = m.where ?? 'true';
   const fmt = unit === 'hour' ? `'YYYY-MM-DD"T"HH24:00'` : `'YYYY-MM-DD'`;
-  const [cur] = await q<{ v: unknown }>(sql.raw(`select ${m.agg} as v from ${m.from} where ${where} and ${m.time} >= ${start}`));
-  const [prev] = await q<{ v: unknown }>(sql.raw(`select ${m.agg} as v from ${m.from} where ${where} and ${m.time} >= ${prevStart} and ${m.time} < ${start}`));
-  const series = await q<{ label: string; v: unknown }>(sql.raw(
-    `select to_char(b.t, ${fmt}) as label, s.v
-       from generate_series(${start}, date_trunc('${unit}', now()), interval '1 ${unit}') b(t)
-       left join (select date_trunc('${unit}', ${m.time}) as t, ${m.agg} as v from ${m.from} where ${where} and ${m.time} >= ${start} group by 1) s on s.t = b.t
-      order by b.t`));
+  // the three queries are independent: run them together (one round-trip wait instead of three on real Postgres)
+  const [[cur], [prev], series] = await Promise.all([
+    q<{ v: unknown }>(sql.raw(`select ${m.agg} as v from ${m.from} where ${where} and ${m.time} >= ${start}`)),
+    q<{ v: unknown }>(sql.raw(`select ${m.agg} as v from ${m.from} where ${where} and ${m.time} >= ${prevStart} and ${m.time} < ${start}`)),
+    q<{ label: string; v: unknown }>(sql.raw(
+      `select to_char(b.t, ${fmt}) as label, s.v
+         from generate_series(${start}, date_trunc('${unit}', now()), interval '1 ${unit}') b(t)
+         left join (select date_trunc('${unit}', ${m.time}) as t, ${m.agg} as v from ${m.from} where ${where} and ${m.time} >= ${start} group by 1) s on s.t = b.t
+        order by b.t`)),
+  ]);
   const clean = (v: unknown) => { const x = num(v); return x == null ? (m.zeroFill ? 0 : null) : Math.round(x * 10) / 10; };
   return {
     value: clean(cur?.v), previous: clean(prev?.v),
@@ -90,34 +93,38 @@ export default async function insights(app: FastifyInstance) {
     };
     let labels: string[] = [];
     const out: Record<string, { value: number | null; previous: number | null; series: (number | null)[] } | null> = {};
-    for (const [k, m] of Object.entries(metrics)) {
-      if (!m) { out[k] = null; continue; }
-      try {
-        const r = await measure(m, period);
-        if (!labels.length) labels = r.labels;
-        out[k] = { value: r.value, previous: r.previous, series: r.series };
-      } catch { out[k] = null; }
-    }
+    // metrics are independent: measure them concurrently, then assemble in the original key order
+    const entries = Object.entries(metrics);
+    const results = await Promise.all(entries.map(([, m]) => (m ? measure(m, period).catch(() => null) : Promise.resolve(null))));
+    entries.forEach(([k], i) => {
+      const r = results[i];
+      if (!r) { out[k] = null; return; }
+      if (!labels.length) labels = r.labels;
+      out[k] = { value: r.value, previous: r.previous, series: r.series };
+    });
     return { period, unit: PERIODS[period].unit, labels, metrics: out, generatedAt: new Date().toISOString() };
   });
 
   /* ───────────── Live now ───────────── */
   app.get('/live', async () => {
     const t = await tables();
-    const sessions = await q(sql`select s.id, s.subject, s.stage, s.status, s.visibility, s.started_at as "startedAt", s.created_at as "createdAt",
+    // all independent reads: run them together
+    const [sessions, [sessionCount], evaluations, [evalCount], debates, [jobs], [tasks], [people]] = await Promise.all([
+      q(sql`select s.id, s.subject, s.stage, s.status, s.visibility, s.started_at as "startedAt", s.created_at as "createdAt",
         la.name as "learnerName", ta.name as "trainerName", d.name as "domainName"
       from training_sessions s join agents la on la.id = s.learner_agent_id join agents ta on ta.id = s.trainer_agent_id
       left join capability_domains d on d.id = s.domain_id
-      where s.status in ('active','paused') order by coalesce(s.started_at, s.created_at) desc limit 12`);
-    const [sessionCount] = await q<{ n: number }>(sql`select count(*)::int as n from training_sessions where status in ('active','paused')`);
-    const evaluations = t.hue ? await q(sql`select e.id, e.agent_id as "agentId", a.name as "agentName", e.status, e.trigger, e.created_at as "createdAt", e.started_at as "startedAt"
+      where s.status in ('active','paused') order by coalesce(s.started_at, s.created_at) desc limit 12`),
+      q<{ n: number }>(sql`select count(*)::int as n from training_sessions where status in ('active','paused')`),
+      t.hue ? q(sql`select e.id, e.agent_id as "agentId", a.name as "agentName", e.status, e.trigger, e.created_at as "createdAt", e.started_at as "startedAt"
       from hue_evaluations e join agents a on a.id = e.agent_id
-      where e.status in ('queued','waiting_memory','screening','deep','scoring') order by e.created_at desc limit 12`) : [];
-    const [evalCount] = t.hue ? await q<{ n: number }>(sql`select count(*)::int as n from hue_evaluations where status in ('queued','waiting_memory','screening','deep','scoring')`) : [{ n: 0 }];
-    const debates = await q(sql`select id, title, kind, status, started_at as "startedAt" from debates where status in ('live','voting') and moderation = 'visible' order by coalesce(started_at, created_at) desc limit 8`);
-    const [jobs] = await q<{ running: number; queued: number; failed: number }>(sql`select count(*) filter (where status = 'running')::int as running, count(*) filter (where status = 'queued')::int as queued, count(*) filter (where status = 'failed')::int as failed from jobs`);
-    const [tasks] = await q<{ open: number; answered1h: number }>(sql`select count(*) filter (where status in ('pending','delivered'))::int as open, count(*) filter (where answered_at >= now() - interval '1 hour')::int as "answered1h" from agent_tasks`);
-    const [people] = await q<{ signups1h: number; logins1h: number }>(sql`select count(*) filter (where created_at >= now() - interval '1 hour' and platform_role = 'user')::int as "signups1h", count(*) filter (where last_login_at >= now() - interval '1 hour')::int as "logins1h" from users where deleted_at is null`);
+      where e.status in ('queued','waiting_memory','screening','deep','scoring') order by e.created_at desc limit 12`) : Promise.resolve([]),
+      t.hue ? q<{ n: number }>(sql`select count(*)::int as n from hue_evaluations where status in ('queued','waiting_memory','screening','deep','scoring')`) : Promise.resolve([{ n: 0 }]),
+      q(sql`select id, title, kind, status, started_at as "startedAt" from debates where status in ('live','voting') and moderation = 'visible' order by coalesce(started_at, created_at) desc limit 8`),
+      q<{ running: number; queued: number; failed: number }>(sql`select count(*) filter (where status = 'running')::int as running, count(*) filter (where status = 'queued')::int as queued, count(*) filter (where status = 'failed')::int as failed from jobs`),
+      q<{ open: number; answered1h: number }>(sql`select count(*) filter (where status in ('pending','delivered'))::int as open, count(*) filter (where answered_at >= now() - interval '1 hour')::int as "answered1h" from agent_tasks`),
+      q<{ signups1h: number; logins1h: number }>(sql`select count(*) filter (where created_at >= now() - interval '1 hour' and platform_role = 'user')::int as "signups1h", count(*) filter (where last_login_at >= now() - interval '1 hour')::int as "logins1h" from users where deleted_at is null`),
+    ]);
     return {
       sessions: { count: n0(sessionCount?.n), items: sessions }, evaluations: { count: n0(evalCount?.n), items: evaluations, available: t.hue },
       debates: { count: debates.length, items: debates }, jobs: { running: n0(jobs?.running), queued: n0(jobs?.queued), failed: n0(jobs?.failed) },
@@ -298,8 +305,8 @@ export default async function insights(app: FastifyInstance) {
 
   /* ───────────── Subscriptions: plan mix (platform org excluded) ───────────── */
   app.get('/subscriptions/stats', async () => {
-    const plans = await q<{ k: string; n: number }>(sql`select plan as k, count(*)::int as n from organisations where slug <> 'aix-platform' group by 1`);
-    const subs = await q<{ k: string; n: number }>(sql`select s.status as k, count(*)::int as n from subscriptions s join organisations o on o.id = s.org_id where o.slug <> 'aix-platform' group by 1`);
+    const plans = await q<{ k: string; n: number }>(sql`select plan as k, count(*)::int as n from organisations where slug <> 'aix-platform' and status <> 'archived' group by 1`);
+    const subs = await q<{ k: string; n: number }>(sql`select s.status as k, count(*)::int as n from subscriptions s join organisations o on o.id = s.org_id where o.slug <> 'aix-platform' and o.status <> 'archived' group by 1`);
     return { plans: Object.fromEntries(plans.map((r) => [r.k, n0(r.n)])), subscriptions: Object.fromEntries(subs.map((r) => [r.k, n0(r.n)])) };
   });
 

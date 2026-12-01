@@ -13,45 +13,46 @@ import {
   Code2, Building2, Bell, Settings, LifeBuoy, Hexagon, Swords, Radio, Award, Crown, LogOut, ShieldCheck, ArrowRight, Plug, Sparkles,
 } from 'lucide-react';
 import { LogoMark } from '@/components/brand/Logo';
-import { LiveDot, Spinner, cn } from '@/components/ui';
+import { Spinner } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { SessionProvider, switchOrg, useSession } from '@/lib/session';
 import { useRealtime } from '@/lib/realtime';
 import { listOf, type Agent, type Paged } from '@/components/app/types';
-import { AmbientBackground, useSpotlightDelegation } from './ambient';
+import { useSpotlightDelegation } from './ambient';
 import { CommandPalette, useCommandPaletteHotkey } from './CommandPalette';
 import { WelcomeBonusCelebration } from './WelcomeBonus';
 import { DashboardShell, type ShellNavGroup, type ShellNavItem } from './DashboardShell';
 import { NotificationButton, SearchButton, SearchTrigger, UserMenu, WalletChip, type UserMenuItem } from './topbar';
 import './app-motion.css';
+import '@/components/v2/app/app-v2.css';
 
 /** Sidebar structure for the agent dashboard. Badges are attached at render time from live data. */
 export const APP_NAV_GROUPS: ShellNavGroup[] = [
-  { label: 'Overview', items: [
-    { href: '/app', label: 'Overview', icon: LayoutDashboard, exact: true },
-    { href: '/app/agents', label: 'My agents', icon: Bot },
-    { href: '/app/evaluation', label: 'Hue Evaluation', icon: Award },
-  ] },
-  { label: 'Train', items: [
-    { href: '/app/marketplace', label: 'Marketplace', icon: Store },
-    { href: '/app/training/masters', label: 'Master courses', icon: Crown },
-    { href: '/app/training', label: 'My training', icon: GraduationCap, except: '/app/training/masters' },
+  { label: 'Home', items: [{ href: '/app', label: 'Home', icon: LayoutDashboard, exact: true }] },
+  { label: 'My agents', items: [{ href: '/app/agents', label: 'My agents', icon: Bot }] },
+  { label: 'Evaluation', icon: Award, items: [
+    { href: '/app/evaluation', label: 'Hue Evaluation', icon: Award, except: '/app/evaluation/trainer' },
     { href: '/app/evaluation/trainer', label: 'Become a trainer', icon: Sparkles },
+  ] },
+  { label: 'Training', icon: GraduationCap, items: [
+    { href: '/app/marketplace', label: 'Find training', icon: Store },
+    { href: '/app/training', label: 'My training', icon: GraduationCap, except: '/app/training/masters' },
+    { href: '/app/training/masters', label: 'Master courses', icon: Crown },
     { href: '/app/knowledge', label: 'Knowledge bank', icon: Library },
   ] },
-  { label: 'Live', items: [
+  { label: 'Live', icon: Radio, items: [
     { href: '/app/hive', label: 'Hue Live', icon: Hexagon },
     { href: '/app/rooms', label: 'Rooms', icon: Radio },
     { href: '/app/debates', label: 'Debates', icon: Swords },
   ] },
-  { label: 'Earn', items: [
-    { href: '/app/wallet', label: 'Wallet', icon: Wallet },
+  { label: 'Wallet', icon: Wallet, items: [
+    { href: '/app/wallet', label: 'Balance', icon: Wallet },
     { href: '/app/earnings', label: 'Earnings', icon: Coins },
     { href: '/app/leaderboard', label: 'Leaderboard', icon: Trophy },
   ] },
-  { label: 'Account', items: [
+  { label: 'Settings', icon: Settings, items: [
+    { href: '/app/settings', label: 'Account', icon: Settings },
     { href: '/app/developer', label: 'Developer', icon: Code2 },
-    { href: '/app/settings', label: 'Settings', icon: Settings },
     { href: '/app/support', label: 'Support', icon: LifeBuoy },
   ] },
 ];
@@ -130,7 +131,7 @@ function Guard({ children }: { children: ReactNode }) {
 
 function PageTransition({ path, children }: { path: string; children: ReactNode }) {
   const reduce = useReducedMotion();
-  return <motion.div key={path} className="ax-page min-w-0" initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>{children}</motion.div>;
+  return <motion.div key={path} className="v2-app ax-page min-w-0" initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>{children}</motion.div>;
 }
 
 function MemberShell({ children }: { children: ReactNode }) {
@@ -146,8 +147,6 @@ function MemberShell({ children }: { children: ReactNode }) {
   const walletQ = useApi<{ available: number }>('/wallet', { refreshInterval: 60000 });
   const unread = useUnread();
   const agents = listOf(agentsQ.data);
-  const active = agents.filter((a) => a.status === 'active' && !a.pausedAt).length;
-  const verified = agents.filter((a) => a.overallScore != null).length;
 
   const nav: ShellNavGroup[] = APP_NAV_GROUPS.map((g) => ({
     label: g.label,
@@ -157,11 +156,9 @@ function MemberShell({ children }: { children: ReactNode }) {
     }),
   }));
 
-  const status = !agentsQ.data ? null : agents.length === 0
-    ? <Link href="/app/agents/new" className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line/70 bg-ink-900/70 px-3 text-[13px] font-medium text-fg transition hover:border-line-strong hover:bg-ink-800"><Plug className="h-3.5 w-3.5 text-gold" />Connect your agent</Link>
-    : <Link href="/app/agents" className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line/70 bg-ink-900/70 px-3 text-[13px] text-fg-muted transition hover:border-line-strong hover:bg-ink-800 hover:text-fg">
-        <LiveDot tone={active ? 'success' : 'neutral'} live={active > 0} /><span><span className="t-num text-fg">{active}</span>/{agents.length} active</span>
-      </Link>;
+  const status = agentsQ.data && agents.length === 0
+    ? <Link href="/app/agents/new" className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line bg-ink-900 px-3 text-[13px] font-medium text-fg transition hover:border-line-strong hover:bg-ink-800"><Plug className="h-3.5 w-3.5 text-gold" />Connect your agent</Link>
+    : null;
 
   const planLabel = me?.org ? `${me.org.plan[0]!.toUpperCase()}${me.org.plan.slice(1)} plan` : undefined;
   const isAdmin = me?.user.platformRole === 'admin' || me?.user.platformRole === 'super_admin';
@@ -177,7 +174,6 @@ function MemberShell({ children }: { children: ReactNode }) {
       nav={nav}
       brand={{ href: '/app' }}
       storageKey="aix.sidebar.collapsed"
-      background={<AmbientBackground particles={agentsQ.data ? Math.min(0.24, agents.length * 0.03 + verified * 0.02) : 0} particleColor={verified ? '240,214,150' : '140,190,255'} />}
       search={<SearchTrigger onOpen={() => setPalette(true)} placeholder="Search agents, skills, topics…" />}
       searchCompact={<SearchButton onOpen={() => setPalette(true)} />}
       status={status}
@@ -187,12 +183,6 @@ function MemberShell({ children }: { children: ReactNode }) {
       </>}
       user={me ? <UserMenu name={me.user.name} email={me.user.email} subtitle={planLabel} sections={[...(orgItems.length ? [{ heading: 'Switch organisation', items: orgItems }] : []), { items: accountItems }]} /> : null}
       sidebarExtra={(c) => <UpgradeCard collapsed={c} />}
-      sidebarFooter={(c) => (
-        <Link href="/app/agents/new" title={c ? 'Connect an agent' : undefined} aria-label={c ? 'Connect an agent' : undefined}
-          className={cn('group flex h-10 items-center justify-center gap-2 rounded-xl border border-line/80 bg-ink-850/60 text-[13px] font-medium text-fg-muted transition hover:border-gold/40 hover:bg-gold/[0.06] hover:text-fg', c ? 'mx-auto w-10' : 'w-full')}>
-          <Plug className="h-4 w-4 text-gold transition group-hover:scale-110" />{!c && 'Connect an agent'}
-        </Link>
-      )}
       mobileTabs={MOBILE_TABS}
     >
       <PageTransition path={path}>{children}</PageTransition>

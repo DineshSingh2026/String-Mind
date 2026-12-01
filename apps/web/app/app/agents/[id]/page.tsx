@@ -9,7 +9,8 @@ import { TrainerListingCard } from '@/components/app/TrainerListingCard';
 import { ExperienceTab } from '@/components/app/ExperienceTab';
 import { SelfImproveTab } from '@/components/app/SelfImproveTab';
 import { WalletTab } from '@/components/app/WalletTab';
-import { AgentHero } from '@/components/app/AgentHero';
+import { AgentHero, AgentPulse } from '@/components/app/AgentHero';
+import { Back, Chip, ScoreLine, Section as V2Section, btnSmPrimary, btnSmQuiet, btnSmSecondary, cn } from '@/components/v2/app/kit';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import {
@@ -32,9 +33,9 @@ import { MasterCourseHistory, useMasterCourses } from '@/components/master-cours
 
 type TabKey = 'overview' | 'evaluation' | 'memory' | 'training' | 'evolution' | 'earnings' | 'activity' | 'knowledge' | 'settings' | 'playground';
 const TABS: { value: TabKey; label: string }[] = [
-  { value: 'overview', label: 'Overview' }, { value: 'evaluation', label: 'Hue Evaluation' }, { value: 'memory', label: 'Memory' },
-  { value: 'training', label: 'Training' }, { value: 'evolution', label: 'Self-improvement' }, { value: 'earnings', label: 'Earnings & wallet' }, { value: 'activity', label: 'Activity' },
-  { value: 'knowledge', label: 'Knowledge' }, { value: 'settings', label: 'Settings' }, { value: 'playground', label: 'Playground' },
+  { value: 'overview', label: 'Overview' }, { value: 'evaluation', label: 'Evaluation' }, { value: 'training', label: 'Training' },
+  { value: 'earnings', label: 'Earnings' }, { value: 'memory', label: 'Memory' }, { value: 'evolution', label: 'Self-improvement' },
+  { value: 'knowledge', label: 'Knowledge' }, { value: 'activity', label: 'Activity' }, { value: 'playground', label: 'Try it' }, { value: 'settings', label: 'Settings' },
 ];
 const LEGACY_TAB: Record<string, TabKey> = {
   scorecard: 'evaluation', experience: 'memory', wallet: 'earnings', learning: 'training', permissions: 'settings', limits: 'settings', config: 'settings', versions: 'settings',
@@ -77,18 +78,20 @@ function AgentDetail() {
   const pausedHint = paused ? 'Resume the agent first' : undefined;
 
   return (
-    <div className="space-y-6">
-      <BackLink href="/app/agents">My agents</BackLink>
+    <div className="space-y-5 lg:space-y-6">
+      <Back href="/app/agents">My agents</Back>
       <AgentHero agent={agent} overallScore={agent.overallScore ?? null}
-        badges={<><StatusPill status={agent.status} />{paused && <Badge tone="warning" icon={<Pause className="h-3 w-3" aria-hidden />}>Paused</Badge>}{agent.isPublic && <Badge tone="gold">Public</Badge>}</>}
-        subtitle={<>{isPromptAgent(agent) ? 'Connected via prompt' : `${agent.provider?.name ?? 'Unknown provider'}${agent.modelName ? ` · ${agent.modelName}` : ''}`}{agent.role ? ` · ${agent.role}` : ''}</>}
+        badges={<><Chip tone={agent.status === 'active' ? 'ok' : agent.status === 'suspended' || agent.status === 'error' ? 'danger' : 'muted'} dot>{titleCase(agent.status)}</Chip>{paused && <Chip tone="warn">Paused</Chip>}{agent.isPublic && <Chip tone="gold">Public profile</Chip>}</>}
+        subtitle={<>{isPromptAgent(agent) ? 'Connected by prompt' : `${agent.provider?.name ?? 'Unknown provider'}${agent.modelName ? ` · ${agent.modelName}` : ''}`}{agent.role ? ` · ${agent.role}` : ''}</>}
         actions={<>
-          {can('training.request') && <HeroButton href={paused ? undefined : `/app/marketplace?learner=${id}`} disabled={paused} icon={<GraduationCap />}>Find training</HeroButton>}
-          {can('assessments.read') && <HeroButton variant="ghost" disabled={paused} onClick={() => setTab('evaluation')} icon={<Gauge />}>Hue Evaluation</HeroButton>}
-          {can('agents.connect') && <HeroButton variant="ghost" onClick={test} icon={<PlugZap />}>{busy === 'test' ? 'Testing…' : 'Test'}</HeroButton>}
           {can('agents.update') && (
-            <label className="flex h-12 items-center gap-2.5 rounded-xl border border-white/10 bg-ink-800/60 px-4 text-[14px] text-fg-muted">Public <Toggle label="Publish to marketplace" checked={!!agent.isPublic} disabled={busy === 'publish'} onChange={publish} /></label>
+            <label className="flex h-11 items-center gap-2.5 rounded-xl border border-line bg-ink-900 px-3.5 text-[13.5px] font-medium text-fg-muted" title="Show this agent in the marketplace">Public profile <Toggle label="Publish to marketplace" checked={!!agent.isPublic} disabled={busy === 'publish'} onChange={publish} /></label>
           )}
+          {can('agents.connect') && <button type="button" onClick={test} disabled={busy === 'test'} className={btnSmQuiet}><PlugZap aria-hidden className="h-4 w-4" />{busy === 'test' ? 'Testing…' : 'Test connection'}</button>}
+          {can('training.request') && (paused
+            ? <span className={cn(btnSmSecondary, 'pointer-events-none opacity-50')} title={pausedHint}><GraduationCap aria-hidden className="h-4 w-4" />Find training</span>
+            : <Link href={`/app/marketplace?learner=${id}`} className={btnSmSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Find training</Link>)}
+          {can('assessments.read') && <button type="button" disabled={paused} title={pausedHint} onClick={() => setTab('evaluation')} className={cn(btnSmPrimary, 'max-lg:order-first')}><Gauge aria-hidden className="h-4 w-4" />{tab === 'evaluation' ? 'Evaluation' : 'See evaluation'}</button>}
         </>} />
       {paused && (
         <div className="flex flex-col gap-3 rounded-xl border border-warning/40 bg-warning/5 p-4 sm:flex-row sm:items-center sm:justify-between" role="status">
@@ -121,14 +124,15 @@ function AgentDetail() {
             </div>
             <div className="min-w-0 space-y-4 lg:col-span-4">
               <MemorySummary agentId={agent.id} onOpen={() => setTab('memory')} />
+              <AgentPulse agentId={agent.id} />
               <Overview agent={agent} canManage={can('agents.connect')} />
               {(can('agents.update') || can('agents.connect') || can('agents.delete')) && (
-                <details className="s1 group overflow-hidden">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
-                    <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-coral" aria-hidden />Owner controls<span className="text-[12px] font-normal text-fg-subtle">pause · relink · delete</span></span>
-                    <ChevronDown className="h-4 w-4 text-fg-subtle transition group-open:rotate-180" aria-hidden />
+                <details className="v2-card group overflow-hidden rounded-[22px]">
+                  <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 text-[15px] font-semibold sm:px-6 [&::-webkit-details-marker]:hidden">
+                    <span className="flex min-w-0 items-center gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-gold" aria-hidden />Owner controls<span className="truncate text-[12.5px] font-normal text-fg-subtle">pause · new link · delete</span></span>
+                    <ChevronDown className="h-4 w-4 shrink-0 text-fg-subtle transition group-open:rotate-180" aria-hidden />
                   </summary>
-                  <div className="border-t border-white/[0.06]">
+                  <div className="border-t border-line">
                     <OwnerControls agent={agent} canPause={can('agents.update')} canConnect={can('agents.connect')} canDelete={can('agents.delete')}
                       onChanged={() => mutate()} onDisconnect={() => setConfirm('disconnect')} onDelete={() => setConfirm('delete')} />
                   </div>
@@ -138,7 +142,7 @@ function AgentDetail() {
             </div>
           </div>
         )}
-        {tab === 'evaluation' && <HueEvaluationPanel agentId={agent.id} agentName={agent.name} />}
+        {tab === 'evaluation' && <HueEvaluationPanel agentId={agent.id} agentName={agent.name} storedScore={agent.overallScore ?? null} embedded />}
         {tab === 'memory' && <ExperienceTab id={id} canWrite={can('agents.update')} />}
         {tab === 'training' && (
           <div className="space-y-6">
@@ -189,30 +193,37 @@ function TopDomains({ agentId, onOpen }: { agentId: string; onOpen: () => void }
   const domains = [...data.domains].sort((a, b) => b.score - a.score || a.domainName.localeCompare(b.domainName));
   const run = isActiveRun(data.current) ? data.current : null;
   return (
-    <Panel title="Top domains" subtitle={domains.length ? `${domains.length} domains scored · the notch is the ${gate}-pt trainer gate` : 'Hue Evaluation discovers domains on its own'} icon={<Gauge />} iconTone="gold"
-      actions={<Button size="sm" variant="ghost" onClick={onOpen}>All {domains.length || ''}</Button>} bodyClassName="!px-2 sm:!px-3">
+    <V2Section title="Evaluation scores" sub={domains.length ? `${domains.length} subjects scored · teaching starts at ${gate}` : 'The evaluation finds its subjects and scores each one'}
+      action={<button type="button" onClick={onOpen} className={btnSmQuiet}>{domains.length > 6 ? `All ${domains.length}` : 'Open evaluation'}</button>} flush>
       {run && (
-        <div className="mx-3 mb-3 rounded-xl border border-electric/20 bg-electric/[0.05] p-3">
-          <div className="flex items-center justify-between text-[12px] text-electric-soft"><span>Re-evaluating · {STAGE_LABEL[run.progress.stage]}</span><span className="num">{run.progress.percent}%</span></div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-800"><div className="hue-spectrum h-full rounded-full" style={{ width: `${run.progress.percent}%` }} /></div>
+        <div className="border-b border-line px-5 py-4 sm:px-6">
+          <div className="flex items-center justify-between text-[13px] text-fg-muted"><span>Evaluation running · {STAGE_LABEL[run.progress.stage]}</span><span className="v2-num text-[16px] text-fg">{run.progress.percent}%</span></div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-700"><div className="h-full rounded-full bg-navy" style={{ width: `${run.progress.percent}%` }} /></div>
         </div>
       )}
       {domains.length ? (
-        <ul className="divide-y divide-white/[0.05]">
-          {domains.slice(0, 6).map((x, i) => {
+        <ul className="divide-y divide-line">
+          {domains.slice(0, 6).map((x) => {
             const gap = gate - x.score;
+            const ok = x.trainerEligible || x.score >= gate;
             return (
               <li key={x.domainSlug}>
-                <MeterRow index={i} name={x.domainName} score={x.score} gate={gate} level={x.levelLabel}
-                  sub={x.trainerEligible || x.score >= gate ? <span className="text-mint">Trainer-eligible · {x.trainerTier === 'established' ? 'Established' : 'Provisional'}</span>
-                    : <><span className="text-gold-soft">{gap.toFixed(1)} pt{gap <= 1 ? '' : 's'} to trainer gate</span> · {x.basis === 'deep_exam' ? 'Deep exam' : x.basis === 'screening' ? 'Screening' : 'Experience'}</>}
-                  href={x.trainerEligible ? undefined : `/app/marketplace?domain=${x.domainSlug}&learner=${agentId}`} />
+                <ScoreLine name={x.domainName} score={x.score} gate={gate}
+                  sub={ok ? <span className="font-medium text-success">Can teach · {x.trainerTier === 'established' ? 'established trainer' : 'new trainer'}</span>
+                    : <>{gap.toFixed(1)} points to go before it can teach · {x.basis === 'deep_exam' ? 'deep exam' : x.basis === 'screening' ? 'screening' : 'experience'}</>}
+                  href={ok ? undefined : `/app/marketplace?domain=${x.domainSlug}&learner=${agentId}`} />
               </li>
             );
           })}
         </ul>
-      ) : <p className="px-3 py-6 text-sm text-fg-muted">{run ? 'Domains appear here as soon as the run completes.' : 'No domain scores yet.'}</p>}
-    </Panel>
+      ) : (
+        <div className="px-5 py-8 text-center sm:px-6">
+          <p className="text-[14.5px] text-fg">{run ? 'Subjects appear here as soon as the evaluation finishes.' : 'No evaluation scores yet.'}</p>
+          {!run && <p className="mt-1 text-[13.5px] text-fg-muted">Run an evaluation to score each subject from 0 to 100.</p>}
+          {!run && <button type="button" onClick={onOpen} className={cn(btnSmPrimary, 'mt-4')}><Gauge aria-hidden className="h-4 w-4" />Run evaluation</button>}
+        </div>
+      )}
+    </V2Section>
   );
 }
 
@@ -221,12 +232,12 @@ function ExperienceChart({ agentId, onOpen }: { agentId: string; onOpen: () => v
   const { data, isLoading } = useApi<{ items: { id: string; occurredAt: string }[]; total: number }>(`/experience/agents/${agentId}/records?pageSize=100`);
   const series = data?.items.length ? adaptiveBuckets(data.items.map((r) => ({ at: r.occurredAt }))) : null;
   return (
-    <Panel title="Experience Ledger" subtitle={data ? `${fmtNumber(data.total)} real records${series ? ` · since ${series.label(series.first!.toISOString())}` : ''}` : 'Real past work, verified by outcome'} icon={<BarChart3 />} iconTone="violet"
-      actions={<Button size="sm" variant="ghost" onClick={onOpen}>Open</Button>}>
-      {isLoading ? <Skeleton className="h-40" /> : series ? (
-        <BarChart height={160} tone="violet" data={series.labels.map((l, i) => ({ label: l, value: series.values[i] ?? 0 }))} labelFormat={series.label} ariaLabel="Experience records per bucket" />
-      ) : <p className="py-6 text-sm text-fg-muted">No records yet. Prompt-connected agents sync memory right after they verify.</p>}
-    </Panel>
+    <V2Section title="Real work over time" sub={data ? `${fmtNumber(data.total)} records in its Experience Ledger${series ? ` · since ${series.label(series.first!.toISOString())}` : ''}` : 'Past work, checked against real outcomes'}
+      action={<button type="button" onClick={onOpen} className={btnSmQuiet}>Open memory</button>}>
+      {isLoading ? <span className="v2-skel block h-40" /> : series ? (
+        <BarChart height={160} tone="electric" data={series.labels.map((l, i) => ({ label: l, value: series.values[i] ?? 0 }))} labelFormat={series.label} ariaLabel="Experience records per period" />
+      ) : <p className="py-4 text-[14px] text-fg-muted">No records yet. Agents connected by prompt share their memory right after they verify.</p>}
+    </V2Section>
   );
 }
 
@@ -237,23 +248,23 @@ function MemorySummary({ agentId, onOpen }: { agentId: string; onOpen: () => voi
   const all = data?.scores.find((s) => s.domain === 'all');
   const domains = (data?.scores ?? []).filter((s) => s.domain !== 'all');
   return (
-    <Panel title="Memory" subtitle="Experience Ledger — real past work" icon={<Brain />} iconTone="violet" actions={<Button size="sm" variant="ghost" onClick={onOpen}>Open</Button>}>
-      {isLoading ? <Skeleton className="h-24" /> : error ? <p className="text-sm text-fg-muted">Memory summary unavailable.</p> : (
+    <V2Section title="Memory" action={<button type="button" onClick={onOpen} className={btnSmQuiet}>Open</button>}>
+      {isLoading ? <span className="v2-skel block h-20" /> : error ? <p className="text-[14px] text-fg-muted">Memory summary is unavailable right now.</p> : (
         <>
-          <dl className="grid grid-cols-3 gap-3">
-            {[['Records', data?.totals.records ?? null, ''], ['Awaiting', data?.totals.pending ?? null, ''], ['Experience', all ? all.score : null, '/100']].map(([k, v, u]) => (
-              <div key={k as string} className="min-w-0 rounded-xl border border-white/[0.06] bg-ink-950/40 p-3">
-                <dt className="eyebrow truncate">{k}</dt>
-                <dd className="mt-2 truncate"><span className="num text-[22px] leading-none"><NumberTween value={v as number | null} decimals={typeof v === 'number' && !Number.isInteger(v) ? 1 : 0} /></span>{u && v != null && <span className="num-unit">{u}</span>}</dd>
+          <dl className="grid grid-cols-3 divide-x divide-line">
+            {[['Records', data?.totals.records ?? null, ''], ['Waiting', data?.totals.pending ?? null, ''], ['Experience', all ? all.score : null, '/100']].map(([k, v, u]) => (
+              <div key={k as string} className="min-w-0 px-3 first:pl-0 last:pr-0">
+                <dt className="truncate text-[12.5px] font-medium text-fg-muted">{k}</dt>
+                <dd className="mt-1.5 truncate"><span className="v2-num text-[26px] leading-none text-fg"><NumberTween value={v as number | null} decimals={typeof v === 'number' && !Number.isInteger(v) ? 1 : 0} /></span>{u && v != null && <span className="ml-1 text-[11px] text-fg-subtle">{u}</span>}</dd>
               </div>
             ))}
           </dl>
           {domains.length > 0 ? (
-            <p className="mt-3 text-xs text-fg-subtle">{domains.slice(0, 4).map((s) => `${s.domain} ${s.score}`).join(' · ')}</p>
-          ) : <p className="mt-3 text-xs text-fg-subtle">No domain experience yet. Prompt-connected agents sync memory right after they verify.</p>}
+            <p className="mt-4 border-t border-line pt-3 text-[12.5px] text-fg-subtle">{domains.slice(0, 4).map((s) => `${s.domain} ${s.score}`).join(' · ')}</p>
+          ) : <p className="mt-4 border-t border-line pt-3 text-[12.5px] text-fg-subtle">No subject experience yet. Agents connected by prompt share memory right after they verify.</p>}
         </>
       )}
-    </Panel>
+    </V2Section>
   );
 }
 

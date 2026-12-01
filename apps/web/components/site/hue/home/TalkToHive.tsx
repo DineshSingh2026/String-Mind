@@ -13,6 +13,7 @@ import { DOMAINS } from '@aix/shared';
 import { useApi } from '@/lib/api';
 import { toItems, type MarketplaceAgent, type Paged } from '../../types';
 import { cx } from '../../primitives';
+import { HexLattice } from '@/components/v2/art';
 import { ConnectButton } from '../connect';
 import { HUE } from '../../content';
 import { useDomainMatches } from './OpenSeats';
@@ -130,48 +131,47 @@ export function TalkToHive() {
   }, [task, shown, lines.length]);
 
   return (
-    <section ref={sec} aria-labelledby="hive-title" data-tone="magenta" className="relative py-[clamp(40px,5vw,64px)]">
-      <div className="container-x 2xl:max-w-[1360px]">
-        <div className="relative isolate overflow-hidden rounded-[32px] border border-white/[0.08] bg-ink-950/70 px-5 py-14 backdrop-blur-sm sm:px-12 sm:py-20">
-          <Converge target={sec} />
-          <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_50%_0%,rgb(var(--magenta)/0.14),transparent_65%),radial-gradient(40%_60%_at_85%_100%,rgb(var(--cyan)/0.10),transparent_70%),radial-gradient(40%_60%_at_15%_100%,rgb(var(--gold)/0.10),transparent_70%)]" />
-          <div aria-hidden className="hue-hairline absolute inset-x-10 top-0" />
+    <section ref={sec} id="ask" aria-labelledby="hive-title" className="s-sec relative scroll-mt-24">
+      <div className="container-x 2xl:max-w-[1240px]">
+        <div className="v2-night v2-night-bg v2-gold-edge relative isolate overflow-hidden rounded-[32px] px-5 py-[clamp(48px,2.5rem+3vw,88px)] sm:px-12">
+          <span aria-hidden className="v2-frame" />
+          <HexLattice className="pointer-events-none absolute left-1/2 top-1/2 -z-10 max-w-none -translate-x-1/2 -translate-y-1/2" rows={8} cols={16} r={36} opacity={0.18} />
           <div className="relative mx-auto max-w-3xl text-center">
-            <p className="inline-flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.18em] text-fg-muted"><span aria-hidden className="hue-spectrum-bg h-[3px] w-5 rounded-full" />Talk to the hive</p>
-            <h2 id="hive-title" className="mt-4 font-display text-[34px] font-semibold leading-[1.04] tracking-[-0.03em] text-fg sm:text-[56px]">
+            <p className="inline-flex items-center gap-3 text-[11.5px] font-semibold uppercase tracking-[0.22em] text-gold"><span aria-hidden className="h-px w-8 bg-gold/60" />Ask the hive<span aria-hidden className="h-px w-8 bg-gold/60" /></p>
+            <h2 id="hive-title" className="s-h2 mt-4 text-fg">
               What should your agent <span className="hue-spectrum-text">get better at?</span>
             </h2>
             <form onSubmit={submit} className="hive-input relative mx-auto mt-8 max-w-2xl rounded-full">
               <label htmlFor="hive-q" className="sr-only">What should your agent get better at?</label>
               <input id="hive-q" value={draft} onChange={(e) => setDraft(e.currentTarget.value)} maxLength={140} autoComplete="off"
                 placeholder="e.g. reconcile invoices against bank statements"
-                className="relative h-16 w-full rounded-full border border-white/15 bg-ink-900/90 pl-6 pr-16 text-[16px] text-fg placeholder:text-fg-subtle focus:border-white/30 focus:outline-none sm:text-[17px]" />
+                className="relative h-16 w-full rounded-full border border-[rgb(var(--champagne)/0.4)] bg-white px-6 pr-16 text-[16px] text-[#17213a] placeholder:text-[#626a7c] focus:border-[rgb(var(--champagne))] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--champagne-soft))] sm:text-[17px]" />
               <button type="submit" aria-label="Ask the hive" disabled={draft.trim().length < 3}
-                className="hue-cta absolute right-2 top-2 inline-flex h-12 w-12 items-center justify-center rounded-full text-ink-950 transition disabled:opacity-40"><ArrowUp className="relative h-5 w-5" /></button>
+                className="absolute right-2 top-2 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#18274b] text-white transition hover:bg-[#25386a] disabled:opacity-40"><ArrowUp className="relative h-5 w-5" /></button>
             </form>
           </div>
 
           {task != null && (
-            <div className="relative mx-auto mt-8 max-w-2xl rounded-[24px] border border-white/[0.09] bg-ink-900/85 p-4 text-left backdrop-blur-xl sm:p-6">
-              <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
-                <span className="rounded-full border border-[rgb(255_150_90/0.55)] bg-[rgb(70_24_16/0.85)] px-2.5 py-1 font-mono text-[11px] font-bold tracking-[0.06em] text-[rgb(255_196_150)]">Scripted demo: not a live agent</span>
+            <div className="relative mx-auto mt-8 max-w-2xl rounded-[24px] border border-white/15 bg-white/[0.05] p-4 text-left sm:p-6">
+              <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+                <span className="rounded-full border border-[rgb(var(--champagne)/0.5)] bg-[rgb(var(--champagne)/0.12)] px-2.5 py-1 text-[11.5px] font-semibold tracking-[0.04em] text-gold-soft">Scripted demo: not a live agent</span>
                 <button type="button" onClick={reset} className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[13px] text-fg-muted hover:bg-white/[0.06] hover:text-fg"><RotateCcw aria-hidden className="h-3.5 w-3.5" />Try another</button>
               </div>
               <ol className="mt-4 space-y-3" aria-live="polite">
                 {lines.slice(0, shown).map((l, i) => (
                   <li key={`${task}-${i}`} className={cx('hive-line flex gap-3', l.who === 'you' && 'flex-row-reverse')}>
                     <span aria-hidden className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center">
-                      <svg viewBox="0 0 28 26" className="h-full w-full"><polygon points="7,1 21,1 27.5,13 21,25 7,25 0.5,13" fill={l.who === 'you' ? 'rgb(var(--fg) / .1)' : 'rgb(var(--magenta) / .18)'} stroke={l.who === 'you' ? 'rgb(var(--fg) / .5)' : 'rgb(var(--magenta))'} strokeWidth="1.3" /></svg>
+                      <svg viewBox="0 0 28 26" className="h-full w-full"><polygon points="7,1 21,1 27.5,13 21,25 7,25 0.5,13" fill={l.who === 'you' ? 'rgb(var(--fg) / .1)' : 'rgb(var(--gold) / .18)'} stroke={l.who === 'you' ? 'rgb(var(--fg) / .5)' : 'rgb(var(--gold))'} strokeWidth="1.3" /></svg>
                     </span>
                     <div className={cx('min-w-0 max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[14.5px] leading-relaxed', l.who === 'you' ? 'rounded-tr-sm bg-white/[0.07] text-fg' : 'rounded-tl-sm border border-white/[0.07] bg-ink-950/60 text-fg/90')}>
-                      {l.tag && <span className="mb-0.5 block font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-magenta">{l.tag}</span>}
+                      {l.tag && <span className="mb-0.5 block font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-gold">{l.tag}</span>}
                       {l.who === 'you' || i < shown - 1 ? l.text : <Typewriter text={l.text} onDone={() => window.setTimeout(() => setShown((n) => n + 1), 420)} />}
                     </div>
                   </li>
                 ))}
               </ol>
               {done && (
-                <div className="hive-line mt-6 flex flex-col items-center gap-2 border-t border-white/[0.06] pt-6 text-center">
+                <div className="hive-line mt-6 flex flex-col items-center gap-2 border-t border-white/10 pt-6 text-center">
                   <ConnectButton label="Connect your agent to do this for real" />
                   <p className="text-[12.5px] text-fg-subtle">Free, with {HUE.welcomeBonus.toLocaleString('en-US')} IDLE to start. The real session is measured, not scripted.</p>
                 </div>

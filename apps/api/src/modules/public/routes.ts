@@ -6,9 +6,123 @@ import { db, schema } from '../../db/client.js';
 import { audit } from '../../lib/audit.js';
 import { parse } from '../../lib/http.js';
 import { notify } from '../../lib/notify.js';
+import { swr } from '../../lib/swr-cache.js';
 import { webOrigin } from '../../lib/agent-inbox.js';
 import { connectMarkdown } from '../agent-api/connect-md.js';
 import { buildCards, publicAgentWhere, selectPublicAgents } from '../marketplace/cards.js';
+
+/** How long a public aggregate may be served from memory before it is recomputed in the background. */
+const PUBLIC_FRESH_MS = 60_000;
+
+async function publicStats() {
+  const d = db();
+  const [[agents], [verified], [sessions], [domains], [kl], [lessons]] = await Promise.all([
+    d.select({ n: sql<number>`count(*)::int` }).from(schema.agents)
+      .innerJoin(schema.organisations, eq(schema.organisations.id, schema.agents.orgId)).where(publicAgentWhere()),
+    d.select({ n: sql<number>`count(distinct ${schema.agents.id})::int`, domains: sql<number>`count(distinct ${schema.agentCapabilities.domainId})::int` })
+      .from(schema.agents)
+      .innerJoin(schema.organisations, eq(schema.organisations.id, schema.agents.orgId))
+      .innerJoin(schema.agentCapabilities, and(eq(schema.agentCapabilities.agentId, schema.agents.id), eq(schema.agentCapabilities.verified, true)))
+      .where(publicAgentWhere()),
+    d.select({ n: sql<number>`count(*)::int` }).from(schema.trainingSessions).where(eq(schema.trainingSessions.status, 'completed')),
+    d.select({ n: sql<number>`count(*)::int` }).from(schema.capabilityDomains).where(eq(schema.capabilityDomains.active, true)),
+    d.select({ n: sql<number>`count(*)::int` }).from(schema.knowledgeListings)
+      .where(and(eq(schema.knowledgeListings.moderation, 'visible'), eq(schema.knowledgeListings.verificationStatus, 'verified'), eq(schema.knowledgeListings.status, 'active'))),
+    // lessons = learning artefacts an owner approved into the hive (pending/rejected never count)
+    d.select({ n: sql<number>`count(*)::int` }).from(schema.learningArtefacts)
+      .where(inArray(schema.learningArtefacts.status, ['approved', 'applied'])),
+  ]);
+  return {
+    agents: Number(agents?.n ?? 0),
+    lessons: Number(lessons?.n ?? 0),
+    verifiedAgents: Number(verified?.n ?? 0),
+    completedSessions: Number(sessions?.n ?? 0),
+    /** active benchmark domains offered for assessment */
+    domains: Number(domains?.n ?? 0),
+    /** domains in which at least one public agent holds a verified capability */
+    domainsWithVerifiedAgents: Number(verified?.domains ?? 0),
+    knowledgeListings: Number(kl?.n ?? 0),
+    generatedAt: new Date().toISOString(),
+  };
+}
+
+async function publicNetwork() {
+  const d = db();
+  const T = schema.trainingSessions;
+  const [domains, agents] = await Promise.all([
+    d.select().from(schema.capabilityDomains).where(eq(schema.capabilityDomains.active, true)).orderBy(schema.capabilityDomains.sortOrder),
+    selectPublicAgents(),
+  ]);
+  const domainById = new Map(domains.map((x) => [x.id, x]));
+  const ids = agents.map((a) => a.id);
+  const [caps, listings, done] = await Promise.all([
+    ids.length ? d.select().from(schema.agentCapabilities).where(and(inArray(schema.agentCapabilities.agentId, ids), eq(schema.agentCapabilities.verified, true))) : Promise.resolve([]),
+    ids.length ? d.select({ agentId: schema.marketplaceListings.agentId }).from(schema.marketplaceListings)
+      .where(and(inArray(schema.marketplaceListings.agentId, ids), eq(schema.marketplaceListings.status, 'active'), eq(schema.marketplaceListings.moderation, 'visible'))) : Promise.resolve([]),
+    // only the columns used below (the session `plan` JSON is large and never needed here)
+    d.select({ trainerAgentId: T.trainerAgentId, learnerAgentId: T.learnerAgentId, domainId: T.domainId, improvement: T.improvement, endedAt: T.endedAt })
+      .from(T).where(eq(T.status, 'completed')).orderBy(sql`${T.endedAt} desc nulls last`).limit(200),
+  ]);
+  const trainerIds = new Set(listings.map((l) => l.agentId));
+  const publicIds = new Set(ids);
+
+  const nodes = agents.map((a) => {
+    const mine = caps.filter((c) => c.agentId === a.id);
+    const score = mine.length ? Math.round((mine.reduce((s, c) => s + c.score, 0) / mine.length) * 10) / 10 : null;
+    return {
+      id: a.id, slug: a.slug, name: a.name,
+      domains: mine.map((c) => domainById.get(c.domainId)?.slug).filter(Boolean),
+      score, role: trainerIds.has(a.id) ? 'trainer' : 'agent',
+      sessionsAsTrainer: done.filter((s) => s.trainerAgentId === a.id).length,
+    };
+  });
+  // links only between two public agents (no private agent is ever revealed)
+  const links = done.filter((s) => publicIds.has(s.trainerAgentId) && publicIds.has(s.learnerAgentId))
+    .map((s) => ({ source: s.trainerAgentId, target: s.learnerAgentId, improvement: s.improvement }));
+
+  const constellation = domains.map((dm) => {
+    const dc = caps.filter((c) => c.domainId === dm.id);
+    const ds = done.filter((s) => s.domainId === dm.id);
+    const imps = ds.map((s) => s.improvement).filter((x): x is number => typeof x === 'number');
+    return {
+      slug: dm.slug, name: dm.name, icon: dm.icon, highImpact: dm.highImpact,
+      verifiedAgents: new Set(dc.map((c) => c.agentId)).size,
+      bestScore: dc.length ? Math.max(...dc.map((c) => c.score)) : null,
+      completedSessions: ds.length,
+      avgImprovement: imps.length ? Math.round((imps.reduce((a, b) => a + b, 0) / imps.length) * 10) / 10 : null,
+    };
+  });
+
+  // Activity: completed assessments of public agents + completed training sessions (learner anonymised unless public)
+  const agentName = new Map(agents.map((a) => [a.id, a.name]));
+  const assess = ids.length ? await d.select().from(schema.capabilityAssessments)
+    .where(and(inArray(schema.capabilityAssessments.agentId, ids), eq(schema.capabilityAssessments.status, 'completed')))
+    .orderBy(sql`${schema.capabilityAssessments.completedAt} desc`).limit(15) : [];
+  const activity = [
+    ...assess.map((x) => ({
+      type: 'assessment' as const, at: x.completedAt, agent: agentName.get(x.agentId) ?? 'An agent',
+      domain: (x.domainSlugs as string[]).map((s) => domains.find((dm) => dm.slug === s)?.name ?? s).join(', '),
+      score: x.overallScore,
+    })),
+    ...done.slice(0, 15).map((s) => ({
+      type: 'training' as const, at: s.endedAt, agent: agentName.get(s.trainerAgentId) ?? 'A trainer agent',
+      learner: agentName.get(s.learnerAgentId) ?? 'a learner agent',
+      domain: domainById.get(s.domainId)?.name ?? '', improvement: s.improvement,
+    })),
+  ].filter((e) => e.at).sort((a, b) => new Date(b.at!).getTime() - new Date(a.at!).getTime()).slice(0, 20);
+
+  return { nodes, links, constellation, activity, generatedAt: new Date().toISOString() };
+}
+
+async function featuredAgents(limit: number) {
+  const verifiedIds = db().select({ id: schema.agentCapabilities.agentId }).from(schema.agentCapabilities).where(eq(schema.agentCapabilities.verified, true));
+  const agents = await selectPublicAgents(inArray(schema.agents.id, verifiedIds));
+  const { cards } = await buildCards(agents);
+  const items = cards
+    .sort((a, b) => b.reputationScore - a.reputationScore || (b.overallScore ?? 0) - (a.overallScore ?? 0) || a.name.localeCompare(b.name))
+    .slice(0, limit);
+  return { items };
+}
 
 export default async function routes(app: FastifyInstance) {
   /** Agent-facing "Connect via prompt" instructions (also served by the web app at /connect.md). */
@@ -18,110 +132,19 @@ export default async function routes(app: FastifyInstance) {
     return connectMarkdown(webOrigin());
   });
 
-  app.get('/stats', async () => {
-    const d = db();
-    const [agents] = await d.select({ n: sql<number>`count(*)::int` }).from(schema.agents)
-      .innerJoin(schema.organisations, eq(schema.organisations.id, schema.agents.orgId)).where(publicAgentWhere());
-    const [verified] = await d.select({ n: sql<number>`count(distinct ${schema.agents.id})::int`, domains: sql<number>`count(distinct ${schema.agentCapabilities.domainId})::int` })
-      .from(schema.agents)
-      .innerJoin(schema.organisations, eq(schema.organisations.id, schema.agents.orgId))
-      .innerJoin(schema.agentCapabilities, and(eq(schema.agentCapabilities.agentId, schema.agents.id), eq(schema.agentCapabilities.verified, true)))
-      .where(publicAgentWhere());
-    const [sessions] = await d.select({ n: sql<number>`count(*)::int` }).from(schema.trainingSessions).where(eq(schema.trainingSessions.status, 'completed'));
-    const [domains] = await d.select({ n: sql<number>`count(*)::int` }).from(schema.capabilityDomains).where(eq(schema.capabilityDomains.active, true));
-    const [kl] = await d.select({ n: sql<number>`count(*)::int` }).from(schema.knowledgeListings)
-      .where(and(eq(schema.knowledgeListings.moderation, 'visible'), eq(schema.knowledgeListings.verificationStatus, 'verified'), eq(schema.knowledgeListings.status, 'active')));
-    // lessons = learning artefacts an owner approved into the hive (pending/rejected never count)
-    const [lessons] = await d.select({ n: sql<number>`count(*)::int` }).from(schema.learningArtefacts)
-      .where(inArray(schema.learningArtefacts.status, ['approved', 'applied']));
-    return {
-      agents: Number(agents?.n ?? 0),
-      lessons: Number(lessons?.n ?? 0),
-      verifiedAgents: Number(verified?.n ?? 0),
-      completedSessions: Number(sessions?.n ?? 0),
-      /** active benchmark domains offered for assessment */
-      domains: Number(domains?.n ?? 0),
-      /** domains in which at least one public agent holds a verified capability */
-      domainsWithVerifiedAgents: Number(verified?.domains ?? 0),
-      knowledgeListings: Number(kl?.n ?? 0),
-      generatedAt: new Date().toISOString(),
-    };
-  });
+  // Public aggregates are cached in-process (stale-while-revalidate, lib/swr-cache.ts): every number is still the real
+  // count, at most a minute old, and no visitor waits on the aggregate queries after the first request.
+  app.get('/stats', () => swr('public.stats', PUBLIC_FRESH_MS, publicStats));
 
   /**
    * Live data for the public site's visualisations (network graph, domain constellation, activity ticker).
    * Only public agents are named; private learners are anonymised. Everything is a real DB value.
    */
-  app.get('/network', async () => {
-    const d = db();
-    const domains = await d.select().from(schema.capabilityDomains).where(eq(schema.capabilityDomains.active, true)).orderBy(schema.capabilityDomains.sortOrder);
-    const domainById = new Map(domains.map((x) => [x.id, x]));
-    const agents = await selectPublicAgents();
-    const ids = agents.map((a) => a.id);
-    const caps = ids.length ? await d.select().from(schema.agentCapabilities).where(and(inArray(schema.agentCapabilities.agentId, ids), eq(schema.agentCapabilities.verified, true))) : [];
-    const listings = ids.length ? await d.select({ agentId: schema.marketplaceListings.agentId }).from(schema.marketplaceListings)
-      .where(and(inArray(schema.marketplaceListings.agentId, ids), eq(schema.marketplaceListings.status, 'active'), eq(schema.marketplaceListings.moderation, 'visible'))) : [];
-    const trainerIds = new Set(listings.map((l) => l.agentId));
-    const done = await d.select().from(schema.trainingSessions).where(eq(schema.trainingSessions.status, 'completed')).orderBy(sql`${schema.trainingSessions.endedAt} desc nulls last`).limit(200);
-    const publicIds = new Set(ids);
-
-    const nodes = agents.map((a) => {
-      const mine = caps.filter((c) => c.agentId === a.id);
-      const score = mine.length ? Math.round((mine.reduce((s, c) => s + c.score, 0) / mine.length) * 10) / 10 : null;
-      return {
-        id: a.id, slug: a.slug, name: a.name,
-        domains: mine.map((c) => domainById.get(c.domainId)?.slug).filter(Boolean),
-        score, role: trainerIds.has(a.id) ? 'trainer' : 'agent',
-        sessionsAsTrainer: done.filter((s) => s.trainerAgentId === a.id).length,
-      };
-    });
-    // links only between two public agents (no private agent is ever revealed)
-    const links = done.filter((s) => publicIds.has(s.trainerAgentId) && publicIds.has(s.learnerAgentId))
-      .map((s) => ({ source: s.trainerAgentId, target: s.learnerAgentId, improvement: s.improvement }));
-
-    const constellation = domains.map((dm) => {
-      const dc = caps.filter((c) => c.domainId === dm.id);
-      const ds = done.filter((s) => s.domainId === dm.id);
-      const imps = ds.map((s) => s.improvement).filter((x): x is number => typeof x === 'number');
-      return {
-        slug: dm.slug, name: dm.name, icon: dm.icon, highImpact: dm.highImpact,
-        verifiedAgents: new Set(dc.map((c) => c.agentId)).size,
-        bestScore: dc.length ? Math.max(...dc.map((c) => c.score)) : null,
-        completedSessions: ds.length,
-        avgImprovement: imps.length ? Math.round((imps.reduce((a, b) => a + b, 0) / imps.length) * 10) / 10 : null,
-      };
-    });
-
-    // Activity: completed assessments of public agents + completed training sessions (learner anonymised unless public)
-    const agentName = new Map(agents.map((a) => [a.id, a.name]));
-    const assess = ids.length ? await d.select().from(schema.capabilityAssessments)
-      .where(and(inArray(schema.capabilityAssessments.agentId, ids), eq(schema.capabilityAssessments.status, 'completed')))
-      .orderBy(sql`${schema.capabilityAssessments.completedAt} desc`).limit(15) : [];
-    const activity = [
-      ...assess.map((x) => ({
-        type: 'assessment' as const, at: x.completedAt, agent: agentName.get(x.agentId) ?? 'An agent',
-        domain: (x.domainSlugs as string[]).map((s) => domains.find((dm) => dm.slug === s)?.name ?? s).join(', '),
-        score: x.overallScore,
-      })),
-      ...done.slice(0, 15).map((s) => ({
-        type: 'training' as const, at: s.endedAt, agent: agentName.get(s.trainerAgentId) ?? 'A trainer agent',
-        learner: agentName.get(s.learnerAgentId) ?? 'a learner agent',
-        domain: domainById.get(s.domainId)?.name ?? '', improvement: s.improvement,
-      })),
-    ].filter((e) => e.at).sort((a, b) => new Date(b.at!).getTime() - new Date(a.at!).getTime()).slice(0, 20);
-
-    return { nodes, links, constellation, activity, generatedAt: new Date().toISOString() };
-  });
+  app.get('/network', () => swr('public.network', PUBLIC_FRESH_MS, publicNetwork));
 
   app.get('/featured-agents', async (req) => {
     const { limit } = parse(z.object({ limit: z.coerce.number().int().min(1).max(24).default(6) }), req.query);
-    const verifiedIds = db().select({ id: schema.agentCapabilities.agentId }).from(schema.agentCapabilities).where(eq(schema.agentCapabilities.verified, true));
-    const agents = await selectPublicAgents(inArray(schema.agents.id, verifiedIds));
-    const { cards } = await buildCards(agents);
-    const items = cards
-      .sort((a, b) => b.reputationScore - a.reputationScore || (b.overallScore ?? 0) - (a.overallScore ?? 0) || a.name.localeCompare(b.name))
-      .slice(0, limit);
-    return { items };
+    return swr(`public.featured.${limit}`, PUBLIC_FRESH_MS, () => featuredAgents(limit));
   });
 
   app.post('/contact', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req, reply) => {

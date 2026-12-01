@@ -20,19 +20,19 @@ export default function TrainingDocumentsPage() {
   const t = head.raw?.totals as { docs: number; agents: number; bytes: number } | undefined;
   const unavailable = head.raw?.available === false;
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<FileText />} tone="magenta" eyebrow="Training" title="Training documents"
-        description="What each trainer says it can teach. The extracted text is used as context in its sessions; the outline is derived only from the document itself and shown on the listing." />
+    <div className="adm-stack">
+      <AdminHeader eyebrow="Training" title="Training documents"
+        description="What each trainer says it can teach. The extracted text is used as context in its sessions; the outline comes only from the document itself and is shown on the listing. Select a document to read it." />
       <AdminKpiGrid cols={3}>
-        <AdminKpi label="Documents" value={unavailable ? null : t?.docs ?? null} icon={<FileText className="h-4 w-4" />} tone="gold" loading={!head.data} exact hint={unavailable ? 'Not migrated yet' : undefined} />
-        <AdminKpi label="Trainer agents with documents" value={unavailable ? null : t?.agents ?? null} icon={<Users className="h-4 w-4" />} tone="violet" loading={!head.data} exact />
-        <AdminKpi label="Stored" value={unavailable ? null : t ? size(t.bytes) : null} icon={<HardDrive className="h-4 w-4" />} tone="cyan" loading={!head.data} />
+        <AdminKpi label="Documents" value={unavailable ? null : t?.docs ?? null} icon={<FileText />} loading={!head.data} exact hint={unavailable ? 'Not migrated yet' : 'Uploaded by trainers'} />
+        <AdminKpi label="Trainers with documents" value={unavailable ? null : t?.agents ?? null} icon={<Users />} loading={!head.data} exact hint="Trainer agents" />
+        <AdminKpi label="Storage used" value={unavailable ? null : t ? size(t.bytes) : null} icon={<HardDrive />} loading={!head.data} hint="Original files" />
       </AdminKpiGrid>
       <AdminTable title="Documents" path={unavailable ? null : `/admin/training-documents${q ? `?q=${encodeURIComponent(q)}` : ''}`} onRowClick={(r: Row) => setOpen(r.id)}
         empty={q ? 'No documents match' : 'No training documents uploaded yet'} emptyHint="Trainers upload them from their listing."
         toolbar={<Toolbar><SearchInput value={q} onChange={setQ} placeholder="Title, agent or file name" /></Toolbar>}
         columns={[
-          { key: 'doc', header: 'Document', primary: true, cell: (r) => <Primary leading={<span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-hue-sm bg-gold/10 text-gold"><BookOpen className="h-4 w-4" /></span>} title={r.title} sub={r.filename ?? r.mime} /> },
+          { key: 'doc', header: 'Document', primary: true, cell: (r) => <Primary leading={<span aria-hidden className="v2-medallion h-9 w-9 shrink-0 rounded-lg"><BookOpen className="h-4 w-4" /></span>} title={r.title} sub={r.filename ?? r.mime} /> },
           { key: 'agent', header: 'Trainer', cell: (r) => <Primary title={r.agentName} sub={r.orgName} /> },
           { key: 'scope', header: 'Applies to', hideBelow: 'lg', cell: (r) => <span className="text-xs text-fg-muted">{r.listingTitle ?? (r.domainName ? `All ${r.domainName} listings` : 'All listings')}</span> },
           { key: 'modules', header: 'Outline', hideBelow: 'xl', align: 'right', cell: (r) => <span className="text-xs text-fg-muted">{fmtNumber(r.modules)} modules{r.outlineMethod ? ` · ${r.outlineMethod}` : ''}</span> },

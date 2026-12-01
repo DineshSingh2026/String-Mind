@@ -8,8 +8,9 @@ import { useMemo, useState } from 'react';
 import { BookOpenCheck, CheckCircle2, Database, FlaskConical, LibraryBig, ShieldAlert, SlidersHorizontal, Sparkles, UploadCloud, X } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
 import {
-  Alert, BarRows, Button, Checkbox, DataTable, Drawer, EmptyState, ErrorState, Input, Modal, Panel, StatusChip, useToast, type DataColumn,
+  Alert, BarRows, Button, Checkbox, DataTable, Drawer, EmptyState, ErrorState, Input, Modal, StatusChip, useToast, type DataColumn,
 } from '@/components/ui';
+import { AdminPanel as Panel } from '@/components/admin/lux';
 import { fmtNumber } from '@/components/admin/format';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
@@ -92,75 +93,73 @@ export default function QuestionBankPage() {
       </div>
     ) },
     { key: 'domain', header: 'Domain', sort: (r) => domainName(r.domainSlug), cell: (r) => <div className="min-w-0"><p className="truncate text-xs">{domainName(r.domainSlug)}</p>{r.subtopic && <p className="truncate text-[11px] text-fg-subtle">{r.subtopic}</p>}</div> },
-    { key: 'difficulty', header: 'Difficulty · type', hideBelow: 'lg', sort: (r) => DIFFICULTIES.indexOf(r.difficulty), cell: (r) => <div className="flex flex-col gap-1"><StatusChip tone="neutral" size="sm">{r.difficulty}</StatusChip><span className="text-[11px] text-fg-muted">{label(r.taskType)}</span></div> },
-    { key: 'mode', header: 'Mode', hideBelow: 'xl', cell: (r) => <StatusChip tone={modeTone(r.gradingMode)} size="sm">{label(r.gradingMode)}</StatusChip> },
-    { key: 'vis', header: 'Visibility', hideBelow: 'xl', cell: (r) => <StatusChip tone={r.visibility === 'private' ? 'violet' : 'neutral'} size="sm">{label(r.visibility)}</StatusChip> },
+    { key: 'difficulty', header: 'Difficulty · type', hideBelow: 'lg', sort: (r) => DIFFICULTIES.indexOf(r.difficulty), cell: (r) => <div className="flex flex-col items-start gap-1"><Status value={r.difficulty} tone="neutral" live={false} /><span className="text-[11px] text-fg-muted">{label(r.taskType)}</span></div> },
+    { key: 'mode', header: 'Mode', hideBelow: 'xl', cell: (r) => <Status value={r.gradingMode} label={label(r.gradingMode)} tone={modeTone(r.gradingMode)} live={false} /> },
+    { key: 'vis', header: 'Visibility', hideBelow: 'xl', cell: (r) => <Status value={r.visibility} label={label(r.visibility)} tone={r.visibility === 'private' ? 'violet' : 'neutral'} live={false} /> },
     { key: 'status', header: 'Status', sort: (r) => r.status, cell: (r) => (
       <div className="flex flex-wrap gap-1">
         <Status value={r.status} />
-        {r.expertReviewRequired && !r.reviewedAt && <StatusChip tone="warning" size="sm">expert review</StatusChip>}
-        {r.reviewedAt && <StatusChip tone="success" size="sm">reviewed</StatusChip>}
+        {r.expertReviewRequired && !r.reviewedAt && <Status value="review" label="Expert review" tone="warning" live={false} />}
+        {r.reviewedAt && <Status value="reviewed" label="Reviewed" tone="success" live={false} />}
       </div>
     ) },
-    { key: 'issues', header: 'Issues', align: 'right', sort: (r) => r.validationIssues?.length ?? 0, cell: (r) => (r.validationIssues?.length ? <StatusChip tone="danger" size="sm">{r.validationIssues.length}</StatusChip> : <span className="text-xs text-fg-subtle">—</span>) },
+    { key: 'issues', header: 'Issues', align: 'right', sort: (r) => r.validationIssues?.length ?? 0, cell: (r) => (r.validationIssues?.length ? <Status value="issues" label={`${r.validationIssues.length} ${r.validationIssues.length === 1 ? 'issue' : 'issues'}`} tone="danger" live={false} /> : <span className="text-xs text-fg-subtle">—</span>) },
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="adm-stack">
       <AdminHeader
-        eyebrow={<><LibraryBig className="h-3.5 w-3.5" aria-hidden />Evaluation</>}
+        eyebrow="Evaluation"
         title="Question bank"
         description="The items Hue Evaluation draws from: imported from the knowledge library and generated scenarios. Clean items go live on import; admins review after activation. Difficulty labels are author- or generator-assigned, not calibrated."
-        meta={s && <><StatusChip tone="neutral" size="sm">Inbox: <code className="ml-1 font-mono">{s.inboxDir}</code></StatusChip><StatusChip tone={s.withIssues ? 'warning' : 'success'} size="sm" dot>{fmtNumber(s.withIssues)} with validation issues</StatusChip></>}
-        actions={<Button variant="primary" icon={<UploadCloud className="h-4 w-4" />} loading={importing} onClick={runImport}>Run import</Button>}
+        meta={s && <><span className="min-w-0 max-w-full break-all rounded-xl border border-line bg-ink-950/60 px-2.5 py-1 text-[12px] text-fg-muted">Inbox: <code className="font-mono text-[11.5px]">{s.inboxDir}</code></span><Status value="issues" tone={s.withIssues ? 'warning' : 'success'} live={false} label={`${fmtNumber(s.withIssues)} with validation issues`} /></>}
+        actions={<Button variant="primary" icon={<UploadCloud />} loading={importing} onClick={runImport}>Run import</Button>}
       />
 
       {stats.error ? <ErrorState error={stats.error} onRetry={() => void stats.mutate()} /> : (
-        <AdminKpiGrid cols={6}>
-          <AdminKpi label="Questions" value={s?.total ?? null} loading={!s} icon={<Database className="h-4 w-4" />} tone="gold" exact hint={s ? `${fmtNumber(s.byVisibility.private ?? 0)} private · ${fmtNumber(s.byVisibility.public_example ?? 0)} public` : undefined} />
-          <AdminKpi label="Active" value={s?.byStatus.active ?? null} loading={!s} icon={<CheckCircle2 className="h-4 w-4" />} tone="success" exact hint={s ? `${fmtNumber(s.byStatus.retired ?? 0)} retired · ${fmtNumber(s.byStatus.rejected ?? 0)} rejected` : undefined} />
-          <AdminKpi label="In review" value={s?.byStatus.review ?? null} loading={!s} icon={<ShieldAlert className="h-4 w-4" />} tone="violet" exact hint="Not selectable for exams" />
-          <AdminKpi label="Needs expert review" value={s?.needsExpertReview ?? null} loading={!s} icon={<BookOpenCheck className="h-4 w-4" />} tone="warning" exact hint="Active, flagged, not reviewed" />
-          <AdminKpi label="Calibration answers" value={s?.calibration.total ?? null} loading={!s} icon={<FlaskConical className="h-4 w-4" />} tone="cyan" exact hint={s ? `${fmtNumber(s.calibration.byProvenance.human_verified ?? 0)} verified · ${fmtNumber(s.calibration.byProvenance.synthetic ?? 0)} synthetic` : undefined} />
-          <AdminKpi label="Twists" value={s?.twists ?? null} loading={!s} icon={<Sparkles className="h-4 w-4" />} tone="magenta" exact hint={s ? `Proof guidance: ${s.proofGuidanceDomains} domain(s)` : undefined} />
+        <AdminKpiGrid>
+          <AdminKpi label="Questions" value={s?.total ?? null} loading={!s} icon={<Database />} exact hint={s ? `${fmtNumber(s.byVisibility.private ?? 0)} private · ${fmtNumber(s.byVisibility.public_example ?? 0)} public · ${fmtNumber(s.twists)} twists` : undefined} />
+          <AdminKpi label="Active" value={s?.byStatus.active ?? null} loading={!s} icon={<CheckCircle2 />} exact hint={s ? `${fmtNumber(s.byStatus.retired ?? 0)} retired · ${fmtNumber(s.byStatus.rejected ?? 0)} rejected` : undefined} />
+          <AdminKpi label="In review" value={s?.byStatus.review ?? null} loading={!s} icon={<ShieldAlert />} exact hint={s ? `Not selectable for exams · ${fmtNumber(s.needsExpertReview)} active items still need an expert review` : 'Not selectable for exams'} />
+          <AdminKpi label="Calibration answers" value={s?.calibration.total ?? null} loading={!s} icon={<FlaskConical />} exact hint={s ? `${fmtNumber(s.calibration.byProvenance.human_verified ?? 0)} verified · ${fmtNumber(s.calibration.byProvenance.synthetic ?? 0)} synthetic · proof guidance in ${s.proofGuidanceDomains} ${s.proofGuidanceDomains === 1 ? 'domain' : 'domains'}` : undefined} />
         </AdminKpiGrid>
       )}
 
       {s && s.total > 0 && <Breakdown s={s} onDomain={(slug) => set('domain', slug)} />}
 
-      <Panel title="Items" subtitle={list.data ? `${fmtNumber(list.data.total)} matching` : 'Loading…'} icon={<LibraryBig className="h-4 w-4" />} iconTone="gold" padded={false}
+      <Panel title="Items" subtitle={list.data ? `${fmtNumber(list.data.total)} matching` : 'Loading…'} icon={<LibraryBig />} iconTone="gold" padded={false}
         footer={list.data && pages > 1 ? <Pager page={page} pages={pages} total={list.data.total} onPage={setPage} /> : undefined}>
-        <div className="space-y-3 border-b border-line/50 px-4 py-3 sm:px-5">
+        <div className="adm-toolbar space-y-3 border-b border-line px-[var(--adm-pad)] py-3">
           <Toolbar>
             <SearchInput value={f.q} onChange={(v) => set('q', v)} placeholder="Search id, task or case" className="sm:w-72" />
             <FilterSelect label="Domain" value={f.domain} onChange={(v) => set('domain', v)} options={[['', 'All domains'], ...DOMAINS.map((d) => [d.slug, d.name] as [string, string]), ['(unmapped)', '(unmapped)']]} className="sm:max-w-[14rem]" />
             <FilterSelect label="Status" value={f.status} onChange={(v) => set('status', v)} options={[['', 'Any status'], ...STATUSES.map((d) => [d, d] as [string, string])]} />
             <FilterSelect label="Difficulty" value={f.difficulty} onChange={(v) => set('difficulty', v)} options={[['', 'Any difficulty'], ...DIFFICULTIES.map((d) => [d, d] as [string, string])]} />
-            <Button size="sm" variant="outline" icon={<SlidersHorizontal className="h-4 w-4" />} onClick={() => setMore(true)}>More filters{advancedCount ? ` · ${advancedCount}` : ''}</Button>
+            <Button size="sm" variant="outline" icon={<SlidersHorizontal />} onClick={() => setMore(true)}>More filters{advancedCount ? ` · ${advancedCount}` : ''}</Button>
           </Toolbar>
           {active.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               {active.map((k) => (
-                <button key={k} type="button" onClick={() => set(k, EMPTY[k])} className="inline-flex items-center gap-1 rounded-full border border-line/70 bg-ink-900/70 px-2.5 py-1 text-[11px] text-fg-muted transition hover:border-line-strong hover:text-fg" aria-label={`Remove filter ${FILTER_LABEL[k]}`}>
+                <button key={k} type="button" onClick={() => set(k, EMPTY[k])} className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-line-strong bg-ink-900 px-3 text-[12.5px] text-fg-muted transition hover:border-gold hover:text-fg" aria-label={`Remove filter ${FILTER_LABEL[k]}`}>
                   <span className="text-fg-subtle">{FILTER_LABEL[k]}:</span> {chipValue(k)} <X className="h-3 w-3" aria-hidden />
                 </button>
               ))}
-              <button type="button" onClick={() => { setF(EMPTY); setPage(1); }} className="px-1.5 text-[11px] text-fg-subtle underline-offset-2 hover:text-fg hover:underline">Clear all</button>
+              <button type="button" onClick={() => { setF(EMPTY); setPage(1); }} className="min-h-[32px] px-2 text-[12.5px] font-semibold text-gold-soft underline-offset-2 hover:underline">Clear all</button>
             </div>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 border-b border-line/50 bg-ink-950/30 px-4 py-2.5 sm:px-5">
-          <span className="mr-auto text-xs text-fg-muted">Bulk actions apply to every item matching the filters (items with validation issues are skipped unless you include them).</span>
-          <Button size="sm" variant="primary" disabled={!list.data?.total} onClick={() => setBulk({ action: 'approve' })}>Approve</Button>
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-[var(--adm-pad)] py-3">
+          <span className="mr-auto min-w-[16rem] flex-1 text-[13px] text-fg-muted"><span className="font-semibold text-fg">Bulk actions</span> · apply to every item matching the filters (items with validation issues are skipped unless you include them).</span>
+          <Button size="sm" variant="outline" disabled={!list.data?.total} onClick={() => setBulk({ action: 'approve' })}>Approve</Button>
           <Button size="sm" variant="outline" disabled={!list.data?.total} onClick={() => setBulk({ action: 'active' })}>Activate</Button>
           <Button size="sm" variant="outline" disabled={!list.data?.total} onClick={() => setBulk({ action: 'review' })}>To review</Button>
           <Button size="sm" variant="outline" disabled={!list.data?.total} onClick={() => setBulk({ action: 'retired' })}>Retire</Button>
           <Button size="sm" variant="danger" disabled={!list.data?.total} onClick={() => setBulk({ action: 'rejected' })}>Reject</Button>
         </div>
         {list.error ? <div className="p-5"><ErrorState error={list.error} onRetry={() => void list.mutate()} /></div> : (
-          <div className="p-2 sm:p-3">
+          <div className="adm-dt">
             <DataTable<Row> columns={columns} rows={list.data?.items} rowKey={(r) => r.id} loading={!list.data} rowHref={(r) => `/admin/question-bank/${r.id}`} cardsBelow="lg"
-              empty={<EmptyState title={s?.total ? 'No questions match these filters' : 'The bank is empty'} description={s?.total ? undefined : 'Run the import to load the knowledge-library inbox.'} />} />
+              empty={<span className="block py-2 text-[14px] text-fg-muted"><span className="block font-semibold text-fg">{s?.total ? 'No questions match these filters' : 'The bank is empty'}</span>{s?.total ? 'Clear a filter above to see more.' : 'Run the import to load the knowledge-library inbox.'}</span>} />
           </div>
         )}
       </Panel>
@@ -202,15 +201,15 @@ function Breakdown({ s, onDomain }: { s: Stats; onDomain: (slug: string) => void
     { key: 'lv', header: 'Beg · Int · Pro · Exp', align: 'right', hideBelow: 'xl', cell: (d) => <span className="tabular-nums text-xs text-fg-muted">{d.beginner} · {d.intermediate} · {d.professional} · {d.expert}</span> },
     { key: 'm', header: 'Case · Tmpl · Num', align: 'right', hideBelow: 'xl', cell: (d) => <span className="tabular-nums text-xs text-fg-muted">{d.caseRubric} · {d.templateRubric} · {d.numeric}</span> },
   ];
-  const byDiff = DIFFICULTIES.map((k, i) => ({ label: k, value: s.byDifficulty[k] ?? 0, tone: (['mint', 'cyan', 'violet', 'magenta'] as const)[i] }));
-  const byMode = MODES.map((k) => ({ label: label(k), value: s.byMode[k] ?? 0, tone: modeTone(k) === 'neutral' ? ('violet' as const) : modeTone(k) }));
+  const byDiff = DIFFICULTIES.map((k) => ({ label: k.charAt(0).toUpperCase() + k.slice(1), value: s.byDifficulty[k] ?? 0, tone: 'electric' as const }));
+  const byMode = MODES.map((k) => ({ label: label(k).replace(/^./, (c) => c.toUpperCase()), value: s.byMode[k] ?? 0, tone: 'gold' as const }));
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="adm-grid-gap grid items-start xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Panel title="By domain" subtitle={`${s.byDomain.length} domains with items · click a domain to filter`} padded={false}
         actions={s.byDomain.length > 8 ? <Button size="sm" variant="ghost" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${s.byDomain.length}`}</Button> : undefined}>
-        <div className="p-2 sm:p-3"><DataTable<DomainRow> columns={cols} rows={rows} rowKey={(d) => d.slug} dense cardsBelow="md" onRowClick={(d) => onDomain(d.slug)} /></div>
+        <div className="adm-dt"><DataTable<DomainRow> columns={cols} rows={rows} rowKey={(d) => d.slug} dense cardsBelow="md" onRowClick={(d) => onDomain(d.slug)} /></div>
       </Panel>
-      <div className="grid gap-4">
+      <div className="adm-grid-gap grid content-start">
         <Panel title="Difficulty mix" subtitle="Author-assigned, not calibrated"><BarRows items={byDiff} valueFormat={(n) => fmtNumber(n)} /></Panel>
         <Panel title="Grading mode"><BarRows items={byMode} valueFormat={(n) => fmtNumber(n)} /></Panel>
         {s.issueKinds.length > 0 && (

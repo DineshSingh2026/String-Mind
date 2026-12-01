@@ -3,42 +3,49 @@
 @tailwind utilities;
 
 /*
- * Hue design tokens (docs/HUE_UI_KIT.md). All colours are "R G B" triplets so Tailwind can apply alpha
- * (bg-ink-900/70). The theme is dark-first: calm near-black surfaces with a faint cool cast so the
- * honeycomb spectrum (honey → coral → magenta → violet → blue → cyan → mint) does the talking.
+ * Hue design tokens, v2 "Ivory & Navy" (docs/HUE_UI_KIT.md). All colours are "R G B" triplets so Tailwind can apply
+ * alpha (bg-ink-900/70). Light and calm: warm ivory page, white cards, deep navy text and actions, bronze as the one
+ * brand accent. The honeycomb spectrum lives in the logo; green / amber / red mean status.
+ * (Token names are kept from v1 so every screen follows the theme: "ink" = surfaces, "gold" = brand accent.)
  */
 :root {
-  /* surfaces, darkest → lightest. 950 = page, 900 = panel, 850 = raised panel, 800 = control, 700 = hover/active, 600 = strong border */
-  --ink-950: 7 8 13;
-  --ink-900: 12 13 21;
-  --ink-850: 16 18 28;
-  --ink-800: 23 25 38;
-  --ink-700: 33 36 53;
-  --ink-600: 52 56 80;
-  --line: 40 43 62;
-  --line-strong: 58 62 88;
-  /* text (fg-muted ≥ 7:1 and fg-subtle ≥ 4.5:1 on ink-900) */
-  --fg: 238 241 248;
-  --fg-muted: 164 175 198;
-  --fg-subtle: 118 131 158;
-  /* brand: Hue Mind spectrum. "gold" is the honey primary (CTAs, rewards); the sheen runs the full spectrum. */
-  --gold: 255 181 71;
-  --gold-soft: 255 214 150;
-  --gold-deep: 232 122 44;
-  --coral: 255 107 107;
-  --magenta: 255 79 163;
-  --electric: 76 141 255;
-  --electric-soft: 150 190 255;
-  --violet: 155 107 255;
-  --violet-soft: 196 172 255;
-  --cyan: 46 211 230;
-  --mint: 75 227 155;
-  --success: 52 199 133;
-  --success-soft: 130 226 180;
-  --warning: 245 166 35;
-  --danger: 239 83 80;
-  --danger-soft: 250 150 148;
-  --info: 76 141 255;
+  /* surfaces. 950 = page, 900 = card, 850 = tinted panel, 800 = control, 700 = hover/active, 600 = strong border */
+  --ink-950: 249 247 242;
+  --ink-900: 255 255 255;
+  --ink-850: 252 251 248;
+  --ink-800: 244 241 234;
+  --ink-700: 236 232 222;
+  --ink-600: 201 195 181;
+  --line: 229 224 212;
+  --line-strong: 209 202 187;
+  /* text (all three are 4.5:1 or better on ivory and white) */
+  --fg: 23 33 58;
+  --fg-muted: 72 82 104;
+  --fg-subtle: 98 106 124;
+  /* backs the `white/xx` utilities: on a light theme a faint white wash becomes a faint navy wash */
+  --overlay: 23 33 58;
+  /* primary action */
+  --navy: 24 39 75;
+  --navy-hover: 37 56 102;
+  /* brand accent: bronze honey, dark enough to read as text */
+  --gold: 150 98 14;
+  --gold-soft: 128 82 8;
+  --gold-deep: 112 72 8;
+  /* supporting hues, deepened for light surfaces */
+  --coral: 176 62 52;
+  --magenta: 152 52 104;
+  --electric: 38 86 170;
+  --electric-soft: 31 70 142;
+  --violet: 92 72 156;
+  --violet-soft: 76 58 134;
+  --cyan: 14 106 124;
+  --mint: 22 116 80;
+  --success: 22 116 80;
+  --success-soft: 17 96 66;
+  --warning: 156 90 6;
+  --danger: 184 44 44;
+  --danger-soft: 156 34 34;
+  --info: 38 86 170;
 
   /* radii */
   --radius-xs: 6px;
@@ -46,10 +53,10 @@
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
-  /* elevation (dark UI: a top highlight + a soft drop shadow) */
-  --elev-1: inset 0 1px 0 rgb(255 255 255 / 0.035), 0 1px 2px rgb(0 0 0 / 0.35);
-  --elev-2: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 10px 28px -14px rgb(0 0 0 / 0.75);
-  --elev-3: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 24px 60px -24px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(0 0 0 / 0.3);
+  /* elevation (light UI: soft navy-tinted shadows) */
+  --elev-1: 0 1px 2px rgb(23 33 58 / 0.05);
+  --elev-2: 0 1px 2px rgb(23 33 58 / 0.04), 0 10px 28px -18px rgb(23 33 58 / 0.22);
+  --elev-3: 0 24px 60px -28px rgb(23 33 58 / 0.32), 0 0 0 1px rgb(23 33 58 / 0.05);
   /* focus ring */
   --ring: 0 0 0 2px rgb(var(--ink-950)), 0 0 0 4px rgb(var(--electric) / 0.9);
   /* motion */
@@ -62,7 +69,7 @@
   --shell-sidebar: 248px;
   --shell-sidebar-collapsed: 72px;
   --shell-topbar: 60px;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 @layer base {
@@ -81,8 +88,9 @@
 @layer components {
   .glass { @apply bg-ink-900/70 backdrop-blur-md border border-line/60; }
   .card { @apply rounded-2xl border border-line/70 bg-ink-900 shadow-card; }
-  .text-gold-gradient { @apply bg-gold-sheen bg-clip-text text-transparent; background-size: 200% 100%; }
-  .text-hive-gradient { @apply bg-hive-sheen bg-clip-text text-transparent; background-size: 200% 100%; }
+  /* v2: emphasis is solid bronze, not a gradient */
+  .text-gold-gradient { color: rgb(var(--gold)); }
+  .text-hive-gradient { color: rgb(var(--gold)); }
 
   /* Shared Hue Mind surfaces */
   /* Card with a glowing spectrum edge (featured / highlighted content). */
@@ -380,14 +388,14 @@
     position: relative; border-radius: 20px; isolation: isolate; overflow: hidden;
     background: linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent 40%), rgb(var(--ink-900) / 0.72);
     -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-    box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.04);
+    box-shadow: 0 1px 1px rgb(23 33 58 / 0.03), 0 4px 12px -6px rgb(23 33 58 / 0.06), 0 18px 40px -30px rgb(23 33 58 / 0.22);
   }
   .s3::after {
     content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 3;
-    background: linear-gradient(115deg, rgb(var(--gold) / 0.9), rgb(var(--coral) / 0.6) 18%, rgb(255 255 255 / 0.06) 40%, rgb(255 255 255 / 0.05) 62%, rgb(var(--violet) / 0.6) 84%, rgb(var(--cyan) / 0.8));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0.55;
+    background: rgb(var(--line));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 1;
   }
-  .s3--gold::after { background: linear-gradient(115deg, rgb(var(--gold-soft) / 0.95), rgb(var(--gold) / 0.35) 30%, rgb(255 255 255 / 0.05) 55%, rgb(var(--gold-deep) / 0.55)); opacity: 0.75; }
+  .s3--gold::after { background: linear-gradient(140deg, rgb(201 167 105 / 0.85), rgb(201 167 105 / 0.3) 36%, rgb(201 167 105 / 0.25) 64%, rgb(201 167 105 / 0.6)); opacity: 1; }
   .s3--plain::after { display: none; }
   /* mesh glow: 3 radial blobs that orbit slowly (transform only) */
   .s3-mesh { position: absolute; inset: -20%; pointer-events: none; z-index: 0; }

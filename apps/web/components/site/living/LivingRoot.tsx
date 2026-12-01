@@ -8,9 +8,8 @@
  */
 import { LazyMotion, MotionConfig, domMax } from 'framer-motion';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { living, setTone } from './bus';
-import { HiveField } from './HiveField';
 import { TONE_RGB, TONES, type Tone } from './tokens';
 import './living.css';
 
@@ -90,9 +89,8 @@ function usePointerVars() {
 }
 
 export function LivingRoot({ children }: { children: ReactNode }) {
-  const [still, setStill] = useState<boolean | null>(null);
   useEffect(() => {
-    const on = () => { const lp = detectLowPower(); living.lowPower = lp; setStill(lp); };
+    const on = () => { living.lowPower = detectLowPower(); };
     on();
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     mq.addEventListener('change', on);
@@ -105,7 +103,6 @@ export function LivingRoot({ children }: { children: ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <LazyMotion features={domMax}>
-        {still !== null && <HiveField still={still} />}
         {children}
       </LazyMotion>
     </MotionConfig>

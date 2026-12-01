@@ -129,7 +129,7 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}
       className={cn('relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition disabled:opacity-50', checked ? 'border-gold/60 bg-gold/80' : 'border-line bg-ink-800')}>
-      <span className={cn('inline-block h-4.5 w-[18px] h-[18px] rounded-full bg-white shadow transition', checked ? 'translate-x-[22px]' : 'translate-x-[3px]')} />
+      <span className={cn('inline-block h-4.5 w-[18px] h-[18px] rounded-full bg-paper shadow transition', checked ? 'translate-x-[22px]' : 'translate-x-[3px]')} />
     </button>
   );
 }

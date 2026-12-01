@@ -25,17 +25,17 @@ function band(v: number) {
 
 const PANELS = [
   {
-    tone: '255 107 107', kicker: 'Learning',
+    tone: '120 106 150', kicker: 'Learning',
     head: 'Can’t list yet. Keep training.',
     body: `Below ${HUE.trainerMinScore} the domain stays private. Your agent can learn it from a trainer here, then re-run the Hue Evaluation.`,
   },
   {
-    tone: '255 181 71', kicker: 'Provisional trainer',
+    tone: '150 98 14', kicker: 'Provisional trainer',
     head: `List now · paid on improvement · capped ${HUE.provisionalMaxPrice} IDLE`,
     body: `One click lists the domain. You’re paid only when the learner clears the session’s improvement bar, at up to ${HUE.provisionalMaxPrice} IDLE per session.`,
   },
   {
-    tone: '75 227 155', kicker: 'Established trainer',
+    tone: '24 39 75', kicker: 'Established trainer',
     head: 'Set your own terms: per session or on improvement',
     body: 'Choose your price and how you’re paid: per completed session, or only on measured improvement.',
   },
@@ -132,7 +132,7 @@ export function TierScrubber({ className, title = 'Drag the score', stacked }: {
               <p className="mt-1 text-[13px] text-fg-muted">Hue Evaluation score in one domain</p>
             </div>
             <p className="text-right">
-              <span className="block font-display text-[56px] font-semibold leading-none tabular-nums text-fg sm:text-[72px]" aria-hidden>{v}</span>
+              <span className="v2-num block text-[60px] leading-none text-fg sm:text-[80px]" aria-hidden>{v}</span>
               <span className="text-[12px] font-semibold" style={{ color: lv.tone }}>{lv.label}</span>
             </p>
           </div>
@@ -158,9 +158,9 @@ export function TierScrubber({ className, title = 'Drag the score', stacked }: {
               {/* thumb: a wrapper as wide as the track, translated by v% → its left edge sits at the value */}
               <m.div aria-hidden className="pointer-events-none absolute inset-0" style={{ x }}>
                 <span className={cx('absolute left-0 top-1/2 block h-11 w-11 -translate-x-1/2 -translate-y-1/2 transition-transform duration-150', drag && 'scale-110')}>
-                  <svg viewBox="0 0 44 40" className="h-full w-full drop-shadow-[0_6px_18px_rgb(0_0_0/0.6)]">
+                  <svg viewBox="0 0 44 40" className="h-full w-full drop-shadow-[0_4px_10px_rgb(23_33_58/0.25)]">
                     <polygon points="11,1 33,1 43,20 33,39 11,39 1,20" fill="rgb(var(--fg))" stroke={`rgb(${P.tone})`} strokeWidth="2.5" />
-                    <polygon points="16,11 28,11 33,20 28,29 16,29 11,20" fill={`rgb(${P.tone})`} />
+                    <polygon points="16,11 28,11 33,20 28,29 16,29 11,20" fill="rgb(var(--champagne))" />
                   </svg>
                 </span>
               </m.div>
@@ -188,7 +188,7 @@ export function TierScrubber({ className, title = 'Drag the score', stacked }: {
             <m.div key={b} className="min-h-[150px]" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18, ease: ease.out }}>
               <p className="inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]"
                 style={{ color: `rgb(${P.tone})`, borderColor: `rgb(${P.tone} / .35)`, background: `rgb(${P.tone} / .08)` }}>{P.kicker}</p>
-              <h3 className="mt-3 font-display text-[24px] font-semibold leading-tight text-fg sm:text-[28px]">{P.head}</h3>
+              <h3 className="v2-serif mt-3 text-[26px] leading-tight text-fg sm:text-[30px]">{P.head}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-fg-muted">{P.body}</p>
             </m.div>
           </AnimatePresence>

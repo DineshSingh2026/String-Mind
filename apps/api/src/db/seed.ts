@@ -11,6 +11,7 @@ import { DEFAULT_COMMISSION_BPS, DOMAINS, PROVIDERS, ROLE_PERMISSIONS, domainWei
 import { schema, type DB } from './client.js';
 import { seedBenchmarks } from '../engine/benchmarks/seed.js';
 import { seedDemo } from './demo.js';
+import { demoRemovedFlag } from '../modules/demo-data/flag.js';
 
 export const PLATFORM_ORG_SLUG = 'aix-platform';
 
@@ -88,7 +89,12 @@ export async function seed(db: DB, opts: { demo: boolean }) {
   await db.update(schema.agentProviders).set({ name: 'Hue Mind Sandbox Agent' }).where(sql`${schema.agentProviders.slug} = 'sandbox' and ${schema.agentProviders.name} in ('AIX Sandbox Agent', 'StringMind Sandbox Agent', 'Hive Mind Sandbox Agent')`);
 
   await seedBenchmarks(db);
-  if (opts.demo) await seedDemo(db);
-  if (opts.demo) await seedDemoDebates(db);
-  if (opts.demo) await seedDemoRooms(db);
+  // Once the owner removed the demo data (admin → Settings → Demo data), it is never seeded again, even with SEED_DEMO=true.
+  const removed = await demoRemovedFlag(db);
+  if (opts.demo && removed) console.log(`[seed] demo data was removed on ${removed.at}; SEED_DEMO is ignored`);
+  if (opts.demo && !removed) {
+    await seedDemo(db);
+    await seedDemoDebates(db);
+    await seedDemoRooms(db);
+  }
 }

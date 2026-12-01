@@ -78,13 +78,13 @@ export default function SecurityPage() {
             {PROOF.map((p) => (
               <li key={p.id} id={p.id} className="scroll-mt-28">
                 <Reveal>
-                  <div className="flex gap-4 rounded-2xl border border-white/[0.07] bg-ink-900/60 p-5">
-                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border" style={{ color: p.tone, borderColor: `color-mix(in srgb, ${p.tone} 35%, transparent)`, background: `color-mix(in srgb, ${p.tone} 10%, transparent)` }}>
+                  <div className="v2-card flex gap-4 rounded-[20px] p-5 sm:p-6">
+                    <span className="v2-medallion h-11 w-11 shrink-0 rounded-xl">
                       <p.icon aria-hidden className="h-5 w-5" />
                     </span>
                     <div>
-                      <h3 className="text-[15px] font-semibold text-fg">{p.t}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-fg-muted">{p.b}</p>
+                      <h3 className="text-[16px] font-semibold text-fg">{p.t}</h3>
+                      <p className="mt-1 text-[14.5px] leading-relaxed text-fg-muted">{p.b}</p>
                     </div>
                   </div>
                 </Reveal>

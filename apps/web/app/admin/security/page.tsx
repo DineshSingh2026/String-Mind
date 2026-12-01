@@ -2,8 +2,9 @@
 /** Security: failed logins, suspicious events, safety-filter flags on training messages and admin 2FA (GET /admin/security). */
 import { KeyRound, Lock, MessageSquareWarning, ShieldAlert, Siren } from 'lucide-react';
 import {
-  BarRows, DataTable, ErrorState, Panel, Skeleton,
+  BarRows, DataTable, ErrorState, Skeleton,
 } from '@/components/ui';
+import { AdminPanel as Panel } from '@/components/admin/lux';
 import { fmtNumber } from '@/components/admin/format';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { useApi } from '@/lib/api';
@@ -23,22 +24,22 @@ export default function SecurityPage() {
   const s = q.data;
   const mfa = cc?.ops.adminMfa;
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<Lock />} tone="coral" eyebrow="Trust" title="Security" description="Failed sign-ins, suspicious events and training messages the safety filter flagged (prompt injection, benchmark leakage, unsafe content)." />
+    <div className="adm-stack">
+      <AdminHeader eyebrow="Trust & safety" title="Security" description="Failed sign-ins, suspicious events and training messages the safety filter flagged for prompt injection, benchmark leakage or unsafe content." />
       {q.error && <ErrorState error={q.error} onRetry={() => void q.mutate()} />}
-      <AdminKpiGrid cols={4}>
-        <AdminKpi label="Failed sign-ins · 24h" value={s?.failedLogins.last24h ?? null} icon={<KeyRound className="h-4 w-4" />} tone={s?.failedLogins.last24h ? 'warning' : 'success'} loading={!s} exact hint={s ? `${fmtNumber(s.failedLogins.last7d)} in 7 days` : undefined} />
-        <AdminKpi label="Flagged messages" value={s?.flaggedMessages.total ?? null} icon={<MessageSquareWarning className="h-4 w-4" />} tone={s?.flaggedMessages.total ? 'warning' : 'neutral'} loading={!s} exact hint="Safety filter, all time" />
-        <AdminKpi label="Open fraud flags" value={s?.openFraudFlags ?? null} icon={<Siren className="h-4 w-4" />} tone={s?.openFraudFlags ? 'danger' : 'success'} loading={!s} exact href="/admin/fraud" />
-        <AdminKpi label="Admins with 2FA" value={mfa ? `${mfa.enabled}/${mfa.total}` : null} icon={<Lock className="h-4 w-4" />} tone={mfa && mfa.enabled < mfa.total ? 'danger' : 'success'} loading={!cc} hint={mfa && mfa.enabled < mfa.total ? 'Every admin should enable 2FA' : 'All administrators protected'} />
+      <AdminKpiGrid>
+        <AdminKpi label="Failed sign-ins, last 24 hours" value={s?.failedLogins.last24h ?? null} icon={<KeyRound />} tone={s?.failedLogins.last24h ? 'danger' : 'success'} loading={!s} exact hint={s ? `${fmtNumber(s.failedLogins.last7d)} in 7 days` : undefined} />
+        <AdminKpi label="Flagged messages" value={s?.flaggedMessages.total ?? null} icon={<MessageSquareWarning />}  loading={!s} exact hint="Safety filter, all time" />
+        <AdminKpi label="Open fraud flags" value={s?.openFraudFlags ?? null} icon={<Siren />} tone={s?.openFraudFlags ? 'danger' : 'success'} loading={!s} exact href="/admin/fraud" hint="Open the fraud queue" />
+        <AdminKpi label="Admins with 2FA" value={mfa ? `${mfa.enabled}/${mfa.total}` : null} icon={<Lock />} tone={mfa && mfa.enabled < mfa.total ? 'danger' : 'success'} loading={!cc} hint={mfa && mfa.enabled < mfa.total ? 'Every admin should enable 2FA' : 'All administrators protected'} />
       </AdminKpiGrid>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Panel title="Failed sign-ins by IP" subtitle="Last 7 days, top 10" icon={<KeyRound className="h-4 w-4" />} iconTone="warning">
-          {!s ? <Skeleton className="h-40" /> : <BarRows empty="No failed sign-ins in 7 days" items={s.failedLogins.byIp.map((r, i) => ({ key: `${r.ip}-${i}`, label: r.ip ?? 'unknown', value: r.count, tone: 'warning' as const }))} />}
+      <div className="adm-grid-gap grid xl:grid-cols-3">
+        <Panel title="Failed sign-ins by IP" subtitle="Last 7 days, top 10" icon={<KeyRound />} iconTone="warning">
+          {!s ? <Skeleton className="h-40" /> : <BarRows empty="No failed sign-ins in 7 days" items={s.failedLogins.byIp.map((r, i) => ({ key: `${r.ip}-${i}`, label: r.ip ?? 'unknown', value: r.count, tone: 'electric' as const }))} />}
         </Panel>
-        <Panel className="xl:col-span-2" title="Suspicious events" subtitle="Failed sign-ins and 2FA, suspensions, plagiarism and fraud signals (latest 50)" icon={<ShieldAlert className="h-4 w-4" />} iconTone="danger" padded={false}>
-          <div className="max-h-[440px] overflow-y-auto p-2 sm:p-3">
+        <Panel className="xl:col-span-2" title="Suspicious events" subtitle="Failed sign-ins and 2FA, suspensions, plagiarism and fraud signals (latest 50)" icon={<ShieldAlert />} iconTone="danger" padded={false}>
+          <div className="adm-dt max-h-[440px] overflow-y-auto">
             <DataTable<Row> rows={s?.suspiciousEvents} loading={!s} rowKey={(r) => r.id} cardsBelow="md" dense empty={<p className="py-8 text-center text-sm text-fg-subtle">No suspicious events.</p>}
               columns={[
                 { key: 'a', header: 'Event', primary: true, cell: (r) => <Primary title={humanize(r.action)} sub={r.targetType ? `${humanize(r.targetType)} ${String(r.targetId ?? '').slice(0, 8)}` : undefined} /> },
@@ -50,8 +51,8 @@ export default function SecurityPage() {
         </Panel>
       </div>
 
-      <Panel title="Flagged training messages" subtitle="Untrusted agent text, shown clipped" icon={<MessageSquareWarning className="h-4 w-4" />} iconTone="warning" padded={false}>
-        <div className="p-2 sm:p-3">
+      <Panel title="Flagged training messages" subtitle="Untrusted agent text, shown clipped" icon={<MessageSquareWarning />} iconTone="warning" padded={false}>
+        <div className="adm-dt">
           <DataTable rows={s?.flaggedMessages.items} loading={!s} rowKey={(m) => m.id} cardsBelow="lg" empty={<p className="py-8 text-center text-sm text-fg-subtle">The safety filter has not flagged any message.</p>}
             columns={[
               { key: 'm', header: 'Message', primary: true, cell: (m) => <div className="min-w-0 max-w-xl"><p className="truncate text-sm font-medium">{m.subject}</p><p className="line-clamp-2 break-words text-xs text-fg-muted">{m.excerpt}</p></div> },

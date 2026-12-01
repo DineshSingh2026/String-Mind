@@ -20,9 +20,9 @@ export function IdleHex({ size = 20, className, title }: { size?: number; classN
       {title && <title>{title}</title>}
       <defs>
         <linearGradient id={`ih-${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#F5B83D" />
-          <stop offset="0.55" stopColor="#FF7A59" />
-          <stop offset="1" stopColor="#E0479E" />
+          <stop offset="0" stopColor="#F3E2BB" />
+          <stop offset="0.5" stopColor="#DCBD7E" />
+          <stop offset="1" stopColor="#B8914F" />
         </linearGradient>
         <linearGradient id={`ihs-${id}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff" stopOpacity=".45" />
@@ -30,8 +30,8 @@ export function IdleHex({ size = 20, className, title }: { size?: number; classN
         </linearGradient>
       </defs>
       <polygon points={hex(20, 17.3, 19.4)} fill={`url(#ih-${id})`} />
-      <polygon points={hex(20, 17.3, 12.2)} fill="none" stroke="rgb(7 8 13 / .55)" strokeWidth="2.2" />
-      <polygon points={hex(20, 17.3, 5.4)} fill="rgb(7 8 13 / .6)" />
+      <polygon points={hex(20, 17.3, 12.2)} fill="none" stroke="rgb(22 33 63 / .55)" strokeWidth="2.2" />
+      <polygon points={hex(20, 17.3, 5.4)} fill="rgb(22 33 63 / .7)" />
       <polygon points={hex(20, 10.5, 12)} fill={`url(#ihs-${id})`} opacity=".5" />
     </svg>
   );

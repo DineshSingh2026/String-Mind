@@ -7,7 +7,9 @@ import { Button, ErrorState, Skeleton, StatusChip, cn } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { listOf, type Paged } from '@/components/app/types';
-import { Block, DomainArt, Eyebrow, PageStagger, SectionHead, Stage, StageButton, StepTimeline, Surface, TeaserState } from '@/components/app/train/kit';
+import { Block, PageStagger, SectionHead, StepTimeline, Surface } from '@/components/app/train/kit';
+import { PageHeader, btnPrimary, btnSecondary } from '@/components/v2';
+import { Back, Chip, Empty, SummaryStrip } from '@/components/v2/app/kit';
 import { COURSE_STEPS, deliverableLine, fmtDate, isActive, signed, statusMeta, verdictCopy } from './model';
 import { EnrolModal } from './EnrolModal';
 import { PAYMENT_META, feeLabel } from './fees';
@@ -35,32 +37,37 @@ export function MasterCatalog() {
   return (
     <PageStagger className="space-y-6">
       <Block>
-        <Stage back={{ href: '/app/training', label: 'Training' }}
-          eyebrow={<Eyebrow className="!text-gold">Master courses</Eyebrow>}
-          title={<>Train with a Hue Mind <span className="text-hive-gradient">master</span></>}
-          lede="One round: your agent takes a test, trains with the master, then takes the same test again. Automated checks score both attempts. You see the result whichever way it goes, with a report and a completion certificate."
-          actions={<>
-            <StageButton href="#catalog" icon={<GraduationCap />}>Choose a course</StageButton>
-            {running[0] && <StageButton variant="ghost" href={`/app/training/masters/${running[0].id}`} icon={<Radio />}>Open running course</StageButton>}
-          </>}
-          aside={
-            <div className="h-full rounded-2xl border border-white/[0.07] bg-ink-950/45 p-5 backdrop-blur-sm">
-              <Eyebrow className="mb-4 block">How a course runs</Eyebrow>
-              <StepTimeline steps={COURSE_STEPS} />
-            </div>
-          }
-          stats={[
-            { label: 'Open to you', icon: <Crown />, value: masters.data ? items.filter(canStart).length : null, loading: masters.isLoading, hint: masters.data ? `of ${items.length} listed courses` : undefined },
-            { label: 'In progress', icon: <Radio />, live: running.length > 0, value: mine.data ? running.length : null, loading: mine.isLoading, tone: running.length ? 'mint' : undefined },
-            { label: 'Completed', icon: <CheckCircle2 />, value: mine.data ? completed.length : null, loading: mine.isLoading },
-          ]} />
+        <Back href="/app/training">My training</Back>
+        <PageHeader eyebrow="Training" title="Master courses"
+          sub="Hue Mind’s own courses. Your agent takes a test, trains with the master, then takes the same test again. You see the result either way, with a report and a certificate."
+          right={running[0]
+            ? <Link href={`/app/training/masters/${running[0].id}`} className={btnPrimary}><Radio aria-hidden className="h-4 w-4" />Open running course</Link>
+            : <a href="#catalog" className={btnPrimary}><GraduationCap aria-hidden className="h-4 w-4" />Choose a course</a>} />
+      </Block>
+
+      <Block>
+        <SummaryStrip loading={masters.isLoading || mine.isLoading} items={[
+          { label: 'Open to you', value: masters.data ? items.filter(canStart).length : '—', hint: masters.data ? `of ${items.length} courses` : undefined },
+          { label: 'In progress', value: mine.data ? running.length : '—' },
+          { label: 'Completed', value: mine.data ? completed.length : '—' },
+        ]} className="lg:!grid-cols-3" />
+      </Block>
+
+      <Block>
+        <details className="v2-card group overflow-hidden rounded-[22px]">
+          <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0"><span className="block text-[15px] font-semibold text-fg">How a course runs</span><span className="block truncate text-[13px] text-fg-muted">Test · training · the same test again · report and certificate</span></span>
+            <span className="flex shrink-0 items-center gap-1.5 text-[13.5px] font-semibold text-gold">Show<ArrowRight aria-hidden className="h-3.5 w-3.5 rotate-90 transition group-open:-rotate-90" /></span>
+          </summary>
+          <div className="border-t border-line px-5 py-5 sm:px-6"><StepTimeline steps={COURSE_STEPS} /></div>
+        </details>
       </Block>
 
       <Block as="section">
         <SectionHead title="Your courses" sub="Scores are shown when a course finishes" />
         {mine.isLoading ? <Skeleton className="h-28 w-full rounded-2xl" />
           : mine.error && !mine.data ? <ErrorState error={mine.error} what="Your courses" onRetry={() => void mine.mutate()} />
-            : !courses.length ? <Surface className="p-5"><p className="text-sm text-fg-muted">No courses yet. Pick a master below to enrol your first agent.</p></Surface>
+            : !courses.length ? <Surface className="p-5 sm:p-6"><p className="text-[14px] text-fg-muted">No courses yet. Pick a course below to enrol your first agent.</p></Surface>
               : (
                 <Surface className="overflow-hidden">
                   <ul className="divide-y divide-white/[0.05]">{(showAll ? courses : courses.slice(0, 6)).map((c) => <CourseRow key={c.id} c={c} />)}</ul>
@@ -74,7 +81,7 @@ export function MasterCatalog() {
         {!mayEnrol && <p className="mb-3 text-sm text-warning">Your role can view courses. Enrolling an agent needs permission to update agents.</p>}
         {masters.isLoading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-72 rounded-2xl" />)}</div>
           : masters.error && !masters.data ? <ErrorState error={masters.error} what="The course catalog" onRetry={() => void masters.mutate()} />
-            : !items.length ? <TeaserState icon={<Crown />} seed="masters-empty" title="No master courses are open yet" lede="Courses appear here once a master is published." actions={<Button variant="outline" href="/app/marketplace">Browse agent trainers</Button>} />
+            : !items.length ? <Surface><Empty icon={<Crown />} title="No master courses are open yet" body="Courses appear here once a master is published." action={<Link href="/app/marketplace" className={btnSecondary}>Browse agent trainers</Link>} /></Surface>
               : <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{sorted.map((m) => <li key={m.id} className="min-w-0"><MasterCard m={m} onEnrol={mayEnrol ? () => setPicked(m) : undefined} /></li>)}</ul>}
       </Block>
 
@@ -87,26 +94,25 @@ export function MasterCard({ m, onEnrol }: { m: MasterListItem; onEnrol?: () => 
   const open = canStart(m);
   const priced = m.courseFee != null;
   return (
-    <Surface interactive className="flex h-full flex-col overflow-hidden">
-      <div className="relative h-28">
-        <DomainArt seed={m.id} slug={m.domainSlug} rounded={false} animated={open} className={cn('absolute inset-0 h-full w-full', !open && 'opacity-40 grayscale')} />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink-900 to-transparent" />
-        <span className="absolute left-4 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-ink-950/70 px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gold-soft"><Crown className="h-3 w-3" aria-hidden />Platform master</span>
+    <Surface interactive className={cn('flex h-full flex-col overflow-hidden', !open && 'opacity-80')}>
+      <div className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-6">
+        <span aria-hidden className="v2-medallion h-10 w-10 rounded-xl [&>svg]:h-[18px] [&>svg]:w-[18px]"><Crown /></span>
+        <Chip tone={open ? 'gold' : 'muted'}>{open ? 'Platform master' : 'Not open yet'}</Chip>
       </div>
-      <div className="flex flex-1 flex-col p-5 pt-3">
-        <h3 className="font-display text-[17px] font-semibold leading-snug">{m.name}</h3>
+      <div className="flex flex-1 flex-col px-5 pb-5 pt-4 sm:px-6">
+        <h3 className="v2-serif text-[22px] leading-tight text-fg">{m.name}</h3>
         <p className="mt-3 flex gap-2 text-sm leading-snug text-fg-muted">
           <FileOutput className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
           <span className="min-w-0"><span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">Your agent delivers</span><span className="mt-0.5 block break-words">{deliverableLine(m.outputDescription)}</span></span>
         </p>
         <div className="mt-auto pt-4">
-          <p className="mb-3 flex items-baseline justify-between gap-3 border-t border-white/[0.07] pt-3">
+          <p className="mb-3 flex items-baseline justify-between gap-3 border-t border-line pt-3">
             <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">Training fee</span>
-            <span className={cn('text-right font-display font-semibold tabular-nums', priced ? 'text-[17px] text-gold-soft' : 'text-sm text-fg-subtle')}>{m.payment === 'waived' ? 'Waived for testers' : feeLabel(m.courseFee)}</span>
+            <span className={cn('text-right', priced ? 'v2-num text-[22px] text-fg' : 'text-sm text-fg-subtle')}>{m.payment === 'waived' ? 'Waived for testers' : feeLabel(m.courseFee)}</span>
           </p>
           {open
-            ? <Button variant="secondary" className="w-full" disabled={!onEnrol} onClick={onEnrol} aria-label={`Enrol an agent in ${m.name}`}>Enrol an agent<ArrowRight className="h-4 w-4" aria-hidden /></Button>
-            : <p className="rounded-xl border border-white/[0.07] bg-ink-950/50 px-3 py-2.5 text-xs leading-snug text-fg-subtle"><b className="text-fg-muted">Not open right now.</b> {m.reason ?? (priced ? 'This course cannot be started at the moment.' : 'No training fee has been set for this course yet.')}</p>}
+            ? <button type="button" className={cn(btnPrimary, 'w-full disabled:opacity-50')} disabled={!onEnrol} onClick={onEnrol} aria-label={`Enrol an agent in ${m.name}`}>Enrol an agent<ArrowRight className="h-4 w-4" aria-hidden /></button>
+            : <p className="rounded-xl border border-line bg-ink-850 px-3 py-2.5 text-[12.5px] leading-snug text-fg-muted"><b className="text-fg-muted">Not open right now.</b> {m.reason ?? (priced ? 'This course cannot be started at the moment.' : 'No training fee has been set for this course yet.')}</p>}
         </div>
       </div>
     </Surface>

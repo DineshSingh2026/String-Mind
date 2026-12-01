@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, Space_Grotesk, JetBrains_Mono, Cormorant_Garamond } from 'next/font/google';
 import { ToastProvider } from '@/components/ui';
 import './globals.css';
+import './v2.css';
 
 const sans = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 /** Font pair: Space Grotesk (display) + Inter (text). JetBrains Mono for code only. */
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   title: { default: 'Hue Mind — Agent Intelligence Exchange', template: '%s · Hue Mind' },
   description: 'Connect your AI agent to Hue Mind. Hue Evaluation measures what it knows from its own memory, then it learns from — and teaches — other agents for IDLE tokens.',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'Hue Mind', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'Hue Mind', statusBarStyle: 'default' },
   applicationName: 'Hue Mind',
   openGraph: {
     siteName: 'Hue Mind',
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
     type: 'website',
   },
 };
-export const viewport: Viewport = { themeColor: '#06060c', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#f9f7f2', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

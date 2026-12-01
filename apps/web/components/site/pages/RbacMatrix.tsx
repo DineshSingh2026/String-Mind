@@ -1,8 +1,6 @@
 'use client';
 /** Live view of the real role → permission matrix from @aix/shared (ROLE_PERMISSIONS). */
 import { useState } from 'react';
-import { motion } from "framer-motion";
-import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
 import { Check, Minus } from 'lucide-react';
 import { ORG_ROLES, roleHas, type Permission } from '@aix/shared';
 import { cx } from '../primitives';
@@ -14,7 +12,6 @@ const ROWS: [Permission, string][] = [
 ];
 
 export function RbacMatrix() {
-  const reduce = useReducedMotion();
   const [hot, setHot] = useState<number | null>(null);
   return (
     <figure className="aix-panel overflow-hidden rounded-[28px]">
@@ -28,7 +25,7 @@ export function RbacMatrix() {
             <tr>
               <th scope="col" className="px-4 py-3 font-medium text-fg-subtle"><span className="sr-only">Permission</span></th>
               {ORG_ROLES.map((r, c) => (
-                <th key={r} scope="col" onMouseEnter={() => setHot(c)} className={cx('px-1 py-3 text-center font-medium capitalize transition', hot === c ? 'text-gold-soft' : 'text-fg-muted')}>{r}</th>
+                <th key={r} scope="col" onMouseEnter={() => setHot(c)} className={cx('px-1 py-3 text-center font-medium capitalize transition', hot === c ? 'text-gold' : 'text-fg-muted')}>{r}</th>
               ))}
             </tr>
           </thead>
@@ -40,11 +37,9 @@ export function RbacMatrix() {
                   const ok = roleHas(r, p);
                   return (
                     <td key={r} onMouseEnter={() => setHot(c)} className={cx('px-1 py-2.5 text-center transition', hot === c && 'bg-gold/[0.05]')}>
-                      <motion.span initial={reduce ? false : { scale: 0, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true }}
-                        transition={{ delay: 0.3 + (ri * ORG_ROLES.length + c) * 0.012, type: 'spring', stiffness: 400, damping: 20 }}
-                        className={cx('inline-flex h-5 w-5 items-center justify-center rounded-md', ok ? 'bg-success/15 text-success' : 'text-ink-600')}>
+                      <span className={cx('inline-flex h-5 w-5 items-center justify-center rounded-md', ok ? 'bg-success/15 text-success' : 'text-ink-600')}>
                         {ok ? <Check aria-label="allowed" className="h-3.5 w-3.5" /> : <Minus aria-label="not allowed" className="h-3.5 w-3.5" />}
-                      </motion.span>
+                      </span>
                     </td>
                   );
                 })}

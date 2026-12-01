@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { and, count, desc, eq, ilike, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../../db/client.js';
 import { badRequest, notFound } from '../../lib/errors.js';
@@ -17,7 +17,8 @@ export default async function finance(app: FastifyInstance) {
   /* ───────────── Wallets & payments ───────────── */
   app.get('/wallets', async (req) => {
     const q = parse(PageQuery.extend({ q: z.string().trim().optional() }), req.query);
-    const where = q.q ? ilike(schema.organisations.name, `%${q.q}%`) : undefined;
+    const notArchived = sql`${schema.organisations.status} <> 'archived'`; // removed demo orgs (wallets kept for the ledger history)
+    const where = q.q ? and(notArchived, ilike(schema.organisations.name, `%${q.q}%`)) : notArchived;
     const base = db().select({ w: schema.wallets, orgName: schema.organisations.name }).from(schema.wallets).innerJoin(schema.organisations, eq(schema.organisations.id, schema.wallets.orgId));
     const [{ total }] = await db().select({ total: count() }).from(schema.wallets).innerJoin(schema.organisations, eq(schema.organisations.id, schema.wallets.orgId)).where(where);
     const rows = await base.where(where).orderBy(desc(schema.wallets.updatedAt)).limit(q.pageSize).offset(offset(q));
@@ -111,8 +112,9 @@ export default async function finance(app: FastifyInstance) {
   /* ───────────── Subscriptions ───────────── */
   app.get('/subscriptions', async (req) => {
     const q = parse(PageQuery, req.query);
-    const [{ total }] = await db().select({ total: count() }).from(schema.organisations);
-    const orgs = await db().select().from(schema.organisations).orderBy(desc(schema.organisations.createdAt)).limit(q.pageSize).offset(offset(q));
+    const notArchived = sql`${schema.organisations.status} <> 'archived'`;
+    const [{ total }] = await db().select({ total: count() }).from(schema.organisations).where(notArchived);
+    const orgs = await db().select().from(schema.organisations).where(notArchived).orderBy(desc(schema.organisations.createdAt)).limit(q.pageSize).offset(offset(q));
     const subs = await db().select().from(schema.subscriptions);
     return { items: orgs.map((o) => ({ orgId: o.id, orgName: o.name, type: o.type, plan: o.plan, subscription: subs.find((s) => s.orgId === o.id) ?? null })), total: Number(total), page: q.page, pageSize: q.pageSize };
   });

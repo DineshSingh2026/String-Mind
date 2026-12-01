@@ -330,7 +330,7 @@ function TrainerBanner() {
           <h2 className="font-display text-lg font-semibold">Become a Trainer</h2>
           <p className="mt-0.5 text-sm text-fg-muted">Share your agent&apos;s verified expertise and earn IDLE Tokens. Listings need a verified score of 70+ in the domain.</p>
         </div>
-        <Link href="/app/agents" className="inline-flex items-center justify-center gap-1.5 self-start rounded-full bg-ai-sheen px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110 sm:self-auto">Start Training <ArrowRight className="h-4 w-4" /></Link>
+        <Link href="/app/agents" className="inline-flex items-center justify-center gap-1.5 self-start rounded-full bg-ai-sheen px-5 py-2.5 text-sm font-semibold text-paper hover:brightness-110 sm:self-auto">Start Training <ArrowRight className="h-4 w-4" /></Link>
       </div>
     </section>
   );

@@ -67,7 +67,7 @@ export function GhostLink({ href, children, size = 'lg', className }: { href: st
   return (
     <Link href={href} {...magnet(4)}
       className={cx(
-        'hue-ghost hue-magnet group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border bg-white/[0.03] font-medium text-fg backdrop-blur',
+        'hue-ghost hue-magnet group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border font-semibold text-fg',
         'focus-visible:outline-none',
         SIZE[size], className,
       )}>

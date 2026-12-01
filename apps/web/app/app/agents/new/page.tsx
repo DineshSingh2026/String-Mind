@@ -140,7 +140,7 @@ export default function ConnectAgentPage() {
 
       <Panel variant="raised" accent className="relative mb-5 overflow-hidden">
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-ink-800/80">
-          <div className="hue-spectrum h-full rounded-r-full shadow-[0_0_14px_rgb(var(--magenta)/0.6)] transition-[width] duration-700 ease-hue-out" style={{ width: `${Math.max(6, (Math.min(step, 3) / 3) * 100)}%` }} />
+          <div className="hue-spectrum h-full rounded-r-full transition-[width] duration-700 ease-hue-out" style={{ width: `${Math.max(6, (Math.min(step, 3) / 3) * 100)}%` }} />
         </div>
         <p className="t-eyebrow mb-4">Step {Math.min(step, 3) + 1} of 4</p>
         <Stepper steps={steps} ariaLabel="Connect progress" />

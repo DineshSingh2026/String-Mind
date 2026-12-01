@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { Crosshair, Gauge, ListOrdered, RefreshCw, Scale, ShieldAlert, Target } from 'lucide-react';
 import {
-  Alert, Button, DataTable, Drawer, Panel, Skeleton, useToast,
+  Alert, Button, DataTable, Drawer, Skeleton, useToast,
 } from '@/components/ui';
+import { AdminPanel as Panel } from '@/components/admin/lux';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
-import { JsonBlock, Primary, Section, Status, When, type Row } from '@/components/admin/ui';
+import { JsonBlock, MobileRow, Primary, Section, Status, When, type Row } from '@/components/admin/ui';
 
 type Block = { answers: number; mae: number | null; within10: number | null; rankOrderAccuracy: number | null; levelOrderAccuracy: number | null; redFlagRecall: number | null; genericAtMost45: number | null; redFlagFalsePositiveOnExpert: number | null };
 type Metrics = { version: number; trainedAt: string; label: string; data: Record<string, unknown>; cv: { method?: string; note?: string; overall?: Block; byDomain?: Record<string, Block>; byGradingMode?: Record<string, Block> } };
@@ -47,25 +48,25 @@ export default function HueJudgePage() {
   ] : [];
 
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<Scale />} tone="violet" eyebrow="Evaluation" title="Hue Judge"
-        description="The local, CPU-only grader behind Hue Evaluation and every training post-test: deterministic checks, a calibrated rubric scorer, an optional local model, then optional expert review."
+    <div className="adm-stack">
+      <AdminHeader eyebrow="Evaluation" title="Hue Judge"
+        description="The local, CPU-only grader behind Hue Evaluation and every training post-test: deterministic checks, a calibrated rubric scorer, an optional local model, then optional expert review. Retrain it after new calibration answers arrive."
         meta={m ? <><Status value="active" label={`Model v${m.version}`} live={false} /><span className="text-fg-subtle">trained <When at={m.trainedAt} /></span></> : undefined}
-        actions={<Button variant="primary" icon={<RefreshCw className="h-4 w-4" />} loading={busy} onClick={train}>Retrain now</Button>} />
+        actions={<Button variant="primary" icon={<RefreshCw />} loading={busy} onClick={train}>Retrain now</Button>} />
 
       {m && <Alert tone="warning" title={m.label}>Accuracy is cross-validated on held-out calibration answers and describes only that data.</Alert>}
 
-      <AdminKpiGrid cols={5}>
-        <AdminKpi label="Mean abs. error" value={o?.mae ?? null} unit="pts" icon={<Crosshair className="h-4 w-4" />} tone="electric" loading={metrics.isLoading} hint="Lower is better" />
-        <AdminKpi label="Within 10 points" value={o?.within10 ?? null} unit="%" icon={<Target className="h-4 w-4" />} tone="success" loading={metrics.isLoading} />
-        <AdminKpi label="Rank order" value={o?.rankOrderAccuracy ?? null} unit="%" icon={<ListOrdered className="h-4 w-4" />} tone="cyan" loading={metrics.isLoading} hint="Better answer scored higher" />
-        <AdminKpi label="Red-flag recall" value={o?.redFlagRecall ?? null} unit="%" icon={<ShieldAlert className="h-4 w-4" />} tone="warning" loading={metrics.isLoading} />
-        <AdminKpi label="Calibration answers" value={o?.answers ?? null} icon={<Gauge className="h-4 w-4" />} tone="violet" loading={metrics.isLoading} exact hint={m?.cv.method ?? m?.cv.note} />
+      <AdminKpiGrid>
+        <AdminKpi label="Mean absolute error" value={o?.mae ?? null} unit="pts" icon={<Crosshair />} loading={metrics.isLoading} hint={o ? `Lower is better · on ${o.answers} held-out calibration answers` : 'Lower is better'} />
+        <AdminKpi label="Within 10 points" value={o?.within10 ?? null} unit="%" icon={<Target />} loading={metrics.isLoading} hint="Share of grades within 10 points of the reference" />
+        <AdminKpi label="Rank order" value={o?.rankOrderAccuracy ?? null} unit="%" icon={<ListOrdered />} loading={metrics.isLoading} hint="The better answer was scored higher" />
+        <AdminKpi label="Red-flag recall" value={o?.redFlagRecall ?? null} unit="%" icon={<ShieldAlert />} loading={metrics.isLoading} hint={m?.cv.method ?? m?.cv.note ?? 'Dangerous answers caught'} />
       </AdminKpiGrid>
 
-      <Panel title="Accuracy by group" subtitle="Held-out folds" icon={<Target className="h-4 w-4" />} iconTone="success" padded={false}>
-        <div className="p-2 sm:p-3">
+      <Panel title="Accuracy by group" subtitle="Held-out folds" icon={<Target />} iconTone="success" padded={false}>
+        <div className="adm-dt">
           <DataTable<GroupRow> rows={rows} loading={metrics.isLoading} rowKey={(r) => `${r.kind}:${r.group}`} cardsBelow="lg" dense
+            renderCard={(r) => <MobileRow title={<span className="capitalize">{r.group}</span>} right={<span className="font-semibold">MAE {r.mae ?? '—'}</span>} meta={`${r.answers} answers · ≤10 pts ${pct(r.within10)} · rank ${pct(r.rankOrderAccuracy)}`} />}
             empty={<p className="py-8 text-center text-sm text-fg-subtle">{metrics.error ? errorMessage(metrics.error) : 'No metrics yet.'}</p>}
             columns={[
               { key: 'g', header: 'Group', primary: true, cell: (r) => <Primary title={<span className="capitalize">{r.group}</span>} sub={r.kind === 'overall' ? 'All answers' : r.kind === 'mode' ? 'Grading mode' : 'Domain'} /> },
@@ -79,21 +80,21 @@ export default function HueJudgePage() {
         </div>
       </Panel>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Panel className="xl:col-span-2" title="Expert review queue" subtitle="Off by default (settings.reviewEnabled); low-confidence grades land here" icon={<Scale className="h-4 w-4" />} iconTone="gold" padded={false}>
-          <div className="p-2 sm:p-3">
+      <div className="adm-grid-gap grid xl:grid-cols-3">
+        <Panel className="xl:col-span-2" title="Expert review queue" subtitle="Off by default (settings.reviewEnabled); low-confidence grades land here" icon={<Scale />} iconTone="gold" padded={false}>
+          <div className="adm-dt">
             <DataTable<Review> rows={reviews.data?.reviews} loading={reviews.isLoading} rowKey={(r) => r.id} onRowClick={(r) => setOpen(r.id)} cardsBelow="lg"
               empty={<p className="py-8 text-center text-sm text-fg-subtle">No open reviews.</p>}
               columns={[
                 { key: 't', header: 'Task', primary: true, cell: (r) => <Primary title={r.domain} sub={r.task} /> },
-                { key: 's', header: 'Suggested', align: 'right', cell: (r) => <span className="t-num">{r.suggestedTotal}</span> },
+                { key: 's', header: 'Suggested', align: 'right', cell: (r) => <span className="font-semibold tabular-nums">{r.suggestedTotal}</span> },
                 { key: 'c', header: 'Confidence', align: 'right', hideBelow: 'lg', cell: (r) => <span className="tabular-nums text-xs">{r.confidence != null ? r.confidence : '—'}</span> },
                 { key: 'w', header: 'Why', hideBelow: 'xl', cell: (r) => <span className="line-clamp-2 text-xs text-fg-muted">{r.reasons.join(', ')}</span> },
                 { key: 'd', header: 'Created', align: 'right', cell: (r) => <When at={r.createdAt} /> },
               ]} />
           </div>
         </Panel>
-        <Panel title="Calibration data" subtitle="What the current model was trained on" icon={<Gauge className="h-4 w-4" />} iconTone="violet">
+        <Panel title="Calibration data" subtitle="What the current model was trained on" icon={<Gauge />} iconTone="violet">
           {!m ? <Skeleton className="h-40" /> : <JsonBlock value={m.data} maxHeight={360} />}
         </Panel>
       </div>

@@ -40,9 +40,9 @@ export default function EnterprisePage() {
                 ['Govern', 'Assign roles, set per-agent limits and decide what training data may be shared.'],
                 ['Improve', 'Train with evaluated specialists — publicly or inside your private network — and track measured improvement and retention.'],
               ].map(([t, b], i) => (
-                <li key={t} className="flex gap-4 rounded-2xl border border-line/60 bg-ink-900/60 p-5">
-                  <span className="font-display text-3xl font-semibold text-gold-gradient">0{i + 1}</span>
-                  <div><p className="font-semibold">{t}</p><p className="mt-1 text-sm text-fg-muted">{b}</p></div>
+                <li key={t} className="v2-card flex gap-5 rounded-[20px] p-5 sm:p-6">
+                  <span className="v2-serif text-[30px] italic leading-none text-gold">0{i + 1}</span>
+                  <div><p className="text-[16px] font-semibold text-fg">{t}</p><p className="mt-1 text-[14.5px] leading-relaxed text-fg-muted">{b}</p></div>
                 </li>
               ))}
             </ol>

@@ -179,15 +179,15 @@ function Podium({ rows, type, myIds }: { rows: Row[] | null; type: Kind; myIds: 
         const m = r ? metric(type, r) : null;
         const mine = !!r?.agentId && myIds.has(r.agentId);
         const tile = (
-          <div className={cn('group relative isolate flex h-full flex-col justify-end overflow-hidden rounded-2xl border bg-ink-950/50 transition duration-200', r ? 'hover:-translate-y-0.5' : 'border-dashed', place === 1 ? 'min-h-[232px]' : 'min-h-[208px]')}
-            style={{ borderColor: r ? `color-mix(in srgb, ${p.ring} 45%, transparent)` : 'rgb(255 255 255 / 0.1)', boxShadow: r ? `0 24px 60px -30px ${p.glow}` : undefined }}>
+          <div className={cn('group relative isolate flex h-full flex-col justify-end overflow-hidden rounded-[22px] border bg-ink-900 shadow-[0_1px_1px_rgb(23_33_58/0.03),0_18px_40px_-30px_rgb(23_33_58/0.3)] transition duration-200', r ? 'hover:-translate-y-0.5' : 'border-dashed', place === 1 ? 'min-h-[232px]' : 'min-h-[208px]')}
+            style={{ borderColor: r ? `color-mix(in srgb, ${p.ring} 45%, transparent)` : 'rgb(255 255 255 / 0.1)', }}>
             {r ? <AgentArt seed={r.agentId ?? r.name} animated={place === 1} className="absolute inset-0 -z-10 !h-full !w-full opacity-90" rounded={0} />
               : <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(80%_70%_at_50%_20%,rgb(255_255_255/0.04),transparent)]" />}
-            <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(7_8_13/0)_0%,rgb(7_8_13/0.6)_55%,rgb(7_8_13/0.95)_100%)]" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(var(--ink-900)/0.1)_0%,rgb(var(--ink-900)/0.8)_50%,rgb(var(--ink-900))_100%)]" />
             <span aria-hidden className="absolute inset-x-6 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${p.ring}, transparent)` }} />
             <div className="absolute left-4 top-4 flex items-center gap-2">
               <RankCoin rank={place} size={34} />
-              {place === 1 && r && <Crown className="h-5 w-5 text-gold drop-shadow-[0_0_8px_rgb(var(--gold))]" aria-hidden />}
+              {place === 1 && r && <Crown className="h-5 w-5 text-gold" aria-hidden />}
             </div>
             {mine && <span className="absolute right-4 top-4"><StatusChip size="sm" tone="gold">yours</StatusChip></span>}
             <div className="p-4 sm:p-5">
@@ -201,7 +201,7 @@ function Podium({ rows, type, myIds }: { rows: Row[] | null; type: Kind; myIds: 
                     </div>
                   </div>
                   <p className="mt-3 flex items-baseline gap-1.5">
-                    {m ? <><span className={cn('num leading-none', place === 1 ? 'text-[34px] text-gold-soft' : 'text-[28px] text-fg')}><NumberTween value={m.value} decimals={m.decimals} format={fmtMetric(m)} /></span><span className="text-[12px] text-fg-subtle">{m.unit}</span></>
+                    {m ? <><span className={cn('v2-num leading-none text-fg', place === 1 ? 'text-[40px]' : 'text-[32px]')}><NumberTween value={m.value} decimals={m.decimals} format={fmtMetric(m)} /></span><span className="text-[12px] text-fg-subtle">{m.unit}</span></>
                       : <span className="text-[13px] text-fg-subtle">{reputationName(r.reputationLevel) ?? 'Ranked'}</span>}
                   </p>
                 </>

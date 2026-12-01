@@ -113,9 +113,9 @@ function FitFrame({ frameRef, title, html }: { frameRef: RefObject<HTMLIFrameEle
     return () => ro.disconnect();
   }, [measure]);
   return (
-    <div ref={box} className="h-[55vh] w-full overflow-hidden rounded-xl border border-line bg-white">
+    <div ref={box} className="h-[55vh] w-full overflow-hidden rounded-xl border border-line bg-paper">
       <iframe ref={frameRef} title={title} srcDoc={html} sandbox="allow-same-origin allow-modals" onLoad={measure}
-        className="block h-full w-full border-0 bg-white"
+        className="block h-full w-full border-0 bg-paper"
         style={fit ? { width: fit.w, height: fit.h, transform: fit.s < 1 ? `scale(${fit.s})` : undefined, transformOrigin: '0 0' } : undefined} />
     </div>
   );

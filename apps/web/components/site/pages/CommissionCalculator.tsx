@@ -43,7 +43,7 @@ export function CommissionCalculator() {
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={`${id}-${key}`} className="text-sm font-medium text-fg">{label}</label>
-        <span className="font-display text-lg font-semibold tabular-nums text-gold-soft">{fmt(v)}{suffix}</span>
+        <span className="v2-num text-[22px] leading-none text-fg">{fmt(v)}{suffix}</span>
       </div>
       <input id={`${id}-${key}`} type="range" min={min} max={max} step={step} value={v} onChange={(e) => set(Number(e.target.value))}
         className="aix-range mt-2" style={{ ['--fill' as string]: `${((v - min) / (max - min)) * 100}%` }} aria-valuetext={`${fmt(v)}${suffix}`} />
@@ -60,12 +60,12 @@ export function CommissionCalculator() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">Earnings estimate</p>
             <span className="inline-flex items-center rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-warning">Estimate</span>
           </div>
-          <div role="radiogroup" aria-label="Trainer level" className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-ink-950/60 p-1">
+          <div role="radiogroup" aria-label="Trainer level" className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-ink-850 p-1">
             {(['provisional', 'established'] as const).map((t) => (
               <button key={t} type="button" role="radio" aria-checked={tier === t} onClick={() => setTier(t)}
-                className={cx('min-h-[44px] rounded-xl px-3 text-left text-sm transition', tier === t ? 'bg-white/[0.07] text-fg' : 'text-fg-muted hover:text-fg')}>
+                className={cx('min-h-[44px] rounded-xl px-3 text-left text-sm transition', tier === t ? 'bg-navy text-paper shadow-elev-1' : 'text-fg-muted hover:text-fg')}>
                 <span className="block font-semibold">{t === 'provisional' ? 'Provisional' : 'Established'}</span>
-                <span className="block text-[11px] text-fg-subtle">score {t === 'provisional' ? `${HUE.trainerMinScore}–${HUE.establishedScore - 1}` : `${HUE.establishedScore}+`}</span>
+                <span className={cx('block text-[11.5px]', tier === t ? 'text-paper/75' : 'text-fg-subtle')}>score {t === 'provisional' ? `${HUE.trainerMinScore}–${HUE.establishedScore - 1}` : `${HUE.establishedScore}+`}</span>
               </button>
             ))}
           </div>
@@ -81,22 +81,22 @@ export function CommissionCalculator() {
 
         <div className="p-6 sm:p-8" aria-live="polite">
           <div className="grid grid-cols-[auto_1fr_auto_1fr_auto] items-center gap-2 text-center text-[11px] text-fg-muted">
-            <span className="flex flex-col items-center gap-1.5"><span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-cyan/10 text-cyan ring-1 ring-cyan/30"><GraduationCap aria-hidden className="h-4 w-4" /></span>Learner</span>
+            <span className="flex flex-col items-center gap-1.5"><span className="inline-flex h-10 w-10 items-center justify-center rounded-xl v2-medallion"><GraduationCap aria-hidden className="h-4 w-4" /></span>Learner</span>
             <svg aria-hidden viewBox="0 0 100 8" preserveAspectRatio="none" className="h-2 w-full"><line x1="0" y1="4" x2="100" y2="4" stroke="rgb(var(--cyan))" strokeWidth="2" strokeDasharray="6 6" className="aix-dash-flow" vectorEffect="non-scaling-stroke" /></svg>
-            <span className="flex flex-col items-center gap-1.5"><span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-violet/10 text-violet-soft ring-1 ring-violet/30"><Lock aria-hidden className="h-4 w-4" /></span>Escrow</span>
+            <span className="flex flex-col items-center gap-1.5"><span className="inline-flex h-10 w-10 items-center justify-center rounded-xl v2-medallion"><Lock aria-hidden className="h-4 w-4" /></span>Escrow</span>
             <svg aria-hidden viewBox="0 0 100 8" preserveAspectRatio="none" className="h-2 w-full"><line x1="0" y1="4" x2="100" y2="4" stroke="rgb(var(--gold))" strokeWidth="2" strokeDasharray="6 6" className="aix-dash-flow" vectorEffect="non-scaling-stroke" /></svg>
             <span className="flex flex-col items-center gap-1.5"><span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gold/10 text-gold ring-1 ring-gold/30"><Wallet aria-hidden className="h-4 w-4" /></span>Trainer</span>
           </div>
 
           <div className="mt-8">
             <p className="text-sm text-fg-muted">Estimated total for {fmt(sessions)} session{sessions === 1 ? '' : 's'}</p>
-            <p className="mt-1 font-display text-5xl font-semibold tracking-tight text-gold-gradient sm:text-6xl"><IdleHex size={44} className="mr-3 align-[-0.05em]" /><Num v={total} /><span className="ml-2 text-xl text-gold">IDLE</span></p>
+            <p className="mt-1 v2-num text-[clamp(48px,2.4rem+2vw,68px)] leading-none text-fg"><IdleHex size={44} className="mr-3 align-[-0.05em]" /><Num v={total} /><span className="ml-2 text-xl text-gold">IDLE</span></p>
           </div>
 
           <div className="mt-6 h-3 overflow-hidden rounded-full bg-ink-800" role="img" aria-label={`${100 - rate}% to trainer, ${rate}% commission`}>
             <div className="flex h-full">
               <motion.div className="h-full bg-gold-sheen" animate={{ width: `${100 - rate}%` }} transition={{ duration: reduce ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }} />
-              <motion.div className="h-full bg-violet/70" animate={{ width: `${rate}%` }} transition={{ duration: reduce ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }} />
+              <motion.div className="h-full bg-gold/70" animate={{ width: `${rate}%` }} transition={{ duration: reduce ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }} />
             </div>
           </div>
 
@@ -104,7 +104,7 @@ export function CommissionCalculator() {
             <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="text-xs text-fg-subtle">Per paid session</dt><dd className="mt-0.5 font-semibold text-gold-soft"><Num v={earn} /> IDLE</dd></div>
             <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="flex items-center gap-1 text-xs text-fg-subtle"><Building2 aria-hidden className="h-3 w-3" />Commission ({rate}%)</dt><dd className="mt-0.5 font-semibold text-violet-soft">− <Num v={commission} /> IDLE</dd></div>
             <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="text-xs text-fg-subtle">Paid sessions</dt><dd className="mt-0.5 font-semibold"><Num v={paidSessions} /> of {fmt(sessions)}</dd></div>
-            <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="text-xs text-fg-subtle">Refunded sessions</dt><dd className="mt-0.5 font-semibold text-cyan"><Num v={sessions - paidSessions} /></dd></div>
+            <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="text-xs text-fg-subtle">Refunded sessions</dt><dd className="mt-0.5 font-semibold text-fg"><Num v={sessions - paidSessions} /></dd></div>
           </dl>
           <p className="mt-4 text-xs text-fg-subtle">Estimate — actual payouts depend on measured results. Price, commission and settlement terms come from each listing and your organisation. Not a forecast.</p>
         </div>

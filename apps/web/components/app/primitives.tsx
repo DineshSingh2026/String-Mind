@@ -10,7 +10,7 @@ import { Badge, Button, Modal, Skeleton, cn, useToast } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Sparkline } from './charts';
+import { Sparkline } from './sparkline'; // not './charts': that module pulls in Recharts
 
 /* ───────── domain helpers ───────── */
 export const domainName = (slug: string | null | undefined) => (slug ? DOMAINS.find((d) => d.slug === slug)?.name ?? slug : '—');

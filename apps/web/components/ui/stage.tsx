@@ -162,7 +162,7 @@ const PLAY: Record<string, string> = { magenta: '--magenta', coral: '--coral', e
 export function PlayButton({ tone = 'magenta', size = 48, label = 'Open', className }: { tone?: HueTone; size?: number; label?: string; className?: string }) {
   const v = PLAY[tone] ?? '--magenta';
   return (
-    <span aria-hidden={!label} aria-label={label} className={cn('relative inline-flex shrink-0 items-center justify-center rounded-full text-white transition-transform duration-200 group-hover:scale-[1.08]', className)}
+    <span aria-hidden={!label} aria-label={label} className={cn('relative inline-flex shrink-0 items-center justify-center rounded-full text-paper transition-transform duration-200 group-hover:scale-[1.08]', className)}
       style={{ width: size, height: size, background: `radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.35), transparent 45%), rgb(var(${v}))`, boxShadow: `0 8px 24px -6px rgb(var(${v}) / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.4)` }}>
       <span aria-hidden className="absolute inset-[-6px] rounded-full opacity-0 transition-opacity duration-200 group-hover:opacity-100" style={{ boxShadow: `0 0 26px 2px rgb(var(${v}) / 0.55)` }} />
       <Play className="relative h-[42%] w-[42%] translate-x-[1px] fill-current transition-transform duration-200 group-hover:translate-x-[3px]" />

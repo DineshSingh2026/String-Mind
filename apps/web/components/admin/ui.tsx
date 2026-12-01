@@ -17,7 +17,7 @@ import {
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { errorMessage, useApi } from '@/lib/api';
 import { fmtDateTime, fmtIdle, fmtNumber, fmtRelative } from './format';
-import { SegmentedControl, Select, TeaserState } from './kit';
+import { PulseDot, SegmentedControl, Select, TeaserState } from './kit';
 
 export type Row = Record<string, any>;
 
@@ -39,12 +39,21 @@ export function statusTone(value: unknown): HueTone {
 }
 export const humanize = (s: unknown) => String(s ?? '').replace(/[_.]/g, ' ').replace(/\s+/g, ' ').trim();
 
-/** Semantic status chip: green good, amber in-flight/attention, red bad; pulses for live states. */
+const KIND: Partial<Record<HueTone, string>> = { success: 'good', mint: 'good', warning: 'warn', danger: 'bad', coral: 'bad', gold: 'gold', electric: 'info', violet: 'info', cyan: 'info', magenta: 'info' };
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Semantic status chip: the word is always written; tint backs it up (green good, amber in flight, red bad). Live states pulse. */
 export function Status({ value, label, tone, live }: { value: unknown; label?: ReactNode; tone?: HueTone; live?: boolean }) {
   if (value === null || value === undefined || value === '') return <span className="text-xs text-fg-subtle">—</span>;
   const t = tone ?? statusTone(value);
-  const isLive = live ?? LIVE.includes(String(value).toLowerCase());
-  return <StatusChip tone={t} size="sm" dot live={isLive && t !== 'danger'}>{label ?? humanize(value)}</StatusChip>;
+  const isLive = (live ?? LIVE.includes(String(value).toLowerCase())) && t !== 'danger';
+  const text = label ?? capital(humanize(value));
+  return (
+    <span className={cn('adm-status', `adm-status--${KIND[t] ?? 'neutral'}`)}>
+      {isLive ? <PulseDot tone={t === 'warning' ? 'warning' : t === 'success' || t === 'mint' ? 'success' : 'electric'} className="!h-1.5 !w-1.5 [&>span]:!h-1.5 [&>span]:!w-1.5" /> : <span className="adm-status__dot" aria-hidden />}
+      <span>{typeof text === 'string' ? capital(text) : text}</span>
+    </span>
+  );
 }
 
 /* ───────────── small renderers ───────────── */
@@ -85,15 +94,15 @@ export function AgentGlyph({ name, seed, size = 32 }: { name: string; seed?: str
 
 /** Score meter cell (60px track, gate notch at 20); "Not evaluated" chip when unmeasured. */
 export function ScoreCell({ score, gate = 20 }: { score: number | null | undefined; gate?: number }) {
-  if (score == null) return <span className="inline-flex h-6 items-center rounded-full border border-white/10 bg-white/[0.03] px-2.5 text-[11px] font-medium text-fg-subtle" title="No completed Hue Evaluation yet">Not evaluated</span>;
+  if (score == null) return <span className="adm-status adm-status--neutral" title="No completed Hue Evaluation yet"><span className="adm-status__dot" aria-hidden /><span>Not evaluated</span></span>;
   const v = Math.max(0, Math.min(100, Number(score)));
-  const tone = v >= 60 ? 'mint' : v >= gate ? 'success' : v >= gate - 2 ? 'gold' : 'violet';
+  const above = v >= gate;
   return (
-    <div className="flex w-32 items-center gap-2.5" title={`${v.toFixed(1)} / 100 · trainer gate ${gate}`}>
-      <span className="adm-num w-9 text-right text-[15px]">{Number.isInteger(v) ? v : v.toFixed(1)}</span>
-      <span className="relative h-1.5 flex-1 rounded-full bg-ink-800">
-        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${v}%`, background: `linear-gradient(90deg, rgb(var(--${tone}) / .45), rgb(var(--${tone})))`, boxShadow: `0 0 8px rgb(var(--${tone}) / .5)` }} />
-        <span className="absolute -top-1 h-3.5 w-px bg-white/40" style={{ left: `${gate}%` }} aria-hidden />
+    <div className="flex w-36 items-center gap-2.5" title={`${v.toFixed(1)} / 100 · trainer gate ${gate}`}>
+      <span className="w-9 text-right text-[14.5px] font-semibold tabular-nums text-fg">{Number.isInteger(v) ? v : v.toFixed(1)}</span>
+      <span className="relative h-1.5 flex-1 rounded-full bg-ink-800" role="img" aria-label={`${v.toFixed(1)} of 100, ${above ? 'above' : 'below'} the trainer gate of ${gate}`}>
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${v}%`, background: above ? 'rgb(var(--navy))' : 'rgb(var(--champagne))' }} />
+        <span className="absolute -top-1 h-3.5 w-px bg-navy/50" style={{ left: `${gate}%` }} aria-hidden />
       </span>
     </div>
   );
@@ -122,7 +131,7 @@ export function JsonBlock({ value, maxHeight = 320 }: { value: unknown; maxHeigh
 export function Section({ title, children, actions }: { title: ReactNode; children: ReactNode; actions?: ReactNode }) {
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between gap-2"><h3 className="t-eyebrow">{title}</h3>{actions}</div>
+      <div className="flex min-h-[36px] items-center justify-between gap-2"><h3 className="v2-serif text-[19px] leading-tight text-fg">{title}</h3>{actions}</div>
       {children}
     </section>
   );
@@ -166,11 +175,11 @@ export function SearchInput({ value, onChange, placeholder = 'Search…', classN
   useEffect(() => setV(value), [value]);
   useEffect(() => { const t = setTimeout(() => { if (v.trim() !== value) onChange(v.trim()); }, 350); return () => clearTimeout(t); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div role="search" className={cn('relative w-full sm:w-64', className)}>
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" aria-hidden />
-      <input aria-label={placeholder} value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder}
-        className="h-10 w-full rounded-xl border border-white/[0.08] bg-ink-800/80 pl-9 pr-8 text-sm text-fg placeholder:text-fg-subtle transition hover:border-white/[0.16] focus:border-electric/60 focus:outline-none focus:shadow-focus" />
-      {v && <button type="button" aria-label="Clear search" onClick={() => { setV(''); onChange(''); }} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-fg-subtle hover:text-fg"><X className="h-3.5 w-3.5" /></button>}
+    <div role="search" className={cn('relative w-full sm:w-72', className)}>
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" aria-hidden />
+      <input type="search" aria-label={placeholder} value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder}
+        className="adm-search w-full pl-10 pr-10 [&::-webkit-search-cancel-button]:hidden" />
+      {v && <button type="button" aria-label="Clear search" onClick={() => { setV(''); onChange(''); }} className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-fg-subtle hover:bg-ink-800 hover:text-fg"><X className="h-4 w-4" /></button>}
     </div>
   );
 }
@@ -201,15 +210,17 @@ export function usePaged<T = Row>(path: string | null, pageSize = 20, refreshInt
   return { ...q, raw: meta, items, total, page, pages, setPage };
 }
 
-export function Pager({ page, pages, total, onPage }: { page: number; pages: number; total: number; onPage: (p: number) => void }) {
+export function Pager({ page, pages, total, onPage, pageSize }: { page: number; pages: number; total: number; onPage: (p: number) => void; pageSize?: number }) {
+  const from = pageSize ? (page - 1) * pageSize + 1 : null;
+  const to = pageSize ? Math.min(total, page * pageSize) : null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
-      <span className="tabular-nums">{fmtNumber(total)} {total === 1 ? 'record' : 'records'} · page {page} of {pages}</span>
-      <div className="flex gap-1.5">
-        <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></Button>
-        <Button size="sm" variant="outline" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page"><ChevronRight className="h-4 w-4" /></Button>
+    <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-fg-muted">
+      <span className="tabular-nums">{from != null ? <>Showing <span className="font-semibold text-fg">{fmtNumber(from)}–{fmtNumber(to)}</span> of {fmtNumber(total)}</> : <>{fmtNumber(total)} {total === 1 ? 'record' : 'records'}</>} · page {page} of {pages}</span>
+      <div className="flex gap-2">
+        <button type="button" className="adm-pagebtn" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft className="h-4 w-4" aria-hidden /></button>
+        <button type="button" className="adm-pagebtn" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page"><ChevronRight className="h-4 w-4" aria-hidden /></button>
       </div>
-    </div>
+    </nav>
   );
 }
 
@@ -225,11 +236,21 @@ export function AdminTable<T = Row>({ title, subtitle, icon, iconTone, toolbar, 
   arrange?: (items: T[]) => T[]; rowClassName?: (r: T) => string | undefined;
 }) {
   const q = usePaged<T>(path, pageSize, refreshInterval);
+  void icon; void iconTone;
+  const sub = subtitle ?? (q.data ? `${fmtNumber(q.total)} in total` : undefined);
   return (
-    <Panel title={title} subtitle={subtitle ?? (q.data ? `${fmtNumber(q.total)} total` : undefined)} icon={icon} iconTone={iconTone} actions={actions} padded={false} className={className}
-      footer={q.pages > 1 ? <Pager page={q.page} pages={q.pages} total={q.total} onPage={q.setPage} /> : undefined}>
-      {toolbar && <div className="border-b border-line/50 px-4 py-3 sm:px-5">{toolbar}</div>}
-      {q.error ? <div className="p-4 sm:p-5"><AdminError error={q.error} onRetry={() => void q.mutate()} /></div> : (
+    <section className={cn('v2-card adm-table flex min-w-0 flex-col rounded-[22px]', className)}>
+      {(title || actions) && (
+        <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-[var(--adm-pad)] py-3.5">
+          <div className="min-w-0 flex-[1_1_12rem]">
+            {title && <h2 className="v2-serif text-[22px] leading-[1.15] text-fg">{title}</h2>}
+            {sub && <p className="mt-0.5 text-[13px] tabular-nums text-fg-subtle">{sub}</p>}
+          </div>
+          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        </div>
+      )}
+      {toolbar && <div className="adm-toolbar border-b border-line px-[var(--adm-pad)] py-3">{toolbar}</div>}
+      {q.error ? <div className="p-[var(--adm-pad)]"><AdminError error={q.error} onRetry={() => void q.mutate()} /></div> : (
         q.data && !q.items.length ? (() => {
           const t = empty ?? 'Nothing here yet';
           // an empty queue (no open disputes, no failed jobs) is good news: mint check, not a grey inbox
@@ -237,13 +258,19 @@ export function AdminTable<T = Row>({ title, subtitle, icon, iconTone, toolbar, 
           return <AdminEmpty title={t} tone={clear ? 'mint' : 'violet'} icon={clear ? <CheckCircle2 /> : undefined}
             description={emptyHint ?? (clear ? 'All clear. This list refreshes on its own; new items land here the moment they are raised.' : 'Rows appear here as soon as the platform records them.')} />;
         })() : (
-        <div className="adm-dt px-3 pb-2 pt-1 sm:px-5">
+        <div className="adm-dt">
           <DataTable<T> columns={columns} rows={arrange ? arrange(q.items) : q.items} rowClassName={rowClassName} rowKey={rowKey} loading={q.isLoading && !q.data} onRowClick={onRowClick} defaultSort={defaultSort} cardsBelow={cardsBelow} dense={dense} renderCard={mobileRow} tableClassName={tableClassName} />
         </div>
         )
       )}
-    </Panel>
+      {q.pages > 1 && <div className="border-t border-line px-[var(--adm-pad)] py-3"><Pager page={q.page} pages={q.pages} total={q.total} onPage={q.setPage} pageSize={(q.raw?.pageSize as number | undefined) || pageSize} /></div>}
+    </section>
   );
+}
+
+/** Flush DataTable inside a panel body, styled like AdminTable rows (for lists that are not paged endpoints). */
+export function FlushTable({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('adm-dt -mx-0', className)}>{children}</div>;
 }
 
 /** Human error copy: "The API didn't answer (500). Retrying in 10s." with an automatic retry countdown. */
@@ -293,7 +320,7 @@ export function AdminEmpty({ title, description, icon, className, actions, child
   title: ReactNode; description?: ReactNode; icon?: ReactNode; className?: string; actions?: ReactNode; children?: ReactNode; seed?: string; tone?: HueTone;
 }) {
   return (
-    <div className={cn('p-3 sm:p-4', className)}>
+    <div className={cn('p-[var(--adm-pad)]', className)}>
       <TeaserState compact title={title} lede={description} icon={icon ?? <Inbox />} actions={actions} seed={seed ?? (typeof title === 'string' ? title : 'empty')} tone={tone}>{children}</TeaserState>
     </div>
   );
@@ -320,10 +347,10 @@ export function useAdminMutation(...prefixes: string[]) {
 /** Compact inline metric for panel bodies. */
 export function Metric({ label, value, hint, tone }: { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: HueTone }) {
   return (
-    <div className="min-w-0 rounded-hue-md border border-line/50 bg-ink-950/40 p-3">
-      <p className="t-eyebrow truncate">{label}</p>
-      <p className={cn('adm-num mt-1.5 truncate text-xl', tone === 'danger' ? 'text-danger-soft' : tone === 'warning' ? 'text-warning' : tone === 'success' ? 'text-success-soft' : 'text-fg')}>{value}</p>
-      {hint && <p className="mt-1 truncate text-[11px] text-fg-subtle">{hint}</p>}
+    <div className="min-w-0 rounded-2xl border border-line bg-ink-950/60 px-4 py-3">
+      <p className="truncate text-[12.5px] font-medium text-fg-muted">{label}</p>
+      <p className={cn('v2-num mt-1.5 truncate text-[24px] leading-none', tone === 'danger' ? 'text-danger-soft' : tone === 'warning' ? 'text-[rgb(118_68_4)]' : tone === 'success' ? 'text-success-soft' : 'text-fg')}>{value}</p>
+      {hint && <p className="mt-1.5 truncate text-[12px] text-fg-subtle">{hint}</p>}
     </div>
   );
 }

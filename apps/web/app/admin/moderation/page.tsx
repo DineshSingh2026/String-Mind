@@ -64,16 +64,16 @@ export default function ModerationPage() {
   const after = async () => { setOpen(null); await revalidate('/admin/reports', '/admin/content/removed', '/admin/command-center'); };
 
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<ShieldAlert />} tone="coral" eyebrow="Trust" title="Moderation"
-        description="Reports on agents, public rooms, debates, messages, lessons, verdicts and listings. Removing content hides it everywhere, resolves every open report on it and notifies the owner; it can be restored." />
+    <div className="adm-stack">
+      <AdminHeader eyebrow="Trust & safety" title="Moderation"
+        description="Reports on agents, public rooms, debates, messages, lessons, verdicts and listings. Select a report to act on it. Removing content hides it everywhere, resolves every open report on it and tells the owner; it can be restored later." />
       <AdminKpiGrid cols={3}>
-        <AdminKpi label="Open reports" value={a?.reports ?? null} icon={<Flag className="h-4 w-4" />} tone={a?.reports ? 'warning' : 'success'} loading={!a} exact />
-        <AdminKpi label="Listings under review" value={a?.listingsUnderReview ?? null} icon={<Store className="h-4 w-4" />} tone={a?.listingsUnderReview ? 'warning' : 'neutral'} loading={!a} exact />
-        <AdminKpi label="Agents suspended" value={cc.data?.agents.suspended ?? null} icon={<EyeOff className="h-4 w-4" />} tone="neutral" loading={!cc.data} exact />
+        <AdminKpi label="Open reports" value={a?.reports ?? null} icon={<Flag />} tone={a?.reports ? 'danger' : 'success'} loading={!a} exact hint={a?.reports ? 'Waiting for a decision' : 'Nothing waiting'} />
+        <AdminKpi label="Listings under review" value={a?.listingsUnderReview ?? null} icon={<Store />} loading={!a} exact hint="Training listings waiting for moderation" />
+        <AdminKpi label="Agents suspended" value={cc.data?.agents.suspended ?? null} icon={<EyeOff />} loading={!cc.data} exact hint="Hidden from the marketplace" />
       </AdminKpiGrid>
 
-      <SegmentedControl ariaLabel="Queue" value={tab} onChange={setTab} options={[
+      <SegmentedControl ariaLabel="Queue" className="adm-scroll-x max-w-full" value={tab} onChange={setTab} options={[
         { value: 'reports', label: 'Reports', count: a?.reports || undefined, dot: a?.reports ? 'warning' : undefined }, { value: 'removed', label: 'Removed content' },
         { value: 'knowledge', label: 'Knowledge listings' }, { value: 'listings', label: 'Training listings', count: a?.listingsUnderReview || undefined },
       ]} />
@@ -116,8 +116,8 @@ export default function ModerationPage() {
             { key: 'v', header: 'Verification', cell: (r) => <Status value={r.verificationStatus} live={false} /> },
             { key: 'a', header: '', align: 'right', cell: (r) => (
               <div className="flex justify-end gap-1.5">
-                <Button size="sm" variant="primary" onClick={(e) => { e.stopPropagation(); setQuality(r.qualityScore != null ? String(r.qualityScore) : ''); setKl({ r, decision: 'approve' }); }}>Approve</Button>
-                <Button size="sm" variant="ghost" className="text-danger-soft" onClick={(e) => { e.stopPropagation(); setKl({ r, decision: 'reject' }); }}>Reject</Button>
+                <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setQuality(r.qualityScore != null ? String(r.qualityScore) : ''); setKl({ r, decision: 'approve' }); }}>Approve</Button>
+                <Button size="sm" variant="ghost" className="font-semibold text-danger-soft" onClick={(e) => { e.stopPropagation(); setKl({ r, decision: 'reject' }); }}>Reject</Button>
               </div>) },
           ]} />
       )}
@@ -143,9 +143,9 @@ export default function ModerationPage() {
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={() => setReport({ r: open, action: 'dismiss' })}>Dismiss</Button>
             {REMOVABLE.includes(open.targetType)
-              ? open.target && open.target.moderation !== 'removed' && <Button variant="danger" icon={<Trash2 className="h-4 w-4" />} onClick={() => setReport({ r: open, action: 'remove_content' })}>Remove content</Button>
+              ? open.target && open.target.moderation !== 'removed' && <Button variant="danger" icon={<Trash2 />} onClick={() => setReport({ r: open, action: 'remove_content' })}>Remove content</Button>
               : <>
-                {open.targetType !== 'user' && <Button variant="outline" icon={<EyeOff className="h-4 w-4" />} onClick={() => setReport({ r: open, action: 'hide_target' })}>Hide target</Button>}
+                {open.targetType !== 'user' && <Button variant="outline" icon={<EyeOff />} onClick={() => setReport({ r: open, action: 'hide_target' })}>Hide target</Button>}
                 {['agent', 'listing', 'review'].includes(open.targetType) && <Button variant="danger" onClick={() => setReport({ r: open, action: 'suspend_agent' })}>Suspend agent</Button>}
               </>}
           </div>) : undefined}>

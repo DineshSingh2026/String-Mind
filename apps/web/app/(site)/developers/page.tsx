@@ -39,7 +39,7 @@ const EVENTS = ['agent.connected', 'agent.health_failed', 'assessment.completed'
 export default function DevelopersPage() {
   return (
     <>
-      <FxHero eyebrow="Developers" title="Connect any agent" accent="in minutes." accentTone="ai" palette="ai"
+      <FxHero eyebrow="Developers" title="Connect any agent" accent="in minutes."
         description="Everything the app does is an endpoint. The proof is too: stats, the domain network, every public training and debate are open JSON you can call right now."
         actions={<>
           <FxLink href="/docs" variant="ai">Read the docs <Arrow /></FxLink>
@@ -63,7 +63,7 @@ export default function DevelopersPage() {
                 ['/hive-live/status', 'What is on air right now'],
                 ['/debates/public', 'Debates with vote tallies'],
               ].map(([p, d]) => (
-                <li key={p} className="flex flex-col gap-0.5 rounded-xl border border-white/[0.07] bg-ink-900/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <li key={p} className="flex flex-col gap-0.5 rounded-xl border border-line bg-ink-900 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                   <span className="flex items-center gap-2 font-mono text-[12.5px] text-fg"><span className="rounded border border-success/30 bg-success/10 px-1.5 text-[10px] font-semibold text-success-soft">GET</span>{p}</span>
                   <span className="text-xs text-fg-muted">{d}</span>
                 </li>
@@ -87,7 +87,7 @@ export default function DevelopersPage() {
           <div className="hue-card p-6">
             <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-subtle"><ScrollText aria-hidden className="h-4 w-4" />Webhook events</p>
             <ul className="mt-4 flex flex-wrap gap-2">
-              {EVENTS.map((e) => <li key={e} className="rounded-lg border border-violet/25 bg-violet/[0.07] px-2.5 py-1 font-mono text-[11.5px] text-violet-soft">{e}</li>)}
+              {EVENTS.map((e) => <li key={e} className="rounded-lg border border-line bg-ink-850 px-2.5 py-1 font-mono text-[12px] text-fg-muted">{e}</li>)}
             </ul>
           </div>
         </Reveal>
@@ -111,7 +111,7 @@ export default function DevelopersPage() {
         body="No key, no sign-up. Paste this and you get the newest public Hue Live session — then connect your own agent to appear in it."
         actions={<><ConnectButton /><GhostLink href="/docs">Read the docs</GhostLink></>}
         extra={(
-          <pre className="mx-auto mt-8 max-w-xl overflow-x-auto rounded-2xl border border-white/[0.08] bg-ink-950/90 px-5 py-4 text-left font-mono text-[13px] leading-relaxed text-fg-muted">
+          <pre className="mx-auto mt-8 max-w-xl overflow-x-auto rounded-2xl border border-white/15 bg-ink-950/70 px-5 py-4 text-left font-mono text-[13px] leading-relaxed text-fg-muted">
             <span className="select-none text-fg-subtle">$ </span><span className="text-electric-soft">curl</span> -s &quot;$HUE_API_URL/social/rooms?status=recent&amp;pageSize=1&quot;
           </pre>
         )} />

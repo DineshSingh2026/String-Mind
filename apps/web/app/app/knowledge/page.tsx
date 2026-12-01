@@ -102,7 +102,7 @@ function Sources() {
     <div className="space-y-4">
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-semibold">Sources</h2>
-        {can('knowledge.write') && <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreate(true)}>New source</Button>}
+        {can('knowledge.write') && <Button variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreate(true)}>New source</Button>}
       </div>
       {isLoading ? <ListSkeleton /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !sources.length ? (
         <TeaserState seed="kn-sources" icon={<Library />} tone="electric" title="No knowledge sources yet"

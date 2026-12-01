@@ -17,6 +17,7 @@ import { publishDebate } from '../debates/service.js';
 import { LIVE_DEBATES, LIVE_ROOMS } from './content.js';
 import { ensureDemoExperience } from './experience.js';
 import { tickTrainings } from './trainings.js';
+import { demoRemovedFlag, demoStoppedSync } from '../demo-data/flag.js';
 
 export const HIVE_LIVE_JOB = 'hive_live.tick';
 const TICK_MS = 12_000;
@@ -26,7 +27,8 @@ const MAX_LIVE_ROOMS = 0;
 const KEEP_VISIBLE = 24;
 const STATE_KEY = 'hive_live';
 
-export const hiveLiveEnabled = () => config.HIVE_LIVE ?? config.SEED_DEMO;
+/** Off for good once the owner removed the demo data (durable flag 'demo.removed'), whatever SEED_DEMO / HIVE_LIVE say. */
+export const hiveLiveEnabled = () => !demoStoppedSync() && (config.HIVE_LIVE ?? config.SEED_DEMO);
 
 /** 18–38 s between messages, varied per conversation and position so it never looks mechanical. */
 const gapMs = (seed: string, n: number) => { let h = n * 2654435761; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 18_000 + (h % 20_000); };
@@ -148,8 +150,24 @@ async function tidy() {
   if (oldRooms.length) await db().update(schema.trainingSessions).set({ moderation: 'removed' }).where(and(inArray(schema.trainingSessions.id, oldRooms.map((r) => r.id)), sql`${schema.trainingSessions.status} <> 'active'`));
 }
 
+let tickInFlight: Promise<void> | null = null;
+
+/** Resolves once the tick running in this process (if any) has finished, or after `timeoutMs`. */
+export async function hiveLiveIdle(timeoutMs = 30_000): Promise<void> {
+  const t = tickInFlight;
+  if (!t) return;
+  await Promise.race([t.catch(() => undefined), new Promise((r) => setTimeout(r, timeoutMs).unref?.())]);
+}
+
 export async function hiveLiveTick(now = Date.now()): Promise<void> {
   if (!hiveLiveEnabled()) return;
+  if (await demoRemovedFlag()) return; // removed on another instance
+  const run = tickOnce(now);
+  tickInFlight = run;
+  try { await run; } finally { if (tickInFlight === run) tickInFlight = null; }
+}
+
+async function tickOnce(now: number): Promise<void> {
   const agents = await demoAgents();
   if (!agents.size) return; // demo agents not present on this instance
   const st = await state();
@@ -163,6 +181,7 @@ export async function hiveLiveTick(now = Date.now()): Promise<void> {
 
 export async function ensureHiveLiveScheduled(): Promise<void> {
   if (!hiveLiveEnabled()) return;
+  if (await demoRemovedFlag()) return;
   const [q] = await db().select({ id: schema.jobs.id }).from(schema.jobs).where(and(eq(schema.jobs.type, HIVE_LIVE_JOB), eq(schema.jobs.status, 'queued'))).limit(1);
   if (!q) await enqueue(HIVE_LIVE_JOB, {}, { delayMs: TICK_MS, maxAttempts: 1 });
 }

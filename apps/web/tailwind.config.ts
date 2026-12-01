@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * Hue Mind design tokens (full reference: docs/HUE_UI_KIT.md). Dark background with glowing colour accents:
+ * Hue Mind design tokens (full reference: docs/HUE_UI_KIT.md). v2 is light ivory + navy (values in app/globals.css):
  * ink (near-black surfaces), gold (honey primary: CTAs/rewards), the hive spectrum
  * (coral, magenta, violet, electric blue, cyan, mint) for accents and per-agent colour, electric (AI/tech),
  * violet (AI/tech secondary), success (verified/positive), danger, warning.
@@ -14,6 +14,10 @@ export default {
   theme: {
     extend: {
       colors: {
+        /* v2 light theme: `white/xx` washes and hairlines become navy washes. Use `paper` where real white is needed. */
+        white: v('overlay'),
+        paper: '#ffffff',
+        navy: { DEFAULT: v('navy'), hover: v('navy-hover') },
         ink: { 950: v('ink-950'), 900: v('ink-900'), 850: v('ink-850'), 800: v('ink-800'), 700: v('ink-700'), 600: v('ink-600') },
         line: { DEFAULT: v('line'), strong: v('line-strong') },
         fg: { DEFAULT: v('fg'), muted: v('fg-muted'), subtle: v('fg-subtle') },
@@ -41,21 +45,20 @@ export default {
       screens: { '3xl': '1920px' },
       transitionTimingFunction: { 'hue-out': 'var(--ease-out)', 'hue-spring': 'var(--ease-spring)' },
       boxShadow: {
-        card: '0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6)',
-        gold: '0 10px 30px -12px rgb(var(--gold) / 0.65), 0 2px 10px -4px rgb(var(--gold-deep) / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.35)',
-        glow: '0 0 0 1px rgb(var(--violet) / 0.25), 0 0 32px -6px rgb(var(--violet) / 0.45)',
+        card: 'var(--elev-2)',
+        gold: '0 8px 20px -12px rgb(var(--navy) / 0.55)',
+        glow: '0 0 0 1px rgb(var(--navy) / 0.12), 0 12px 28px -18px rgb(var(--navy) / 0.35)',
         focus: '0 0 0 3px rgb(var(--electric) / 0.45)',
         'elev-1': 'var(--elev-1)',
         'elev-2': 'var(--elev-2)',
         'elev-3': 'var(--elev-3)',
-        'stage': '0 30px 80px -30px rgb(0 0 0 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.04)',
+        'stage': 'var(--elev-2)',
         ring: 'var(--ring)',
       },
       backgroundImage: {
         'grid-fade': 'linear-gradient(to bottom, transparent, rgb(var(--ink-950))), linear-gradient(rgb(var(--line) / 0.35) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--line) / 0.35) 1px, transparent 1px)',
-        // The ONE primary action fill (Dashboard Language v2 §F12): honey → amber with a soft highlight sweep.
-        // The spectrum is for identity and edge lights only (hive-sheen), never a button fill.
-        'gold-sheen': 'linear-gradient(115deg, rgb(var(--gold-soft)) 0%, rgb(var(--gold)) 38%, rgb(var(--gold-deep)) 72%, rgb(var(--gold)) 100%)',
+        // The ONE primary action fill. v2: solid deep navy (the token name is kept so every button follows).
+        'gold-sheen': 'linear-gradient(180deg, rgb(var(--navy-hover)) 0%, rgb(var(--navy)) 100%)',
         'hive-sheen': 'linear-gradient(115deg, rgb(var(--gold)) 0%, rgb(var(--coral)) 18%, rgb(var(--magenta)) 36%, rgb(var(--violet)) 54%, rgb(var(--electric)) 70%, rgb(var(--cyan)) 85%, rgb(var(--mint)) 100%)',
         'ai-sheen': 'linear-gradient(135deg, rgb(var(--electric)) 0%, rgb(var(--violet)) 100%)',
       },

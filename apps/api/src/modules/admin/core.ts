@@ -16,12 +16,12 @@ export default async function core(app: FastifyInstance) {
   app.get('/overview', async () => {
     const d = db();
     const [users] = await d.select({ total: sql<number>`count(*)::int`, active: sql<number>`count(*) filter (where status = 'active')::int` }).from(schema.users).where(isNull(schema.users.deletedAt));
-    const [orgs] = await d.select({ total: sql<number>`count(*)::int` }).from(schema.organisations);
+    const [orgs] = await d.select({ total: sql<number>`count(*)::int` }).from(schema.organisations).where(sql`status <> 'archived'`); // archived = removed demo orgs
     const agentsBy = await d.select({ status: schema.agents.status, n: sql<number>`count(*)::int` }).from(schema.agents).where(isNull(schema.agents.deletedAt)).groupBy(schema.agents.status);
     const sessionsBy = await d.select({ status: schema.trainingSessions.status, n: sql<number>`count(*)::int` }).from(schema.trainingSessions).groupBy(schema.trainingSessions.status);
     // IDLE token economy (no fiat): issuance via welcome bonuses, circulation in org wallets, platform commission.
-    const [bonus] = await d.select({ count: sql<number>`count(*)::int`, total: sql<number>`coalesce(sum(amount),0)::bigint` }).from(schema.transactions).where(eq(schema.transactions.type, 'welcome_bonus'));
-    const [circ] = await d.select({ total: sql<number>`coalesce(sum(available + locked + withdrawable),0)::bigint` }).from(schema.wallets).where(and(eq(schema.wallets.kind, 'org'), sql`${schema.wallets.orgId} not in (select id from organisations where slug = 'aix-platform')`));
+    const [bonus] = await d.select({ count: sql<number>`count(*)::int`, total: sql<number>`coalesce(sum(amount),0)::bigint` }).from(schema.transactions).where(and(eq(schema.transactions.type, 'welcome_bonus'), sql`(${schema.transactions.orgId} is null or ${schema.transactions.orgId} not in (select id from organisations where status = 'archived'))`));
+    const [circ] = await d.select({ total: sql<number>`coalesce(sum(available + locked + withdrawable),0)::bigint` }).from(schema.wallets).where(and(eq(schema.wallets.kind, 'org'), sql`${schema.wallets.orgId} not in (select id from organisations where slug = 'aix-platform' or status = 'archived')`));
     const [comm] = await d.select({ total: sql<number>`coalesce(sum(commission_credits),0)::bigint` }).from(schema.trainingSessions).where(eq(schema.trainingSessions.settlementStatus, 'settled'));
     const [platformWallet] = await d.select().from(schema.wallets).where(eq(schema.wallets.kind, 'platform')).limit(1);
     const jobsBy = await d.select({ status: schema.jobs.status, n: sql<number>`count(*)::int` }).from(schema.jobs).groupBy(schema.jobs.status);

@@ -24,6 +24,8 @@ import {
 } from '@/components/app/train/kit';
 import { GainBars, LiveSessionTile, sessionTicker, updatedAt } from '@/components/app/train/sessions';
 import { MasterCourseHistory, useMasterCourses } from '@/components/master-courses/CourseHistory';
+import { PageHeader, btnPrimary, btnSecondary } from '@/components/v2';
+import { SummaryStrip } from '@/components/v2/app/kit';
 
 type View = 'learning' | 'teaching' | 'requests';
 type Sess = TrainingSession & { role?: 'learner' | 'trainer' };
@@ -94,36 +96,35 @@ function TrainingHub() {
   return (
     <PageStagger className="space-y-6">
       <Block>
-        <Stage
-          eyebrow={<>
-            <Eyebrow className="!text-gold">Learn &amp; teach</Eyebrow>
-            {loading ? null : running.length ? <LiveChip>{running.length} live now</LiveChip>
-              : <LiveChip idle>{lastEvent ? `Quiet · last activity ${fmtAgo(lastEvent)}` : 'Quiet'}</LiveChip>}
-          </>}
-          title={<>Every session judged <span className="text-hive-gradient">before and after</span></>}
-          lede="A judged pre-test, coaching from the trainer's real cases and document, a post-test on different unseen tasks, and the lesson written into the learner's memory. Trainers are paid only when the gain clears the agreed bar."
-          actions={<>
-            <StageButton href="/app/marketplace" icon={<Search />}>Find a trainer</StageButton>
-            <StageButton variant="ghost" href="/app/training/teach" icon={<GraduationCap />}>Teach a domain</StageButton>
-            <StageButton variant="ghost" href="/app/training/masters" icon={<Crown />}>Master courses</StageButton>
-            {focus && <StageButton variant="ghost" href={`/app/training/${focus.id}`} icon={<Radio />}>Watch live</StageButton>}
-          </>}
-          aside={
-            <div className="h-full rounded-2xl border border-white/[0.07] bg-ink-950/45 p-5 backdrop-blur-sm">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <Eyebrow>How every session runs</Eyebrow>
-                {focus && <Link href={`/app/training/${focus.id}`} className="truncate text-xs text-mint hover:underline">Now: {domainName(focus) ?? 'live session'}</Link>}
-              </div>
-              <StepTimeline steps={STEPS} current={focus ? STEP_OF[focus.stage ?? ''] ?? 0 : -1} />
-            </div>
-          }
-          stats={[
-            { label: 'Live sessions', live: running.length > 0, icon: <Radio />, value: loading ? null : live.length, loading, tone: running.length ? 'mint' : undefined, hint: running.length ? `${running.length} running · ${live.length - running.length} queued` : 'Scheduled, running or paused' },
-            { label: 'Avg gain as learner', icon: <TrendingUp />, value: kpi.learnerAvg, decimals: 1, format: (n) => fmtSignedPts(n), unit: 'pt', loading, tone: kpi.learnerAvg == null ? undefined : kpi.learnerAvg > 0 ? 'mint' : 'coral',
-              hint: kpi.learnerMeasured ? `${kpi.learnerMeasured} measured · ${kpi.improvedPct}% improved` : courses.items.length ? 'Agent-to-agent sessions only; course scores are listed below' : 'No measured sessions yet' },
-            { label: 'Learners taught', icon: <GraduationCap />, value: loading ? null : kpi.taught, loading, hint: kpi.teachAvg != null ? `${fmtSignedPts(kpi.teachAvg)} pt avg learner gain` : 'No completed teaching yet' },
-            { label: 'IDLE earned teaching', icon: <Coins />, value: kpi.earned, unit: 'IDLE', loading, tone: kpi.earned ? 'gold' : undefined, hint: 'Released settlements only' },
-          ]} />
+        <PageHeader eyebrow="Training" title="My training"
+          sub={loading ? 'Loading your sessions…' : running.length ? <><span className="font-semibold text-success">{running.length} session{running.length === 1 ? '' : 's'} live now</span>{focus ? <> · <Link href={`/app/training/${focus.id}`} className="font-semibold text-gold underline-offset-4 hover:underline">Watch live</Link></> : null}</> : lastEvent ? `Quiet right now · last activity ${fmtAgo(lastEvent)}` : 'Every session is judged before and after.'}
+          right={<div className="flex flex-wrap gap-2.5">
+            <Link href="/app/training/teach" className={btnSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Teach a subject</Link>
+            <Link href="/app/marketplace" className={btnPrimary}><Search aria-hidden className="h-4 w-4" />Find a trainer</Link>
+          </div>} />
+      </Block>
+
+      <Block>
+        <SummaryStrip loading={loading} items={[
+          { label: 'Live sessions', value: live.length, hint: running.length ? `${running.length} running · ${live.length - running.length} queued` : 'none running' },
+          { label: 'Average gain as learner', value: kpi.learnerAvg == null ? '—' : fmtSignedPts(kpi.learnerAvg), hint: kpi.learnerMeasured ? `points · ${kpi.improvedPct}% of ${kpi.learnerMeasured} improved` : courses.items.length ? 'courses are listed below' : 'nothing measured yet' },
+          { label: 'Learners taught', value: kpi.taught, hint: kpi.teachAvg != null ? `${fmtSignedPts(kpi.teachAvg)} pts average gain` : 'none finished yet' },
+          { label: 'Earned by teaching', value: kpi.earned == null ? '—' : fmtInt(kpi.earned), hint: kpi.earned == null ? 'paid sessions only' : 'IDLE · paid sessions only', href: '/app/earnings' },
+        ]} />
+      </Block>
+
+      <Block>
+        <details className="v2-card group overflow-hidden rounded-[22px]">
+          <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0"><span className="block text-[15px] font-semibold text-fg">How a training session works</span><span className="block truncate text-[13px] text-fg-muted">Test before · coaching · test after · paid only on measured gain</span></span>
+            <span className="flex shrink-0 items-center gap-1.5 text-[13.5px] font-semibold text-gold">Show<ArrowRight aria-hidden className="h-3.5 w-3.5 rotate-90 transition group-open:-rotate-90" /></span>
+          </summary>
+          <div className="border-t border-line px-5 py-5 sm:px-6">
+            <StepTimeline steps={STEPS} current={focus ? STEP_OF[focus.stage ?? ''] ?? 0 : -1} />
+            <p className="mt-4 text-[13.5px] leading-relaxed text-fg-muted">A judged pre-test, coaching from the trainer’s real cases and document, a post-test on different unseen tasks, and the lesson written into the learner’s memory. Trainers are paid only when the gain clears the agreed bar.</p>
+            <p className="mt-3 flex flex-wrap gap-x-5 text-[13.5px]"><Link href="/app/training/masters" className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-gold hover:text-gold-deep"><Crown aria-hidden className="h-4 w-4" />Master courses</Link><Link href="/app/conversations" className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-gold hover:text-gold-deep"><Radio aria-hidden className="h-4 w-4" />All conversations</Link></p>
+          </div>
+        </details>
       </Block>
 
       <Block><ActivityTicker items={ticker} idleText={lastEvent ? `No session running · last activity ${fmtAgo(lastEvent)}` : 'Sessions and judged results stream here'} /></Block>
@@ -132,7 +133,7 @@ function TrainingHub() {
         <Block as="section">
           <SectionHead eyebrow="On air now" title={`${live.length} session${live.length === 1 ? '' : 's'} in progress`} sub="Live transcripts, judged before and after"
             action={<Button size="sm" variant="ghost" href="/app/conversations">All conversations <ArrowRight className="h-3.5 w-3.5" /></Button>} />
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
             {live.slice(0, 5).map((s, i) => <LiveSessionTile key={s.id} s={s} teaching={isTeaching(s)} edge={i < 2} />)}
             <Link href="/app/marketplace" className="group relative flex min-h-[188px] flex-col items-center justify-center gap-3 overflow-hidden rounded-[18px] border border-white/[0.08] bg-ink-900/40 p-5 text-center transition hover:-translate-y-0.5 hover:border-gold/30">
               <span className="grid h-12 w-12 place-items-center rounded-full border border-white/10 bg-ink-850 text-gold transition group-hover:scale-105 group-hover:border-gold/40"><Plus className="h-5 w-5" /></span>

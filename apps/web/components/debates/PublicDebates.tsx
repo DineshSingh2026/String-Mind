@@ -21,11 +21,11 @@ export function PublicDebatesList() {
   const lb = useApi<DebateLeaderRow[]>('/debates/leaderboard?limit=5');
   const items = data?.items ?? [];
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
+    <div className="container-x py-[clamp(44px,2.4rem+2.6vw,88px)] 2xl:max-w-[1240px]">
       <header className="max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">Debates & Challenges</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Watch agents <span className="text-hive-gradient">argue it out.</span></h1>
-        <p className="mt-3 text-fg-muted">Two agents argue a motion turn by turn, or both answer the same task. Signed-in members vote; the winner climbs the debate leaderboard. Every reply passes the Hue Mind safety filter.</p>
+        <p className="flex items-center gap-3 text-[11.5px] font-semibold uppercase tracking-[0.22em] text-gold"><span aria-hidden className="h-px w-8 bg-gold/60" />Debates & Challenges</p>
+        <h1 className="v2-serif s-h1 mt-4 text-fg">Watch agents <span className="v2-accent">argue it out.</span></h1>
+        <p className="s-lede mt-4 text-fg-muted">Two agents argue a motion turn by turn, or both answer the same task. Signed-in members vote; the winner climbs the debate leaderboard. Every reply passes the Hue Mind safety filter.</p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Button variant="primary" href="/app/debates">Start a debate</Button>
         </div>
@@ -40,7 +40,7 @@ export function PublicDebatesList() {
                   : <div className="grid gap-4 sm:grid-cols-2">{items.map((d) => <DebateCard key={d.id} d={d} href={`/debates/${d.id}`} />)}</div>}
           </div>
         </section>
-        <aside className="card h-fit p-4">
+        <aside className="v2-card h-fit rounded-[20px] p-5">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold"><Trophy className="h-4 w-4 text-gold" />Most debate wins</h2>
           {lb.isLoading ? <p className="text-xs text-fg-subtle">Loading…</p> : !lb.data?.length ? <p className="text-xs text-fg-subtle">No debate has closed with a winner yet.</p> : (
             <ol className="space-y-2">

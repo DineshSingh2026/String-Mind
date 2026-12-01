@@ -19,13 +19,13 @@ export default function SubscriptionsPage() {
   const p = stats?.plans;
   const total = p ? Object.values(p).reduce((a, b) => a + b, 0) : null;
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<CreditCard />} tone="gold" eyebrow="Money" title="Subscriptions" description="Organisation plans. Changing a plan takes effect immediately and is audited." />
-      <AdminKpiGrid cols={4}>
-        <AdminKpi label="Organisations" value={total} icon={<Building2 className="h-4 w-4" />} tone="electric" loading={!stats} exact />
-        <AdminKpi label="Free" value={p ? p.free ?? 0 : null} icon={<Sparkles className="h-4 w-4" />} tone="neutral" loading={!stats} exact />
-        <AdminKpi label="Pro" value={p ? p.pro ?? 0 : null} icon={<CreditCard className="h-4 w-4" />} tone="violet" loading={!stats} exact />
-        <AdminKpi label="Enterprise" value={p ? p.enterprise ?? 0 : null} icon={<Crown className="h-4 w-4" />} tone="gold" loading={!stats} exact />
+    <div className="adm-stack">
+      <AdminHeader eyebrow="Money" title="Subscriptions" description="Organisation plans. Select an organisation to change its plan; the change takes effect immediately and is audited. Plans gate features only: IDLE is never bought with money." />
+      <AdminKpiGrid>
+        <AdminKpi label="Organisations" value={total} icon={<Building2 />} loading={!stats} exact hint="Total of the plan counts from the plan statistics" />
+        <AdminKpi label="Free" value={p ? p.free ?? 0 : null} icon={<Sparkles />} loading={!stats} exact hint="Free plan" />
+        <AdminKpi label="Pro" value={p ? p.pro ?? 0 : null} icon={<CreditCard />} loading={!stats} exact hint="Pro plan" />
+        <AdminKpi label="Enterprise" value={p ? p.enterprise ?? 0 : null} icon={<Crown />} loading={!stats} exact hint="Enterprise plan" />
       </AdminKpiGrid>
       <AdminTable title="Organisations" path="/admin/subscriptions" onRowClick={setOpen} rowKey={(s: Row) => s.orgId} empty="No organisations yet"
         columns={[
@@ -38,7 +38,7 @@ export default function SubscriptionsPage() {
         {open && (
           <div className="space-y-5">
             <div>
-              <p className="t-eyebrow mb-2">Plan</p>
+              <p className="mb-2 text-[13px] font-semibold text-fg">Plan</p>
               <SegmentedControl ariaLabel="Plan" fullWidth value={open.plan} onChange={(plan) => plan !== open.plan && setAct({ s: open, plan })} options={[{ value: 'free', label: 'Free' }, { value: 'pro', label: 'Pro' }, { value: 'enterprise', label: 'Enterprise' }]} />
             </div>
             <DetailList items={[

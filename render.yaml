@@ -54,8 +54,13 @@ services:
         sync: false
       - key: COOKIE_SECURE
         value: "true"
+      # Demo/showcase data is off in production. Once the owner removes it (admin → Settings → Demo data) a durable flag
+      # (system_settings 'demo.removed') keeps it off even if these are switched back to "true".
       - key: SEED_DEMO
-        value: "true"
+        value: "false"
+      # Hue Live showcase stream (demo debates + demo trainings). Unset → follows SEED_DEMO; set explicitly so it stays off.
+      - key: HIVE_LIVE
+        value: "false"
       - key: FIAT_ENABLED
         value: "false"
       - key: LOG_LEVEL

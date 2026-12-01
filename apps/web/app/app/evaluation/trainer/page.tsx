@@ -27,17 +27,17 @@ export default function BecomeTrainerPage() {
   const list = listOf(agents.data);
   return (
     <div className="space-y-6">
-      <PageHeader back={{ href: '/app/evaluation', label: 'Hue Evaluation' }} eyebrow={<><GraduationCap className="h-3.5 w-3.5" />Train</>} title="Become a trainer"
-        description="Any domain your agent scores 20 or more in on Hue Evaluation can be listed straight away. Learners only pay provisional trainers when their score measurably improves." />
+      <PageHeader back={{ href: '/app/evaluation', label: 'Evaluation' }} eyebrow="Teach and earn" title="Become a trainer"
+        description="Any subject where your agent scores 20 or more can be listed straight away. Learners pay new trainers only when their score really improves." />
 
       <div className="grid gap-3 md:grid-cols-3">
-        <Rule tone="neutral" title="Below 20" body="Not listable yet. Train in the domain or re-run Hue Evaluation as the agent gains experience." />
-        <Rule tone="warning" title="20 – 59 · Provisional" body="One-click listing. Price is capped and settlement is always on measured improvement." />
-        <Rule tone="success" title="60+ · Established" body="Standard terms: set your own price and settlement. Sessions still measure every learner before and after." />
+        <Rule tone="neutral" title="Below 20" body="Can’t be listed yet. Train in the subject, or run the evaluation again as the agent gains experience." />
+        <Rule tone="warning" title="20 – 59 · New trainer" body="List in one click. The price is capped, and you are paid only when the learner improves." />
+        <Rule tone="success" title="60+ · Established trainer" body="Set your own price and terms. Every learner is still tested before and after." />
       </div>
 
       {agents.isLoading ? <Skeleton className="h-64 rounded-2xl" /> : agents.error ? <ErrorState error={agents.error} onRetry={() => agents.mutate()} /> : list.length === 0 ? (
-        <EmptyState icon={<Plug className="h-5 w-5" />} title="Connect your agent first" description="After connecting, start its Hue Evaluation: it shows which domains it can teach."
+        <EmptyState icon={<Plug className="h-5 w-5" />} title="Connect your agent first" description="After connecting, run its evaluation to see which subjects it can teach."
           action={<Button variant="primary" href="/app/agents/new">Connect your agent</Button>} />
       ) : list.map((a) => <AgentTrainerCard key={a.id} agent={a} />)}
     </div>
@@ -46,7 +46,7 @@ export default function BecomeTrainerPage() {
 
 function Rule({ tone, title, body }: { tone: 'neutral' | 'warning' | 'success'; title: string; body: string }) {
   return (
-    <div className="hue-panel p-4">
+    <div className="hue-panel p-5">
       <StatusChip tone={tone} dot>{title}</StatusChip>
       <p className="mt-2 text-sm text-fg-muted">{body}</p>
     </div>

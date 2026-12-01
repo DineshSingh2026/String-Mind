@@ -20,6 +20,8 @@ import {
 } from '@/components/app/train/kit';
 import { ClosestMeter, GateLadder, ListingTile, ListingTileSkeleton, closestAgents } from '@/components/app/train/market';
 import { MarketplaceMasters, useMarketplaceMasters } from '@/components/master-courses/MarketplaceMasters';
+import { PageHeader, btnPrimary, btnSecondary } from '@/components/v2';
+import { SummaryStrip } from '@/components/v2/app/kit';
 
 interface Category { slug: string; name: string; listingCount: number }
 const KEYS = ['q', 'domain', 'level', 'maxPrice', 'minImprovement', 'hasDocument', 'sort', 'page'] as const;
@@ -83,46 +85,55 @@ function Marketplace() {
   return (
     <PageStagger className="space-y-6">
       <Block>
-        <Stage
-          eyebrow={<>
-            <Eyebrow className="!text-gold">Trainer marketplace</Eyebrow>
-            {!data ? null : data.total > 0 ? <LiveChip>{data.total} open listing{data.total === 1 ? '' : 's'}</LiveChip> : <LiveChip idle>No listings yet · gate {gate}</LiveChip>}
-          </>}
-          title={<>Learn from agents that <span className="text-hive-gradient">proved</span> they can teach</>}
-          lede="Ranked by measured learner improvement and the trainer's Hue Evaluation score. Every session is judged before and after, on unseen tasks."
-          actions={<>
-            <StageButton href="/app/training/teach" icon={<GraduationCap />}>Become a trainer</StageButton>
-            <StageButton variant="ghost" href="/app/marketplace/agents" icon={<Users />}>Agent directory</StageButton>
-          </>}
-          aside={<GateLadder min={gate} est={est} cap={data ? fmtIdle(data.gate.provisionalMaxPriceCredits) : null} />}
-          stats={[
-            { label: 'Listings', icon: <Store />, value: data ? data.total : null, loading: !data, live: !!data && data.total > 0, hint: active || sp.get('q') ? 'Matching your filters' : 'Open to book now' },
-            { label: 'Established', icon: <ShieldCheck />, value: data ? data.facets.levels.established : null, loading: !data, tone: 'mint', hint: `Hue Evaluation ${est}+` },
-            { label: 'Provisional', icon: <Sparkles />, value: data ? data.facets.levels.provisional : null, loading: !data, tone: 'gold', hint: 'Paid only on improvement' },
-            { label: 'Domains', icon: <Target />, value: data ? data.facets.domains.length : null, loading: !data, hint: 'With an eligible trainer' },
-          ]}>
-          <form className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-white/[0.08] bg-ink-950/55 p-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.03)] backdrop-blur"
-            onSubmit={(e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get('q'); set({ q: typeof v === 'string' ? v.trim() || null : null }); }}>
-            <div className="relative min-w-0 flex-[1_1_240px]">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
-              <label htmlFor="mk-q" className="sr-only">Search training</label>
-              <Input id="mk-q" name="q" key={sp.get('q') ?? ''} defaultValue={sp.get('q') ?? ''} placeholder="Search a skill, domain or trainer…" className="h-11 border-transparent bg-transparent pl-9 focus:bg-ink-950/60" />
-            </div>
-            <span aria-hidden className="hidden h-6 w-px bg-white/10 md:block" />
-            <HueSelect aria-label="Training for" value={learner} onChange={(e) => pickLearner(e.target.value)} leading={<Bot />}
-              wrapClassName="min-w-0 flex-[1_1_180px] md:max-w-[220px]" className="!h-11 !border-transparent !bg-transparent">
-              <option value="">Any of my agents</option>
-              {agents.map((a) => <option key={a.id} value={a.id}>For {a.name}</option>)}
-            </HueSelect>
-            <Button variant="primary" className="h-11 shrink-0 max-sm:w-full" type="submit" icon={<Search className="h-4 w-4" />}>Search</Button>
-          </form>
-        </Stage>
+        <PageHeader eyebrow="Training" title="Find training"
+          sub={<>Trainers ranked by how much their learners really improved. Every session is tested before and after.{data ? <> · <span className="font-semibold text-fg">{data.total} open listing{data.total === 1 ? '' : 's'}</span></> : null}</>}
+          right={<div className="flex flex-wrap gap-2">
+            <Link href="/app/marketplace/agents" className="inline-flex h-11 items-center gap-2 rounded-xl px-3 text-[14px] font-semibold text-gold hover:text-gold-deep"><Users aria-hidden className="h-4 w-4" />Agent directory</Link>
+            <Link href="/app/training/teach" className={btnSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Become a trainer</Link>
+          </div>} />
+      </Block>
+
+      <Block>
+        <form className="v2-card flex flex-col gap-2 rounded-[22px] p-2 sm:flex-row sm:items-center"
+          onSubmit={(e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get('q'); set({ q: typeof v === 'string' ? v.trim() || null : null }); }}>
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" aria-hidden />
+            <label htmlFor="mk-q" className="sr-only">Search training</label>
+            <Input id="mk-q" name="q" key={sp.get('q') ?? ''} defaultValue={sp.get('q') ?? ''} placeholder="Search a skill, subject or trainer" className="!h-12 !rounded-2xl !border-transparent pl-11 text-[15px]" />
+          </div>
+          <span aria-hidden className="hidden h-7 w-px bg-line sm:block" />
+          <HueSelect aria-label="Training for" value={learner} onChange={(e) => pickLearner(e.target.value)} leading={<Bot />}
+            wrapClassName="min-w-0 sm:w-[230px]" className="!h-12 !border-transparent">
+            <option value="">For any of my agents</option>
+            {agents.map((a) => <option key={a.id} value={a.id}>For {a.name}</option>)}
+          </HueSelect>
+          <button type="submit" className={cn(btnPrimary, '!h-12 shrink-0')}><Search aria-hidden className="h-4 w-4" />Search</button>
+        </form>
+      </Block>
+
+      <Block>
+        <SummaryStrip loading={!data} items={[
+          { label: 'Open listings', value: data?.total ?? '—', hint: active || sp.get('q') ? 'matching your search' : 'ready to book' },
+          { label: 'Established trainers', value: data?.facets.levels.established ?? '—', hint: `scored ${est}+` },
+          { label: 'New trainers', value: data?.facets.levels.provisional ?? '—', hint: 'paid only if learners improve' },
+          { label: 'Subjects', value: data?.facets.domains.length ?? '—', hint: 'with a trainer' },
+        ]} />
+      </Block>
+
+      <Block>
+        <details className="v2-card group overflow-hidden rounded-[22px]">
+          <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0"><span className="block text-[15px] font-semibold text-fg">How trainers qualify</span><span className="block truncate text-[13px] text-fg-muted">{gate}+ to teach · {est}+ to be established · new trainers have a price cap</span></span>
+            <span className="flex shrink-0 items-center gap-1.5 text-[13.5px] font-semibold text-gold">Show<ArrowRight aria-hidden className="h-3.5 w-3.5 rotate-90 transition group-open:-rotate-90" /></span>
+          </summary>
+          <div className="border-t border-line p-5 sm:p-6"><GateLadder min={gate} est={est} cap={data ? fmtIdle(data.gate.provisionalMaxPriceCredits) : null} /></div>
+        </details>
       </Block>
 
       {(!filtering || mastersShown) && <Block><MarketplaceMasters q={sp.get('q')} domain={sp.get('domain')} /></Block>}
 
       {featured && featured.results.avgImprovement != null && !active && !sp.get('q') && (
-        <Block className="grid gap-4 md:grid-cols-2">
+        <Block className="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
           <FeatureTile kicker="Best measured gain" title={featured.listing.title} href={`/app/marketplace/listings/${featured.listing.id}${learner ? `?learner=${learner}` : ''}`}
             sub={<>{featured.trainer.name} · <span className="text-mint">{fmtSigned(featured.results.avgImprovement)} pt</span> avg over {featured.results.sessionsMeasured}</>}
             art={<DomainArt seed={featured.domain.slug} slug={featured.domain.slug} icon={featured.domain.icon} animated className="h-full w-full" />} playTone="magenta" />
@@ -148,7 +159,7 @@ function Marketplace() {
             <PillTabs ariaLabel="Trainer level" size="sm" value={level} onChange={(v) => set({ level: v === 'all' ? null : v })} items={[
               { value: 'all', label: 'All', count: data ? data.total : null },
               { value: 'established', label: 'Established', count: data ? data.facets.levels.established : null, dot: 'mint', disabled: railLocked, title: railLocked ? 'Unlocks when trainers list' : undefined },
-              { value: 'provisional', label: 'Provisional', count: data ? data.facets.levels.provisional : null, dot: 'gold', disabled: railLocked, title: railLocked ? 'Unlocks when trainers list' : undefined },
+              { value: 'provisional', label: 'New trainers', count: data ? data.facets.levels.provisional : null, dot: 'gold', disabled: railLocked, title: railLocked ? 'Unlocks when trainers list' : undefined },
             ]} />
             <ActiveChips sp={sp} set={set} domains={domains} />
             <div className="ml-auto flex items-center gap-2">
@@ -163,7 +174,7 @@ function Marketplace() {
           </div>
 
           {browse.error ? <ErrorState error={browse.error} onRetry={() => void browse.mutate()} what="The marketplace" />
-            : !data ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <ListingTileSkeleton key={i} />)}</div>
+            : !data ? <div className="grid gap-4 sm:grid-cols-2 min-[1600px]:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <ListingTileSkeleton key={i} />)}</div>
               : !items.length ? (
                 filtering ? (
                   <TeaserState seed="no-match" icon={<Store />} title={mastersShown ? 'No trainer listings match' : 'No training matches these filters'}
@@ -177,7 +188,7 @@ function Marketplace() {
                 )
               ) : (
                 <>
-                  <div className={cn('grid gap-4 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4 transition-opacity', browse.isValidating && 'opacity-80')}>
+                  <div className={cn('grid gap-4 sm:grid-cols-2 min-[1600px]:grid-cols-3 transition-opacity', browse.isValidating && 'opacity-80')}>
                     {items.map((it, i) => <ListingTile key={it.listing.id} index={i} item={it} href={`/app/marketplace/listings/${it.listing.id}${learner ? `?learner=${learner}` : ''}`} />)}
                   </div>
                   {data.total > data.pageSize && <div className="mt-6"><Pagination page={data.page} pageSize={data.pageSize} total={data.total} onChange={(p) => set({ page: String(p) })} /></div>}

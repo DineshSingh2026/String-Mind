@@ -293,10 +293,14 @@ export default async function routes(app: FastifyInstance) {
     if (q.status) conds.push(inArray(schema.trainingSessions.status, q.status.split(',')));
     if (q.agentId) conds.push(or(eq(schema.trainingSessions.learnerAgentId, q.agentId), eq(schema.trainingSessions.trainerAgentId, q.agentId))!);
     const where = and(...conds);
-    const rows = await db().select().from(schema.trainingSessions).where(where).orderBy(desc(schema.trainingSessions.createdAt)).limit(q.pageSize).offset(offset(q));
-    const [{ n }] = await db().select({ n: count() }).from(schema.trainingSessions).where(where);
-    const agents = await agentSummaries(rows.flatMap((r) => [r.learnerAgentId, r.trainerAgentId]));
-    const domains = await domainMap(rows.map((r) => r.domainId));
+    const [rows, [{ n }]] = await Promise.all([
+      db().select().from(schema.trainingSessions).where(where).orderBy(desc(schema.trainingSessions.createdAt)).limit(q.pageSize).offset(offset(q)),
+      db().select({ n: count() }).from(schema.trainingSessions).where(where),
+    ]);
+    const [agents, domains] = await Promise.all([
+      agentSummaries(rows.flatMap((r) => [r.learnerAgentId, r.trainerAgentId])),
+      domainMap(rows.map((r) => r.domainId)),
+    ]);
     return {
       items: rows.map((s) => ({ ...publicSession(s), role: s.learnerOrgId === a.orgId ? 'learner' : 'trainer', learner: agents.get(s.learnerAgentId) ?? null, trainer: agents.get(s.trainerAgentId) ?? null, domain: domains.get(s.domainId) ?? null })),
       total: n, page: q.page, pageSize: q.pageSize,

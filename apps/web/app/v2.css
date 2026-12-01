@@ -1,0 +1,98 @@
+/*
+ * v2 luxury layer ("Ivory & Navy"). Ivory is the page, navy is the statement surface, champagne gold is the finish.
+ * `.v2-night` re-points the theme tokens, so any component placed inside a navy surface restyles itself.
+ */
+:root {
+  --font-serif-lux: var(--font-lux), 'Cormorant Garamond', Georgia, serif;
+  --champagne: 201 167 105;
+  --champagne-soft: 232 210 166;
+}
+
+/* One sans family everywhere (Inter); the serif carries the headlines. Retires v1's Space Grotesk on dashboards. */
+body { --font-display: var(--font-sans); }
+
+/* ── elegant serif for headlines (also wins over the public site's one-family rule) ── */
+.v2-serif, .hue-site h1.v2-serif, .hue-site h2.v2-serif, .hue-site h3.v2-serif, h1.v2-serif, h2.v2-serif, h3.v2-serif {
+  font-family: var(--font-serif-lux);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  font-variant-numeric: lining-nums;
+  text-wrap: balance;
+}
+.v2-accent { font-style: italic; color: rgb(var(--gold)); }
+
+/* ── navy surfaces ── */
+.v2-night {
+  --ink-950: 15 24 48; --ink-900: 21 33 63; --ink-850: 25 39 73; --ink-800: 31 47 86; --ink-700: 41 59 102; --ink-600: 66 86 132;
+  --line: 48 64 103; --line-strong: 72 90 134;
+  --fg: 247 243 233; --fg-muted: 198 204 220; --fg-subtle: 152 163 190; --overlay: 255 255 255;
+  --gold: 224 192 130; --gold-soft: 237 213 163; --gold-deep: 196 158 92;
+  --success: 98 205 156; --success-soft: 158 228 196; --warning: 236 184 92; --danger: 240 128 120; --danger-soft: 250 172 164;
+  --mint: 98 205 156; --electric: 134 172 240;
+  color: rgb(var(--fg));
+}
+.v2-night-bg {
+  background:
+    radial-gradient(60% 80% at 92% 0%, rgb(var(--champagne) / 0.08), transparent 62%),
+    radial-gradient(70% 90% at 0% 100%, rgb(64 96 178 / 0.22), transparent 62%),
+    linear-gradient(160deg, #19284f 0%, #111d3c 55%, #0b152e 100%);
+}
+.v2-sidebar { background: linear-gradient(180deg, #17254a 0%, #0f1a36 100%); }
+
+/* champagne finish */
+.v2-gold-line { height: 1px; background: linear-gradient(90deg, transparent, rgb(var(--champagne) / 0.85), transparent); }
+.v2-gold-edge { position: relative; }
+.v2-gold-edge::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(140deg, rgb(var(--champagne) / 0.85), rgb(var(--champagne) / 0.26) 36%, rgb(var(--champagne) / 0.22) 64%, rgb(var(--champagne) / 0.6));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.v2-btn-gold {
+  background: linear-gradient(135deg, #f3e2bb 0%, #dcbd7e 48%, #c9a35f 100%);
+  color: #16213f;
+  box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.6);
+  transition: filter .2s ease, transform .2s ease;
+}
+.v2-btn-gold:hover { filter: brightness(1.05); transform: translateY(-1px); }
+.v2-nav-on { background: linear-gradient(135deg, #f1dfb7 0%, #d8b877 100%); color: #16213f; box-shadow: 0 10px 22px -14px rgb(216 184 119 / 0.9); }
+
+/* sidebar: the active page is a quiet lit row with a champagne rule, not a filled button */
+.v2-side-on { position: relative; background: rgb(255 255 255 / 0.09); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06); }
+.v2-side-on::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(180deg, #f1dfb7, #c9a35f); }
+.v2-side-on svg { color: rgb(var(--champagne-soft)); }
+
+/* layered card shadow */
+.v2-card {
+  border: 1px solid rgb(var(--line)); background: rgb(var(--ink-900));
+  box-shadow: 0 1px 1px rgb(23 33 58 / 0.03), 0 4px 12px -6px rgb(23 33 58 / 0.06), 0 18px 40px -30px rgb(23 33 58 / 0.22);
+}
+.v2-lift { transition: transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s ease, border-color .25s ease; }
+.v2-lift:hover { transform: translateY(-3px); border-color: rgb(var(--champagne) / 0.75); box-shadow: 0 2px 4px rgb(23 33 58 / 0.04), 0 30px 52px -30px rgb(23 33 58 / 0.4); }
+
+.v2-medallion {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #fbf5e8, #f0e2c2); color: #7d5608;
+  box-shadow: inset 0 0 0 1px rgb(var(--champagne) / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.8);
+}
+
+/* warm light on the ivory page */
+.v2-ivory-glow {
+  background:
+    radial-gradient(52% 62% at 82% 22%, rgb(var(--champagne) / 0.20), transparent 70%),
+    radial-gradient(40% 50% at 4% 0%, rgb(var(--champagne) / 0.11), transparent 70%),
+    linear-gradient(180deg, #fdfbf6 0%, rgb(var(--ink-950)) 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .v2-rise { animation: v2-rise .8s cubic-bezier(.16,1,.3,1) both; animation-delay: var(--d, 0s); }
+  .v2-float { animation: v2-float 8s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .v2-draw { stroke-dasharray: 600; animation: v2-draw 1.8s cubic-bezier(.4,0,.2,1) .35s both; }
+}
+@keyframes v2-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes v2-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes v2-draw { from { stroke-dashoffset: 600; } to { stroke-dashoffset: 0; } }
+
+/* hero: fine champagne frame lines on navy */
+.v2-frame { position: absolute; inset: 14px; border-radius: inherit; border: 1px solid rgb(var(--champagne) / 0.22); pointer-events: none; }
+.v2-num { font-family: var(--font-serif-lux); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.01em; }
+@media (max-width: 639.98px) { .v2-hide-sm { display: none; } }

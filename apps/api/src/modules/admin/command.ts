@@ -6,7 +6,7 @@
 import type { FastifyInstance } from 'fastify';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { CREDIT_CURRENCY } from '@aix/shared';
-import { db, schema } from '../../db/client.js';
+import { db, rowsOf, schema } from '../../db/client.js';
 import { PLATFORM_ORG_SLUG } from '../../db/seed.js';
 
 const n = (v: unknown) => Number(v ?? 0);
@@ -19,7 +19,8 @@ async function daily(table: string, where = 'true'): Promise<{ date: string; val
        from generate_series(current_date - ${DAYS - 1}, current_date, interval '1 day') d
        left join (select created_at::date as day, count(*) as n from ${table} where ${where} and created_at >= current_date - ${DAYS - 1} group by 1) c on c.day = d::date
       order by d`));
-  return (r.rows as { date: string; value: number }[]).map((x) => ({ date: x.date, value: n(x.value) }));
+  // rowsOf: PGlite returns { rows }, postgres-js (production) returns the row array itself.
+  return rowsOf<{ date: string; value: number }>(r).map((x) => ({ date: x.date, value: n(x.value) }));
 }
 
 export default async function command(app: FastifyInstance) {
@@ -29,8 +30,10 @@ export default async function command(app: FastifyInstance) {
     const by = (rows: { k: string | null; n: number }[]) => Object.fromEntries(rows.map((r) => [r.k ?? 'unknown', n(r.n)]));
 
     const [platformOrg] = await d.select({ id: schema.organisations.id }).from(schema.organisations).where(eq(schema.organisations.slug, PLATFORM_ORG_SLUG)).limit(1);
-    const notPlatformWallet = platformOrg ? sql`${schema.wallets.orgId} <> ${platformOrg.id}` : sql`true`;
-    const notPlatformTx = platformOrg ? sql`${schema.transactions.orgId} <> ${platformOrg.id}` : sql`true`;
+    // Archived organisations (removed demo data) are out of every member/economy figure too.
+    const notArchivedWallet = sql`${schema.wallets.orgId} not in (select id from organisations where status = 'archived')`;
+    const notPlatformWallet = platformOrg ? sql`${schema.wallets.orgId} <> ${platformOrg.id} and ${notArchivedWallet}` : notArchivedWallet;
+    const notPlatformTx = sql`${schema.transactions.orgId} not in (select id from organisations where slug = ${PLATFORM_ORG_SLUG} or status = 'archived')`;
 
     const [users, orgs, agents, sessions, listings, debates, certs, comm, circ, locked, revenue, welcome, openDisputes, openFlags, highFlags, openReports, humanReview, failedJobs, queuedJobs, recon, payoutsPending, pendingVerify, suspendedAgents, mfa] = await Promise.all([
       one(d.select({
@@ -40,7 +43,7 @@ export default async function command(app: FastifyInstance) {
         prev7: sql<number>`count(*) filter (where platform_role = 'user' and created_at >= now() - interval '14 days' and created_at < now() - interval '7 days')::int`,
         online24: sql<number>`count(*) filter (where last_login_at >= now() - interval '24 hours')::int`,
       }).from(schema.users).where(isNull(schema.users.deletedAt))),
-      one(d.select({ total: sql<number>`count(*)::int` }).from(schema.organisations).where(sql`slug <> ${PLATFORM_ORG_SLUG}`)),
+      one(d.select({ total: sql<number>`count(*)::int` }).from(schema.organisations).where(sql`slug <> ${PLATFORM_ORG_SLUG} and status <> 'archived'`)),
       one(d.select({
         total: sql<number>`count(*)::int`, active: sql<number>`count(*) filter (where status = 'active')::int`, verified: sql<number>`count(*) filter (where verification_status = 'verified')::int`,
         isPublic: sql<number>`count(*) filter (where is_public)::int`, avg: sql<number>`coalesce(avg(overall_score),0)::float`,
@@ -84,15 +87,15 @@ export default async function command(app: FastifyInstance) {
 
     const [signups, sessionsDaily, agentsDaily, txDaily] = await Promise.all([
       daily('users', `platform_role = 'user' and deleted_at is null`), daily('training_sessions'), daily('agents', 'deleted_at is null'),
-      daily('transactions', `type <> 'welcome_bonus' and status = 'posted'`),
+      daily('transactions', `type <> 'welcome_bonus' and status = 'posted' and (org_id is null or org_id not in (select id from organisations where status = 'archived'))`),
     ]);
 
-    const topAgents = await d.select({ id: schema.agents.id, name: schema.agents.name, score: schema.agents.overallScore, verification: schema.agents.verificationStatus, orgName: schema.organisations.name })
+    const [topAgents, recent] = await Promise.all([d.select({ id: schema.agents.id, name: schema.agents.name, score: schema.agents.overallScore, verification: schema.agents.verificationStatus, orgName: schema.organisations.name })
       .from(schema.agents).innerJoin(schema.organisations, eq(schema.organisations.id, schema.agents.orgId))
-      .where(and(isNull(schema.agents.deletedAt), sql`${schema.agents.overallScore} is not null`)).orderBy(desc(schema.agents.overallScore)).limit(5);
-
-    const recent = await d.select({ id: schema.auditLogs.id, action: schema.auditLogs.action, actorType: schema.auditLogs.actorType, targetType: schema.auditLogs.targetType, createdAt: schema.auditLogs.createdAt, email: schema.users.email })
-      .from(schema.auditLogs).leftJoin(schema.users, eq(schema.users.id, schema.auditLogs.actorUserId)).orderBy(desc(schema.auditLogs.createdAt)).limit(14);
+      .where(and(isNull(schema.agents.deletedAt), sql`${schema.agents.overallScore} is not null`)).orderBy(desc(schema.agents.overallScore)).limit(5),
+      d.select({ id: schema.auditLogs.id, action: schema.auditLogs.action, actorType: schema.auditLogs.actorType, targetType: schema.auditLogs.targetType, createdAt: schema.auditLogs.createdAt, email: schema.users.email })
+      .from(schema.auditLogs).leftJoin(schema.users, eq(schema.users.id, schema.auditLogs.actorUserId)).orderBy(desc(schema.auditLogs.createdAt)).limit(14),
+    ]);
 
     return {
       generatedAt: new Date().toISOString(), currency: CREDIT_CURRENCY,

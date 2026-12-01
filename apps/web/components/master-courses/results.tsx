@@ -41,7 +41,7 @@ export function ScoreBoard({ course }: { course: CourseView }) {
         <ScoreFigure label="After training" score={post} caption={caption(post, 'post')} />
         <div className="col-span-2 flex min-w-0 flex-col items-center justify-center border-t border-white/[0.07] pt-4 text-center sm:col-span-1 sm:h-full sm:border-l sm:border-t-0 sm:pt-0">
           <Eyebrow>Change</Eyebrow>
-          <p className={cn('mt-2 font-display text-[44px] font-semibold leading-none tabular-nums', d == null ? 'text-fg-subtle' : TONE_TEXT[v?.tone ?? 'neutral'])}>{d == null ? '—' : signed(d)}</p>
+          <p className={cn('v2-num mt-2 text-[52px] leading-none', d == null ? 'text-fg-subtle' : TONE_TEXT[v?.tone ?? 'neutral'])}>{d == null ? '—' : signed(d)}</p>
           <p className="mt-2 text-xs text-fg-subtle">{d != null ? 'points out of 100' : refunded ? 'Refunded: not shown' : live ? 'Shown when the course finishes' : 'Needs both scores'}</p>
         </div>
       </div>
@@ -126,10 +126,10 @@ export function HeldOutPanel({ heldOut, hiddenNote }: { heldOut: CourseView['hel
   );
   return (
     <Surface className="overflow-hidden">
-      <PanelHead icon={<EyeOff />} tone="violet" title="Held-out checks" sub="Never shown during training" />
+      <PanelHead icon={<EyeOff />} tone="gold" title="Held-out checks" sub="Never shown during training" />
       <div className="space-y-4 p-5">
-        {bar('Before training', heldOut.pre, 'rgb(var(--violet) / 0.55)')}
-        {bar('After training', heldOut.post, 'rgb(var(--violet))')}
+        {bar('Before training', heldOut.pre, 'rgb(var(--champagne))')}
+        {bar('After training', heldOut.post, 'rgb(var(--navy))')}
         {hiddenNote && <p className="text-xs font-medium text-fg-muted">{hiddenNote}</p>}
         <p className="text-xs leading-relaxed text-fg-subtle">Only the share passed is shown. Individual held-out checks stay private so the test stays meaningful.</p>
       </div>

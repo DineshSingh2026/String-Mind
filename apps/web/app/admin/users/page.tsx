@@ -28,16 +28,15 @@ export default function AdminUsersPage() {
   const mfaGap = !!cc.data && cc.data.ops.adminMfa.enabled < cc.data.ops.adminMfa.total;
 
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<Users />} tone="cyan" eyebrow="People" title="Users" description="Member accounts across every organisation. Suspending revokes all sessions immediately. Only super admins can change platform roles." />
-      <AdminKpiGrid cols={5}>
-        <AdminKpi label="Members" value={m?.total ?? null} icon={<Users className="h-4 w-4" />} tone="electric" loading={!m} exact hint={m ? `Excl. staff · ${fmtNumber(m.orgs)} orgs` : undefined} />
-        <AdminKpi label="New · 7 days" value={m?.new7 ?? null} icon={<UserPlus className="h-4 w-4" />} tone="gold" loading={!m} exact delta={m ? pctChange(m.new7, m.prev7) : null} hint={m ? `prior 7 days ${fmtNumber(m.prev7)}` : undefined}
+    <div className="adm-stack">
+      <AdminHeader eyebrow="People" title="Users" description="Member accounts across every organisation. Select a person to manage them. Suspending signs them out everywhere at once; only super admins can change platform roles." />
+      <AdminKpiGrid>
+        <AdminKpi label="Members" value={m?.total ?? null} icon={<Users />} loading={!m} exact hint={m ? `Staff not counted · ${fmtNumber(m.orgs)} organisations${m.suspended ? ` · ${fmtNumber(m.suspended)} suspended` : ''}` : undefined} />
+        <AdminKpi label="New in the last 7 days" value={m?.new7 ?? null} icon={<UserPlus />} loading={!m} exact delta={m ? pctChange(m.new7, m.prev7) : null} hint={m ? `Previous 7 days: ${fmtNumber(m.prev7)}` : undefined}
           spark={cc.data?.series.signups.map((x) => x.value)} sparkLabels={cc.data?.series.signups.map((x) => x.date)} sparkLabelFormat={bucketLabel} sparkKind="bars" />
-        <AdminKpi label="Signed in · 24h" value={m?.signedIn24h ?? null} icon={<UserCheck className="h-4 w-4" />} tone="success" loading={!m} exact />
-        <AdminKpi label="Suspended" value={m?.suspended ?? null} icon={<UserX className="h-4 w-4" />} tone={m?.suspended ? 'danger' : 'neutral'} loading={!m} exact />
-        <AdminKpi label="Admin 2FA coverage" value={cc.data ? (cc.data.ops.adminMfa.total ? Math.round((cc.data.ops.adminMfa.enabled / cc.data.ops.adminMfa.total) * 100) : 100) : null} unit="%" icon={<ShieldCheck className="h-4 w-4" />} tone={mfaGap ? 'coral' : 'mint'} loading={!m} exact href={mfaGap ? '/admin/security' : undefined} live={mfaGap}
-          hint={cc.data ? (mfaGap ? <span className="text-coral">{fmtNumber(cc.data.ops.adminMfa.enabled)} of {fmtNumber(cc.data.ops.adminMfa.total)} admins protected · fix →</span> : `all ${fmtNumber(cc.data.ops.adminMfa.total)} admins protected`) : undefined} />
+        <AdminKpi label="Signed in, last 24 hours" value={m?.signedIn24h ?? null} icon={<UserCheck />} loading={!m} exact />
+        <AdminKpi label="Admins with 2FA" value={cc.data ? (cc.data.ops.adminMfa.total ? Math.round((cc.data.ops.adminMfa.enabled / cc.data.ops.adminMfa.total) * 100) : 100) : null} unit="%" icon={<ShieldCheck />} tone={mfaGap ? 'danger' : 'success'} loading={!m} exact href={mfaGap ? '/admin/security' : undefined} live={mfaGap}
+          hint={cc.data ? (mfaGap ? <span className="font-medium text-danger-soft">{fmtNumber(cc.data.ops.adminMfa.enabled)} of {fmtNumber(cc.data.ops.adminMfa.total)} admins protected. Review →</span> : `All ${fmtNumber(cc.data.ops.adminMfa.total)} admins protected`) : undefined} />
       </AdminKpiGrid>
 
       <AdminTable title="All accounts" path={`/admin/users?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}`} onRowClick={setOpen}
@@ -56,7 +55,7 @@ export default function AdminUsersPage() {
           { key: 'last', header: 'Last sign-in', sort: (u) => u.lastLoginAt ?? '', cell: (u) => <When at={u.lastLoginAt} /> },
           { key: 'joined', header: 'Joined', align: 'right', hideBelow: 'xl', sort: (u) => u.createdAt, cell: (u) => <When at={u.createdAt} /> },
           { key: 'act', header: <span className="sr-only">Actions</span>, align: 'right', className: 'w-24', cell: (u) => (
-            <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line/70 px-2.5 text-xs font-medium text-fg-muted transition group-hover:border-line-strong group-hover:text-fg"><Settings2 className="h-3.5 w-3.5" aria-hidden />Manage</span>) },
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line-strong bg-ink-900 px-3 text-[13px] font-semibold text-fg transition group-hover:border-gold"><Settings2 className="h-3.5 w-3.5 text-gold" aria-hidden />Manage</span>) },
         ]} />
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open?.name} description={open?.email}

@@ -46,35 +46,27 @@ html[data-intro-seen] .sm-intro { display: none !important; }
 @keyframes sm-intro-caption { to { opacity: 1; letter-spacing: 0.24em; } }
 
 /* ───────────── Hue public site (2026-11) ───────────── */
-.hue-spectrum-bg { background: linear-gradient(115deg, rgb(var(--gold)) 0%, rgb(var(--coral)) 18%, rgb(var(--magenta)) 36%, rgb(var(--violet)) 54%, rgb(var(--electric)) 70%, rgb(var(--cyan)) 85%, rgb(var(--mint)) 100%); }
-.hue-spectrum-text { background: linear-gradient(100deg, rgb(var(--gold)) 0%, rgb(var(--coral)) 20%, rgb(var(--magenta)) 40%, rgb(var(--violet)) 60%, rgb(var(--electric)) 78%, rgb(var(--cyan)) 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hue-hairline { height: 1px; background: linear-gradient(90deg, transparent, rgb(var(--gold) / .5) 20%, rgb(var(--magenta) / .5) 40%, rgb(var(--violet) / .5) 60%, rgb(var(--cyan) / .5) 80%, transparent); }
+/* v2: emphasis is one solid colour; the spectrum stays in the logo */
+.hue-spectrum-bg { background: rgb(var(--gold)); }
+.hue-spectrum-text { color: rgb(var(--gold)); }
+.hue-hairline { height: 1px; background: rgb(var(--line)); }
 
-/* primary CTA: warm spectrum pill */
-.hue-cta {
-  background: linear-gradient(110deg, rgb(var(--gold)) 0%, rgb(255 150 110) 45%, rgb(var(--magenta)) 100%);
-  background-size: 160% 100%; background-position: 0% 0;
-  box-shadow: 0 10px 34px -12px rgb(var(--magenta) / .75), inset 0 1px 0 rgb(255 255 255 / .35);
-  transition: background-position .6s var(--ease-out), box-shadow .3s ease, transform .2s ease;
-}
-.hue-cta:hover { background-position: 100% 0; box-shadow: 0 14px 44px -12px rgb(var(--magenta) / .9), inset 0 1px 0 rgb(255 255 255 / .4); }
+/* primary CTA: solid navy pill */
+.hue-cta { background: rgb(var(--navy)); color: #fff; box-shadow: 0 10px 24px -14px rgb(var(--navy) / .6); transition: background-color .2s ease, transform .2s ease; }
+.hue-cta:hover { background: rgb(var(--navy-hover)); }
 .hue-cta:active { transform: scale(.98); }
-.hue-cta-shine { background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .45) 50%, transparent 70%); transform: translateX(-120%); }
+.hue-cta-shine { display: none; }
+/* on a navy band the button is champagne gold */
+.hue-cta.hue-cta--gold { background: linear-gradient(135deg, #f3e2bb 0%, #dcbd7e 48%, #c9a35f 100%); color: #16213f; box-shadow: 0 10px 24px -14px rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .6); }
+.hue-cta.hue-cta--gold:hover { filter: brightness(1.05); }
 
 /* panels used across the site */
-.hue-card { position: relative; border-radius: 20px; border: 1px solid rgb(var(--line) / .8); background: linear-gradient(180deg, rgb(var(--ink-900) / .92), rgb(var(--ink-900) / .72)); box-shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 24px 60px -36px rgb(0 0 0 / .9); }
+.hue-card { position: relative; border-radius: 20px; border: 1px solid rgb(var(--line)); background: rgb(var(--ink-900)); box-shadow: var(--elev-2); }
 .hue-card-glow::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; background: linear-gradient(140deg, rgb(var(--gold) / .55), rgb(var(--magenta) / .25) 30%, transparent 55%, rgb(var(--cyan) / .35)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .hue-dots { background-image: radial-gradient(rgb(var(--fg) / .07) 1px, transparent 1px); background-size: 22px 22px; }
-.hue-hex-pattern {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16.2v32.3L28 64.7 0 48.5V16.2zM28 64.7v32.3' fill='none' stroke='%23ffffff' stroke-opacity='.045'/%3E%3C/svg%3E");
-  background-size: 56px 97px;
-  mask-image: radial-gradient(70% 70% at 50% 40%, #000 20%, transparent 75%);
-  -webkit-mask-image: radial-gradient(70% 70% at 50% 40%, #000 20%, transparent 75%);
-}
+.hue-hex-pattern { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hue-cta:hover .hue-cta-shine { transform: translateX(120%); transition: transform .8s var(--ease-out); }
-  .hue-spectrum-text { animation: hue-drift 10s ease-in-out infinite alternate; }
   .hue-hex-cell { animation: hue-cell 5.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
   .hue-scan { animation: hue-scan 4.8s ease-in-out infinite; }
   .hue-blink { animation: hue-blink 1.6s ease-in-out infinite; }
@@ -100,3 +92,242 @@ html body, html body.overflow-x-hidden { overflow-x: clip; }
 .hue-site { --font-display: var(--font-sans); --font-lux: var(--font-sans); --font-mono: var(--font-sans); font-family: var(--font-sans), system-ui, sans-serif; }
 .hue-site pre, .hue-site code, .hue-site kbd, .hue-site samp, .hue-site .code-mono { font-family: var(--font-mono-code), ui-monospace, SFMono-Regular, Menlo, monospace; }
 .hue-site h1, .hue-site h2, .hue-site h3, .hue-site h4 { font-family: var(--font-sans), system-ui, sans-serif; }
+
+/* ═══════════════════ v2 premium layer for the public site (Ivory & Navy, champagne finish) ═══════════════════
+   Page and section titles are serif everywhere on the public site; small card titles (h3/h4) stay Inter unless they
+   opt in with .v2-serif. Every v1 leftover (spectrum aura, neon glows, dark glass, conic borders) is retired here. */
+.hue-site h1, .hue-site h2 {
+  font-family: var(--font-serif-lux); font-weight: 600;
+  font-variant-numeric: lining-nums; text-wrap: balance;
+}
+/* serif titles get gentle tracking; wide-tracked label headings keep their own */
+.hue-site :is(h1, h2):is(:not([class*="tracking-"]), [class*="tracking-[-"], .tracking-tight, .tracking-tighter) { letter-spacing: -0.012em; }
+.hue-site h1 .hue-spectrum-text, .hue-site h2 .hue-spectrum-text, .hue-site .v2-accent { font-style: italic; color: rgb(var(--gold)); }
+/* code, forms and the public room/debate tools keep their sans headings */
+.hue-site footer :is(h2, h3), .hue-site nav :is(h2, h3), .hue-site :is(h1, h2):is(.uppercase, .text-xs, .text-sm, .text-base, [class*="text-[1"]):not(.v2-serif), .hue-site .font-mono, .hue-site h2.v2-sans, .hue-site h1.v2-sans { font-family: var(--font-sans), system-ui, sans-serif; }
+
+/* one restrained palette: the v1 supporting hues collapse into bronze (warm accents) and sapphire-navy (cool accents);
+   green / amber / red still mean status. Inside navy panels the same hues become champagne and pale sapphire. */
+.hue-site {
+  --magenta: 150 98 14; --violet: 128 82 8; --violet-soft: 112 72 8; --coral: 150 98 14;
+  --electric: 40 64 122; --electric-soft: 33 54 104; --cyan: 40 64 122;
+}
+.hue-site .v2-night { --magenta: 224 192 130; --violet: 224 192 130; --violet-soft: 237 213 163; --coral: 224 192 130; --cyan: 168 196 240; --electric-soft: 168 196 240; }
+
+/* fluid display sizes: laptops (1280–1536 wide, short screens) get proportionally smaller type */
+.s-display { font-size: clamp(40px, 2.2rem + 2.6vw, 76px); line-height: 1.03; }
+.s-h1 { font-size: clamp(36px, 1.9rem + 2vw, 62px); line-height: 1.05; }
+.s-h2 { font-size: clamp(30px, 1.55rem + 1.45vw, 50px); line-height: 1.08; }
+.s-h3 { font-size: clamp(22px, 1.1rem + .6vw, 30px); line-height: 1.15; }
+.s-lede { font-size: clamp(15.5px, .9rem + .3vw, 18.5px); line-height: 1.6; }
+.s-sec { padding-block: clamp(56px, 3rem + 3.6vw, 112px); }
+.s-sec-sm { padding-block: clamp(40px, 2rem + 2.4vw, 80px); }
+@media (max-height: 760px) and (min-width: 1024px) {
+  .s-display { font-size: clamp(40px, 1.6rem + 2.6vw, 64px); }
+  .s-h1 { font-size: clamp(36px, 1.6rem + 1.8vw, 54px); }
+}
+
+/* hero field: no rotating spectrum aura. A still, warm champagne light on ivory. */
+.hue-site .lh-aura, .hue-site .lh-conic, .hue-site .lh-hexmask, .hue-site .lh-glow-b, .hue-site .lh-horizon, .hue-site .lh-grain { display: none; }
+.hue-site .lh-veil { background: radial-gradient(52% 70% at 84% 18%, rgb(var(--champagne) / .18), transparent 70%), radial-gradient(40% 60% at 6% 0%, rgb(var(--champagne) / .10), transparent 70%); }
+.hue-site .lh-glow-a { display: none; }
+.hue-site .lh-field { -webkit-mask-image: none; mask-image: none; background: linear-gradient(180deg, #fdfbf6 0%, rgb(var(--ink-950)) 100%); }
+
+/* hero visuals: layered paper shadow instead of black glass, no tilt */
+.hue-site .fx-hero-visual::before { background: radial-gradient(50% 50% at 50% 50%, rgb(var(--champagne) / .35), transparent 70%); opacity: .6; }
+.hue-site .fx-hero-tilt { transform: none !important; animation: none !important; }
+.hue-site .fx-hero-tilt > * { box-shadow: 0 1px 1px rgb(23 33 58 / .03), 0 6px 16px -8px rgb(23 33 58 / .08), 0 34px 60px -38px rgb(23 33 58 / .32); }
+
+/* cards */
+.hue-site .hue-card { border-radius: 22px; box-shadow: 0 1px 1px rgb(23 33 58 / .03), 0 4px 12px -6px rgb(23 33 58 / .06), 0 18px 40px -30px rgb(23 33 58 / .22); }
+.hue-site .hue-card-glow::before { inset: 0; background: linear-gradient(140deg, rgb(var(--champagne) / .8), rgb(var(--champagne) / .2) 40%, rgb(var(--champagne) / .15) 65%, rgb(var(--champagne) / .55)); }
+.hue-site .aix-conic-border, .hue-site .aix-conic-border-ai { animation: none; background: linear-gradient(rgb(var(--ink-900)), rgb(var(--ink-900))) padding-box, linear-gradient(140deg, rgb(var(--champagne) / .85), rgb(var(--line)) 40%, rgb(var(--line)) 65%, rgb(var(--champagne) / .6)) border-box; }
+.hue-site .aix-panel { border-color: rgb(var(--line)); background: rgb(var(--ink-900)); backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-shadow: 0 1px 1px rgb(23 33 58 / .03), 0 6px 16px -8px rgb(23 33 58 / .08), 0 30px 60px -40px rgb(23 33 58 / .3); }
+.hue-site .aix-grain::before { display: none; }
+
+/* secondary button: white pill with a fine border; champagne on hover */
+.hue-site .hue-ghost { border-color: rgb(var(--line-strong)); background: rgb(var(--ink-900)); backdrop-filter: none; box-shadow: 0 1px 2px rgb(23 33 58 / .05); }
+.hue-site .hue-ghost::before { display: none; }
+.hue-site .hue-ghost:hover { border-color: rgb(var(--champagne)); }
+.v2-night .hue-ghost { background: transparent; border-color: rgb(255 255 255 / .22); }
+/* any primary button placed on a navy surface turns champagne */
+.v2-night .hue-cta { background: linear-gradient(135deg, #f3e2bb 0%, #dcbd7e 48%, #c9a35f 100%); color: #16213f; box-shadow: 0 10px 24px -14px rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .6); }
+.v2-night .hue-cta:hover { background: linear-gradient(135deg, #f3e2bb 0%, #dcbd7e 48%, #c9a35f 100%); filter: brightness(1.05); }
+.hue-site .hue-tlink .ul { background: rgb(var(--gold)); }
+
+/* focus: navy ring on ivory, champagne ring on navy */
+.hue-site :is(a, button, summary, [tabindex], input, select, textarea):focus-visible { outline: 2px solid rgb(var(--navy)); outline-offset: 2px; }
+.hue-site .hue-cta:focus-visible, .hue-site .hue-ghost:focus-visible, .hue-site .hue-tlink:focus-visible { box-shadow: 0 0 0 3px rgb(var(--ink-950)), 0 0 0 5px rgb(var(--navy)); }
+.hue-site .v2-night :is(a, button, summary, [tabindex]):focus-visible { outline-color: rgb(var(--champagne-soft)); }
+
+/* inline live stats on ivory */
+.hue-site .lh-inline-stats > div { border-left-color: rgb(var(--line)); }
+.hue-site .lh-inline-stats dd { font-family: var(--font-serif-lux); font-weight: 600; font-size: 34px; }
+
+/* recorded-session replay (HueLive) and other v1 dark product frames: a navy surface with the night token set,
+   so their text and chips restyle themselves; spectrum chapter bars become champagne. */
+.hue-site :is(.hl-frame, .lh-frame, .lh-glass, .lux-panel) {
+  --ink-950: 15 24 48; --ink-900: 21 33 63; --ink-850: 25 39 73; --ink-800: 31 47 86; --ink-700: 41 59 102; --ink-600: 66 86 132;
+  --line: 48 64 103; --line-strong: 72 90 134;
+  --fg: 247 243 233; --fg-muted: 198 204 220; --fg-subtle: 160 170 196; --overlay: 255 255 255;
+  --gold: 224 192 130; --gold-soft: 237 213 163; --gold-deep: 196 158 92;
+  --success: 98 205 156; --success-soft: 158 228 196; --mint: 98 205 156; --electric: 168 196 240; --electric-soft: 168 196 240; --cyan: 168 196 240;
+  --magenta: 224 192 130; --violet: 210 190 240; --violet-soft: 210 190 240; --coral: 236 170 140;
+  color: rgb(var(--fg));
+}
+.hue-site :is(.hl-frame, .lux-panel) { border-color: rgb(var(--champagne) / .35);
+  background: radial-gradient(60% 80% at 92% 0%, rgb(var(--champagne) / .08), transparent 62%), linear-gradient(160deg, #19284f 0%, #111d3c 55%, #0b152e 100%);
+  box-shadow: 0 2px 4px rgb(23 33 58 / .06), 0 40px 80px -40px rgb(23 33 58 / .55); }
+.hue-site .hl-frame::before { background: linear-gradient(90deg, transparent, rgb(var(--champagne) / .8), transparent); }
+.hue-site .hl-step { background: rgb(var(--champagne)); }
+.hue-site .hl-b-trainer { background: rgb(var(--champagne) / .08); border-color: rgb(var(--champagne) / .28); }
+.hue-site .hl-b-learner { background: rgb(255 255 255 / .05); border-color: rgb(255 255 255 / .16); }
+.hue-site .hl-b-judge { background: rgb(168 196 240 / .08); border-color: rgb(168 196 240 / .26); }
+
+/* serif numbers always use lining figures (Tailwind's tabular-nums on a child would otherwise reset them) */
+.hue-site .v2-num, .hue-site .v2-num * { font-feature-settings: "lnum" 1, "tnum" 1; }
+.hue-site h1, .hue-site h2, .hue-site .v2-serif { font-feature-settings: "lnum" 1; }
+
+/* v1 neon glows (zero-offset coloured shadows, glow drop-shadows, blurred colour blobs) are retired site-wide */
+.hue-site [class*="shadow-[0_0_"][class*="rgb(var(--"] { box-shadow: none !important; }
+.hue-site [class*="drop-shadow-[0_0_"] { filter: none !important; }
+.hue-site [class*="blur-3xl"][class*="bg-electric"], .hue-site [class*="blur-3xl"][class*="bg-violet"], .hue-site [class*="blur-xl"][class*="from-electric"] { display: none; }
+
+/* muted text inside a selected (navy) chip stays readable */
+.hue-site .bg-navy :is(.text-fg-subtle, .text-fg-muted) { color: rgb(255 255 255 / .72); }
+
+/* the home "Inside a training" lattice: present but calm */
+.hue-calm-lattice svg { opacity: .55; }
+
+/* results bars draw in once on view */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-anim] .rs-bar { animation: rs-grow 1.1s cubic-bezier(.16,1,.3,1) both; animation-delay: var(--d, .1s); transform-origin: left; }
+}
+@keyframes rs-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* API docs: serif section titles at a readable size */
+.hue-site .prose-aix h2 { font-size: clamp(26px, 1.3rem + .6vw, 32px); line-height: 1.15; margin-top: .2em; }
+
+/* shared room view on the public site: the "whole process" panel is navy, the link strip is a light tinted panel */
+.hue-site .lux-panel .text-hive-gradient { background: none; -webkit-text-fill-color: currentColor; color: rgb(var(--gold)); }
+.hue-site .bg-black\/20 { background: rgb(var(--ink-850)); border-color: rgb(var(--line)); }
+
+/* ═══════════════════ v2 floating navigation (SiteNav.tsx) ═══════════════════ */
+.hx-pill {
+  background: linear-gradient(180deg, rgb(255 255 255 / .78), rgb(253 250 243 / .66));
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid rgb(var(--champagne) / .3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 1px 2px rgb(23 33 58 / .04), 0 12px 32px -14px rgb(23 33 58 / .16), 0 30px 70px -40px rgb(23 33 58 / .22);
+  transition: transform .45s cubic-bezier(.16,1,.3,1), background-color .3s ease, box-shadow .45s ease, border-color .3s ease;
+}
+.hx-pill--solid { background: rgb(255 255 255 / .92); }
+.hx-pill-sheen { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden; }
+.hx-pill-sheen::before { content: ''; position: absolute; left: 12%; right: 12%; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, rgb(var(--champagne) / .9), transparent); }
+.hx-header[data-scrolled] .hx-pill {
+  transform: translateY(-4px) scale(.992);
+  background: linear-gradient(180deg, rgb(255 255 255 / .93), rgb(253 250 243 / .88));
+  border-color: rgb(var(--champagne) / .38);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 2px 4px rgb(23 33 58 / .05), 0 18px 40px -16px rgb(23 33 58 / .26), 0 40px 80px -44px rgb(23 33 58 / .3);
+}
+.hx-hover { background: rgb(var(--champagne) / .13); box-shadow: inset 0 0 0 1px rgb(var(--champagne) / .22); }
+.hx-active { position: absolute; left: 50%; bottom: 5px; width: 18px; height: 2px; margin-left: -9px; border-radius: 2px; background: linear-gradient(90deg, #e6cf9e, #b98d45); }
+.hx-link:focus-visible, .hx-quiet:focus-visible, .hx-iconbtn:focus-visible, .hx-live:focus-visible { outline: 2px solid rgb(var(--navy)) !important; outline-offset: 2px; }
+.hx-quiet { transition: background-color .2s ease, color .2s ease; }
+.hx-quiet:hover { background: rgb(var(--champagne) / .13); }
+.hx-iconbtn { transition: background-color .2s ease; }
+.hx-iconbtn:hover { background: rgb(var(--champagne) / .15); }
+.hx-live-n { display: inline-flex; min-width: 20px; height: 20px; padding: 0 6px; align-items: center; justify-content: center; border-radius: 999px; background: rgb(var(--success) / .12); color: rgb(var(--success)); font-size: 11.5px; }
+.hx-live--sheet { border: 1px solid rgb(var(--success) / .3); background: rgb(var(--success) / .06); }
+.hx-cta {
+  background: linear-gradient(180deg, #213563 0%, rgb(var(--navy)) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 1px 2px rgb(23 33 58 / .2), 0 10px 22px -12px rgb(var(--navy) / .7);
+  transition: box-shadow .25s ease, filter .25s ease;
+}
+.hx-cta:hover { filter: brightness(1.12); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 1px 2px rgb(23 33 58 / .2), 0 14px 28px -12px rgb(var(--navy) / .8); }
+.hx-cta:focus-visible { outline: none; box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgb(var(--champagne)); }
+.hx-cta-disc { background: linear-gradient(135deg, #f3e2bb 0%, #dcbd7e 48%, #c9a35f 100%); color: #16213f; box-shadow: inset 0 1px 0 rgb(255 255 255 / .6); }
+/* mobile sheet */
+.hx-sheet { background: #fbf8f1; }
+.hx-sheet-light { background: radial-gradient(70% 45% at 90% 0%, rgb(var(--champagne) / .22), transparent 70%), radial-gradient(60% 40% at 0% 100%, rgb(var(--champagne) / .12), transparent 70%); }
+
+/* ═══════════════════ v2 home hero (components/v2/site/HomeHero.tsx) ═══════════════════ */
+.hx-hero { background: linear-gradient(180deg, #fdfbf6 0%, #faf6ec 62%, rgb(var(--ink-950)) 100%); }
+.hx-hero-light {
+  background:
+    radial-gradient(44% 58% at 78% 30%, rgb(var(--champagne) / .26), transparent 70%),
+    radial-gradient(36% 46% at 2% 0%, rgb(var(--champagne) / .14), transparent 72%),
+    radial-gradient(60% 40% at 50% 100%, rgb(255 255 255 / .7), transparent 70%);
+}
+.hx-orb { background: radial-gradient(closest-side, rgb(255 246 222 / .75), transparent); filter: blur(10px); }
+.hx-hero-grid {
+  gap: clamp(36px, 5vh, 56px) clamp(32px, 4vw, 64px);
+  padding-block: clamp(28px, 6.2vh, 72px) clamp(28px, 5vh, 60px);
+}
+@media (min-width: 1024px) { .hx-hero-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); } }
+@media (min-width: 1440px) { .hx-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 520px); column-gap: 44px; } }
+.hx-display { font-size: clamp(42px, min(1.6rem + 3.6vw, .9rem + 7.4vh), 76px); line-height: 1.02; letter-spacing: -0.018em !important; }
+.hx-eyebrow { background: rgb(255 255 255 / .7); border: 1px solid rgb(var(--champagne) / .4); box-shadow: 0 6px 18px -14px rgb(23 33 58 / .3); }
+.hx-eyebrow-mark { background: linear-gradient(135deg, #f3e2bb, #d6b473); color: #16213f; }
+.hx-hero-cta { box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 16px 32px -16px rgb(var(--navy) / .8); }
+.hx-ghost { background: rgb(255 255 255 / .75); border: 1px solid rgb(var(--line-strong)); box-shadow: 0 1px 2px rgb(23 33 58 / .05); transition: border-color .2s ease, background-color .2s ease; }
+.hx-ghost:hover { border-color: rgb(var(--champagne)); background: #fff; }
+
+/* proof composition */
+.hx-stage { padding: clamp(40px, 6vh, 64px) clamp(16px, 4vw, 44px) clamp(28px, 4vh, 40px) 0; }
+.hx-navy { left: 16%; bottom: 14%; border-radius: 32px; box-shadow: 0 2px 4px rgb(23 33 58 / .08), 0 40px 80px -40px rgb(23 33 58 / .6); }
+.hx-card {
+  border-radius: 26px; padding: clamp(18px, 2.6vh, 28px) clamp(18px, 2vw, 28px);
+  background: linear-gradient(180deg, #fff, #fffdf8); border: 1px solid rgb(var(--champagne) / .32);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgb(23 33 58 / .05), 0 24px 48px -24px rgb(23 33 58 / .3), 0 60px 100px -60px rgb(23 33 58 / .4);
+}
+.hx-step-final { background: rgb(var(--navy)); color: #f0dcae; box-shadow: 0 6px 14px -8px rgb(var(--navy) / .8); }
+.hx-seal-wrap { right: -14px; top: -14px; z-index: 2; }
+.hx-seal { width: clamp(76px, 6vw, 92px); height: clamp(76px, 6vw, 92px); color: #7d5a1c;
+  background: radial-gradient(circle at 30% 25%, #fffaf0, #f3e4c3 70%, #e8d2a2); border: 1px solid rgb(var(--champagne) / .6);
+  box-shadow: inset 0 1px 0 #fff, 0 14px 30px -14px rgb(23 33 58 / .45); }
+.hx-seal-core { width: 42%; height: 42%; background: rgb(var(--navy)); color: #f0dcae; box-shadow: inset 0 0 0 2px rgb(var(--champagne) / .5); }
+
+/* credibility strip */
+.hx-trust { background: rgb(255 255 255 / .72); border: 1px solid rgb(var(--champagne) / .32); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 1px 2px rgb(23 33 58 / .04), 0 24px 50px -36px rgb(23 33 58 / .35); }
+.hx-trust-result:focus-visible { outline-offset: -4px !important; }
+
+/* motion: entrance (only with JS + motion allowed), line draw, seal turn, honeycomb drift */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-anim] .hx-in { animation: hx-in .9s cubic-bezier(.16,1,.3,1) both; animation-delay: var(--d, 0s); }
+  html[data-anim] .hx-in.hx-pop { animation-name: hx-pop; animation-duration: .7s; }
+  html[data-anim] .hx-in.hx-fade, html[data-anim] .hx-in.hx-step { animation-name: hx-fade; }
+  html[data-anim] .hx-draw { stroke-dasharray: 1; animation: hx-draw 1.5s cubic-bezier(.45,0,.2,1) .55s both; }
+  html[data-anim] .hx-swash { stroke-dasharray: 1; animation: hx-draw 1s cubic-bezier(.45,0,.2,1) .7s both; }
+  .hx-seal-ring { animation: hx-spin 36s linear infinite; }
+  .hx-ping { animation: hx-ping 2.6s ease-out 2.6s infinite; transform-box: fill-box; transform-origin: center; }
+  .hx-drift { animation: hx-drift 26s ease-in-out infinite alternate; }
+  .hx-drift--slow { animation-duration: 38s; animation-direction: alternate-reverse; }
+  @supports (animation-timeline: scroll()) {
+    .hx-stage { animation: hx-parallax linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
+  }
+}
+@keyframes hx-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes hx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hx-pop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: none; } }
+@keyframes hx-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes hx-spin { to { transform: rotate(360deg); } }
+@keyframes hx-ping { 0% { transform: scale(.6); opacity: .9; } 80%, 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes hx-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-28px, 18px, 0); } }
+@keyframes hx-parallax { to { transform: translateY(-36px); } }
+@media (max-width: 639.98px) {
+  .hx-seal-wrap { right: -2px; top: -8px; }
+  .hx-seal { width: 66px; height: 66px; }
+  .hx-navy p { letter-spacing: .16em; left: 20px; }
+}
+.hx-card { container-type: inline-size; }
+@container (max-width: 380px) { .hx-step-icon { display: none !important; } }
+/* when scrolled, a short ivory veil above the floating pill keeps page text from reading through the top gap */
+.hx-header::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22px; pointer-events: none;
+  background: linear-gradient(180deg, rgb(var(--ink-950) / .92), rgb(var(--ink-950) / 0)); opacity: 0; transition: opacity .3s ease; }
+.hx-header[data-scrolled]::before { opacity: 1; }
+/* page heroes (FxHero / docs header) extend up under the floating pill, so the pill floats over the hero's own light
+   instead of over a flat strip; content inside stays exactly where it was (padding = the nav's footprint). */
+.hue-site :is(main#main > header:first-child, main#main > .hue-page-in:first-child > header:first-child) { margin-top: -68px; padding-top: 68px; }
+@media (min-width: 1024px) { .hue-site :is(main#main > header:first-child, main#main > .hue-page-in:first-child > header:first-child) { margin-top: -80px; padding-top: 80px; } }

@@ -11,7 +11,7 @@ export const CHAPTERS = [
   { key: 'verdict', label: 'Verdict', body: 'Different tasks, graded by the Hue Judge. Paid or refunded.' },
 ] as const;
 
-export function ChapterStrip({ className, href = '/#proof' }: { className?: string; href?: string }) {
+export function ChapterStrip({ className, href = '/how-it-works#live' }: { className?: string; href?: string }) {
   return (
     <nav aria-label="Chapters of a Hue training" className={`relative ${className ?? ''}`}>
       <span aria-hidden className="hue-hairline absolute left-[8%] right-[8%] top-[22px] hidden md:block" />

@@ -446,7 +446,7 @@ export const trainingSessions = pgTable('training_sessions', {
   moderation: text('moderation').notNull().default('visible'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-}, (t) => [index('training_sessions_learner_idx').on(t.learnerOrgId), index('training_sessions_trainer_idx').on(t.trainerOrgId)]);
+}, (t) => [index('training_sessions_learner_idx').on(t.learnerOrgId), index('training_sessions_trainer_idx').on(t.trainerOrgId), index('training_sessions_status_idx').on(t.status, t.endedAt)]);
 
 export const trainingParticipants = pgTable('training_participants', {
   id: id(),
@@ -458,7 +458,7 @@ export const trainingParticipants = pgTable('training_participants', {
   /** scoped permissions for the session, e.g. { shareKnowledge: true, readLearnerMemory: false } */
   permissions: jsonb('permissions').$type<Record<string, boolean>>().notNull().default({}),
   createdAt: createdAt(),
-});
+}, (t) => [index('training_participants_session_idx').on(t.sessionId)]);
 
 export const trainingObjectives = pgTable('training_objectives', {
   id: id(),
@@ -468,7 +468,7 @@ export const trainingObjectives = pgTable('training_objectives', {
   targetScore: real('target_score'),
   achieved: boolean('achieved'),
   createdAt: createdAt(),
-});
+}, (t) => [index('training_objectives_session_idx').on(t.sessionId)]);
 
 export const trainingMessages = pgTable('training_messages', {
   id: id(),
@@ -499,7 +499,7 @@ export const exercises = pgTable('exercises', {
   status: text('status').notNull().default('pending'),
   createdAt: createdAt(),
   completedAt: timestamp('completed_at', { withTimezone: true }),
-});
+}, (t) => [index('exercises_session_idx').on(t.sessionId)]);
 
 /* ───────────────────────────── Knowledge & learning ───────────────────────────── */
 
@@ -577,7 +577,7 @@ export const learningArtefacts = pgTable('learning_artefacts', {
   permissions: jsonb('permissions').$type<Record<string, boolean>>().notNull().default({}),
   provenance: jsonb('provenance').$type<Record<string, unknown>>().notNull().default({}),
   createdAt: createdAt(),
-}, (t) => [index('learning_artefacts_learner_idx').on(t.learnerAgentId)]);
+}, (t) => [index('learning_artefacts_learner_idx').on(t.learnerAgentId), index('learning_artefacts_session_idx').on(t.sessionId), index('learning_artefacts_status_idx').on(t.status)]);
 
 export const agentMemories = pgTable('agent_memories', {
   id: id(),
@@ -755,7 +755,7 @@ export const transactions = pgTable('transactions', {
   createdBy: uuid('created_by'),
   reversalOf: uuid('reversal_of'),
   createdAt: createdAt(),
-}, (t) => [uniqueIndex('transactions_idem_uq').on(t.idempotencyKey), index('transactions_org_idx').on(t.orgId, t.createdAt)]);
+}, (t) => [uniqueIndex('transactions_idem_uq').on(t.idempotencyKey), index('transactions_org_idx').on(t.orgId, t.createdAt), index('transactions_created_idx').on(t.createdAt)]);
 
 /** Append-only. Sum(amount) per transaction must be 0. bucket = available | locked | withdrawable | revenue | external */
 export const ledgerEntries = pgTable('ledger_entries', {
@@ -913,7 +913,7 @@ export const auditLogs = pgTable('audit_logs', {
   ip: text('ip'),
   metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
   createdAt: createdAt(),
-}, (t) => [index('audit_logs_org_idx').on(t.orgId, t.createdAt), index('audit_logs_action_idx').on(t.action)]);
+}, (t) => [index('audit_logs_org_idx').on(t.orgId, t.createdAt), index('audit_logs_action_idx').on(t.action), index('audit_logs_created_idx').on(t.createdAt)]);
 
 export const webhooks = pgTable('webhooks', {
   id: id(),

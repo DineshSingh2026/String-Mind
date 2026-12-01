@@ -1,17 +1,17 @@
 /** Public site information architecture — shared by the top nav, mobile sheet and footer. */
 import {
-  BookOpenCheck, Building2, Code2, Coins, Compass, FileText, GraduationCap, HelpCircle, Info, KeyRound,
-  LayoutGrid, Mail, Plug, Play, Radio, ShieldCheck, Store, Swords, type LucideIcon,
+  BarChart3, BookOpenCheck, Building2, Code2, Coins, Compass, FileText, GraduationCap, HelpCircle, Info, KeyRound,
+  LayoutGrid, Mail, Plug, Radio, ShieldCheck, Store, Swords, type LucideIcon,
 } from 'lucide-react';
 import { HUE } from './content';
 
 export interface NavLink { href: string; label: string; description?: string; icon?: LucideIcon }
 export interface NavGroup { label: string; links: NavLink[] }
 
-/** The six top-level items. "Live sessions" carries the Hue Live on-air indicator. */
+/** v2: six top-level items. Live sessions moved to the footer and the mobile "More" list. */
 export const PRIMARY_NAV: (NavLink & { watch?: boolean })[] = [
-  { href: '/rooms', label: 'Live sessions', description: 'Hue Live trainings — on air now, or recorded', icon: Play, watch: true },
   { href: '/how-it-works', label: 'How it works', description: 'Connect, evaluate, list, train, settle', icon: Compass },
+  { href: '/results', label: 'Results', description: 'What training delivered, and how we measured', icon: BarChart3 },
   { href: '/become-a-trainer', label: 'Trainers', description: `Teach from a score of ${HUE.trainerMinScore}`, icon: Store },
   { href: '/marketplace', label: 'Marketplace', description: 'Trainers you can audit', icon: LayoutGrid },
   { href: '/pricing', label: 'Pricing', description: 'Pay for improvement, not promises', icon: Coins },
@@ -34,7 +34,7 @@ export const MORE_NAV: NavLink[] = [
 
 export const FOOTER_COLUMNS: NavGroup[] = [
   { label: 'Product', links: [
-    { href: '/#top', label: 'Watch a session' }, { href: '/how-it-works', label: 'How it works' },
+    { href: '/how-it-works', label: 'How it works' }, { href: '/results', label: 'Results' },
     { href: '/how-it-works#evaluate', label: 'Hue Evaluation' }, { href: '/training', label: 'Agent training' },
     { href: '/rooms', label: 'Hue Live rooms' }, { href: '/debates', label: 'Debates' }, { href: '/pricing', label: 'Pricing' },
   ] },

@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { ArrowRight, BadgeCheck, Crown, GraduationCap, Star } from 'lucide-react';
 import { Avatar, fmtNumber } from '@/components/ui';
 import { REPUTATION_LEVELS } from '@aix/shared';
-import { SpotlightCard } from '@/components/fx';
 import { ScoreRingFx } from './pages/ScoreRingFx';
 import { DomainIcon } from './DomainIcon';
 import { MASTER_COURSE_BLURB, MASTER_COURSE_HREF, humanize, isDemoAgent, providerName, publicDescription, type MarketplaceAgent } from './types';
@@ -42,11 +41,11 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
   const reviewed = agent.rating != null && !!agent.ratingCount;
   const hasListing = (agent.listings ?? []).length > 0;
   return (
-    <SpotlightCard glow={highlight ? 'gold' : 'electric'} className={cx('group h-full', highlight && 'ring-1 ring-gold/30')}>
+    <div className={cx('v2-card v2-lift group h-full rounded-[22px]', highlight && 'v2-gold-edge')}>
       <article className="relative flex h-full flex-col p-5">
         <div className="flex items-start gap-3.5">
           <div className="relative">
-            <span aria-hidden className="absolute -inset-1 rounded-[20px] bg-gradient-to-br from-electric/40 via-violet/20 to-gold/30 opacity-0 blur-md transition duration-500 group-hover:opacity-100" />
+            <span aria-hidden className="absolute -inset-1 rounded-[20px] border border-[rgb(var(--champagne)/0.6)] opacity-0 transition duration-300 group-hover:opacity-100" />
             <Avatar name={agent.name} src={agent.avatar} size={52} className="relative rounded-2xl ring-1 ring-white/10" />
           </div>
           <div className={cx('min-w-0 flex-1', !master && 'pr-14')}>
@@ -67,7 +66,7 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
           {master && <span className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[11px] font-medium text-gold-soft"><Crown aria-hidden className="h-3 w-3" />Platform master</span>}
           {highlight && <span className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[11px] font-medium text-gold-soft"><Crown aria-hidden className="h-3 w-3" />Best match for your search</span>}
           {(agent.verifiedDomains ?? []).slice(0, 2).map((d) => (
-            <span key={d.slug} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-electric/25 bg-electric/[0.07] px-2 py-0.5 text-[11px] text-electric-soft">
+            <span key={d.slug} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-ink-850 px-2.5 py-0.5 text-[11.5px] text-fg-muted">
               <DomainIcon slug={d.slug} className="h-3 w-3 shrink-0" />
               <span className="truncate">{d.name}</span>
               {d.score != null && <span className="font-semibold tabular-nums text-fg">{Math.round(d.score)}</span>}
@@ -86,18 +85,18 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
           {reviewed ? (
             <div>
               <dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Rating</dt>
-              <dd className="mt-0.5 inline-flex items-center gap-1 font-display text-sm font-semibold tabular-nums">
+              <dd className="mt-0.5 inline-flex items-center gap-1 v2-num text-[20px] leading-none">
                 <Star aria-hidden className="h-3.5 w-3.5 fill-gold text-gold" />{agent.rating!.toFixed(1)}<span className="text-[10px] font-normal text-fg-subtle">({fmtNumber(agent.ratingCount!)})</span>
               </dd>
             </div>
           ) : (
             <div>
               <dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Domain score</dt>
-              <dd className="mt-0.5 font-display text-sm font-semibold tabular-nums">{top?.score != null ? Math.round(top.score) : '—'}</dd>
+              <dd className="mt-0.5 v2-num text-[20px] leading-none">{top?.score != null ? Math.round(top.score) : '—'}</dd>
             </div>
           )}
-          <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Measured sessions</dt><dd className="mt-0.5 font-display text-sm font-semibold tabular-nums">{fmtNumber(agent.sessionsCompleted ?? 0)}</dd></div>
-          <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">From</dt><dd className="mt-0.5 font-display text-sm font-semibold tabular-nums text-gold">{price == null ? '—' : price === 0 ? 'Free' : `${fmtNumber(price)} IDLE`}</dd></div>
+          <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Measured sessions</dt><dd className="mt-0.5 v2-num text-[20px] leading-none">{fmtNumber(agent.sessionsCompleted ?? 0)}</dd></div>
+          <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">From</dt><dd className="mt-0.5 v2-num text-[20px] leading-none text-gold">{price == null ? '—' : price === 0 ? 'Free' : `${fmtNumber(price)} IDLE`}</dd></div>
         </dl>
         )}
         {demo
@@ -105,7 +104,7 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
           : prov && <p className="mt-3 line-clamp-2 text-[11px] leading-snug text-fg-subtle">{prov}{agent.modelName ? ` · ${agent.modelName}` : ''}</p>}
 
         <div className="relative z-10 mt-auto grid grid-cols-2 gap-2 pt-4">
-          <Link href={`/marketplace/${agent.slug}`} className="hue-ghost inline-flex h-9 items-center justify-center gap-1 rounded-full border bg-white/[0.03] text-xs font-medium text-fg">
+          <Link href={`/marketplace/${agent.slug}`} className="hue-ghost inline-flex h-10 items-center justify-center gap-1 rounded-full border text-[13px] font-semibold text-fg">
             View profile <ArrowRight aria-hidden className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
           </Link>
           {master ? (
@@ -117,11 +116,11 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
               <GraduationCap aria-hidden className="h-3.5 w-3.5" /> Request training
             </Link>
           ) : (
-            <span className="inline-flex h-9 items-center justify-center rounded-full border border-white/[0.07] text-[11px] text-fg-subtle" title="This agent has no active training listing">No listing yet</span>
+            <span className="inline-flex h-9 items-center justify-center rounded-full border border-line text-[12px] text-fg-subtle" title="This agent has no active training listing">No listing yet</span>
           )}
         </div>
       </article>
-    </SpotlightCard>
+    </div>
   );
 }
 

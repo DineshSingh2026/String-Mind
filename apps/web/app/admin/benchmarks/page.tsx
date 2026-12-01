@@ -6,12 +6,13 @@
 import { useState } from 'react';
 import { CheckCircle2, Database, FlaskConical, ListChecks, ShieldQuestion } from 'lucide-react';
 import {
-  Button, DataTable, Drawer, Field, Input, Panel, ScoreBar, Textarea, useToast,
+  Button, DataTable, Drawer, Field, Input, ScoreBar, Textarea, useToast,
 } from '@/components/ui';
+import { AdminPanel as Panel } from '@/components/admin/lux';
 import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
-import { AdminTable, JsonBlock, Primary, Section, Status, When, humanize, useAdminMutation, useRevalidate, type Row } from '@/components/admin/ui';
+import { AdminTable, JsonBlock, MobileRow, Primary, Section, Status, When, humanize, useAdminMutation, useRevalidate, type Row } from '@/components/admin/ui';
 import { useCommandCenter } from '@/components/admin/data';
 
 type Tab = 'datasets' | 'review';
@@ -27,20 +28,21 @@ export default function BenchmarksPage() {
   const reviewedQ = list.reduce((s, d) => s + (d.humanReviewedCount ?? 0), 0);
 
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<FlaskConical />} tone="violet" eyebrow="Evaluation" title="Benchmarks" description="Held-out datasets with admin-only ground truth, question review flags and the human-review queue for low-confidence automatic grades." />
-      <AdminKpiGrid cols={4}>
-        <AdminKpi label="Datasets" value={sets.data ? list.length : null} icon={<Database className="h-4 w-4" />} tone="electric" loading={sets.isLoading} exact hint={sets.data ? `${list.filter((d) => d.visibility === 'held_out').length} held out` : undefined} />
-        <AdminKpi label="Questions" value={sets.data ? totalQ : null} icon={<ListChecks className="h-4 w-4" />} tone="gold" loading={sets.isLoading} exact />
-        <AdminKpi label="Human-reviewed" value={sets.data && totalQ ? Math.round((reviewedQ / totalQ) * 100) : null} unit="%" icon={<CheckCircle2 className="h-4 w-4" />} tone="success" loading={sets.isLoading} hint={sets.data ? `${reviewedQ} of ${totalQ}` : undefined} />
-        <AdminKpi label="Awaiting human review" value={review ?? null} icon={<ShieldQuestion className="h-4 w-4" />} tone={review ? 'warning' : 'success'} loading={review == null} exact />
+    <div className="adm-stack">
+      <AdminHeader eyebrow="Evaluation" title="Benchmarks" description="Held-out datasets with ground truth only admins can see, question review flags, and the queue of automatic grades that need a human decision." />
+      <AdminKpiGrid>
+        <AdminKpi label="Datasets" value={sets.data ? list.length : null} icon={<Database />} loading={sets.isLoading} exact hint={sets.data ? `${list.filter((d) => d.visibility === 'held_out').length} held out from agents and trainers` : undefined} />
+        <AdminKpi label="Questions" value={sets.data ? totalQ : null} icon={<ListChecks />} loading={sets.isLoading} exact hint="Across every dataset" />
+        <AdminKpi label="Reviewed by a person" value={sets.data && totalQ ? Math.round((reviewedQ / totalQ) * 100) : null} unit="%" icon={<CheckCircle2 />} tone="success" loading={sets.isLoading} hint={sets.data ? `${reviewedQ} of ${totalQ} questions` : undefined} />
+        <AdminKpi label="Awaiting human review" value={review ?? null} icon={<ShieldQuestion />} tone={review ? 'danger' : 'success'} loading={review == null} exact hint={review ? 'Open the review queue below' : 'Nothing waiting'} />
       </AdminKpiGrid>
-      <SegmentedControl ariaLabel="View" value={tab} onChange={setTab} options={[{ value: 'datasets', label: 'Datasets & questions' }, { value: 'review', label: 'Human-review queue', count: review || undefined, dot: review ? 'warning' : undefined }]} />
+      <SegmentedControl ariaLabel="View" className="adm-scroll-x max-w-full" value={tab} onChange={setTab} options={[{ value: 'datasets', label: 'Datasets & questions' }, { value: 'review', label: 'Human-review queue', count: review || undefined, dot: review ? 'warning' : undefined }]} />
 
       {tab === 'datasets' && (
-        <Panel title="Datasets" icon={<Database className="h-4 w-4" />} iconTone="electric" padded={false}>
-          <div className="p-2 sm:p-3">
-            <DataTable<Row> rows={list} loading={sets.isLoading} rowKey={(d) => d.id} onRowClick={setDs} cardsBelow="lg" empty={<p className="py-8 text-center text-sm text-fg-subtle">No benchmark datasets.</p>}
+        <Panel title="Datasets" subtitle="Select a dataset to see its questions and ground truth" padded={false}>
+          <div className="adm-dt">
+            <DataTable<Row> rows={list} loading={sets.isLoading} rowKey={(d) => d.id} onRowClick={setDs} cardsBelow="lg"
+              renderCard={(d) => <MobileRow title={d.name} right={<span className="font-semibold">{d.questionCount ?? '—'} Q</span>} meta={`${d.visibility === 'held_out' ? 'Held out' : 'Practice'} · ${d.humanReviewedCount ?? 0}/${d.questionCount ?? 0} reviewed · ${d.version}`} />} empty={<p className="py-8 text-center text-sm text-fg-subtle">No benchmark datasets.</p>}
               columns={[
                 { key: 'n', header: 'Dataset', primary: true, cell: (d) => <Primary title={d.name} sub={`${d.domainName} · ${d.version}`} /> },
                 { key: 'v', header: 'Visibility', cell: (d) => <Status value={d.visibility} tone={d.visibility === 'held_out' ? 'violet' : 'electric'} /> },
@@ -57,7 +59,7 @@ export default function BenchmarksPage() {
           columns={[
             { key: 'a', header: 'Agent', primary: true, cell: (r) => <Primary title={r.agent?.name} sub={r.domainSlug} /> },
             { key: 'q', header: 'Question', cell: (r) => <p className="line-clamp-2 max-w-md text-xs text-fg-muted">{r.question?.prompt}</p> },
-            { key: 's', header: 'Auto score', align: 'right', cell: (r) => <div className="text-right"><span className="t-num">{r.score != null ? Number(r.score).toFixed(0) : '—'}</span>{r.failureCategory && <p className="text-[11px] text-warning">{humanize(r.failureCategory)}</p>}</div> },
+            { key: 's', header: 'Auto score', align: 'right', cell: (r) => <div className="text-right"><span className="font-semibold tabular-nums">{r.score != null ? Number(r.score).toFixed(0) : '—'}</span>{r.failureCategory && <p className="text-[12px] text-[rgb(118_68_4)]">{humanize(r.failureCategory)}</p>}</div> },
             { key: 'w', header: 'Graded', align: 'right', hideBelow: 'lg', cell: (r) => <When at={r.createdAt} /> },
           ]} />
       )}

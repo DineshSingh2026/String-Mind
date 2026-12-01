@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { ArrowLeftRight, Hash, Layers } from 'lucide-react';
 import {
-  BarRows, Drawer, Panel, Skeleton, cn,
+  BarRows, Drawer, Skeleton, cn,
 } from '@/components/ui';
+import { AdminPanel as Panel } from '@/components/admin/lux';
 import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi } from '@/components/admin/deck';
 import { useApi } from '@/lib/api';
@@ -43,15 +44,15 @@ export default function TransactionsPage() {
   const params = new URLSearchParams({ ...(type ? { type } : {}), ...(status ? { status } : {}), ...(q ? { q } : {}) });
 
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<ArrowLeftRight />} tone="gold" eyebrow="Money" title="Transactions" description="Every posted movement of IDLE. The ledger is append-only: corrections are reversals, never edits." />
-      <div className="grid items-start gap-2.5 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-1">
-          <AdminKpi label="Posted" value={total ?? null} icon={<Hash className="h-4 w-4" />} tone="electric" loading={!types} exact hint="Transactions, all time" />
-          <AdminKpi label="Volume" value={volume != null ? volume : null} exact unit="IDLE" icon={<ArrowLeftRight className="h-4 w-4" />} tone="gold" loading={!types} hint="Excl. welcome bonuses" />
+    <div className="adm-stack">
+      <AdminHeader eyebrow="Money" title="Transactions" description="Every posted movement of IDLE. The ledger is append-only: corrections are reversals, never edits. Select a row for its references." />
+      <div className="adm-grid-gap grid items-stretch lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <div className="adm-grid-gap grid grid-cols-2 lg:grid-cols-1">
+          <AdminKpi label="Transactions posted" value={total ?? null} icon={<Hash />} loading={!types} exact hint="All time" />
+          <AdminKpi label="IDLE moved" value={volume != null ? volume : null} exact unit="IDLE" icon={<ArrowLeftRight />} loading={!types} hint="All time · welcome bonuses not counted" />
         </div>
-        <Panel title="By type" subtitle="Count and IDLE moved, all time" icon={<Layers className="h-4 w-4" />} iconTone="violet">
-          {!types ? <Skeleton className="h-28" /> : <BarRows empty="No transactions yet" items={top.map((t) => ({ key: t.type, label: cap(t.type), value: t.count, hint: fmtIdle(t.total), tone: 'violet' as const }))} />}
+        <Panel title="By type" subtitle="The five most common types · count, with the IDLE they moved">
+          {!types ? <Skeleton className="h-28" /> : <BarRows empty="No transactions yet" items={top.map((t) => ({ key: t.type, label: cap(t.type), value: t.count, hint: fmtIdle(t.total), tone: 'electric' as const }))} />}
         </Panel>
       </div>
 
@@ -76,7 +77,7 @@ export default function TransactionsPage() {
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? cap(open.type) : undefined} description={open?.description}>
         {open && (
           <div className="space-y-5">
-            <p className="t-num text-3xl"><Amount t={open} /></p>
+            <p className="v2-num text-[34px] leading-none"><Amount t={open} /></p>
             <DetailList items={[
               ['Status', <Status key="s" value={open.status} />], ['Organisation', open.orgName ?? 'Platform'],
               ['Reference', open.referenceType ? <span key="r">{humanize(open.referenceType)} <IdCode id={open.referenceId} /></span> : null],

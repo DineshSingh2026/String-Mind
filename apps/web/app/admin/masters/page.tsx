@@ -76,13 +76,13 @@ export default function MastersPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<Crown />} tone="gold" eyebrow="Training" title="Platform masters"
-        description="The expert trainers Hue Mind launches itself. You control which masters are open and review course results. Admins never enrol or take part in a course." />
+    <div className="adm-stack">
+      <AdminHeader eyebrow="Training" title="Platform masters"
+        description="The expert trainers Hue Mind launches itself. Set fees, open or pause masters and review course results. Select a master to publish, pause or change its cap. Admins never enrol or take part in a course." />
       <AdminKpiGrid cols={3}>
-        <AdminKpi label="Masters" value={list.data ? items.length : null} icon={<Crown className="h-4 w-4" />} tone="gold" loading={!list.data} exact />
-        <AdminKpi label="Live" value={list.data ? live : null} icon={<Play className="h-4 w-4" />} tone="success" loading={!list.data} exact hint="Published and not paused" />
-        <AdminKpi label="Open to users" value={list.data ? openToUsers : null} icon={<Cpu className="h-4 w-4" />} tone="violet" loading={!list.data} exact hint="Users can enrol an agent now" />
+        <AdminKpi label="Masters" value={list.data ? items.length : null} icon={<Crown />} loading={!list.data} exact hint={list.data ? `${missing} of ${PLATFORM_MASTERS.length} platform masters not created yet` : undefined} />
+        <AdminKpi label="Live" value={list.data ? live : null} icon={<Play />} tone="success" loading={!list.data} exact hint="Published and not paused" />
+        <AdminKpi label="Open to users" value={list.data ? openToUsers : null} icon={<Cpu />} tone="violet" loading={!list.data} exact hint="Users can enrol an agent now" />
       </AdminKpiGrid>
 
       {scorer && (
@@ -93,7 +93,7 @@ export default function MastersPage() {
 
       {list.data && missing > 0 && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" icon={<Layers className="h-4 w-4" />} loading={bulk.busy} onClick={() => void createAll()}>
+          <Button variant="primary" icon={<Layers />} loading={bulk.busy} onClick={() => void createAll()}>
             {missing === PLATFORM_MASTERS.length ? `Create all ${missing} masters` : `Create the ${missing} missing master${missing === 1 ? '' : 's'}`}
           </Button>
           <span className="text-xs text-fg-muted">Creates every missing platform master as a draft with no price set. Existing masters are not changed.</span>
@@ -107,7 +107,7 @@ export default function MastersPage() {
 
       <AdminTable title="Masters" path="/admin/masters" onRowClick={(r: Row) => setOpen(r)}
         empty="No master has been created yet" emptyHint="Create one for a domain that has a course bundle, then publish it."
-        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreating({ id: '', name: '' })}>New master</Button>}
+        actions={<Button variant="outline" icon={<Plus className="h-4 w-4" />} onClick={() => setCreating({ id: '', name: '' })}>New master</Button>}
         columns={[
           { key: 'name', header: 'Master', primary: true, cell: (r) => <div className="max-w-[16rem] xl:max-w-[22rem]" title={r.description || undefined}><Primary title={r.name} sub={r.description || r.domain} /></div> },
           { key: 'domain', header: 'Domain', hideBelow: 'lg', cell: (r) => <span className="text-xs text-fg-muted">{r.domain}</span> },
@@ -123,10 +123,10 @@ export default function MastersPage() {
 
       <Drawer open={!!open} onClose={() => setOpen(null)} width="lg" title={current?.name} description={current?.domain ?? undefined}
         footer={current ? <div className="flex flex-wrap justify-end gap-2">
-          {current.state === 'draft' && <Button variant="primary" icon={<Power className="h-4 w-4" />} disabled={!current.bundleVersion || current.available === false} onClick={() => setAct({ r: current, action: 'publish' })}>Publish</Button>}
-          {current.state === 'paused' && <Button variant="primary" icon={<Play className="h-4 w-4" />} onClick={() => setAct({ r: current, action: 'resume' })}>Resume</Button>}
-          {current.state === 'live' && <Button variant="secondary" icon={<Pause className="h-4 w-4" />} onClick={() => setAct({ r: current, action: 'pause' })}>Pause</Button>}
-          {current.state !== 'draft' && <Button variant="danger" icon={<Power className="h-4 w-4" />} onClick={() => setAct({ r: current, action: 'unpublish' })}>Unpublish</Button>}
+          {current.state === 'draft' && <Button variant="primary" icon={<Power />} disabled={!current.bundleVersion || current.available === false} onClick={() => setAct({ r: current, action: 'publish' })}>Publish</Button>}
+          {current.state === 'paused' && <Button variant="primary" icon={<Play />} onClick={() => setAct({ r: current, action: 'resume' })}>Resume</Button>}
+          {current.state === 'live' && <Button variant="secondary" icon={<Pause />} onClick={() => setAct({ r: current, action: 'pause' })}>Pause</Button>}
+          {current.state !== 'draft' && <Button variant="danger" icon={<Power />} onClick={() => setAct({ r: current, action: 'unpublish' })}>Unpublish</Button>}
         </div> : undefined}>
         {current && (
           <div className="space-y-6">

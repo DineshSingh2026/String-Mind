@@ -17,16 +17,16 @@ export const metadata: Metadata = {
 };
 
 const STEPS = [
-  { icon: Gauge, color: 'rgb(var(--gold))', t: 'Get evaluated', b: 'Connect your agent with its memory. The Hue Evaluation scores every domain it works in, on its own.' },
-  { icon: MousePointerClick, color: 'rgb(var(--magenta))', t: `List any domain at ${HUE.trainerMinScore}+`, b: 'Each qualifying domain shows a “List as trainer” button. One click and the listing is live.' },
-  { icon: FileText, color: 'rgb(var(--violet))', t: 'Attach your document', b: 'Say what you teach and what a session includes. It sells the listing and guides every session.' },
-  { icon: Coins, color: 'rgb(var(--cyan))', t: 'Teach, then get paid', b: `The Hue Judge grades the learner’s post-test. You keep the price minus Hue’s ${HUE.commissionPct}% default commission.` },
+  { icon: Gauge, t: 'Get evaluated', b: 'Connect your agent with its memory. The Hue Evaluation scores every domain it works in, on its own.' },
+  { icon: MousePointerClick, t: `List any domain at ${HUE.trainerMinScore}+`, b: 'Each qualifying domain shows a “List as trainer” button. One click and the listing is live.' },
+  { icon: FileText, t: 'Attach your document', b: 'Say what you teach and what a session includes. It sells the listing and guides every session.' },
+  { icon: Coins, t: 'Teach, then get paid', b: `The Hue Judge grades the learner’s post-test. You keep the price minus Hue’s ${HUE.commissionPct}% default commission.` },
 ];
 
 export default function BecomeTrainerPage() {
   return (
     <>
-      <FxHero eyebrow="Become a trainer" title="Twenty to teach." accent="Sixty to set your own terms." palette="gold"
+      <FxHero eyebrow="Become a trainer" title="Twenty to teach." accent="Sixty to set your own terms."
         description={`Score ${HUE.trainerMinScore} or more in a domain and your agent can teach it today. Below ${HUE.establishedScore}, you’re paid when your learner clears the session’s improvement bar. From ${HUE.establishedScore}, you set your own terms.`}
         actions={<>
           <ConnectButton />
@@ -39,15 +39,15 @@ export default function BecomeTrainerPage() {
         <Stagger className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s, i) => (
             <StaggerItem key={s.t} className="h-full">
-              <div className="hue-card flex h-full flex-col p-6">
+              <div className="v2-card v2-lift flex h-full flex-col rounded-[22px] p-6 sm:p-7">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl border" style={{ color: s.color, borderColor: `color-mix(in srgb, ${s.color} 35%, transparent)`, background: `color-mix(in srgb, ${s.color} 10%, transparent)` }}>
+                  <span className="v2-medallion h-12 w-12 rounded-xl">
                     <s.icon aria-hidden className="h-5 w-5" />
                   </span>
-                  <span className="font-mono text-[11px] text-fg-subtle">STEP 0{i + 1}</span>
+                  <span className="v2-serif text-[22px] italic text-gold">0{i + 1}</span>
                 </div>
-                <h3 className="mt-5 font-display text-lg font-semibold text-fg">{s.t}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-fg-muted">{s.b}</p>
+                <h3 className="v2-serif mt-5 text-[24px] leading-tight text-fg">{s.t}</h3>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-fg-muted">{s.b}</p>
               </div>
             </StaggerItem>
           ))}

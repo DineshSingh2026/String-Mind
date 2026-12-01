@@ -1,14 +1,15 @@
 /** Brand spectrum sampling (mirrors the --gold … --mint tokens in globals.css) and flat-top hexagon geometry. */
 import { DOMAINS } from '@aix/shared';
 
+/* v2: the public site's data colours are a calm champagne → navy → sage ramp (the full spectrum stays in the logo) */
 const STOPS: [number, number, number][] = [
-  [255, 181, 71],  // --gold (honey)
-  [255, 107, 107], // --coral
-  [255, 79, 163],  // --magenta
-  [155, 107, 255], // --violet
-  [76, 141, 255],  // --electric (blue)
-  [46, 211, 230],  // --cyan
-  [75, 227, 155],  // --mint
+  [201, 167, 105], // champagne
+  [176, 128, 62],  // bronze
+  [150, 98, 58],   // cognac
+  [106, 96, 140],  // dusk
+  [62, 88, 148],   // sapphire
+  [52, 112, 128],  // deep teal
+  [70, 128, 98],   // sage
 ];
 
 /** Colour at position 0..1 along the spectrum, as "r g b" (for rgb(… / a)). */

@@ -16,7 +16,7 @@ import type { HueTone } from '@/components/ui/tokens';
 import { LogoMark } from '@/components/brand/Logo';
 import { SessionProvider, useSession } from '@/lib/session';
 import { api, useApi } from '@/lib/api';
-import { AmbientBackground, useSpotlightDelegation } from './ambient';
+import { useSpotlightDelegation } from './ambient';
 import { CommandPalette, useCommandPaletteHotkey, type PaletteContext } from './CommandPalette';
 import { DashboardShell, type ShellNavGroup } from './DashboardShell';
 import { ClockChip, SearchButton, SearchTrigger, UserMenu } from './topbar';
@@ -24,41 +24,41 @@ import './app-motion.css';
 import '../admin/admin.css';
 
 export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
-  { label: 'Command', items: [
-    { href: '/admin', label: 'Command centre', icon: LayoutDashboard, exact: true },
+  { label: 'Home', icon: LayoutDashboard, items: [
+    { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
     { href: '/admin/live', label: 'Live ops', icon: Radio },
   ] },
-  { label: 'People', items: [
+  { label: 'People', icon: Users, items: [
     { href: '/admin/users', label: 'Users', icon: Users },
     { href: '/admin/agents', label: 'Agents', icon: Bot },
   ] },
-  { label: 'Evaluation', items: [
+  { label: 'Evaluation', icon: Gauge, items: [
     { href: '/admin/evaluations', label: 'Hue Evaluation runs', icon: Gauge },
     { href: '/admin/question-bank', label: 'Question bank', icon: LibraryBig },
     { href: '/admin/hive-judge', label: 'Hue Judge', icon: Scale },
     { href: '/admin/benchmarks', label: 'Benchmarks', icon: FlaskConical },
   ] },
-  { label: 'Training', items: [
+  { label: 'Training', icon: GraduationCap, items: [
     { href: '/admin/masters', label: 'Platform masters', icon: Crown },
     { href: '/admin/trainers', label: 'Trainers & listings', icon: Store },
     { href: '/admin/training', label: 'Sessions & outcomes', icon: GraduationCap },
     { href: '/admin/training-documents', label: 'Training documents', icon: FileText },
     { href: '/admin/hive', label: 'Hue learning', icon: Sparkles },
   ] },
-  { label: 'Money', items: [
+  { label: 'Money', icon: Landmark, items: [
     { href: '/admin/finance', label: 'Economy', icon: Landmark },
     { href: '/admin/transactions', label: 'Transactions', icon: ArrowLeftRight },
     { href: '/admin/treasury', label: 'Treasury', icon: Wallet },
     { href: '/admin/commissions', label: 'Commissions', icon: Percent },
     { href: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
   ] },
-  { label: 'Trust', items: [
+  { label: 'Trust & safety', icon: ShieldAlert, items: [
     { href: '/admin/moderation', label: 'Moderation', icon: ShieldAlert },
     { href: '/admin/disputes', label: 'Disputes', icon: Gavel },
     { href: '/admin/fraud', label: 'Fraud', icon: Siren },
     { href: '/admin/security', label: 'Security', icon: Lock },
   ] },
-  { label: 'System', items: [
+  { label: 'System', icon: Cog, items: [
     { href: '/admin/health', label: 'Health', icon: HeartPulse },
     { href: '/admin/jobs', label: 'Jobs', icon: Cog },
     { href: '/admin/providers', label: 'Providers', icon: Plug },
@@ -69,7 +69,7 @@ export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
 
 /** Phone bottom tabs (spec J): the five places an operator checks from a phone. Everything else is in the drawer. */
 const ADMIN_MOBILE_TABS = [
-  { href: '/admin', label: 'Command centre', short: 'Command', icon: LayoutDashboard, exact: true },
+  { href: '/admin', label: 'Overview', short: 'Home', icon: LayoutDashboard, exact: true },
   { href: '/admin/live', label: 'Live ops', short: 'Live', icon: Radio },
   { href: '/admin/agents', label: 'Agents', icon: Bot },
   { href: '/admin/finance', label: 'Economy', short: 'Money', icon: Landmark },
@@ -188,7 +188,6 @@ function AdminFrame({ children }: { children: ReactNode }) {
       brand={{ href: '/admin', tag: 'ADMIN', full: true }}
       storageKey="hue.admin.sidebar.collapsed"
       mobileTabs={ADMIN_MOBILE_TABS}
-      background={<AmbientBackground ops />}
       search={<SearchTrigger onOpen={() => setPalette(true)} placeholder="Search or jump to…" />}
       searchCompact={<SearchButton onOpen={() => setPalette(true)} />}
       status={<HealthStatus />}

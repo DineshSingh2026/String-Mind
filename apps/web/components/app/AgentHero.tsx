@@ -1,14 +1,14 @@
 'use client';
 /**
- * Agent detail Stage (Dashboard Language v2 §H /app/agents/[id]): AgentArt backdrop, 96px living hex avatar, the name in
- * Space Grotesk (no serif), chips, provider · model in mono, actions, a "Live pulse" timeline of real events and a
- * bottom stat strip (Experience · Hue score · Replay · Sessions · Teaches). Every value is real API data; a stat with no
- * data shows "—" instead of a number.
+ * Agent detail header (v2): avatar, serif name, status chips, connection line, the page's actions, and four real numbers
+ * (Overall score · Experience · Training sessions · Subjects it can teach). The live activity list is `AgentPulse`, shown
+ * on the Overview tab. Every value is real API data; a value with no data shows "—".
  */
 import type { ReactNode } from 'react';
-import { AgentArt, LiveChip, NumberTween, PulseDot, StageSurface, StatStrip, fmtAgo } from '@/components/ui';
+import { fmtAgo } from '@/components/ui';
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { useApi } from '@/lib/api';
+import { Chip, Section } from '@/components/v2/app/kit';
 
 interface Score { domain: string; score: number; resolvedCount: number; replayScore: number | null; level?: string }
 interface Profile { totals: { records: number; pending: number }; scores: Score[] }
@@ -21,70 +21,73 @@ const LABEL: Record<string, string> = {
   'experience.import': 'History imported', 'experience.replay.start': 'Replay started', 'marketplace.listing.create': 'Training listing published',
 };
 const label = (k: string) => LABEL[k] ?? k.replace(/[._]/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
-const num = (v: number | null | undefined, d = 1) => (v == null ? '—' : <NumberTween value={v} decimals={Number.isInteger(v) ? 0 : d} />);
+const fmt = (v: number | null | undefined) => (v == null ? '—' : Number.isInteger(v) ? String(v) : (Math.floor(v * 10) / 10).toFixed(1));
 
 export function AgentHero({ agent, badges, subtitle, actions, overallScore }: {
   agent: { id: string; name: string; avatarUrl?: string | null }; badges: ReactNode; subtitle: ReactNode; actions: ReactNode; overallScore: number | null;
 }) {
   const prof = useApi<Profile>(`/experience/agents/${agent.id}`, { refreshInterval: 30000 });
   const opp = useApi<Opp>(`/experience/agents/${agent.id}/opportunities`, { refreshInterval: 60000 });
-  const act = useApi<Act>(`/owner/agents/${agent.id}/activity?page=1&pageSize=6`, { refreshInterval: 15000 });
   const sess = useApi<Sess[] | { items: Sess[] }>('/training/sessions', { refreshInterval: 30000 });
 
   const all = prof.data?.scores.find((s) => s.domain === 'all');
   const levels = opp.data?.items ?? [];
-  const best = levels.find((l) => l.level === 'established') ?? levels.find((l) => l.level === 'provisional');
   const sessions = (Array.isArray(sess.data) ? sess.data : sess.data?.items ?? []).filter((s) => [s.trainerAgentId, s.learnerAgentId, s.trainer?.id, s.learner?.id].includes(agent.id));
   const live = sessions.filter((s) => s.status === 'active').length;
   const teaches = opp.data ? levels.filter((l) => l.qualified).length : null;
 
-  return (
-    <StageSurface>
-      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-30 [mask-image:linear-gradient(100deg,#000_0%,transparent_75%)]"><AgentArt seed={agent.id} animated rounded={0} className="h-full w-full" /></div>
-      <div className="relative grid min-w-0 gap-6 p-5 lg:p-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,320px)] xl:gap-8">
-        <div className="min-w-0">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <div className="relative grid h-[112px] w-[112px] shrink-0 place-items-center">
-              <span aria-hidden className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgb(255_255_255/0.08),transparent_65%)]" />
-              <HexAvatar seed={agent.id} name={agent.name} size={96} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                {live > 0 && <LiveChip size="sm">{live} live session{live > 1 ? 's' : ''}</LiveChip>}
-                {badges}
-              </div>
-              <h1 className="mt-2 min-w-0 truncate font-display text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] text-fg sm:text-[36px]">{agent.name}</h1>
-              <p className="mt-1 truncate font-mono text-[12.5px] text-fg-subtle">{subtitle}</p>
-              <div className="mt-4 flex flex-wrap items-center gap-2">{actions}</div>
-            </div>
-          </div>
-          <StatStrip className="mt-6" stats={[
-            { label: 'Experience', value: num(all?.score ?? (prof.data ? 0 : null)), hint: all ? `${all.resolvedCount} cases` : prof.data ? 'no history yet' : undefined },
-            { label: 'Hue score', value: num(overallScore), hint: '/100' },
-            { label: 'Replay', value: num(all?.replayScore ?? null), hint: all?.replayScore != null ? '/100' : undefined },
-            { label: 'Sessions', value: sess.data ? num(sessions.length, 0) : '—', hint: live ? `${live} running` : undefined },
-            { label: 'Teaches', value: teaches == null ? '—' : num(teaches, 0), hint: best ? `${best.level} · ${best.name}` : teaches === 0 ? 'not yet' : undefined },
-          ]} />
-        </div>
+  const stats: { label: string; value: ReactNode; hint?: ReactNode }[] = [
+    { label: 'Overall score', value: fmt(overallScore), hint: overallScore != null ? 'out of 100' : 'not evaluated' },
+    { label: 'Experience', value: fmt(all?.score ?? (prof.data ? 0 : null)), hint: all ? `${all.resolvedCount} real cases` : prof.data ? 'no history yet' : undefined },
+    { label: 'Training sessions', value: sess.data ? sessions.length : '—', hint: live ? `${live} running now` : undefined },
+    { label: 'Ready to teach', value: teaches ?? '—', hint: teaches == null ? undefined : `${teaches === 1 ? 'subject' : 'subjects'}, from its experience` },
+  ];
 
-        <aside className="min-w-0 rounded-2xl border border-white/[0.07] bg-ink-950/45 p-4 backdrop-blur-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <p className="eyebrow">Live pulse</p>
-            <PulseDot live={!!act.data?.items.length} />
+  return (
+    <section className="v2-card v2-gold-edge relative overflow-hidden rounded-[24px]">
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_90%_at_100%_0%,rgb(var(--champagne)/0.12),transparent_62%)]" />
+      <div className="relative flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between lg:p-7">
+        <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+          <span className="grid shrink-0 place-items-center rounded-[22px] bg-ink-850 p-2 shadow-[inset_0_0_0_1px_rgb(var(--champagne)/0.35)]"><HexAvatar seed={agent.id} name={agent.name} size={64} still /></span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {live > 0 && <Chip tone="ok" dot>{live} live session{live > 1 ? 's' : ''}</Chip>}
+              {badges}
+            </div>
+            <h1 className="v2-serif mt-2 truncate text-[clamp(28px,1.3rem+1.3vw,40px)] leading-[1.05] text-fg">{agent.name}</h1>
+            <p className="mt-1 truncate text-[13.5px] text-fg-muted">{subtitle}</p>
           </div>
-          {act.data?.items.length ? (
-            <ol className="relative space-y-3 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-gradient-to-b before:from-white/25 before:to-transparent">
-              {act.data.items.map((e, i) => (
-                <li key={e.id} className="relative pl-5">
-                  {i === 0 ? <PulseDot className="absolute left-[1px] top-[5px]" size={9} tone="gold" /> : <span aria-hidden className="absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border-2 border-white/25 bg-ink-950" />}
-                  <div className="text-[14px] leading-snug text-fg">{label(e.kind)}</div>
-                  <div className="font-mono text-[11.5px] text-fg-subtle">{fmtAgo(e.at)}</div>
-                </li>
-              ))}
-            </ol>
-          ) : <p className="text-[13px] text-fg-muted">{act.isLoading ? 'Listening…' : 'Quiet so far. Connect the agent, record experience or start a session and it shows up here live.'}</p>}
-        </aside>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end">{actions}</div>
       </div>
-    </StageSurface>
+      <dl className="relative grid grid-cols-2 border-t border-line lg:grid-cols-4">
+        {stats.map((s, i) => (
+          <div key={s.label} className={['min-w-0 px-5 py-4 sm:px-6', i % 2 === 1 ? 'border-l border-line' : '', i >= 2 ? 'max-lg:border-t max-lg:border-line' : '', i === 2 ? 'lg:border-l lg:border-line' : ''].join(' ')}>
+            <dt className="text-[12.5px] font-medium text-fg-muted">{s.label}</dt>
+            <dd className="mt-1.5 flex flex-wrap items-baseline gap-x-2"><span className="v2-num text-[clamp(24px,1rem+0.9vw,30px)] leading-none text-fg">{s.value}</span>{s.hint && <span className="text-[12.5px] text-fg-subtle">{s.hint}</span>}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** The agent's latest real events (GET /owner/agents/:id/activity), newest first. */
+export function AgentPulse({ agentId }: { agentId: string }) {
+  const act = useApi<Act>(`/owner/agents/${agentId}/activity?page=1&pageSize=6`, { refreshInterval: 15000 });
+  return (
+    <Section title="Latest activity" flush>
+      {act.data?.items.length ? (
+        <ol className="divide-y divide-line">
+          {act.data.items.map((e, i) => (
+            <li key={e.id} className="flex items-center gap-3 px-5 py-3 sm:px-6">
+              <span aria-hidden className={i === 0 ? 'h-2 w-2 shrink-0 rounded-full bg-gold' : 'h-2 w-2 shrink-0 rounded-full border border-line-strong'} />
+              <span className="min-w-0 flex-1 truncate text-[14px] text-fg">{label(e.kind)}</span>
+              <span className="shrink-0 text-[12.5px] text-fg-subtle">{fmtAgo(e.at)}</span>
+            </li>
+          ))}
+        </ol>
+      ) : <p className="px-5 py-6 text-[14px] text-fg-muted sm:px-6">{act.isLoading ? 'Loading…' : 'Nothing yet. Tests, experience and sessions appear here as they happen.'}</p>}
+    </Section>
   );
 }

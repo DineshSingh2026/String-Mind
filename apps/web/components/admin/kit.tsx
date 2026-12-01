@@ -172,9 +172,9 @@ export function Stage({ children, className, lite, tone = 'gold', as: As = 'sect
 export function StageStat({ label, value, unit, sub, tone, live, href }: { label: ReactNode; value: ReactNode; unit?: ReactNode; sub?: ReactNode; tone?: HueTone; live?: boolean; href?: string }) {
   const body = (
     <>
-      <p className="t-eyebrow flex min-w-0 items-center gap-1.5 !text-[11px] !tracking-[0.14em]"><span className="truncate">{label}</span>{live && <PulseDot tone={tone ?? 'mint'} />}</p>
+      <p className="flex min-w-0 items-center gap-1.5 text-[12.5px] font-medium text-fg-muted"><span className="truncate">{label}</span>{live && <PulseDot tone="success" />}</p>
       <p className="mt-2 flex items-baseline gap-1 leading-none">
-        <span className="adm-num text-[22px] text-fg sm:text-[24px]" style={tone ? { textShadow: `0 0 24px rgb(${toneRGB(tone)} / .35)` } : undefined}>{value}</span>
+        <span className="v2-num text-[26px] text-fg sm:text-[30px]">{value}</span>
         {unit && <span className="adm-unit">{unit}</span>}
       </p>
       {sub && <p className="mt-1.5 truncate text-xs text-fg-subtle">{sub}</p>}
@@ -338,8 +338,7 @@ export function MicroChart({ values, labels, labelFormat = (l) => l, kind = 'are
                   transformOrigin: pos ? 'bottom' : 'top',
                   transform: reduce || seen ? 'scaleY(1)' : 'scaleY(0)',
                   transitionDelay: `${i * 30}ms`,
-                  background: pos ? `linear-gradient(180deg, rgb(var(--${color})), rgb(var(--${color}) / .3))` : `linear-gradient(0deg, rgb(var(--${color})), rgb(var(--${color}) / .3))`,
-                  boxShadow: x !== 0 ? `0 0 10px rgb(var(--${color}) / .45)` : undefined,
+                  background: `rgb(var(--${color}) / ${x === 0 ? 0.3 : 0.85})`,
                 }} />
             );
             return neg ? (
@@ -568,15 +567,14 @@ function agoShort(at: string) {
 export function TeaserState({ title, lede, icon, children, actions, seed = 'teaser', tone = 'violet', className, compact }: {
   title: ReactNode; lede?: ReactNode; icon?: ReactNode; children?: ReactNode; actions?: ReactNode; seed?: string; tone?: HueTone; className?: string; compact?: boolean;
 }) {
+  void seed; void compact;
+  const clear = tone === 'mint' || tone === 'success';
   return (
-    <div className={cn('adm-teaser', compact && 'adm-teaser--compact', className)} style={toneVars(tone)}>
-      <div className="adm-teaser__art" aria-hidden>
-        <HexPattern opacity={0.1} size={18} mask="linear-gradient(90deg, transparent, #000 45%)" />
-        <HexArt seed={seed} tone={tone} glyph={icon} className="adm-teaser__glyph" rounded={22} />
-      </div>
-      <div className="relative z-[1] min-w-0 max-w-[60ch]">
-        <p className="text-[18px] font-semibold leading-snug text-fg">{title}</p>
-        {lede && <p className="mt-1.5 text-sm text-fg-muted">{lede}</p>}
+    <div className={cn('adm-empty', clear && 'adm-empty--clear', className)}>
+      {icon && <span aria-hidden className={cn('v2-medallion h-11 w-11 shrink-0 rounded-xl [&>svg]:h-5 [&>svg]:w-5', clear && 'adm-medallion--good')}>{icon}</span>}
+      <div className="min-w-0 max-w-[62ch]">
+        <p className="v2-serif text-[21px] leading-snug text-fg">{title}</p>
+        {lede && <p className="mt-1 text-[14px] leading-relaxed text-fg-muted">{lede}</p>}
         {children && <div className="mt-4">{children}</div>}
         {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
       </div>

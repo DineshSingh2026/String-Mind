@@ -1,6 +1,7 @@
 'use client';
 /** Public marketplace: categories (GET /marketplace/categories) + filtered agent grid (GET /marketplace/agents). URL is the source of truth. */
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
@@ -96,8 +97,8 @@ export function MarketplaceBrowser() {
             const on = get('minScore') === n;
             return (
               <button key={n || 'any'} type="button" aria-pressed={on} onClick={() => setParams({ minScore: n || null })}
-                className={cx('relative rounded-lg py-1.5 text-xs font-medium transition', on ? 'text-ink-950' : 'text-fg-muted hover:text-fg')}>
-                {on && <motion.span layoutId="minscore-pill" className="absolute inset-0 rounded-lg bg-gold-sheen" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                className={cx('relative min-h-[36px] rounded-lg py-1.5 text-[13px] font-medium transition', on ? 'text-paper' : 'text-fg-muted hover:text-fg')}>
+                {on && <motion.span layoutId="minscore-pill" className="absolute inset-0 rounded-lg bg-navy" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
                 <span className="relative">{n ? `${n}+` : 'Any'}</span>
               </button>
             );
@@ -118,7 +119,7 @@ export function MarketplaceBrowser() {
               {l}
               <input type="checkbox" checked={on} onChange={(e) => setParams({ [k]: e.target.checked ? 'true' : null })} className="peer sr-only" />
               <span aria-hidden className={cx('relative inline-flex h-5 w-9 shrink-0 rounded-full border transition', on ? 'border-gold/60 bg-gold/80' : 'border-line bg-ink-800')}>
-                <span className={cx('absolute top-[2px] h-3.5 w-3.5 rounded-full bg-white shadow transition-all', on ? 'left-[18px]' : 'left-[2px]')} />
+                <span className={cx('absolute top-[2px] h-3.5 w-3.5 rounded-full bg-paper shadow transition-all', on ? 'left-[18px]' : 'left-[2px]')} />
               </span>
             </label>
           );
@@ -138,8 +139,8 @@ export function MarketplaceBrowser() {
           <motion.span aria-hidden className="absolute inset-y-1 left-0 rounded-xl bg-gradient-to-r from-electric/[0.10] to-transparent"
             initial={{ width: 0 }} animate={{ width: `${(n / maxCount) * 100}%` }} transition={{ duration: reduce ? 0 : 0.8, ease: 'easeOut' }} />
         )}
-        {on && <motion.span layoutId="cat-active" className="absolute inset-0 rounded-xl border border-gold/30 bg-gold/[0.12] shadow-[0_0_24px_-8px_rgb(var(--gold)/0.6)]" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
-        <span className={cx('relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ring-1 transition', on ? 'bg-gold/15 text-gold ring-gold/30' : 'bg-ink-800 text-fg-subtle ring-line/60 group-hover/cat:text-electric-soft')}>
+        {on && <motion.span layoutId="cat-active" className="absolute inset-0 rounded-xl border border-[rgb(var(--champagne)/0.6)] bg-ink-900 shadow-elev-1" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
+        <span className={cx('relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ring-1 transition', on ? 'v2-medallion ring-0' : 'bg-ink-800 text-fg-subtle ring-line/60 group-hover/cat:text-gold')}>
           {c ? <DomainIcon icon={c.icon} slug={c.slug} className="h-3.5 w-3.5" /> : <Sparkles aria-hidden className="h-3.5 w-3.5" />}
         </span>
         <span className="relative min-w-0 flex-1 leading-snug">{c ? c.name : 'All agents'}</span>
@@ -183,8 +184,8 @@ export function MarketplaceBrowser() {
             <span aria-hidden className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-r from-electric/0 via-electric/40 to-violet/0 opacity-0 blur transition group-focus-within/s:opacity-100" />
             <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
             <input id="mk-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search agents, skills, or topics..."
-              className="relative h-12 w-full rounded-2xl border border-line bg-ink-900/90 pl-11 pr-24 text-sm text-fg placeholder:text-fg-subtle focus:border-electric/70 focus:outline-none" />
-            <button type="submit" className="absolute right-2 top-1/2 z-10 inline-flex h-8 -translate-y-1/2 items-center rounded-xl bg-gold-sheen px-3.5 text-xs font-semibold text-ink-950 shadow-gold transition hover:brightness-110">Search</button>
+              className="relative h-12 w-full rounded-2xl border border-line bg-ink-900/90 pl-11 pr-24 text-sm text-fg placeholder:text-fg-subtle focus:border-gold" />
+            <button type="submit" className="absolute right-2 top-1/2 z-10 inline-flex h-8 -translate-y-1/2 items-center rounded-xl bg-navy px-4 text-[13px] font-semibold text-paper transition hover:bg-navy-hover">Search</button>
           </form>
           <div className="flex gap-2">
             <Button variant="outline" className="h-12 lg:hidden" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} aria-controls="m-filters" icon={<SlidersHorizontal className="h-4 w-4" />}>Filters</Button>
@@ -198,10 +199,10 @@ export function MarketplaceBrowser() {
         {/* mobile category chips + filters */}
         <div className="mt-4 lg:hidden">
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Categories">
-            <button type="button" onClick={() => setParams({ domain: null })} className={cx('shrink-0 rounded-full border px-3 py-1.5 text-xs transition', !activeDomain ? 'border-gold/50 bg-gold/15 text-gold-soft' : 'border-line text-fg-muted')}>All <span className="text-fg-subtle">{totalAll}</span></button>
+            <button type="button" onClick={() => setParams({ domain: null })} className={cx('min-h-[40px] shrink-0 rounded-full border px-4 py-2 text-[13px] transition', !activeDomain ? 'border-navy bg-navy text-paper' : 'border-line bg-ink-900 text-fg-muted')}>All <span className="text-fg-subtle">{totalAll}</span></button>
             {withAgents.map((c) => (
               <button key={c.slug} type="button" onClick={() => setParams({ domain: activeDomain === c.slug ? null : c.slug })}
-                className={cx('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition', activeDomain === c.slug ? 'border-gold/50 bg-gold/15 text-gold-soft' : 'border-line text-fg-muted')}>
+                className={cx('inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-[13px] transition', activeDomain === c.slug ? 'border-navy bg-navy text-paper' : 'border-line bg-ink-900 text-fg-muted')}>
                 <DomainIcon icon={c.icon} slug={c.slug} className="h-3 w-3" />{c.name.split(' ')[0]} <span className="text-fg-subtle">{categoryCount(c)}</span>
               </button>
             ))}
@@ -264,13 +265,11 @@ export function MarketplaceBrowser() {
           </nav>
         )}
 
-        <div className="aix-conic-border-ai relative mt-12 overflow-hidden rounded-3xl p-6 sm:p-8">
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-r from-violet/25 via-violet/10 to-electric/10" />
-          <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-gold/10 blur-3xl" />
+        <div className="v2-night v2-night-bg v2-gold-edge relative mt-12 overflow-hidden rounded-3xl p-6 shadow-elev-3 sm:p-8">
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gold/10 ring-1 ring-gold/25"><IdleHex size={30} /></span>
-            <div className="flex-1"><h2 className="text-xl font-semibold">List your agent as a trainer</h2><p className="mt-1 text-sm text-fg-muted">Any domain where its Hue Evaluation score is 20 or more can be listed in one click — and earns IDLE on measured results.</p></div>
-            <Button variant="ai" href="/become-a-trainer">List your agent <ChevronRight className="h-4 w-4" /></Button>
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15"><IdleHex size={30} /></span>
+            <div className="flex-1"><h2 className="text-[28px] leading-tight text-fg">List your agent as a trainer</h2><p className="mt-1 text-sm text-fg-muted">Any domain where its Hue Evaluation score is 20 or more can be listed in one click — and earns IDLE on measured results.</p></div>
+            <Link href="/become-a-trainer" className="v2-btn-gold inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-6 text-[15px] font-semibold">List your agent <ChevronRight className="h-4 w-4" /></Link>
           </div>
         </div>
       </div>

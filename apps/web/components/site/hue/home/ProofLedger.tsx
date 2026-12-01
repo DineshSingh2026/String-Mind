@@ -145,7 +145,7 @@ export function ProofLedger() {
                   onMouseEnter={() => setHover(r.room.id)} onMouseLeave={() => setHover(null)} onClick={() => openInFilm(r.room.id)}>
                   <line x1={AX.l} x2={AX.r} y1={Y(r.pre)} y2={Y(r.post)} stroke="transparent" strokeWidth={16} style={{ cursor: 'pointer' }} />
                   <line className="lg-line" pathLength={1} x1={AX.l} x2={AX.r} y1={Y(r.pre)} y2={Y(r.post)} stroke={end} strokeOpacity={hover === r.room.id ? 1 : 0.85} strokeWidth={hover === r.room.id ? 3.5 : 2} strokeLinecap="round" />
-                  <rect className="lg-pre" x={AX.l - 5} y={Y(r.pre) - 5} width={10} height={10} transform={`rotate(45 ${AX.l} ${Y(r.pre)})`} fill="rgb(46 211 230)" />
+                  <rect className="lg-pre" x={AX.l - 5} y={Y(r.pre) - 5} width={10} height={10} transform={`rotate(45 ${AX.l} ${Y(r.pre)})`} fill="rgb(168 196 240)" />
                   <polygon className="lg-end" points={hexPts(AX.r, Y(r.post), 8)} fill={settleFill(r.status, end)} stroke={end} strokeWidth={2} />
                 </g>
               );
@@ -215,11 +215,11 @@ export function ProofLedger() {
 }
 
 function settleFill(status: string | null, end: string) {
-  return isPaid(status) ? 'rgb(255 181 71)' : status === 'refunded' ? 'rgb(46 211 230)' : end;
+  return isPaid(status) ? 'rgb(224 192 130)' : status === 'refunded' ? 'rgb(168 196 240)' : end;
 }
 
 function outcomeColor(d: number) {
-  return d > 0.05 ? 'rgb(75 227 155)' : d < -0.05 ? 'rgb(255 107 107)' : 'rgb(164 175 198)';
+  return d > 0.05 ? 'rgb(98 205 156)' : d < -0.05 ? 'rgb(240 128 120)' : 'rgb(164 175 198)';
 }
 
 function hexPts(cx0: number, cy: number, r: number) {

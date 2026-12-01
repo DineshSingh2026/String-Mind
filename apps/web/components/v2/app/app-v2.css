@@ -1,0 +1,210 @@
+/*
+ * User dashboard refinement layer ("Ivory & Navy", champagne finish). Scoped to `.v2-app` — the content column of the
+ * member app (AppShell) — so the admin console and the public site are untouched.
+ *
+ * It retires the v1 dark-glass leftovers that the user pages still render through the shared kit:
+ * literal-white hairlines and black shadows, orbiting colour meshes, rainbow spectrum bars, neon glows, filled pill tabs,
+ * and the multicolour "tone" palette. Decorative hues are re-pointed to one navy + champagne family; green, amber and
+ * red keep meaning status.
+ */
+
+.v2-app {
+  /* decorative tones → navy / champagne family (all ≥ 4.5:1 as text on white and ivory) */
+  --electric: 44 72 138;
+  --electric-soft: 36 60 118;
+  --violet: 92 84 120;
+  --violet-soft: 78 70 106;
+  --cyan: 40 86 118;
+  --magenta: 128 88 32;
+  --info: 44 72 138;
+  /* glass hairlines that were literal white on v1 */
+  --s-border: rgb(var(--line));
+  --s-border-hover: rgb(var(--champagne) / 0.7);
+  --lux-shadow: 0 1px 1px rgb(23 33 58 / 0.03), 0 4px 12px -6px rgb(23 33 58 / 0.06), 0 18px 40px -30px rgb(23 33 58 / 0.22);
+  --lux-shadow-hover: 0 2px 4px rgb(23 33 58 / 0.04), 0 30px 52px -30px rgb(23 33 58 / 0.34);
+}
+
+/* serif numbers must stay lining (Cormorant defaults to old-style digits; a nested `tabular-nums` drops `lining-nums`) */
+.v2-app .v2-num, .v2-app .v2-num *, .v2-app .v2-serif *, .v2-app h1 * { font-variant-numeric: lining-nums tabular-nums; }
+
+/* ───────── headings: one serif voice for titles ───────── */
+.v2-app h1 { font-family: var(--font-serif-lux); font-weight: 600; letter-spacing: -0.012em; font-variant-numeric: lining-nums; }
+.v2-app h1.t-h1, .v2-app h1.font-display { font-size: clamp(26px, 1.2rem + 1.1vw, 36px); line-height: 1.1; }
+.v2-app .t-eyebrow, .v2-app .eyebrow { letter-spacing: 0.16em; }
+/* section titles from the shared kits (SectionHead, page sections) join the serif voice */
+.v2-app h2.font-display.text-lg, .v2-app h2.font-display.text-\[18px\] { font-family: var(--font-serif-lux); font-size: 24px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
+
+/* ───────── surfaces: white card, fine line, layered navy shadow ───────── */
+.v2-app .s1, .v2-app .s2, .v2-app .s-flat, .v2-app .hue-panel, .v2-app .card, .v2-app .hue-panel--raised {
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--ink-900));
+  box-shadow: var(--lux-shadow);
+}
+.v2-app .s1, .v2-app .s2 { border-radius: 20px; }
+.v2-app .s-flat, .v2-app .hue-panel { border-radius: 20px; }
+.v2-app .s2::before { opacity: 0 !important; }
+.v2-app .s1-hover:hover, .v2-app .s2-hover:hover, .v2-app .s-flat-hover:hover, .v2-app .hue-interactive:hover {
+  border-color: rgb(var(--champagne) / 0.7); box-shadow: var(--lux-shadow-hover); transform: translateY(-2px);
+}
+.v2-app .hue-panel--inset { background: rgb(var(--ink-850)); border-color: rgb(var(--line)); box-shadow: none; border-radius: 14px; }
+.v2-app .hue-topline::before { background: linear-gradient(90deg, transparent, rgb(var(--champagne) / 0.85), transparent); }
+
+/* stage (S3): white, champagne hairline frame, no colour mesh */
+.v2-app .s3 {
+  background: radial-gradient(70% 90% at 100% 0%, rgb(var(--champagne) / 0.10), transparent 60%), rgb(var(--ink-900));
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: var(--lux-shadow); border-radius: 24px;
+}
+.v2-app .s3::after { background: linear-gradient(140deg, rgb(var(--champagne) / 0.75), rgb(var(--line)) 30%, rgb(var(--line)) 70%, rgb(var(--champagne) / 0.55)); }
+.v2-app .s3-mesh { display: none; }
+
+/* Train / Live / Market kit (components/app/train/kit.module.css, hashed as kit_<name>__<hash>) */
+.v2-app [class*="kit_s1__"], .v2-app [class*="kit_s2__"], .v2-app [class*="kit_tile__"] {
+  border: 1px solid rgb(var(--line)); background: rgb(var(--ink-900)); box-shadow: var(--lux-shadow); border-radius: 20px;
+}
+.v2-app [class*="kit_s2__"]::before { background: linear-gradient(90deg, transparent, rgb(var(--champagne) / 0.8), transparent); opacity: 0.6; }
+.v2-app [class*="kit_hover__"]:hover, .v2-app [class*="kit_tile__"]:hover { border-color: rgb(var(--champagne) / 0.7); box-shadow: var(--lux-shadow-hover); }
+.v2-app [class*="kit_stage__"] {
+  background: radial-gradient(60% 90% at 100% 0%, rgb(var(--champagne) / 0.11), transparent 62%), rgb(var(--ink-900));
+  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--lux-shadow); border-radius: 24px;
+}
+.v2-app [class*="kit_stage__"]::before { background: linear-gradient(140deg, rgb(var(--champagne) / 0.8), rgb(var(--line)) 30%, rgb(var(--line)) 70%, rgb(var(--champagne) / 0.55)); opacity: 1; }
+.v2-app [class*="kit_stage__"]::after { display: none; }
+.v2-app [class*="kit_stage__"] h1 { font-size: clamp(28px, 1.2rem + 1.3vw, 40px); line-height: 1.08; font-weight: 600; letter-spacing: -0.012em; }
+.v2-app [class*="kit_mesh__"], .v2-app [class*="kit_hexLayer__"], .v2-app [class*="kit_spot__"] { display: none; }
+.v2-app [class*="kit_liveEdge__"]::after { background: linear-gradient(140deg, rgb(var(--champagne) / 0.9), transparent 40%, transparent 60%, rgb(var(--champagne) / 0.6)) !important; animation: none !important; }
+.v2-app [class*="kit_beam__"] { background: rgb(var(--ink-700)); }
+.v2-app [class*="kit_beam__"]::after { background: linear-gradient(90deg, transparent, rgb(var(--champagne)), transparent); }
+.v2-app [class*="kit_play__"] { box-shadow: 0 8px 20px -10px rgb(23 33 58 / 0.5) !important; background: rgb(var(--navy)) !important; color: #fff; }
+.v2-app [class*="kit_play__"]::before { display: none; }
+/* these tiles open a page, they don't play media: an arrow, not a ▶ */
+.v2-app [class*="kit_play__"] > svg { display: none; }
+.v2-app [class*="kit_play__"]::after {
+  content: ''; width: 18px; height: 18px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.v2-app [class*="kit_spark__"] { box-shadow: 0 0 0 3px rgb(var(--champagne) / 0.35); background: rgb(var(--champagne)); }
+/* full-bleed art tiles: the dark scrim over light cards reads as a smudge — lighten it */
+.v2-app .from-ink-950.via-ink-950\/70 { --tw-gradient-from: rgb(var(--ink-900)) var(--tw-gradient-from-position); --tw-gradient-to: rgb(var(--ink-900) / 0.05) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), rgb(var(--ink-900) / 0.82) var(--tw-gradient-via-position), var(--tw-gradient-to); }
+
+/* procedural hex art (ui/art + train/kit DomainArt/AgentArt): ivory ground, champagne cells instead of neon on black */
+.v2-app .overflow-hidden.bg-ink-950 > svg[viewBox="0 0 100 100"] { filter: grayscale(1) sepia(0.55) saturate(1.25) brightness(1.02); }
+.v2-app svg rect[fill="#0b0c14"] { fill: rgb(var(--ink-850)); }
+.v2-app .overflow-hidden.bg-ink-950 { background-color: rgb(var(--ink-850)); }
+.v2-app [class*="drop-shadow-[0_2px"] { filter: none; }
+
+/* living colour art and glow blobs → off on the ivory app */
+.v2-app .ah-aurora, .v2-app .ah-grid { display: none; }
+.v2-app .ah-root { background: rgb(var(--ink-900)); }
+.v2-app .blur-3xl.bg-gold\/10 { display: none; }
+
+/* spectrum bars → champagne-to-navy */
+.v2-app .hue-spectrum, .v2-app .bg-hive-sheen, .v2-app .bg-ai-sheen { background: linear-gradient(90deg, rgb(var(--champagne)), rgb(var(--navy))); }
+.v2-app .text-ai-gradient { background: none; -webkit-background-clip: initial; background-clip: initial; color: rgb(var(--gold)); }
+.v2-app .text-spectrum { background: none; -webkit-background-clip: initial; background-clip: initial; color: rgb(var(--gold)); }
+.v2-app .lux-progress-now { background: linear-gradient(90deg, rgb(var(--champagne)), rgb(var(--gold))); animation: none; }
+.v2-app .live-edge::after { background: linear-gradient(140deg, rgb(var(--champagne) / 0.9), transparent 40%, transparent 60%, rgb(var(--champagne) / 0.6)); animation: none; }
+
+/* neon glows → none (rings, meters, chips, sparks) */
+.v2-app svg circle { filter: none !important; }
+.v2-app svg circle[stroke="rgb(255 255 255 / 0.07)"] { stroke: rgb(var(--ink-700)); }
+.v2-app [role="meter"] > span { box-shadow: none !important; }
+.v2-app [role="meter"] { background: rgb(var(--ink-700)); }
+.v2-app .gate-spark { box-shadow: 0 0 0 3px rgb(var(--champagne) / 0.35); background: rgb(var(--champagne)); }
+.v2-app .ax-lift:hover { box-shadow: var(--lux-shadow-hover); }
+.v2-app .ax-spot { --spot: var(--champagne); }
+.v2-app .ax-spot::before { display: none; }
+.v2-app .ax-shimmer::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.65), transparent); }
+.v2-app .shadow-gold { box-shadow: 0 10px 24px -16px rgb(23 33 58 / 0.55); }
+.v2-app .lux-onair { box-shadow: 0 0 0 1px rgb(var(--champagne) / 0.45); animation: none; }
+
+/* ───────── primary buttons: sentence case, navy, champagne hairline ───────── */
+.v2-app .ax-btn.uppercase { text-transform: none; letter-spacing: 0; font-size: 14px; }
+.v2-app .ax-btn--shine::after { display: none; }
+.v2-app .bg-gold-sheen { animation: none; background: rgb(var(--navy)); }
+.v2-app .bg-gold-sheen:hover { background: rgb(var(--navy-hover)); }
+.v2-app .ax-btn, .v2-app a, .v2-app button { -webkit-tap-highlight-color: transparent; }
+
+/* ───────── in-page tabs: quiet underline, not a filled pill ───────── */
+.v2-app [role="tablist"] {
+  border: 0; border-radius: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
+  padding: 0; gap: 4px; box-shadow: inset 0 -1px 0 rgb(var(--line));
+}
+.v2-app [role="tab"] { height: 44px; border-radius: 0; padding-inline: 12px; font-weight: 500; color: rgb(var(--fg-muted)); }
+.v2-app [role="tab"]:hover { color: rgb(var(--fg)); }
+.v2-app [role="tab"][aria-selected="true"] { color: rgb(var(--fg)); font-weight: 600; }
+.v2-app [role="tab"] > span.bg-gold-sheen {
+  inset: auto 10px 0 10px !important; height: 2px; border-radius: 2px; box-shadow: none;
+  background: linear-gradient(90deg, #d8b877, #b08a45) !important;
+}
+.v2-app [role="tab"][aria-selected="true"] > span.text-ink-950,
+.v2-app [role="tab"][aria-selected="true"] > span.bg-ink-950\/20 { color: rgb(var(--gold-deep)); background: rgb(var(--champagne) / 0.18); }
+
+/* segmented controls + pill nav: white pill on an ivory track */
+.v2-app [role="radiogroup"].rounded-full, .v2-app nav ul.hue-scroll-x {
+  border: 1px solid rgb(var(--line)); background: rgb(var(--ink-800)); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.v2-app [role="radio"][aria-checked="true"], .v2-app nav ul.hue-scroll-x a[aria-current="page"] { color: rgb(var(--fg)); }
+.v2-app [role="radio"] > span.bg-gold-sheen, .v2-app nav ul.hue-scroll-x a > span.bg-gold-sheen {
+  background: rgb(var(--ink-900)) !important; box-shadow: 0 1px 2px rgb(23 33 58 / 0.08), 0 0 0 1px rgb(var(--champagne) / 0.55);
+}
+.v2-app [role="radio"][aria-checked="true"] > span.bg-ink-950\/20 { background: rgb(var(--champagne) / 0.2); color: rgb(var(--gold-deep)); }
+
+/* dates, ids and timings: calm tabular sans, not a code font (real code — pre, code, inputs — keeps mono) */
+.v2-app span.font-mono, .v2-app p.font-mono, .v2-app div.font-mono:not(pre) { font-family: var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+/* agent names tinted with their pastel avatar colour fail contrast on white: keep them navy */
+.v2-app p.line-clamp-2.font-semibold > span[style*="color"],
+.v2-app span.truncate.font-semibold[style*="color"],
+.v2-app span.block.truncate.text-sm.font-semibold[style*="color"] { color: rgb(var(--fg)) !important; }
+
+/* grid items never force the page wider than the phone (truncated titles inside tiles) */
+.v2-app .grid > * { min-width: 0; }
+
+/* ───────── fields ───────── */
+.v2-app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), .v2-app select, .v2-app textarea { background-color: rgb(var(--ink-900)); }
+.v2-app input:focus, .v2-app select:focus, .v2-app textarea:focus { border-color: rgb(var(--champagne)); }
+
+/* ───────── overlays ───────── */
+.v2-app .bg-black\/70, .v2-app .bg-black\/60 { background-color: rgb(15 24 48 / 0.42); }
+.v2-app .s4 { background: rgb(var(--ink-900)); border-color: rgb(var(--line)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--elev-3); }
+
+/* chat transcripts (training rooms, debates): calm bubbles, a quiet agent tint, no neon */
+.v2-app .bubble--agent, .v2-app .bubble--host {
+  background: color-mix(in srgb, var(--agent, rgb(var(--navy))) 6%, rgb(var(--ink-900)));
+  border: 1px solid color-mix(in srgb, var(--agent, rgb(var(--navy))) 22%, rgb(var(--line)));
+  box-shadow: 0 1px 2px rgb(23 33 58 / 0.05); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.v2-app .bubble--agent::before, .v2-app .bubble--agent::after { display: none; }
+.v2-app .bubble--hive { box-shadow: 0 1px 2px rgb(23 33 58 / 0.05); background: linear-gradient(rgb(var(--ink-900)), rgb(var(--ink-900))) padding-box, linear-gradient(120deg, rgb(var(--champagne)), rgb(var(--navy))) border-box; }
+.v2-app .bubble--system { background: rgb(var(--ink-850)); animation: none; }
+.v2-app .lux-panel { background: rgb(var(--ink-900)); border: 1px solid rgb(var(--line)); box-shadow: var(--lux-shadow); }
+.v2-app .lux-title { background: none; -webkit-background-clip: initial; background-clip: initial; color: rgb(var(--fg)); animation: none; }
+
+/* tables: calm header row */
+.v2-app table thead tr { background: rgb(var(--ink-850)); }
+.v2-app table thead th { font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: rgb(var(--fg-subtle)); }
+
+/* honeycomb domain map: champagne strokes on white */
+.v2-app .hc-link:hover .hc-cell, .v2-app .hc-link:focus-visible .hc-cell { filter: none; }
+
+/* ───────── v2 app building blocks (components/v2/app) ───────── */
+.v2-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; border: 1px solid transparent; }
+.v2-chip--ok { background: rgb(var(--success) / 0.09); color: rgb(var(--success-soft)); border-color: rgb(var(--success) / 0.22); }
+.v2-chip--gold { background: rgb(var(--champagne) / 0.16); color: rgb(var(--gold-deep)); border-color: rgb(var(--champagne) / 0.45); }
+.v2-chip--navy { background: rgb(var(--navy) / 0.07); color: rgb(var(--navy)); border-color: rgb(var(--navy) / 0.16); }
+.v2-chip--muted { background: rgb(var(--ink-800)); color: rgb(var(--fg-muted)); border-color: rgb(var(--line)); }
+.v2-chip--warn { background: rgb(var(--warning) / 0.09); color: rgb(var(--warning)); border-color: rgb(var(--warning) / 0.25); }
+.v2-chip--danger { background: rgb(var(--danger) / 0.08); color: rgb(var(--danger)); border-color: rgb(var(--danger) / 0.22); }
+.v2-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; flex-shrink: 0; }
+
+.v2-skel { position: relative; overflow: hidden; background: rgb(var(--ink-800)); border-radius: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .v2-skel::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7), transparent); animation: ax-shimmer 1.6s ease-in-out infinite; }
+}
+
+.v2-row { transition: background-color .2s ease; }
+.v2-row:hover { background: rgb(var(--ink-850)); }
+.v2-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 11px 0; border-top: 1px solid rgb(var(--line)); font-size: 14px; }
+.v2-kv:first-child { border-top: 0; }

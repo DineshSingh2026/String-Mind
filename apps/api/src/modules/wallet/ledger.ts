@@ -664,6 +664,60 @@ export async function adminAdjustment(
   });
 }
 
+/* ──────────────── demo-data removal (reversals to the issuance wallet; nothing is ever deleted) ──────────────── */
+
+/**
+ * Retire an organisation wallet: every IDLE it still holds (available + locked + withdrawable) goes back to the external
+ * (issuance) wallet, so the wallet ends at exactly 0. Must run inside the caller's transaction; the wallet row is locked
+ * first and the amounts are read under that lock. No-op (null) when the wallet is already empty.
+ */
+export async function retireOrgWallet(
+  { walletId, reason, actorUserId, idempotencyKey }: { walletId: string; reason: string; actorUserId: string | null; idempotencyKey: string },
+  tx: Tx,
+): Promise<{ transactionId: string; available: number; locked: number; withdrawable: number; total: number } | null> {
+  const [w] = await tx.select().from(schema.wallets).where(eq(schema.wallets.id, walletId)).for('update');
+  if (!w) throw notFound('Wallet');
+  if (w.kind !== 'org') throw badRequest('Only organisation wallets can be retired');
+  const total = w.available + w.locked + w.withdrawable;
+  if (total <= 0) return null;
+  const { external } = await platformWallets(tx);
+  const r = await post(tx, {
+    type: 'demo_wallet_retired', idempotencyKey, orgId: w.orgId, referenceType: 'organisation', referenceId: w.orgId,
+    description: `Returned to issuance: ${reason}`.slice(0, 500), createdBy: actorUserId,
+    legs: [
+      { walletId: w.id, bucket: 'available', amount: -w.available },
+      { walletId: w.id, bucket: 'locked', amount: -w.locked },
+      { walletId: w.id, bucket: 'withdrawable', amount: -w.withdrawable },
+      { walletId: external.id, bucket: 'external', amount: total },
+    ],
+  });
+  return { transactionId: r.id, available: w.available, locked: w.locked, withdrawable: w.withdrawable, total };
+}
+
+/**
+ * Reverse platform revenue that did not come from real activity (e.g. commission earned from demo trainings):
+ * platform revenue → external. 402 when the revenue wallet holds less than `amount`. Must run inside the caller's transaction.
+ */
+export async function reversePlatformRevenue(
+  { amount, reason, actorUserId, idempotencyKey, referenceId }: { amount: number; reason: string; actorUserId: string | null; idempotencyKey: string; referenceId?: string | null },
+  tx: Tx,
+): Promise<{ transactionId: string }> {
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw badRequest('amount must be a positive integer');
+  const { platform, external } = await platformWallets(tx);
+  const r = await post(tx, {
+    type: 'demo_revenue_reversed', idempotencyKey, orgId: platform.orgId, referenceType: 'demo_removal', referenceId: referenceId ?? null,
+    description: `Platform revenue reversed: ${reason}`.slice(0, 500), createdBy: actorUserId,
+    legs: [{ walletId: platform.id, bucket: 'revenue', amount: -amount }, { walletId: external.id, bucket: 'external', amount }],
+  });
+  return { transactionId: r.id };
+}
+
+/** The platform revenue and external wallets (ids), for callers that need to reconcile them. */
+export async function platformWalletIds(tx?: DbOrTx): Promise<{ platform: string; external: string }> {
+  const { platform, external } = await platformWallets(tx ?? db());
+  return { platform: platform.id, external: external.id };
+}
+
 /** Compare cached wallet columns with ledger sums per bucket. */
 export async function reconcile(walletId: string, tx?: DbOrTx): Promise<{ cached: Record<string, number>; ledger: Record<string, number>; ok: boolean }> {
   const q = tx ?? db();

@@ -16,7 +16,7 @@ export type Tone = 'honey' | 'coral' | 'magenta' | 'violet' | 'blue' | 'cyan' | 
 export const TONES: Tone[] = ['honey', 'coral', 'magenta', 'violet', 'blue', 'cyan', 'mint'];
 /** RGB triplets matching globals.css (--gold … --mint). */
 export const TONE_RGB: Record<Tone, [number, number, number]> = {
-  honey: [255, 181, 71], coral: [255, 107, 107], magenta: [255, 79, 163], violet: [155, 107, 255],
-  blue: [76, 141, 255], cyan: [46, 211, 230], mint: [75, 227, 155],
+  honey: [201, 167, 105], coral: [176, 128, 62], magenta: [150, 98, 58], violet: [106, 96, 140],
+  blue: [62, 88, 148], cyan: [52, 112, 128], mint: [70, 128, 98],
 };
 export const toneVar = (t: Tone) => ({ honey: '--gold', coral: '--coral', magenta: '--magenta', violet: '--violet', blue: '--electric', cyan: '--cyan', mint: '--mint' })[t];

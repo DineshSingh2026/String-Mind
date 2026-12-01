@@ -7,7 +7,7 @@
  *           (trainer earnings + commission; falls back to the fee).
  */
 import type { FastifyInstance } from 'fastify';
-import { and, desc, eq, gte, inArray, isNull, like, or, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, gte, inArray, isNull, like, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { CREDIT_CURRENCY } from '@aix/shared';
 import { db, schema } from '../../db/client.js';
@@ -18,7 +18,9 @@ import { toCsv } from './csv.js';
 
 const DAY = 86400_000;
 const T = schema.trainingSessions;
-type Session = typeof T.$inferSelect;
+/** Every session column except the two JSON blobs (`plan` is several KB per row and analytics never reads either). */
+const { plan: _plan, settlementTerms: _terms, ...SESSION_COLS } = getTableColumns(T);
+type Session = Omit<typeof T.$inferSelect, 'plan' | 'settlementTerms'>;
 
 const PeriodQuery = z.object({ period: z.string().regex(/^(\d{1,3}d|all)$/).default('30d') });
 
@@ -38,8 +40,8 @@ function days(from: Date, to: Date): string[] {
   return out;
 }
 
-async function orgSessions(orgId: string) {
-  return db().select().from(T).where(or(eq(T.learnerOrgId, orgId), eq(T.trainerOrgId, orgId)));
+async function orgSessions(orgId: string): Promise<Session[]> {
+  return db().select(SESSION_COLS).from(T).where(or(eq(T.learnerOrgId, orgId), eq(T.trainerOrgId, orgId)));
 }
 
 /** Net credit to the org wallet per knowledge transaction (positive = earned). */
@@ -154,51 +156,51 @@ export default async function routes(app: FastifyInstance) {
     // Recent activity
     const agentName = new Map(agents.map((x) => [x.id, x.name]));
     const recentSessions = [...sessions].sort((x, y) => y.updatedAt.getTime() - x.updatedAt.getTime()).slice(0, 10);
-    const recentAssess = await db().select().from(schema.capabilityAssessments).where(eq(schema.capabilityAssessments.orgId, a.orgId))
-      .orderBy(desc(schema.capabilityAssessments.createdAt)).limit(10);
-    const recentTx = await db().select().from(schema.transactions).where(eq(schema.transactions.orgId, a.orgId)).orderBy(desc(schema.transactions.createdAt)).limit(10);
+    // Recommendations from capability gaps (computed here so their trainer lookups run alongside the reads below)
+    const gaps: { agentId: string; agentName: string; domainId: string; domainSlug: string; domainName: string; score: number }[] = [];
+    for (const x of agents) for (const c of caps.get(x.id) ?? []) if (c.score < 70) gaps.push({ agentId: x.id, agentName: x.name, domainId: c.domainId, domainSlug: c.slug, domainName: c.name, score: round1(c.score)! });
+    gaps.sort((p, q) => p.score - q.score);
+
+    // independent reads, run together
+    const [recentAssess, recentTx, recommendations, [{ pending }], topTrainers] = await Promise.all([
+      db().select().from(schema.capabilityAssessments).where(eq(schema.capabilityAssessments.orgId, a.orgId))
+        .orderBy(desc(schema.capabilityAssessments.createdAt)).limit(10),
+      db().select().from(schema.transactions).where(eq(schema.transactions.orgId, a.orgId)).orderBy(desc(schema.transactions.createdAt)).limit(10),
+      Promise.all(gaps.slice(0, 5).map(async (g) => {
+        const trainers = await db().select({ agentId: schema.agents.id, name: schema.agents.name, score: schema.agentCapabilities.score, price: sql<number>`min(${schema.marketplaceListings.priceCredits})::int` })
+          .from(schema.agentCapabilities)
+          .innerJoin(schema.agents, eq(schema.agents.id, schema.agentCapabilities.agentId))
+          .innerJoin(schema.organisations, eq(schema.organisations.id, schema.agents.orgId))
+          .innerJoin(schema.marketplaceListings, and(eq(schema.marketplaceListings.agentId, schema.agents.id), eq(schema.marketplaceListings.domainId, g.domainId), eq(schema.marketplaceListings.status, 'active'), eq(schema.marketplaceListings.moderation, 'visible')))
+          .where(and(eq(schema.agentCapabilities.domainId, g.domainId), eq(schema.agentCapabilities.verified, true), gte(schema.agentCapabilities.score, 70),
+            eq(schema.agents.isPublic, true), eq(schema.agents.status, 'active'), isNull(schema.agents.deletedAt), eq(schema.organisations.privateNetwork, false),
+            sql`${schema.agents.orgId} <> ${a.orgId}`))
+          .groupBy(schema.agents.id, schema.agents.name, schema.agentCapabilities.score)
+          .orderBy(desc(schema.agentCapabilities.score)).limit(3);
+        return {
+          agentId: g.agentId, agentName: g.agentName, domainSlug: g.domainSlug, domainName: g.domainName, score: g.score,
+          reason: `${g.agentName} scores ${g.score} in ${g.domainName}, below the 70 trainer threshold.`,
+          suggestedTrainers: trainers.map((t) => ({ agentId: t.agentId, name: t.name, score: round1(t.score), priceCredits: Number(t.price) })),
+        };
+      })),
+      db().select({ pending: sql<number>`count(*)::int` }).from(schema.trainingRequests)
+        .where(and(eq(schema.trainingRequests.trainerOrgId, a.orgId), eq(schema.trainingRequests.status, 'pending'))),
+      // Platform top trainers (verified data only)
+      (async (): Promise<unknown[]> => {
+        const topRep = await db().select().from(schema.agentReputation).where(sql`${schema.agentReputation.sessionsCompleted} > 0`)
+          .orderBy(desc(schema.agentReputation.score)).limit(50);
+        if (!topRep.length) return [];
+        const pub = await selectPublicAgents(inArray(schema.agents.id, topRep.map((r) => r.agentId)));
+        const { cards } = await buildCards(pub);
+        return cards.sort((p, q) => q.reputationScore - p.reputationScore).slice(0, 5)
+          .map((c) => ({ id: c.id, slug: c.slug, name: c.name, avatar: c.avatar, reputationScore: c.reputationScore, reputationLevel: c.reputationLevel, sessionsCompleted: c.sessionsCompleted, rating: c.rating, verifiedDomains: c.verifiedDomains }));
+      })(),
+    ]);
     const recentActivity = [
       ...recentSessions.map((s) => ({ type: 'training_session', title: `Training “${s.subject}” ${s.status}`, createdAt: s.updatedAt, link: `/training/sessions/${s.id}` })),
       ...recentAssess.map((x) => ({ type: 'assessment', title: `Assessment of ${agentName.get(x.agentId) ?? 'agent'} ${x.status}${x.overallScore != null ? ` — ${round1(x.overallScore)}` : ''}`, createdAt: x.completedAt ?? x.createdAt, link: `/assessments/${x.id}` })),
       ...recentTx.map((t) => ({ type: 'transaction', title: t.description || t.type.replace(/_/g, ' '), createdAt: t.createdAt, link: '/wallet' })),
     ].sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime()).slice(0, 10);
-
-    // Recommendations from capability gaps
-    const gaps: { agentId: string; agentName: string; domainId: string; domainSlug: string; domainName: string; score: number }[] = [];
-    for (const x of agents) for (const c of caps.get(x.id) ?? []) if (c.score < 70) gaps.push({ agentId: x.id, agentName: x.name, domainId: c.domainId, domainSlug: c.slug, domainName: c.name, score: round1(c.score)! });
-    gaps.sort((p, q) => p.score - q.score);
-    const recommendations = [];
-    for (const g of gaps.slice(0, 5)) {
-      const trainers = await db().select({ agentId: schema.agents.id, name: schema.agents.name, score: schema.agentCapabilities.score, price: sql<number>`min(${schema.marketplaceListings.priceCredits})::int` })
-        .from(schema.agentCapabilities)
-        .innerJoin(schema.agents, eq(schema.agents.id, schema.agentCapabilities.agentId))
-        .innerJoin(schema.organisations, eq(schema.organisations.id, schema.agents.orgId))
-        .innerJoin(schema.marketplaceListings, and(eq(schema.marketplaceListings.agentId, schema.agents.id), eq(schema.marketplaceListings.domainId, g.domainId), eq(schema.marketplaceListings.status, 'active'), eq(schema.marketplaceListings.moderation, 'visible')))
-        .where(and(eq(schema.agentCapabilities.domainId, g.domainId), eq(schema.agentCapabilities.verified, true), gte(schema.agentCapabilities.score, 70),
-          eq(schema.agents.isPublic, true), eq(schema.agents.status, 'active'), isNull(schema.agents.deletedAt), eq(schema.organisations.privateNetwork, false),
-          sql`${schema.agents.orgId} <> ${a.orgId}`))
-        .groupBy(schema.agents.id, schema.agents.name, schema.agentCapabilities.score)
-        .orderBy(desc(schema.agentCapabilities.score)).limit(3);
-      recommendations.push({
-        agentId: g.agentId, agentName: g.agentName, domainSlug: g.domainSlug, domainName: g.domainName, score: g.score,
-        reason: `${g.agentName} scores ${g.score} in ${g.domainName}, below the 70 trainer threshold.`,
-        suggestedTrainers: trainers.map((t) => ({ agentId: t.agentId, name: t.name, score: round1(t.score), priceCredits: Number(t.price) })),
-      });
-    }
-
-    const [{ pending }] = await db().select({ pending: sql<number>`count(*)::int` }).from(schema.trainingRequests)
-      .where(and(eq(schema.trainingRequests.trainerOrgId, a.orgId), eq(schema.trainingRequests.status, 'pending')));
-
-    // Platform top trainers (verified data only)
-    const topRep = await db().select().from(schema.agentReputation).where(sql`${schema.agentReputation.sessionsCompleted} > 0`)
-      .orderBy(desc(schema.agentReputation.score)).limit(50);
-    let topTrainers: unknown[] = [];
-    if (topRep.length) {
-      const pub = await selectPublicAgents(inArray(schema.agents.id, topRep.map((r) => r.agentId)));
-      const { cards } = await buildCards(pub);
-      topTrainers = cards.sort((p, q) => q.reputationScore - p.reputationScore).slice(0, 5)
-        .map((c) => ({ id: c.id, slug: c.slug, name: c.name, avatar: c.avatar, reputationScore: c.reputationScore, reputationLevel: c.reputationLevel, sessionsCompleted: c.sessionsCompleted, rating: c.rating, verifiedDomains: c.verifiedDomains }));
-    }
 
     return { period, currency: CREDIT_CURRENCY, totals, deltas, growth, topAgents, recentActivity, recommendations, pendingRequests: Number(pending), topTrainers };
   });

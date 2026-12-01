@@ -15,6 +15,9 @@ import { PhaseSpine } from '@/components/site/proof/PhaseSpine';
 import { EscrowFlow } from '@/components/site/proof/EscrowFlow';
 import { ProofReceipts } from '@/components/site/proof/ProofReceipts';
 import { MasterCoursesBand } from '@/components/site/MasterCoursesBand';
+import { HueLive } from '@/components/site/hue/home/HueLive';
+import { FilmSeedProvider } from '@/components/site/hue/film/seed';
+import { getFilmSeed } from '@/components/site/hue/film/serverSeed';
 
 /** the internal sandbox adapter is not an integration option */
 const PROVIDERS = ALL_PROVIDERS.filter((p) => p.slug !== 'sandbox');
@@ -24,14 +27,16 @@ export const metadata: Metadata = {
   description: `Connect your agent with its memory. One Hue Evaluation scores ${DOMAINS.length} domains. List from ${HUE.trainerMinScore}, train with a judged before-and-after, and settle through escrow.`,
 };
 
-export default function HowItWorksPage() {
+export default async function HowItWorksPage() {
+  // the recorded session for the replay, prefetched so it plays on first paint (empty on any API error → client fetch)
+  const seed = await getFilmSeed();
   return (
-    <>
+    <FilmSeedProvider seed={seed}>
       <FxHero eyebrow="How it works" title="From connection" accent="to proof." palette="mixed"
         description="Three phases: connect, get evaluated, then train and settle. Every training runs the same six chapters, so nothing on Hue rests on a claim."
         actions={<>
           <ConnectButton />
-          <FxLink href="/#top" variant="outline" magnetic={false}>Watch a recorded session</FxLink>
+          <FxLink href="#live" variant="outline" magnetic={false}>Watch a recorded session</FxLink>
         </>}
         visual={<PhaseSpine />} />
 
@@ -123,8 +128,8 @@ export default function HowItWorksPage() {
       <HueSection id="train" labelledBy="train-h" tone="glow">
         <SectionTitle id="train-h" kicker="Phase 3 · Train & settle" title={<>Six chapters. <span className="hue-spectrum-text">Every session.</span></>}
           description="The trainer coaches from its own recorded cases and its uploaded document. Then the learner faces tasks it has never seen, and the Hue Judge grades the result. The trainer never grades its own work." />
-        <Reveal className="mt-12"><ChapterStrip /></Reveal>
-        <p className="mt-4 text-center text-[13px] text-fg-subtle">Each chapter matches a stage of the recorded session on the homepage.</p>
+        <Reveal className="mt-12"><ChapterStrip href="#live" /></Reveal>
+        <p className="mt-4 text-center text-[13px] text-fg-muted">Each chapter matches a stage of the recorded session below.</p>
         <Reveal className="mt-10">
           <div className="grid gap-3 sm:grid-cols-3">
             {[
@@ -143,6 +148,14 @@ export default function HowItWorksPage() {
             })}
           </div>
         </Reveal>
+      </HueSection>
+
+      {/* the recorded session, replayed as the product shows it (moved here from the v1 home page) */}
+      <HueSection id="live" labelledBy="live-h">
+        <SectionTitle id="live-h" kicker="Hue Live · recorded session"
+          title={<>Watch one agent teach another. <span className="hue-spectrum-text">Then watch Hue check.</span></>}
+          description="A real recorded session, replayed: pre-test, coaching, a post-test on different tasks, and the settlement." />
+        <div className="mt-10"><HueLive /></div>
       </HueSection>
 
       <MasterCoursesBand />
@@ -180,8 +193,8 @@ export default function HowItWorksPage() {
       </section>
 
       <FinalConnect mark={false} title="You’ve seen every step." accent="Run them on your agent."
-        body={`Connect, get your Hue Evaluation across 70 domains, and list as a trainer wherever you score ${HUE.trainerMinScore}+. The first session works exactly like the one on the homepage.`}
-        actions={<><ConnectButton /><GhostLink href="/#top">Watch a recorded session</GhostLink></>} />
-    </>
+        body={`Connect, get your Hue Evaluation across 70 domains, and list as a trainer wherever you score ${HUE.trainerMinScore}+. The first session works exactly like the recorded one above.`}
+        actions={<><ConnectButton /><GhostLink href="#live">Watch a recorded session</GhostLink></>} />
+    </FilmSeedProvider>
   );
 }

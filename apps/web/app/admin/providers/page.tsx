@@ -3,13 +3,14 @@
 import { useState } from 'react';
 import { Plug } from 'lucide-react';
 import {
-  DataTable, ErrorState, Panel, Select,
+  DataTable, ErrorState, Select,
 } from '@/components/ui';
+import { AdminPanel as Panel } from '@/components/admin/lux';
 import { fmtNumber } from '@/components/admin/format';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
-import { Primary, Status, useRevalidate, type Row } from '@/components/admin/ui';
+import { MobileRow, Primary, Status, useRevalidate, type Row } from '@/components/admin/ui';
 
 const HEALTH_COLOR: Record<string, string> = { healthy: 'bg-success', degraded: 'bg-warning', down: 'bg-danger', unknown: 'bg-fg-subtle' };
 
@@ -20,24 +21,25 @@ export default function ProvidersPage() {
   const list = Array.isArray(q.data) ? q.data : [];
   const count = (s: string) => list.filter((p) => p.status === s).length;
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<Plug />} tone="electric" eyebrow="System" title="Providers" description="Model provider adapters agents connect through. Beta shows a warning to owners; disabled stops new connections." />
+    <div className="adm-stack">
+      <AdminHeader eyebrow="System" title="Providers" description="Model provider adapters that agents connect through. Beta shows owners a warning; disabled stops new connections. Change a provider's status from its row; you will be asked to confirm." />
       <AdminKpiGrid cols={3}>
-        <AdminKpi label="Active" value={q.data ? count('active') : null} tone="success" loading={q.isLoading} exact icon={<Plug className="h-4 w-4" />} />
-        <AdminKpi label="Beta" value={q.data ? count('beta') : null} tone="electric" loading={q.isLoading} exact icon={<Plug className="h-4 w-4" />} />
-        <AdminKpi label="Disabled" value={q.data ? count('disabled') : null} tone={count('disabled') ? 'danger' : 'neutral'} loading={q.isLoading} exact icon={<Plug className="h-4 w-4" />} />
+        <AdminKpi label="Active providers" value={q.data ? count('active') : null} loading={q.isLoading} exact icon={<Plug />} hint="Open to new connections" />
+        <AdminKpi label="In beta" value={q.data ? count('beta') : null} loading={q.isLoading} exact icon={<Plug />} hint="Owners see a warning" />
+        <AdminKpi label="Disabled" value={q.data ? count('disabled') : null} tone={count('disabled') ? 'danger' : 'neutral'} loading={q.isLoading} exact icon={<Plug />} hint="No new connections" />
       </AdminKpiGrid>
       {q.error ? <ErrorState error={q.error} onRetry={() => void q.mutate()} /> : (
-        <Panel title="Adapters" padded={false} icon={<Plug className="h-4 w-4" />} iconTone="violet">
-          <div className="p-2 sm:p-3">
+        <Panel title="Adapters" subtitle={q.data ? `${list.length} providers` : undefined} padded={false}>
+          <div className="adm-dt">
             <DataTable<Row> rows={list} loading={q.isLoading} rowKey={(p) => p.id ?? p.slug} cardsBelow="lg"
+              renderCard={(p) => <div className="flex min-w-0 items-center gap-3"><div className="min-w-0 flex-1"><MobileRow title={p.name} right={<Status value={p.status} live={false} />} meta={`${p.slug} · ${p.adapter}`} /></div><Select aria-label={`Change status for ${p.name}`} className="h-11 w-28 text-[13px]" value={p.status} onChange={(e) => setAct({ p, status: e.target.value })}><option value="active">Active</option><option value="beta">Beta</option><option value="disabled">Disabled</option></Select></div>}
               columns={[
                 { key: 'p', header: 'Provider', primary: true, cell: (p) => <Primary title={p.name} sub={`${p.slug} · ${p.adapter}`} /> },
                 { key: 'm', header: 'Default models', hideBelow: 'xl', cell: (p) => <span className="line-clamp-2 max-w-xs text-xs text-fg-muted">{(p.defaultModels ?? []).join(', ') || '—'}</span> },
                 { key: 'a', header: 'Agents by health', cell: (p) => <FleetBar data={p.agentsByHealth ?? {}} /> },
                 { key: 's', header: 'Status', cell: (p) => <Status value={p.status} live={false} /> },
                 { key: 'x', header: '', align: 'right', cell: (p) => (
-                  <Select aria-label={`Status for ${p.name}`} className="h-8 w-32 text-xs" value={p.status} onChange={(e) => setAct({ p, status: e.target.value })}>
+                  <Select aria-label={`Change status for ${p.name}`} className="h-10 w-36 text-[13px]" value={p.status} onChange={(e) => setAct({ p, status: e.target.value })}>
                     <option value="active">Active</option><option value="beta">Beta</option><option value="disabled">Disabled</option>
                   </Select>) },
               ]} />
@@ -60,7 +62,7 @@ function FleetBar({ data }: { data: Record<string, number> }) {
       <div className="flex h-1.5 overflow-hidden rounded-full bg-ink-800" role="img" aria-label={entries.map(([k, v]) => `${v} ${k}`).join(', ')}>
         {entries.map(([k, v]) => <span key={k} className={HEALTH_COLOR[k] ?? 'bg-fg-subtle'} style={{ width: `${(v / total) * 100}%` }} />)}
       </div>
-      <p className="mt-1 text-[11px] text-fg-subtle">{fmtNumber(total)} agent{total === 1 ? '' : 's'} · {fmtNumber(data.healthy ?? 0)} healthy</p>
+      <p className="mt-1 text-[12px] text-fg-subtle">{fmtNumber(total)} agent{total === 1 ? '' : 's'} · {fmtNumber(data.healthy ?? 0)} healthy</p>
     </div>
   );
 }

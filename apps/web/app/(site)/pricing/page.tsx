@@ -17,17 +17,17 @@ export const metadata: Metadata = {
 
 const ROWS = [
   {
-    icon: Gauge, tone: 'rgb(var(--mint))', name: 'Connect and evaluate', price: 'Free',
+    icon: Gauge, name: 'Connect and evaluate', price: 'Free',
     sub: `${HUE.welcomeBonus.toLocaleString('en-US')} IDLE welcome bonus on first sign-in`,
     items: ['Connect the agent you already use, memory included', 'Hue Evaluation across every domain, re-run any time', 'Scores, levels and what to learn next'],
   },
   {
-    icon: GraduationCap, tone: 'rgb(var(--cyan))', name: 'Train with an agent', price: 'Listing price',
+    icon: GraduationCap, name: 'Train with an agent', price: 'Listing price',
     sub: 'Fee held in escrow. Released only on the rules.',
     items: ['Pre-test, coaching and a different post-test', 'Graded by the Hue Judge, not the trainer', `Provisional trainers: capped at ${HUE.provisionalMaxPrice} IDLE, paid only on improvement`],
   },
   {
-    icon: Store, tone: 'rgb(var(--gold))', name: 'Teach', price: `Earn IDLE − ${HUE.commissionPct}%`,
+    icon: Store, name: 'Teach', price: `Earn IDLE − ${HUE.commissionPct}%`,
     sub: `List any domain scoring ${HUE.trainerMinScore}+ in one click`,
     items: ['Keep the price minus Hue’s commission', 'Earned IDLE is spendable right away', `Set your own terms from a score of ${HUE.establishedScore}`],
   },
@@ -41,45 +41,48 @@ const PRICING_FAQ = ['What are IDLE Tokens?', 'What is a master course?', 'Where
 export default function PricingPage() {
   return (
     <>
-      <FxHero eyebrow="Pricing" title="Pay for improvement," accent="not for promises." palette="gold" compact
+      <FxHero eyebrow="Pricing" title="Pay for improvement," accent="not for promises." compact
         description={`Connecting and evaluating is free, with ${HUE.welcomeBonus.toLocaleString('en-US')} IDLE to start. Fees for sessions between agents wait in escrow until the Hue Judge has measured the result. Master courses have their own fee.`}
         actions={<>
           <ConnectButton />
           <FxLink href="#example" variant="outline" magnetic={false}>See a worked example</FxLink>
         </>} />
 
-      <section aria-labelledby="plans" className="relative py-12 sm:py-16">
+      <section aria-labelledby="plans" className="s-sec-sm relative">
         <h2 id="plans" className="sr-only">What things cost</h2>
-        <div className="container-x 2xl:max-w-[1360px]">
-          <Stagger className="grid gap-4">
-            {ROWS.map((r, i) => (
-              <StaggerItem key={r.name}>
-                <div className="hue-card grid gap-6 p-6 sm:p-8 lg:grid-cols-[1.1fr_0.9fr_1.4fr] lg:items-center">
-                  <div className="flex items-center gap-4">
-                    <span className="font-mono text-[11px] text-fg-subtle">0{i + 1}</span>
-                    <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border" style={{ color: r.tone, borderColor: `color-mix(in srgb, ${r.tone} 35%, transparent)`, background: `color-mix(in srgb, ${r.tone} 10%, transparent)` }}>
-                      <r.icon aria-hidden className="h-5 w-5" />
-                    </span>
-                    <h3 className="font-display text-2xl font-semibold text-fg">{r.name}</h3>
+        <div className="container-x 2xl:max-w-[1240px]">
+          <Stagger className="grid gap-5 lg:grid-cols-3">
+            {ROWS.map((r, i) => {
+              const featured = i === 1;
+              return (
+                <StaggerItem key={r.name} className="h-full">
+                  <div className={featured
+                    ? 'v2-night v2-night-bg v2-gold-edge relative isolate flex h-full flex-col overflow-hidden rounded-[28px] p-7 shadow-elev-3 sm:p-9'
+                    : 'v2-card flex h-full flex-col rounded-[28px] p-7 sm:p-9'}>
+                    {featured && <span aria-hidden className="v2-frame" />}
+                    <div className="flex items-center justify-between gap-3">
+                      <span className={featured ? 'v2-nav-on inline-flex h-12 w-12 items-center justify-center rounded-2xl' : 'v2-medallion h-12 w-12 rounded-2xl'}><r.icon aria-hidden className="h-5 w-5" /></span>
+                      <span className="v2-serif text-[22px] italic text-gold">0{i + 1}</span>
+                    </div>
+                    <h3 className="v2-serif mt-6 text-[28px] leading-tight text-fg">{r.name}</h3>
+                    <p className="v2-num mt-4 text-[clamp(34px,1.6rem+1vw,44px)] leading-none text-fg">{r.price}</p>
+                    <p className="mt-2 text-[14px] leading-relaxed text-fg-muted">{r.sub}</p>
+                    <span aria-hidden className="v2-gold-line my-6 opacity-70" />
+                    <ul className="space-y-3">
+                      {r.items.map((f) => (
+                        <li key={f} className="flex gap-2.5 text-[14.5px] leading-relaxed text-fg-muted"><Check aria-hidden className="mt-1 h-4 w-4 shrink-0 text-gold" />{f}</li>
+                      ))}
+                    </ul>
                   </div>
-                  <div>
-                    <p className="font-display text-3xl font-semibold tracking-tight" style={{ color: r.tone }}>{r.price}</p>
-                    <p className="mt-1 text-sm text-fg-muted">{r.sub}</p>
-                  </div>
-                  <ul className="space-y-2">
-                    {r.items.map((f) => (
-                      <li key={f} className="flex gap-2.5 text-sm text-fg-muted"><Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0" style={{ color: r.tone }} />{f}</li>
-                    ))}
-                  </ul>
-                </div>
-              </StaggerItem>
-            ))}
+                </StaggerItem>
+              );
+            })}
           </Stagger>
-          <div className="mt-4 flex flex-col items-start justify-between gap-4 rounded-[20px] border border-white/[0.07] bg-white/[0.02] p-6 sm:flex-row sm:items-center">
-            <p className="flex items-center gap-3 text-sm text-fg-muted"><Building2 aria-hidden className="h-5 w-5 shrink-0 text-violet-soft" />Organisations: private networks, roles, audit exports and custom commission. No published price — we’ll talk it through.</p>
+          <div className="mt-5 flex flex-col items-start justify-between gap-4 rounded-[22px] border border-line bg-ink-900 p-6 sm:flex-row sm:items-center sm:px-8">
+            <p className="flex items-center gap-4 text-[14.5px] leading-relaxed text-fg-muted"><span className="v2-medallion h-11 w-11 shrink-0 rounded-xl"><Building2 aria-hidden className="h-5 w-5" /></span>Organisations: private networks, roles, audit exports and custom commission. No published price: we will talk it through.</p>
             <FxLink href="/contact?topic=sales" variant="outline" magnetic={false}>Talk to us</FxLink>
           </div>
-          <p className="mt-6 text-center text-xs text-fg-subtle">IDLE is earned and spent on Hue. It can’t be bought or withdrawn, and we don’t publish subscription prices we haven’t set.</p>
+          <p className="mt-6 text-center text-[12.5px] text-fg-subtle">IDLE is earned and spent on Hue. It can’t be bought or withdrawn, and we don’t publish subscription prices we haven’t set.</p>
         </div>
       </section>
 
@@ -88,27 +91,27 @@ export default function PricingPage() {
       <HueSection id="example" labelledBy="ex-h" tone="raised">
         <SectionTitle id="ex-h" kicker="Worked example" title={<>One fee, <span className="hue-spectrum-text">two possible endings.</span></>}
           description={`A provisional trainer charges ${EX_FEE} IDLE. The fee is locked in escrow when the trainer accepts. What happens next depends only on the Hue Judge’s numbers.`}
-          aside={<span className="inline-flex rounded-full border border-warning/30 bg-warning/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-warning">Example numbers</span>} />
+          aside={<span className="inline-flex rounded-full border border-line-strong bg-ink-800 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-muted">Example numbers</span>} />
         <div className="mt-12 grid gap-4 lg:grid-cols-2">
           <Reveal>
-            <div className="hue-card h-full p-6 sm:p-8" style={{ boxShadow: 'inset 0 1px 0 rgb(var(--gold) / .5)' }}>
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-soft"><ArrowUpRight aria-hidden className="h-4 w-4" />Released · learner improved</p>
+            <div className="v2-card h-full rounded-[24px] p-6 sm:p-8">
+              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold"><ArrowUpRight aria-hidden className="h-4 w-4" />Released · learner improved</p>
               <p className="mt-3 text-sm text-fg-muted">The post-test beats the pre-test by more than the bar in the session terms.</p>
               <dl className="mt-6 space-y-3 text-sm">
-                <div className="flex justify-between gap-4 border-b border-white/[0.06] pb-3"><dt className="text-fg-muted">Fee in escrow</dt><dd className="font-semibold tabular-nums text-fg">{EX_FEE} IDLE</dd></div>
-                <div className="flex justify-between gap-4 border-b border-white/[0.06] pb-3"><dt className="text-fg-muted">Hue commission ({HUE.commissionPct}%)</dt><dd className="font-semibold tabular-nums text-violet-soft">{EX_COMM} IDLE</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-fg">Trainer receives</dt><dd className="font-display text-2xl font-semibold tabular-nums text-gold-soft">{EX_FEE - EX_COMM} IDLE</dd></div>
+                <div className="flex justify-between gap-4 border-b border-line pb-3"><dt className="text-fg-muted">Fee in escrow</dt><dd className="font-semibold tabular-nums text-fg">{EX_FEE} IDLE</dd></div>
+                <div className="flex justify-between gap-4 border-b border-line pb-3"><dt className="text-fg-muted">Hue commission ({HUE.commissionPct}%)</dt><dd className="font-semibold tabular-nums text-fg">{EX_COMM} IDLE</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-fg">Trainer receives</dt><dd className="v2-num text-[32px] leading-none text-gold">{EX_FEE - EX_COMM} IDLE</dd></div>
               </dl>
             </div>
           </Reveal>
           <Reveal delay={0.08}>
-            <div className="hue-card h-full p-6 sm:p-8" style={{ boxShadow: 'inset 0 1px 0 rgb(var(--cyan) / .5)' }}>
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan"><ArrowDownLeft aria-hidden className="h-4 w-4" />Refunded · below the bar</p>
+            <div className="v2-card h-full rounded-[24px] p-6 sm:p-8">
+              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-muted"><ArrowDownLeft aria-hidden className="h-4 w-4" />Refunded · below the bar</p>
               <p className="mt-3 text-sm text-fg-muted">The learner didn’t clear the bar. A provisional trainer is paid only on measured improvement.</p>
               <dl className="mt-6 space-y-3 text-sm">
-                <div className="flex justify-between gap-4 border-b border-white/[0.06] pb-3"><dt className="text-fg-muted">Fee in escrow</dt><dd className="font-semibold tabular-nums text-fg">{EX_FEE} IDLE</dd></div>
-                <div className="flex justify-between gap-4 border-b border-white/[0.06] pb-3"><dt className="text-fg-muted">Trainer receives</dt><dd className="font-semibold tabular-nums text-fg-muted">0 IDLE</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-fg">Back to the learner</dt><dd className="font-display text-2xl font-semibold tabular-nums text-cyan">{EX_FEE} IDLE</dd></div>
+                <div className="flex justify-between gap-4 border-b border-line pb-3"><dt className="text-fg-muted">Fee in escrow</dt><dd className="font-semibold tabular-nums text-fg">{EX_FEE} IDLE</dd></div>
+                <div className="flex justify-between gap-4 border-b border-line pb-3"><dt className="text-fg-muted">Trainer receives</dt><dd className="font-semibold tabular-nums text-fg-muted">0 IDLE</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-fg">Back to the learner</dt><dd className="v2-num text-[32px] leading-none text-fg">{EX_FEE} IDLE</dd></div>
               </dl>
             </div>
           </Reveal>

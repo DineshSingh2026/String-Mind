@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Braces, ChevronDown, Settings } from 'lucide-react';
 import {
-  Alert, Button, EmptyState, ErrorState, Input, Panel, Skeleton, cn,
+  Alert, Button, EmptyState, ErrorState, Input, Skeleton, cn,
 } from '@/components/ui';
+import { AdminPanel as Panel } from '@/components/admin/lux';
 import { AdminHeader } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
 import { When, useRevalidate } from '@/components/admin/ui';
+import { DemoDataPanel } from '@/components/admin/DemoDataPanel';
 
 interface Setting { key: string; value: unknown; updatedAt?: string; updatedBy?: string | null }
 
@@ -28,18 +30,18 @@ export default function SettingsPage() {
   const exact = filter.trim() && !settings.some((s) => s.key === filter.trim());
 
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<Settings />} tone="electric" eyebrow="System" title="Settings" description="Platform configuration as JSON. Changes apply to every user immediately and are recorded in the audit log." />
-      <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <Panel title="Keys" subtitle={list.data ? `${settings.length} stored` : undefined} icon={<Braces className="h-4 w-4" />} iconTone="violet">
+    <div className="adm-stack">
+      <AdminHeader eyebrow="System" title="Settings" description="Platform configuration stored as JSON. Choose a key on the left to read or edit it. Saving asks you to confirm, applies to every user immediately and is recorded in the audit log." />
+      <div className="adm-grid-gap grid lg:grid-cols-[300px_minmax(0,1fr)]">
+        <Panel title="Keys" subtitle={list.data ? `${settings.length} stored` : undefined}>
           <form className="mb-3" onSubmit={(e) => { e.preventDefault(); if (filter.trim()) setSelected(filter.trim()); }}>
-            <Input aria-label="Filter or open a key" placeholder="Filter or add a key ↵" title="Filter, or type a new key and press Enter" value={filter} onChange={(e) => setFilter(e.target.value)} className="h-9" />
+            <Input aria-label="Filter or open a key" placeholder="Filter or add a key" title="Filter, or type a new key and press Enter" value={filter} onChange={(e) => setFilter(e.target.value)} className="adm-search" />
           </form>
           {list.isLoading ? <Skeleton className="h-40" /> : list.error ? <ErrorState error={list.error} onRetry={() => void list.mutate()} /> : (
             <ul className="max-h-[60vh] space-y-0.5 overflow-y-auto lg:max-h-[560px]">
               {shown.map((s) => (
                 <li key={s.key}>
-                  <button onClick={() => setSelected(s.key)} className={cn('flex w-full items-center justify-between gap-2 rounded-hue-sm px-3 py-2 text-left transition', selected === s.key ? 'bg-gold/12 text-gold-soft shadow-[inset_0_0_0_1px_rgb(var(--gold)/0.3)]' : 'text-fg-muted hover:bg-ink-800 hover:text-fg')}>
+                  <button onClick={() => setSelected(s.key)} aria-current={selected === s.key ? 'true' : undefined} className={cn('flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition', selected === s.key ? 'bg-ink-950 text-fg shadow-[inset_3px_0_0_rgb(var(--champagne)),inset_0_0_0_1px_rgb(var(--line))]' : 'text-fg-muted hover:bg-ink-950 hover:text-fg')}>
                     <span className="min-w-0">
                       <span className="block truncate font-mono text-xs">{s.key}</span>
                       {s.value !== undefined && <span className="mt-0.5 block truncate text-[11px] text-fg-subtle">{kindOf(s.value)} · {fmtBytes(sizeOf(s.value))}</span>}
@@ -55,6 +57,7 @@ export default function SettingsPage() {
         </Panel>
         {selected ? <Editor key={selected} settingKey={selected} /> : <Panel><EmptyState title="Select a setting" description="Choose a key, or type a new key to create it." /></Panel>}
       </div>
+      <DemoDataPanel />
     </div>
   );
 }
@@ -77,7 +80,7 @@ function Editor({ settingKey }: { settingKey: string }) {
   const dirty = q.data !== undefined ? text !== JSON.stringify(value, null, 2) : isNew;
 
   return (
-    <Panel title={<code className="font-mono">{settingKey}</code>} subtitle={q.data?.updatedAt ? <>Updated <When at={q.data.updatedAt} /></> : isNew ? 'New key: saving creates it' : undefined}
+    <Panel title={<code className="break-all font-mono text-[18px]">{settingKey}</code>} subtitle={q.data?.updatedAt ? <>Updated <When at={q.data.updatedAt} /></> : isNew ? 'New key: saving creates it' : undefined}
       actions={<Button variant="primary" size="sm" disabled={!!parseErr || !dirty} onClick={() => setConfirm(true)}>Save</Button>}
       footer={!q.isLoading && !(q.error && !isNew) ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -93,12 +96,12 @@ function Editor({ settingKey }: { settingKey: string }) {
           {value !== undefined && (
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {([['Type', Array.isArray(value) ? 'Array' : value && typeof value === 'object' ? 'Object' : typeof value], ['Shape', kindOf(value)], ['Size', fmtBytes(size)], ['Updated by', q.data?.updatedBy ? 'Admin' : 'System']] as const).map(([l, v]) => (
-                <div key={l} className="min-w-0 rounded-xl border border-white/[0.06] bg-ink-950/40 px-3 py-2.5"><dt className="t-eyebrow !text-[11px]">{l}</dt><dd className="mt-1 truncate text-sm font-medium text-fg">{v}</dd></div>
+                <div key={l} className="min-w-0 rounded-xl border border-line bg-ink-950/60 px-3 py-2.5"><dt className="text-[12px] font-medium text-fg-muted">{l}</dt><dd className="mt-1 truncate text-sm font-semibold text-fg">{v}</dd></div>
               ))}
             </dl>
           )}
           {fields.length > 0 && !showRaw && (
-            <ul className="divide-y divide-white/[0.05] overflow-hidden rounded-xl border border-white/[0.06] bg-ink-950/40">
+            <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-ink-950/50">
               {fields.slice(0, 12).map(([k, v]) => (
                 <li key={k} className="flex items-center justify-between gap-3 px-4 py-2.5">
                   <code className="truncate font-mono text-xs text-fg">{k}</code>
@@ -108,7 +111,7 @@ function Editor({ settingKey }: { settingKey: string }) {
             </ul>
           )}
           {!showRaw && (
-            <button type="button" onClick={() => setRaw(true)} className="adm-focus inline-flex h-9 items-center gap-1.5 rounded-xl border border-line/70 px-3 text-xs font-medium text-fg-muted transition hover:border-line-strong hover:text-fg">
+            <button type="button" onClick={() => setRaw(true)} className="adm-focus inline-flex h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-ink-900 px-4 text-[13px] font-semibold text-fg transition hover:border-gold">
               <ChevronDown className="h-3.5 w-3.5" aria-hidden />Edit raw JSON ({fmtBytes(size)})
             </button>
           )}

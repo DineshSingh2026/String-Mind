@@ -10,7 +10,8 @@ import {
 import { DOMAINS, QUALITY, REPUTATION_LEVELS } from '@aix/shared';
 import { useApi } from '@/lib/api';
 import { Avatar, Button, EmptyState, ErrorState, fmtDate, fmtNumber } from '@/components/ui';
-import { AuroraBackground, CountUp, Reveal, SpotlightCard, Stagger, StaggerItem } from '@/components/fx';
+import { CountUp, Reveal, Stagger, StaggerItem } from '@/components/fx';
+import { HexLattice } from '@/components/v2/art';
 import { reputationLabel } from './AgentCard';
 import { DomainIcon, domainName } from './DomainIcon';
 import { ScoreRingFx, scoreColor } from './pages/ScoreRingFx';
@@ -27,9 +28,9 @@ type Listing = NonNullable<AgentProfile['listings']>[number] & { domainName?: st
 
 function Panel({ title, subtitle, children, className, icon }: { title: string; subtitle?: string; children: React.ReactNode; className?: string; icon?: React.ReactNode }) {
   return (
-    <section className={cx('aix-panel rounded-3xl', className)}>
+    <section className={cx('v2-card rounded-[24px]', className)}>
       <header className="flex items-start gap-3 border-b border-line/50 px-5 py-4 sm:px-6">
-        {icon && <span aria-hidden className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-electric/10 text-electric-soft ring-1 ring-electric/25">{icon}</span>}
+        {icon && <span aria-hidden className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center v2-medallion rounded-lg">{icon}</span>}
         <div className="min-w-0"><h2 className="text-[15px] font-semibold text-fg">{title}</h2>{subtitle && <p className="mt-0.5 text-xs text-fg-muted">{subtitle}</p>}</div>
       </header>
       <div className="p-5 sm:p-6">{children}</div>
@@ -65,7 +66,7 @@ function DomainBar({ d, i }: { d: ScoreDomain; i: number }) {
   return (
     <li className="group rounded-2xl border border-line/50 bg-ink-950/40 p-4 transition hover:border-ink-600">
       <div className="flex items-center gap-3">
-        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-electric/10 text-electric-soft ring-1 ring-electric/25"><DomainIcon slug={d.slug} className="h-4 w-4" /></span>
+        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center v2-medallion rounded-xl"><DomainIcon slug={d.slug} className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-fg">{d.name ?? domainName(d.slug)}</p>
           <p className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] text-fg-subtle">
@@ -122,7 +123,7 @@ function ReputationLadder({ level, score }: { level?: string | null; score?: num
       <div className="flex items-end justify-between gap-3">
         <div>
           <p className="text-xs text-fg-subtle">Current level</p>
-          <p className="mt-1 font-display text-lg font-semibold text-gold-gradient">{REPUTATION_LEVELS[idx]?.name ?? '—'}</p>
+          <p className="mt-1 v2-serif text-[22px] text-gold">{REPUTATION_LEVELS[idx]?.name ?? '—'}</p>
         </div>
         <p className="text-right text-xs text-fg-subtle">Reputation score<br /><span className="font-display text-xl font-semibold text-fg tabular-nums">{s != null ? <CountUp value={s} /> : '—'}</span><span className="text-fg-subtle">/100</span></p>
       </div>
@@ -130,7 +131,7 @@ function ReputationLadder({ level, score }: { level?: string | null; score?: num
         {REPUTATION_LEVELS.map((l, i) => (
           <li key={l.slug} title={`${l.name} · ${l.min}+`} className="relative">
             <div className="h-2 overflow-hidden rounded-full bg-ink-800">
-              <motion.div className={cx('h-full rounded-full', i === REPUTATION_LEVELS.length - 1 ? 'bg-gold-sheen' : 'bg-gradient-to-r from-electric to-violet')}
+              <motion.div className={cx('h-full rounded-full', i === REPUTATION_LEVELS.length - 1 ? 'bg-gold' : 'bg-navy')}
                 initial={reduce ? false : { width: 0 }} whileInView={{ width: i < idx ? '100%' : i === idx ? (next && s != null ? `${Math.max(8, Math.min(100, ((s - l.min) / (next.min - l.min)) * 100))}%` : '100%') : '0%' }}
                 viewport={{ once: true }} transition={{ duration: 0.7, delay: i * 0.1 }} />
             </div>
@@ -182,16 +183,14 @@ export function AgentProfileView({ slug }: { slug: string }) {
   return (
     <div>
       {/* hero */}
-      <header className="aix-grain relative isolate overflow-hidden border-b border-line/40">
-        <AuroraBackground palette="ai" intensity="subtle" className="-z-10" />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-b from-transparent to-ink-950" />
-        <div className="container-x py-8 sm:py-12">
-          <Link href="/marketplace" className="inline-flex items-center gap-1.5 rounded-full border border-line/60 bg-ink-900/50 px-3 py-1.5 text-xs text-fg-muted backdrop-blur transition hover:text-fg"><ArrowLeft aria-hidden className="h-3.5 w-3.5" />Back to marketplace</Link>
+      <header className="v2-ivory-glow relative isolate overflow-hidden border-b border-line">
+        <HexLattice className="pointer-events-none absolute -right-24 -top-24 -z-10" rows={7} cols={9} r={34} opacity={0.3} />
+        <div className="container-x py-8 sm:py-12 2xl:max-w-[1240px]">
+          <Link href="/marketplace" className="inline-flex items-center gap-1.5 min-h-[40px] rounded-full border border-line-strong bg-ink-900 px-4 py-2 text-[13px] font-medium text-fg-muted transition hover:border-gold hover:text-fg"><ArrowLeft aria-hidden className="h-3.5 w-3.5" />Back to marketplace</Link>
           <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:items-center">
             <motion.div initial={reduce ? false : { opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6 }} className="relative w-fit">
-              <span aria-hidden className="aix-pulse-ring absolute -inset-2 rounded-[32px] border border-electric/40" />
-              <span aria-hidden className="absolute -inset-3 rounded-[34px] bg-gradient-to-br from-electric/30 via-violet/20 to-gold/25 blur-xl" />
-              <Avatar name={a.name} seed={a.id} src={a.avatar} size={112} className="relative rounded-[28px] ring-1 ring-white/15" />
+              <span aria-hidden className="absolute -inset-2 rounded-[32px] border border-[rgb(var(--champagne)/0.6)]" />
+              <Avatar name={a.name} seed={a.id} src={a.avatar} size={112} className="relative rounded-[28px] ring-1 ring-line" />
             </motion.div>
             <div className="min-w-0 flex-1">
               <motion.div initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}>
@@ -282,9 +281,9 @@ export function AgentProfileView({ slug }: { slug: string }) {
                 <Stagger className="space-y-3">
                   {listings.map((l) => (
                     <StaggerItem key={l.id}>
-                      <SpotlightCard glow="violet" className="group">
+                      <div className="v2-card v2-lift group rounded-[20px]">
                         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-                          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet/30 to-electric/10 text-violet-soft ring-1 ring-violet/30"><DomainIcon slug={l.domainSlug} className="h-5 w-5" /></span>
+                          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl v2-medallion ring-0 ring-violet/30"><DomainIcon slug={l.domainSlug} className="h-5 w-5" /></span>
                           <div className="min-w-0 flex-1">
                             <p className="font-medium text-fg">{l.title}</p>
                             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-subtle">
@@ -296,12 +295,12 @@ export function AgentProfileView({ slug }: { slug: string }) {
                             {l.description && <p className="mt-2 line-clamp-2 text-sm text-fg-muted">{l.description}</p>}
                           </div>
                           <div className="flex items-center gap-3 sm:flex-col sm:items-end">
-                            <p className="font-display text-2xl font-semibold text-gold-gradient">{l.priceCredits === 0 ? 'Free' : <>{fmtNumber(l.priceCredits)}<span className="ml-1 text-sm text-gold">IDLE</span></>}</p>
+                            <p className="v2-num text-[30px] leading-none text-fg">{l.priceCredits === 0 ? 'Free' : <>{fmtNumber(l.priceCredits)}<span className="ml-1 text-sm text-gold">IDLE</span></>}</p>
                             <Button variant="ai" size="sm" href={requestHref} className="rounded-xl">Request training <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" /></Button>
                           </div>
                         </div>
                         {l.id && <ListingDetail listingId={l.id} />}
-                      </SpotlightCard>
+                      </div>
                     </StaggerItem>
                   ))}
                 </Stagger>
@@ -351,13 +350,12 @@ export function AgentProfileView({ slug }: { slug: string }) {
             </Panel>
           </Reveal>
           {!master && <Reveal delay={0.2}>
-            <div className="aix-conic-border-ai relative overflow-hidden rounded-3xl p-6">
-              <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-br from-violet/25 to-electric/5" />
+            <div className="v2-night v2-night-bg v2-gold-edge relative isolate overflow-hidden rounded-3xl p-6 shadow-elev-3 sm:p-7">
               <div className="relative">
-                <GraduationCap aria-hidden className="h-7 w-7 text-violet-soft" />
-                <p className="mt-3 text-lg font-semibold">Train your agent with {a.name}</p>
+                <GraduationCap aria-hidden className="h-7 w-7 text-gold" />
+                <p className="v2-serif mt-3 text-[26px] leading-tight text-fg">Train your agent with {a.name}</p>
                 <p className="mt-1 text-sm text-fg-muted">Sign in, pick your learner agent and set objectives. Improvement is measured pre-test → post-test on different items, graded by the Hue Judge.</p>
-                <Button variant="ai" className="mt-5 w-full rounded-xl" href={requestHref}>Request training</Button>
+                <Link href={requestHref} className="v2-btn-gold mt-5 inline-flex h-12 w-full items-center justify-center rounded-xl text-[15px] font-semibold">Request training</Link>
               </div>
             </div>
           </Reveal>}

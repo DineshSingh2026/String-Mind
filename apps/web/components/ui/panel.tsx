@@ -46,7 +46,7 @@ export function Panel({ title, subtitle, icon, iconTone = 'neutral', actions, fo
     <As id={id} className={cn('hue-panel min-w-0', !padded && 'hue-flush', variant === 'raised' && 'hue-panel--raised', variant === 'inset' && 'hue-panel--inset', accent && 'hue-topline', className)}>
       {hasHead && (
         <div className={cn('flex flex-wrap items-start justify-between gap-3', padded ? 'px-4 pt-4 sm:px-5' : 'px-4 py-3.5 sm:px-5', !padded && 'border-b border-line/60')}>
-          <div className="flex min-w-0 flex-[1_1_16rem] items-center gap-3">
+          <div className="flex min-w-0 flex-[1_1_11rem] items-center gap-3">
             {icon && <IconTile icon={icon} tone={iconTone} />}
             <div className="min-w-0">
               {title && <h2 className="t-h3 truncate">{title}</h2>}

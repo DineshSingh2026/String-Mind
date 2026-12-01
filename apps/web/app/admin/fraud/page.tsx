@@ -28,27 +28,27 @@ export default function FraudPage() {
   const a = useCommandCenter().data?.attention;
   const all = usePaged<Row>('/admin/fraud-flags', 100, 60000);
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<Siren />} tone="coral" eyebrow="Trust" title="Fraud" description="Automated rules flag benchmark leakage in training sessions and duplicate knowledge uploads. Investigate, then confirm or dismiss. Every decision is audited." />
-      <div className="grid gap-2.5 sm:gap-4 lg:grid-cols-3">
+    <div className="adm-stack">
+      <AdminHeader eyebrow="Trust & safety" title="Fraud" description="Automated rules flag benchmark leakage in training sessions and duplicate knowledge uploads. Select a flag to investigate it, then confirm or dismiss. Every decision is audited." />
+      <div className="adm-grid-gap grid lg:grid-cols-3">
       <AdminKpiGrid cols={2} className="lg:col-span-2">
-        <AdminKpi label="Open flags" value={a?.fraudFlags ?? null} icon={<Siren className="h-4 w-4" />} tone={a?.fraudFlags ? 'warning' : 'success'} loading={!a} exact hint={a ? (a.fraudFlags ? 'Waiting for a decision' : 'Nothing to review') : undefined} />
-        <AdminKpi label="High severity" value={a?.highSeverityFraud ?? null} icon={<ShieldAlert className="h-4 w-4" />} tone={a?.highSeverityFraud ? 'danger' : 'neutral'} loading={!a} exact hint={a ? `${fmtNumber(all.total)} flags raised all-time` : undefined} />
+        <AdminKpi label="Open flags" value={a?.fraudFlags ?? null} icon={<Siren />} tone={a?.fraudFlags ? 'danger' : 'success'} loading={!a} exact hint={a ? (a.fraudFlags ? 'Waiting for a decision' : 'Nothing to review') : undefined} />
+        <AdminKpi label="High severity" value={a?.highSeverityFraud ?? null} icon={<ShieldAlert />} tone={a?.highSeverityFraud ? 'danger' : 'neutral'} loading={!a} exact hint={a ? `${fmtNumber(all.total)} flags raised all-time` : undefined} />
       </AdminKpiGrid>
-        <div className="adm-kpi" style={{ ['--adm-tone' as string]: 'var(--coral)' }}>
-          <div className="flex items-center gap-2.5 px-3.5 pt-3.5 sm:px-5 sm:pt-5">
-            <span aria-hidden className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border adm-tone-text sm:h-7 sm:w-7" style={{ borderColor: 'rgb(var(--adm-tone) / 0.3)', background: 'rgb(var(--adm-tone) / 0.1)' }}><ScanSearch className="h-3.5 w-3.5" /></span>
-            <p className="t-eyebrow adm-kpi__label !tracking-[0.12em]">Rules on watch</p>
+        <div className="v2-card adm-stat flex min-w-0 flex-col rounded-[20px]">
+          <div className="flex items-center gap-2.5">
+            <span aria-hidden className="v2-medallion v2-hide-sm h-8 w-8 shrink-0 rounded-lg"><ScanSearch className="h-4 w-4" /></span>
+            <p className="text-[13.5px] font-medium text-fg-muted">Rules on watch</p>
           </div>
-          <ul className="mt-3 space-y-2 px-3.5 pb-4 sm:px-5">
+          <ul className="mt-3 divide-y divide-line">
             {RULES.map(([key, label, t]) => {
               const hits = all.items.filter((f) => f.rule === key).length;
               const last = all.items.find((f) => f.rule === key)?.createdAt;
               return (
-                <li key={key} className="flex items-center gap-2.5 text-sm">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: `rgb(var(--${t}))`, boxShadow: `0 0 8px rgb(var(--${t}))` }} aria-hidden />
-                  <span className="min-w-0 flex-1 truncate text-fg-muted">{label}</span>
-                  <span className="shrink-0 text-xs tabular-nums text-fg-subtle">{all.data ? <>{fmtNumber(hits)} {hits === 1 ? 'hit' : 'hits'}{last ? <> · <When at={last} /></> : ''}</> : '…'}</span>
+                <li key={key} className="flex min-h-[40px] items-center gap-2.5 text-[13.5px]" data-tone={t}>
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" aria-hidden />
+                  <span className="min-w-0 flex-1 truncate text-fg">{label}</span>
+                  <span className="shrink-0 text-[12.5px] tabular-nums text-fg-subtle">{all.data ? <>{fmtNumber(hits)} {hits === 1 ? 'hit' : 'hits'}{last ? <> · <When at={last} /></> : ''}</> : '…'}</span>
                 </li>
               );
             })}

@@ -102,7 +102,15 @@ function viewerMessage(m: Msg) {
 }
 const viewerVisible = sql`coalesce(${schema.trainingMessages.metadata}->>'shared', 'true') <> 'false'`;
 
-function roomCard(s: Session, agents: Awaited<ReturnType<typeof roomAgents>>, domains: Map<string, { slug: string; name: string }>, msgCount: number, followers: number) {
+/** Columns a room card needs (list views select only these: the session `plan` JSON is large and unused here). */
+const T = schema.trainingSessions;
+const ROOM_CARD_COLS = {
+  id: T.id, subject: T.subject, status: T.status, stage: T.stage, domainId: T.domainId, learnerAgentId: T.learnerAgentId, trainerAgentId: T.trainerAgentId,
+  startedAt: T.startedAt, endedAt: T.endedAt, createdAt: T.createdAt, updatedAt: T.updatedAt,
+};
+type RoomCardRow = Pick<Session, keyof typeof ROOM_CARD_COLS>;
+
+function roomCard(s: RoomCardRow, agents: Awaited<ReturnType<typeof roomAgents>>, domains: Map<string, { slug: string; name: string }>, msgCount: number, followers: number) {
   return {
     id: s.id, subject: s.subject, status: s.status, stage: s.stage, live: LIVE.includes(s.status),
     domain: domains.get(s.domainId) ?? null,
@@ -274,7 +282,7 @@ export default async function routes(app: FastifyInstance) {
     if (q.agentId) conds.push(or(eq(schema.trainingSessions.learnerAgentId, q.agentId), eq(schema.trainingSessions.trainerAgentId, q.agentId))!);
     const where = and(...conds);
     const liveFirst = sql`CASE WHEN ${schema.trainingSessions.status} IN ('active','paused') THEN 0 WHEN ${schema.trainingSessions.status} = 'scheduled' THEN 1 ELSE 2 END`;
-    const rows = await db().select().from(schema.trainingSessions).where(where)
+    const rows = await db().select(ROOM_CARD_COLS).from(schema.trainingSessions).where(where)
       .orderBy(liveFirst, desc(schema.trainingSessions.updatedAt)).limit(q.pageSize).offset(offset(q));
     const [{ n }] = await db().select({ n: count() }).from(schema.trainingSessions).where(where);
     const ids = rows.map((r) => r.id);

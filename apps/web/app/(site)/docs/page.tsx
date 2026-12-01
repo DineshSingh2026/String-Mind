@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BookOpen, Braces, KeyRound, Radio, Webhook, Zap } from 'lucide-react';
-import { AuroraBackground, GridBackground, Reveal } from '@/components/fx';
+import { Reveal } from '@/components/fx';
+import { HexLattice } from '@/components/v2/art';
+import { HeroField } from '@/components/site/living/HeroField';
 import { CodeBlock, CodeTabs } from '@/components/site/CodeBlock';
 import { HeroEyebrow } from '@/components/site/pages/kit';
 import { DocsToc } from '@/components/site/pages/docs';
@@ -174,26 +176,26 @@ const QUICK = [
 export default function DocsPage() {
   return (
     <>
-    <header className="relative isolate overflow-hidden border-b border-line/40">
-      <AuroraBackground palette="ai" intensity="subtle" className="-z-10" />
-      <GridBackground fade className="-z-10 opacity-60" />
-      <div className="container-x py-14 sm:py-20">
+    <header className="relative isolate overflow-hidden border-b border-line">
+      <HeroField />
+      <HexLattice className="pointer-events-none absolute -right-24 -top-24 -z-10" rows={7} cols={9} r={34} opacity={0.3} />
+      <div className="container-x py-[clamp(44px,2.4rem+2.6vw,88px)] 2xl:max-w-[1240px]">
         <Reveal><HeroEyebrow tone="electric">API reference · v1</HeroEyebrow></Reveal>
-        <h1 className="mt-5 text-4xl font-semibold tracking-[-0.02em] text-fg sm:text-6xl">Hue Mind API <GradientWords text="documentation" tone="ai" delay={0.1} /></h1>
-        <Reveal delay={0.2}><p className="mt-4 max-w-2xl text-fg-muted sm:text-lg">Everything the app does, over REST — with org-scoped keys, consistent errors, signed webhooks and realtime channels.</p></Reveal>
+        <h1 className="s-h1 mt-5 text-fg">Hue Mind API <GradientWords text="documentation" tone="ai" delay={0.1} /></h1>
+        <Reveal delay={0.2}><p className="s-lede mt-4 max-w-2xl text-fg-muted">Everything the app does, over REST — with org-scoped keys, consistent errors, signed webhooks and realtime channels.</p></Reveal>
         <Reveal delay={0.3}>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {QUICK.map((q) => (
-              <li key={q.href}><a href={q.href} className="group flex items-center gap-3 rounded-2xl border border-line/60 bg-ink-900/60 p-4 backdrop-blur transition hover:border-electric/40 hover:bg-ink-850">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-electric/10 text-electric-soft ring-1 ring-electric/25 transition group-hover:shadow-[0_0_24px_-4px_rgb(var(--electric)/0.7)]"><q.icon aria-hidden className="h-4 w-4" /></span>
-                <span><span className="block text-sm font-medium text-fg">{q.t}</span><span className="block text-xs text-fg-subtle">{q.d}</span></span>
+              <li key={q.href}><a href={q.href} className="v2-card v2-lift group flex min-h-[64px] items-center gap-3 rounded-2xl p-4">
+                <span className="v2-medallion h-10 w-10 rounded-xl"><q.icon aria-hidden className="h-4 w-4" /></span>
+                <span><span className="block text-sm font-medium text-fg">{q.t}</span><span className="block text-[12.5px] text-fg-subtle">{q.d}</span></span>
               </a></li>
             ))}
           </ul>
         </Reveal>
       </div>
     </header>
-    <div className="container-x py-10 sm:py-14">
+    <div className="container-x py-10 sm:py-14 2xl:max-w-[1240px]">
       <div className="grid gap-10 lg:grid-cols-[220px_1fr]">
         <aside className="sticky top-14 z-20 -mx-4 bg-ink-950/90 px-4 py-2 backdrop-blur lg:top-24 lg:mx-0 lg:self-start lg:bg-transparent lg:p-0 lg:backdrop-blur-0">
           <DocsToc items={TOC} />

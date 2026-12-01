@@ -55,7 +55,24 @@ export const TRAINER_MARKERS = [{ at: 20, label: 'Trainer gate (provisional)' },
 
 /* ───────────── chart window: trim leading empty buckets, fall back to hourly when history is short ───────────── */
 
-export type ChartWindow = { labels: string[]; unit: 'hour' | 'day'; metrics: Pulse['metrics']; note: string } | null;
+/**
+ * What a chart actually shows. `fallback`: the chosen period had under four days of history, so the last 24 hours are
+ * shown hourly instead. `since`: the first bucket with activity when leading empty buckets were trimmed.
+ */
+export type ChartWindow = { labels: string[]; unit: 'hour' | 'day'; metrics: Pulse['metrics']; note: string; fallback: boolean; since: string | null } | null;
+
+/** Chart title suffix that matches what is drawn ("last 24 hours" when the hourly fallback is on). */
+export function windowTitle(w: ChartWindow, period: Period): string {
+  return w?.fallback ? 'last 24 hours' : PERIOD_LABEL[period];
+}
+/** One honest sentence under a chart title: granularity, window and why. */
+export function windowNote(w: ChartWindow, period: Period): string {
+  if (!w) return period === '24h' ? 'Hourly totals' : 'Daily totals';
+  const per = w.unit === 'hour' ? 'Hourly totals' : 'Daily totals';
+  if (w.fallback) return `${per}. There is less than four days of history, so the last 24 hours are shown instead of the ${PERIOD_LABEL[period]}${w.since ? `; nothing happened before ${w.since}` : ''}.`;
+  if (w.since) return `${per} · nothing happened before ${w.since}, so earlier ${w.unit === 'hour' ? 'hours' : 'days'} are left out.`;
+  return `${per} over the ${PERIOD_LABEL[period]}.`;
+}
 
 const WINDOW_KEYS: PulseKey[] = ['signups', 'activeAgents', 'evaluations', 'trainings', 'volume', 'revenue', 'deposits', 'withdrawals'];
 function firstActive(p: Pulse) {
@@ -84,13 +101,15 @@ export function useChartWindow(p: Pulse | undefined, period: Period): ChartWindo
   return useMemo(() => {
     if (!p || waiting) return null;
     const src = short && hourly ? hourly : p;
+    const fallback = src === hourly;
     const f = firstActive(src);
-    if (f >= src.labels.length) return { labels: src.labels, unit: src.unit, metrics: src.metrics, note: PERIOD_LABEL[period] };
+    if (f >= src.labels.length) return { labels: src.labels, unit: src.unit, metrics: src.metrics, note: fallback ? 'last 24 hours' : PERIOD_LABEL[period], fallback, since: null };
     const from = Math.max(0, f - 1);
     const trimmed = from > 0;
-    const note = src === hourly ? `last 24 hours, since ${bucketLabel(src.labels[f]!)} · hourly while history is short`
-      : trimmed ? `since first activity ${bucketLabel(src.labels[f]!)}` : PERIOD_LABEL[period];
-    return { labels: src.labels.slice(from), unit: src.unit, metrics: trim(src, from), note };
+    const since = trimmed ? bucketLabel(src.labels[f]!) : null;
+    const note = fallback ? `last 24 hours${since ? `, since ${since}` : ''}`
+      : trimmed ? `since first activity ${since}` : PERIOD_LABEL[period];
+    return { labels: src.labels.slice(from), unit: src.unit, metrics: trim(src, from), note, fallback, since };
   }, [p, hourly, short, period, waiting]);
 }
 

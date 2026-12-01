@@ -47,9 +47,9 @@ export function WalletPanel({ balance, loading, title = 'IDLE wallet', chip = 'P
   const total = (allocation ?? []).reduce((s, a) => s + Math.max(0, a.value), 0);
   return (
     <StageSurface edge="gold" hex={false} className={cn('h-full', className)} innerClassName="flex h-full flex-col">
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgb(var(--gold)/0.20),transparent_65%)]" />
+
       {coin && (
-        <div aria-hidden className={cn('bob pointer-events-none absolute right-5 drop-shadow-[0_12px_30px_rgb(var(--gold)/0.45)]', size === 'lg' ? 'top-8' : 'top-14')}>
+        <div aria-hidden className={cn('bob pointer-events-none absolute right-5', size === 'lg' ? 'top-8' : 'top-14')}>
           <IdleToken size={size === 'lg' ? 112 : 64} className="opacity-90" />
         </div>
       )}

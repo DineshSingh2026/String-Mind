@@ -46,7 +46,7 @@ export function BadgeHex({ slug, size = 40, locked = false }: { slug: string; si
           </>
         )}
       </svg>
-      <Icon aria-hidden className={cn('absolute', locked ? 'text-fg-subtle' : 'text-white')} style={{ width: size * 0.4, height: size * 0.4 }} />
+      <Icon aria-hidden className={cn('absolute', locked ? 'text-fg-subtle' : 'text-paper')} style={{ width: size * 0.4, height: size * 0.4 }} />
     </span>
   );
 }

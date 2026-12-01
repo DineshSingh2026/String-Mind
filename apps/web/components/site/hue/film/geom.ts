@@ -3,7 +3,17 @@ import { HIVE_SPECTRUM } from '@/components/brand/hex';
 
 export type RGB3 = [number, number, number];
 
-const STOPS: RGB3[] = HIVE_SPECTRUM.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+/* v2: calm champagne → navy → sage ramp for public-site data (the full spectrum stays in the logo) */
+const STOPS: RGB3[] = [
+  [201, 167, 105], // champagne
+  [176, 128, 62],  // bronze
+  [150, 98, 58],   // cognac
+  [106, 96, 140],  // dusk
+  [62, 88, 148],   // sapphire
+  [52, 112, 128],  // deep teal
+  [70, 128, 98],   // sage
+];
+void HIVE_SPECTRUM;
 
 /** Brand spectrum (honey → mint, open ended) sampled at t ∈ [0,1]. */
 export function spectrum(t: number): RGB3 {

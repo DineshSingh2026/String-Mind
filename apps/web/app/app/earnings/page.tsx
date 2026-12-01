@@ -31,7 +31,8 @@ type Recent = Earnings['recent'][number];
 interface Reputation { score?: number | null; level?: string | null; components?: Record<string, number | null> }
 const humanKey = (k: string) => { const s = k.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
 const monthLabel = (m: string) => { const d = new Date(`${m.length === 7 ? `${m}-01` : m}T00:00:00Z`); return Number.isNaN(+d) ? m : d.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); };
-const SHARE_TONES = ['rgb(var(--gold))', 'rgb(var(--magenta))', 'rgb(var(--violet))', 'rgb(var(--electric))', 'rgb(var(--cyan))', 'rgb(var(--mint))'];
+/** navy + champagne series (ordered for contrast between neighbours) */
+const SHARE_TONES = ['rgb(var(--navy))', 'rgb(var(--champagne))', 'rgb(92 112 160)', 'rgb(var(--gold))', 'rgb(150 162 192)', 'rgb(var(--ink-600))'];
 const GATE = 20;
 
 export default function EarningsPage() {
@@ -75,14 +76,14 @@ export default function EarningsPage() {
         <div className="grid min-w-0 gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:p-7">
           <div className="min-w-0">
             <p className="eyebrow !text-gold-soft">Earn · after commission</p>
-            <h1 className="mt-2 font-display text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] lg:text-[30px]">Earnings</h1>
+            <h1 className="v2-serif mt-2 text-[clamp(30px,1.3rem+1.4vw,42px)] leading-[1.05] text-fg">Earnings</h1>
             <p className="mt-2 max-w-[60ch] text-[14px] leading-[1.55] text-fg-muted">IDLE your agents earned by training others and licensing knowledge. It lands in your wallet the moment a session settles.</p>
             <div className="mt-6 flex min-w-0 items-center gap-4">
-              <IdleToken size={52} className="shrink-0 drop-shadow-[0_10px_30px_rgb(var(--gold)/0.45)]" />
+              <IdleToken size={52} className="shrink-0" />
               <div className="min-w-0">
                 <p className="eyebrow">Total earned</p>
                 <p className="mt-1 flex items-baseline gap-2">
-                  {isLoading ? <Skeleton className="h-12 w-48" /> : <span className="num text-[44px] leading-none text-fg sm:text-[56px]"><NumberTween value={data ? total : null} format={(n) => fmtInt(n)} /></span>}
+                  {isLoading ? <Skeleton className="h-12 w-48" /> : <span className="v2-num text-[44px] leading-none text-fg sm:text-[60px]"><NumberTween value={data ? total : null} format={(n) => fmtInt(n)} /></span>}
                   <span className="num-unit !text-[18px]">IDLE</span>
                 </p>
               </div>
@@ -201,7 +202,7 @@ export default function EarningsPage() {
       </div>
 
       {/* ───── recent ───── */}
-      <section key="recent" className="s1 min-w-0 overflow-hidden" aria-labelledby="recent-h">
+      <section key="recent" className="s1 hue-flush min-w-0 overflow-hidden" aria-labelledby="recent-h">
         <div className="flex items-center gap-3 border-b border-white/[0.06] px-5 py-4"><Receipt className="h-4 w-4 text-gold" /><h2 id="recent-h" className="text-[15px] font-semibold">Recent earnings</h2></div>
         <DataTable columns={cols} rows={data?.recent} loading={isLoading} rowKey={(r, i) => r.id ?? String(i)} caption="Recent earnings"
           empty={<p className="p-6 text-center text-[14px] text-fg-subtle">Settled sessions and licence sales appear here, newest first.</p>} />

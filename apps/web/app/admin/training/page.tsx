@@ -7,13 +7,14 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { CheckCircle2, GraduationCap, Percent, RotateCcw, Scale, TrendingUp, Undo2 } from 'lucide-react';
 import {
-  BarChart, BarRows, Drawer, Panel, ScoreBar, Skeleton, Stepper, cn,
+  BarChart, BarRows, Drawer, ScoreBar, Skeleton, Stepper, cn,
 } from '@/components/ui';
+import { AdminPanel as Panel } from '@/components/admin/lux';
 import { fmtNumber } from '@/components/admin/format';
 import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { useApi } from '@/lib/api';
-import { AdminTable, DetailList, Idle, IdCode, PERIOD_LABEL, PeriodSwitch, PipelineMeter, Primary, Section, Status, Toolbar, When, humanize, usePeriod, type Row } from '@/components/admin/ui';
+import { AdminTable, DetailList, Idle, IdCode, MobileRow, PERIOD_LABEL, PeriodSwitch, PipelineMeter, Primary, Section, Status, Toolbar, When, humanize, usePeriod, type Row } from '@/components/admin/ui';
 
 interface Outcomes {
   completed: number; failed: number; cancelled: number; disputed: number; measured: number; improved: number; avgImprovement: number | null; medianImprovement: number | null;
@@ -33,25 +34,28 @@ export default function SessionsOutcomesPage() {
   const improvedShare = o && o.measured ? Math.round((o.improved / o.measured) * 100) : null;
 
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<GraduationCap />} tone="magenta" eyebrow="Training" title="Sessions & outcomes"
-        description={`Every training must produce a measured before/after difference for the learner. Outcome figures cover sessions that ended in the ${PERIOD_LABEL[period]}.`}
+    <div className="adm-stack">
+      <AdminHeader eyebrow="Training" title="Sessions & outcomes"
+        description={`Every training must produce a measured before-and-after difference for the learner. Outcome figures cover sessions that ended in the ${PERIOD_LABEL[period]}. Select a session for its stages and settlement.`}
         actions={<PeriodSwitch value={period} onChange={setPeriod} />} />
 
-      <AdminKpiGrid cols={6}>
-        <AdminKpi label="Completed" value={o?.completed ?? null} icon={<CheckCircle2 className="h-4 w-4" />} tone="success" loading={!o} exact hint={o ? `${fmtNumber(o.failed)} failed · ${fmtNumber(o.cancelled)} cancelled` : undefined} />
-        <AdminKpi label="Completion rate" value={rate} unit="%" icon={<Percent className="h-4 w-4" />} tone="cyan" loading={!o} hint={o && !ended ? 'No sessions ended' : 'Of sessions that ended'} />
-        <AdminKpi label="Avg learner gain" value={o?.avgImprovement != null ? signed(o.avgImprovement) : null} unit="pts" icon={<TrendingUp className="h-4 w-4" />} tone="success" loading={!o} hint={o?.medianImprovement != null ? `median ${signed(o.medianImprovement)}` : 'Post-test minus pre-test'} />
-        <AdminKpi label="Learners improved" value={improvedShare} unit="%" icon={<GraduationCap className="h-4 w-4" />} tone="gold" loading={!o} hint={o ? `${fmtNumber(o.improved)} of ${fmtNumber(o.measured)} measured` : undefined} />
-        <AdminKpi label="Paid on improvement" value={o?.onImprovement ?? null} icon={<Scale className="h-4 w-4" />} tone="violet" loading={!o} exact hint="Sessions with outcome-based settlement" />
-        <AdminKpi label="Refunded" value={o?.refunded ?? null} icon={<Undo2 className="h-4 w-4" />} tone={o?.refunded ? 'warning' : 'neutral'} loading={!o} exact hint={o ? `${fmtNumber(o.settled)} settled · ${fmtNumber(o.disputed)} disputed` : undefined} />
+      <AdminKpiGrid>
+        <AdminKpi label="Completed" value={o?.completed ?? null} icon={<CheckCircle2 />} loading={!o} exact
+          hint={o ? `${rate != null ? `${rate}% of ended sessions` : 'No sessions ended'} · ${fmtNumber(o.failed)} failed · ${fmtNumber(o.cancelled)} cancelled` : undefined} />
+        <AdminKpi label="Average learner gain" value={o?.avgImprovement != null ? signed(o.avgImprovement) : null} unit="pts" icon={<TrendingUp />} loading={!o} hint={o?.medianImprovement != null ? `Median ${signed(o.medianImprovement)} pts · post-test minus pre-test` : 'Post-test minus pre-test'} />
+        <AdminKpi label="Learners who improved" value={improvedShare} unit="%" icon={<GraduationCap />} loading={!o} hint={o ? `${fmtNumber(o.improved)} of ${fmtNumber(o.measured)} measured` : undefined} />
+        <AdminKpi label="Refunded" value={o?.refunded ?? null} icon={<Undo2 />} tone={o?.refunded ? 'danger' : 'neutral'} loading={!o} exact
+          hint={o ? `${fmtNumber(o.settled)} settled · ${fmtNumber(o.disputed)} disputed · ${fmtNumber(o.onImprovement)} paid only on improvement` : undefined} />
       </AdminKpiGrid>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Panel title="Improvement distribution" subtitle="Completed sessions with a measured result" icon={<TrendingUp className="h-4 w-4" />} iconTone="success">
-          {!o ? <Skeleton className="h-[200px]" /> : <BarChart height={200} tone="success" data={o.histogram.map((h) => ({ label: h.label, value: h.value, tone: h.key === 'neg' ? 'danger' as const : 'success' as const }))} empty="No measured sessions in this period" />}
+      <div className="adm-grid-gap grid xl:grid-cols-3">
+        <Panel title="Improvement distribution" subtitle="Completed sessions with a measured result" icon={<TrendingUp />} iconTone="success">
+          {!o ? <Skeleton className="h-[200px]" /> : <>
+            <BarChart height={200} tone="electric" ariaLabel="Sessions per improvement band" data={o.histogram.map((h) => ({ label: h.label, value: h.value, tone: h.key === 'neg' ? 'danger' as const : 'electric' as const }))} empty="No measured sessions in this period" />
+            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-fg-muted"><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-electric" aria-hidden />Learner improved or held</span><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-danger" aria-hidden />Learner got worse</span></p>
+          </>}
         </Panel>
-        <Panel title="Before → after" subtitle="Average pre-test and post-test score" icon={<RotateCcw className="h-4 w-4" />} iconTone="electric">
+        <Panel title="Before → after" subtitle="Average pre-test and post-test score" icon={<RotateCcw />} iconTone="electric">
           {!o ? <Skeleton className="h-[200px]" /> : o.avgPre == null ? <p className="py-16 text-center text-sm text-fg-subtle">No completed sessions in this period.</p> : (
             <div className="space-y-5 pt-2">
               <ScoreBar score={o.avgPre} label="Pre-test (before coaching)" tone="neutral" />
@@ -60,7 +64,7 @@ export default function SessionsOutcomesPage() {
             </div>
           )}
         </Panel>
-        <Panel title="Gain by domain" subtitle="Average points gained, most-trained first" icon={<GraduationCap className="h-4 w-4" />} iconTone="violet">
+        <Panel title="Gain by domain" subtitle="Average points gained, most-trained first" icon={<GraduationCap />} iconTone="violet">
           {!o ? <Skeleton className="h-[200px]" /> : <BarRows empty="No measured sessions in this period" valueFormat={(n) => signed(Math.round(n * 10) / 10)}
             items={o.byDomain.filter((d) => d.avg != null).map((d) => ({ key: d.name, label: d.name, value: d.avg!, hint: `${fmtNumber(d.sessions)} sessions`, tone: d.avg! >= 0 ? 'success' as const : 'danger' as const }))} />}
         </Panel>
@@ -68,6 +72,7 @@ export default function SessionsOutcomesPage() {
 
       <AdminTable title="All sessions" path={`/admin/training-sessions${status ? `?status=${status}` : ''}`} onRowClick={setOpen} refreshInterval={30000}
         empty={status ? `No ${status} sessions` : 'No training sessions yet'}
+        mobileRow={(r) => <MobileRow title={`${r.learnerName ?? 'Learner'} ← ${r.trainerName ?? 'Trainer'}`} right={<Gain pre={r.preScore} post={r.postScore} gain={r.improvement} />} meta={<>{humanize(r.status)} · <Idle value={r.feeCredits} /> · <When at={r.createdAt} /></>} />}
         toolbar={<Toolbar>
           <SegmentedControl ariaLabel="Status" size="sm" value={status} onChange={setStatus} options={[
             { value: '', label: 'All' }, { value: 'active', label: 'Active', dot: 'violet' }, { value: 'scheduled', label: 'Scheduled' }, { value: 'completed', label: 'Completed' },

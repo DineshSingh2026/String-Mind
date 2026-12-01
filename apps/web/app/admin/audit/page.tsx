@@ -7,14 +7,13 @@ import {
 } from '@/components/ui';
 import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader } from '@/components/admin/deck';
-import { AdminTable, DetailList, IdCode, JsonBlock, Primary, SearchInput, Section, Status, Toolbar, When, humanize, type Row } from '@/components/admin/ui';
+import { AdminTable, DetailList, IdCode, JsonBlock, MobileRow, Primary, SearchInput, Section, Status, Toolbar, When, humanize, type Row } from '@/components/admin/ui';
 
 const PREFIXES = [{ value: '', label: 'All' }, { value: 'admin.', label: 'Admin' }, { value: 'auth.', label: 'Sign-in' }, { value: 'hue_evaluation', label: 'Evaluation' }, { value: 'training', label: 'Training' }, { value: 'wallet', label: 'Wallet' }];
 
 /** Colour-code an action family so the log scans at a glance. */
 const DOT = (a: string) => a.includes('fail') || a.includes('suspend') || a.includes('remove') ? 'bg-danger ring-danger/15'
-  : a.startsWith('admin.') ? 'bg-gold ring-gold/15' : a.startsWith('auth.') ? 'bg-cyan ring-cyan/15'
-  : a.startsWith('wallet') ? 'bg-mint ring-mint/15' : a.startsWith('training') ? 'bg-magenta ring-magenta/15' : a.startsWith('hue_evaluation') ? 'bg-violet ring-violet/15' : 'bg-fg-subtle ring-ink-700';
+  : a.startsWith('admin.') ? 'bg-gold ring-gold/20' : 'bg-navy/60 ring-navy/10';
 
 export default function AuditPage() {
   const [prefix, setPrefix] = useState('');
@@ -23,14 +22,15 @@ export default function AuditPage() {
   const [open, setOpen] = useState<Row | null>(null);
   const act = action || prefix;
   return (
-    <div className="space-y-5">
-      <AdminHeader icon={<ScrollText />} tone="electric" eyebrow="System" title="Audit log" description="Append-only. Every admin mutation, sign-in, evaluation switch and money movement leaves a row here." />
+    <div className="adm-stack">
+      <AdminHeader eyebrow="System" title="Audit log" description="Append-only: nothing here can be edited or deleted. Every admin change, sign-in, evaluation switch and money movement leaves a row. Select a row for the full record." />
       <AdminTable title="Events" path={`/admin/audit?${new URLSearchParams({ ...(act ? { action: act } : {}), ...(actor ? { actor } : {}) })}`} onRowClick={setOpen} pageSize={30} refreshInterval={30000} dense
         empty="No audit events match"
+        mobileRow={(r) => <MobileRow leading={<span className={cn('h-2 w-2 shrink-0 rounded-full ring-4', DOT(r.action))} aria-hidden />} title={humanize(r.action).replace(/^./, (c) => c.toUpperCase())} right={<When at={r.createdAt} />} meta={`${humanize(r.actorType)}${r.actorEmail ? ` · ${r.actorEmail}` : ''}${r.targetType ? ` · ${humanize(r.targetType)}` : ''}`} />}
         toolbar={<Toolbar>
           <SegmentedControl ariaLabel="Action group" size="sm" className="adm-scroll-x" value={prefix} onChange={(v) => { setPrefix(v); setAction(''); }} options={PREFIXES} />
-          <SearchInput value={action} onChange={(v) => setAction(v.replace(/\*+$/, ''))} placeholder="Action, e.g. admin.*" className="sm:ml-auto sm:w-56" />
-          <SearchInput value={actor} onChange={setActor} placeholder="Actor email or ID" className="sm:w-56" />
+          <SearchInput value={action} onChange={(v) => setAction(v.replace(/\*+$/, ''))} placeholder="Action, e.g. admin.*" className="sm:ml-auto sm:w-60" />
+          <SearchInput value={actor} onChange={setActor} placeholder="Who did it: email or ID" className="sm:w-60" />
         </Toolbar>}
         columns={[
           { key: 'a', header: 'Action', primary: true, cell: (r) => <Primary leading={<span className={cn('h-2 w-2 shrink-0 rounded-full ring-4', DOT(r.action))} aria-hidden />} title={humanize(r.action).replace(/^./, (c) => c.toUpperCase())} sub={<code className="font-mono text-[11px]">{r.action}</code>} /> },
