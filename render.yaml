@@ -15,10 +15,7 @@ databases:
     # Cheapest paid plan (persistent, backups). `free` also works for a trial but expires after 30 days.
     plan: basic-256mb
     postgresMajorVersion: "16"
-    # TEMPORARY (2026-12-01): one admin machine may connect to run the demo-data clean-up. Set back to [] afterwards.
-    ipAllowList:
-      - source: 183.82.96.6/32
-        description: temporary owner clean-up (remove after)
+    ipAllowList: [] # no external connections; the API uses the internal URL
 
 services:
   - type: web
