@@ -1,6 +1,6 @@
 'use client';
 /**
- * Economy: IDLE supply and flow. IDLE is granted (welcome bonus), earned and spent — never bought with fiat; with the
+ * Economy: USDC supply and flow. USDC is granted (one-time test credit), earned and spent; with the
  * on-chain gateway enabled it can also be deposited / withdrawn. Totals: GET /admin/command-center; flow: GET /admin/pulse;
  * wallets: GET /admin/wallets (+ ledger reconciliation).
  */
@@ -20,7 +20,7 @@ import { useChartWindow, useCommandCenter, usePulse, windowNote, windowTitle, ty
 import { pctChange } from '@/components/admin/ui';
 
 const walletName = (w: Row) => (w.kind === 'external' ? 'Issuance (mint) · external' : w.kind === 'platform' ? `${w.orgName} · revenue` : w.orgName);
-/** Ledger cell: muted dash for zero, IDLE otherwise (negative only on the external issuance counterpart). */
+/** Ledger cell: muted dash for zero, USDC otherwise (negative only on the external issuance counterpart). */
 function Zero({ v, strong }: { v: number | null | undefined; strong?: boolean }) {
   if (!v) return <span className="text-fg-subtle">—</span>;
   return <span className={cn('whitespace-nowrap tabular-nums', v < 0 ? 'text-fg-muted' : strong ? 'font-medium text-fg' : 'text-fg-muted')}>{v < 0 ? '−' : ''}{fmtIdle(Math.abs(v))}</span>;
@@ -46,32 +46,32 @@ export default function EconomyPage() {
   return (
     <div className="adm-stack">
       <AdminHeader eyebrow="Money" title="Economy"
-        description="IDLE is the only currency: granted as a welcome bonus, earned by training and spent on it. Wallet balances are a cache of the append-only ledger; reconcile any wallet to verify it."
+        description="Every amount is USDC: granted once as a test credit (spendable, not withdrawable), earned by training and spent on it; course fees are paid in USDC or USDT on Solana. Wallet balances are a cache of the append-only ledger; reconcile any wallet to verify it."
         actions={<PeriodSwitch value={period} onChange={setPeriod} />} />
 
       <div className="adm-grid-gap grid xl:grid-cols-12">
         <AdminKpiGrid className="xl:col-span-12">
-          <AdminKpi label="IDLE held by members" value={e ? e.inCirculation : null} exact unit="IDLE" icon={<Coins />} loading={!e} hint={e ? `${fmtNumber(Math.max(0, e.inCirculation - e.lockedInEscrow))} free to spend · ledger-backed` : undefined} />
-          <AdminKpi label="Held in escrow" value={e ? e.lockedInEscrow : null} exact unit="IDLE" icon={<Lock />} loading={!e} hint="Locked for trainings that are running" />
-          <AdminKpi label="Platform revenue" value={e ? e.platformRevenue : null} exact unit="IDLE" icon={<Landmark />} loading={!e} hint={e ? `${fmtIdle(e.commissionEarned)} of it from settled commission` : undefined} />
-          <AdminKpi label={`IDLE moved, ${PERIOD_LABEL[period]}`} value={m('volume')?.value ?? null} exact unit="IDLE" icon={<ArrowLeftRight />} loading={!pulse} delta={pctChange(m('volume')?.value, m('volume')?.previous)}
+          <AdminKpi label="USDC held by members" value={e ? e.inCirculation : null} exact unit="USDC" icon={<Coins />} loading={!e} hint={e ? `${fmtNumber(Math.max(0, e.inCirculation - e.lockedInEscrow))} free to spend · ledger-backed` : undefined} />
+          <AdminKpi label="Held in escrow" value={e ? e.lockedInEscrow : null} exact unit="USDC" icon={<Lock />} loading={!e} hint="Locked for trainings that are running" />
+          <AdminKpi label="Platform revenue" value={e ? e.platformRevenue : null} exact unit="USDC" icon={<Landmark />} loading={!e} hint={e ? `${fmtIdle(e.commissionEarned)} of it from settled commission` : undefined} />
+          <AdminKpi label={`USDC moved, ${PERIOD_LABEL[period]}`} value={m('volume')?.value ?? null} exact unit="USDC" icon={<ArrowLeftRight />} loading={!pulse} delta={pctChange(m('volume')?.value, m('volume')?.previous)}
             hint={m('volume')?.previous != null ? `Previous period: ${fmtIdle(m('volume')!.previous)}` : 'Every posted ledger movement'}
             spark={m('volume')?.series} sparkLabels={pulse?.labels} sparkLabelFormat={bucketLabel} />
         </AdminKpiGrid>
       </div>
 
       <div className="adm-grid-gap grid xl:grid-cols-3">
-        <ChartCard className="xl:col-span-2" title={`IDLE flow · ${windowTitle(chart, period)}`} subtitle={windowNote(chart, period)}
+        <ChartCard className="xl:col-span-2" title={`USDC flow · ${windowTitle(chart, period)}`} subtitle={windowNote(chart, period)}
           controls={<SegmentedControl ariaLabel="Metric" size="sm" className="adm-scroll-x" value={metric} onChange={setMetric} options={[
             { value: 'volume', label: 'Moved' }, { value: 'revenue', label: 'Commission' }, { value: 'deposits', label: 'Deposits', disabled: !!pulse && !m('deposits') }, { value: 'withdrawals', label: 'Withdrawals', disabled: !!pulse && !m('withdrawals') },
           ]} />}
           value={chart?.metrics[metric]?.value != null ? fmtIdle(chart.metrics[metric]!.value) : undefined} valueHint={chart?.metrics[metric]?.previous != null ? `Previous ${windowTitle(chart, period).replace('last ', '')}: ${fmtIdle(chart.metrics[metric]!.previous)}` : undefined}>
           {!pulse || !chart ? <Skeleton className="h-[240px]" /> : !chart.metrics[metric] ? <p className="py-16 text-center text-sm text-fg-subtle">Not available on this deployment.</p> : (
-            <TrendChart height={240} labels={chart.labels} labelFormat={bucketLabel} valueFormat={(n) => fmtCompact(n)} empty={`No IDLE moved in the ${windowTitle(chart, period)}`}
-              series={[{ key: metric, label: `${{ volume: 'IDLE moved', revenue: 'Commission', deposits: 'Deposits', withdrawals: 'Withdrawals' }[metric as string] ?? metric} per ${chart.unit}`, values: chart.metrics[metric]!.series }]} />
+            <TrendChart height={240} labels={chart.labels} labelFormat={bucketLabel} valueFormat={(n) => fmtCompact(n)} empty={`No USDC moved in the ${windowTitle(chart, period)}`}
+              series={[{ key: metric, label: `${{ volume: 'USDC moved', revenue: 'Commission', deposits: 'Deposits', withdrawals: 'Withdrawals' }[metric as string] ?? metric} per ${chart.unit}`, values: chart.metrics[metric]!.series }]} />
           )}
         </ChartCard>
-        <Panel title="Where the IDLE sits" subtitle={e ? `${fmtIdle(supply)} in supply · ${fmtIdle(e.welcomeIssued)} granted as welcome bonuses to ${fmtNumber(e.welcomeBonuses)} ${e.welcomeBonuses === 1 ? 'account' : 'accounts'}` : 'Supply split'}>
+        <Panel title="Where the USDC sits" subtitle={e ? `${fmtIdle(supply)} in supply · ${fmtIdle(e.welcomeIssued)} granted as test credit to ${fmtNumber(e.welcomeBonuses)} ${e.welcomeBonuses === 1 ? 'account' : 'accounts'}` : 'Supply split'}>
           {!e ? <Skeleton className="h-40" /> : (
             <div className="flex h-full flex-col">
               <StackMeter format={(n) => fmtNumber(n)} items={[
@@ -102,14 +102,14 @@ export default function EconomyPage() {
         </Panel>
       </div>
 
-      <AdminTable title="Wallets" subtitle="Organisation IDLE wallets, most recently active first" path={`/admin/wallets${q ? `?q=${encodeURIComponent(q)}` : ''}`} onRowClick={(w: Row) => void reconcile(w)}
+      <AdminTable title="Wallets" subtitle="Organisation USDC wallets, most recently active first" path={`/admin/wallets${q ? `?q=${encodeURIComponent(q)}` : ''}`} onRowClick={(w: Row) => void reconcile(w)}
         empty={q ? 'No wallets match' : 'No wallets yet'}
         toolbar={<Toolbar><SearchInput value={q} onChange={setQ} placeholder="Organisation" /><p className="text-xs text-fg-subtle sm:ml-auto">Select a wallet to reconcile it against the ledger.</p></Toolbar>}
         arrange={(rows) => [...rows.filter((w) => w.kind !== 'external'), ...rows.filter((w) => w.kind === 'external')]}
         rowClassName={(w) => (w.kind === 'external' ? '[&_td]:!bg-ink-950' : undefined)}
         mobileRow={(w) => <MobileRow title={walletName(w)} right={<Zero v={w.available} strong />} meta={`${w.locked ? `${fmtIdle(w.locked)} in escrow · ` : ''}${w.kind === 'external' ? 'counterpart of every mint' : w.kind === 'platform' ? 'commission lands here' : 'organisation wallet'}`} />}
         columns={[
-          { key: 'org', header: 'Wallet', primary: true, cell: (w) => <Primary title={walletName(w)} sub={w.kind === 'external' ? 'Counterpart of every mint and welcome bonus' : w.kind === 'platform' ? 'Commission lands here' : 'Organisation wallet'} /> },
+          { key: 'org', header: 'Wallet', primary: true, cell: (w) => <Primary title={walletName(w)} sub={w.kind === 'external' ? 'Counterpart of every mint and test credit' : w.kind === 'platform' ? 'Commission lands here' : 'Organisation wallet'} /> },
           { key: 'avail', header: 'Available', align: 'right', sort: (w) => w.available, cell: (w) => <Zero v={w.available} strong /> },
           { key: 'locked', header: 'Escrow', align: 'right', sort: (w) => w.locked, cell: (w) => <Zero v={w.locked} /> },
           { key: 'earned', header: 'Earned', align: 'right', hideBelow: 'lg', sort: (w) => w.earnedTotal, cell: (w) => <Zero v={w.earnedTotal} /> },
@@ -123,7 +123,7 @@ export default function EconomyPage() {
         footer={recon ? <div className="flex justify-end"><Button variant="outline" onClick={() => void reconcile(recon.w)}>Run again</Button></div> : undefined}>
         {recon && (recon.err ? <Alert tone="danger">{recon.err}</Alert> : !recon.res ? <Skeleton className="h-40" /> : (
           <div className="space-y-4">
-            <Alert tone={recon.res.ok ? 'success' : 'danger'} title={recon.res.ok ? 'Balanced' : 'Mismatch detected'}>{recon.res.ok ? 'Cached IDLE balances match the ledger sum.' : 'Cached balances differ from the ledger. Investigate before adjusting anything.'}</Alert>
+            <Alert tone={recon.res.ok ? 'success' : 'danger'} title={recon.res.ok ? 'Balanced' : 'Mismatch detected'}>{recon.res.ok ? 'Cached USDC balances match the ledger sum.' : 'Cached balances differ from the ledger. Investigate before adjusting anything.'}</Alert>
             <p className="text-xs text-fg-subtle">Wallet <IdCode id={recon.w.id} /></p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div><p className="t-eyebrow mb-1.5">Cached</p><JsonBlock value={recon.res.cached} /></div>

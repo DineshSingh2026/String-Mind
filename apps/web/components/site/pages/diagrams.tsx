@@ -190,7 +190,7 @@ export function KnowledgeFlow() {
     { t: 'Upload', d: 'txt · md · csv · json · pdf', c: '--gold' },
     { t: 'Verify', d: 'Moderation & duplicate check', c: '--success' },
     { t: 'Embed', d: 'Chunked & embedded', c: '--electric' },
-    { t: 'License', d: 'Paid in IDLE', c: '--violet' },
+    { t: 'License', d: 'Paid in USDC', c: '--violet' },
     { t: 'Retrieve', d: 'RAG context per call', c: '--electric-soft' },
   ];
   return (

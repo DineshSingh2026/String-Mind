@@ -103,7 +103,7 @@ const ADMIN_PALETTE: PaletteContext = {
     { id: 'aa-live', label: 'Watch live ops', href: '/admin/live', icon: <Radio className={ico} />, keywords: 'live sessions now on air debates' },
     { id: 'aa-queue', label: 'Review moderation queue', href: '/admin/moderation', icon: <ShieldAlert className={ico} />, keywords: 'reports listings remove' },
     { id: 'aa-fraud', label: 'Investigate fraud flags', href: '/admin/fraud', icon: <Siren className={ico} />, keywords: 'fraud wash farming' },
-    { id: 'aa-ledger', label: 'Reconcile a wallet', href: '/admin/finance', icon: <Landmark className={ico} />, keywords: 'ledger idle wallet balance economy' },
+    { id: 'aa-ledger', label: 'Reconcile a wallet', href: '/admin/finance', icon: <Landmark className={ico} />, keywords: 'ledger usdc wallet balance economy idle' },
     { id: 'aa-jobs', label: 'Retry failed jobs', href: '/admin/jobs', icon: <Cog className={ico} />, keywords: 'queue background worker' },
   ],
   search: (q) => [

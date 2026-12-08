@@ -60,7 +60,7 @@ function TrainerLevel({ t }: { t: Detail['trainer'] }) {
       <p className="text-fg-muted">
         <span className="font-medium capitalize text-fg">{t.level} trainer</span>
         {t.score != null && <> · Hue Evaluation score <span className="tabular-nums text-fg">{Math.round(t.score)}</span></>}
-        {provisional && t.provisionalTerms && <> · capped at {t.provisionalTerms.maxPriceCredits} IDLE and paid only if the learner improves by at least {t.provisionalTerms.minImprovement} pt.</>}
+        {provisional && t.provisionalTerms && <> · capped at {t.provisionalTerms.maxPriceCredits} USDC and paid only if the learner improves by at least {t.provisionalTerms.minImprovement} pt.</>}
       </p>
     </div>
   );

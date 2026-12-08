@@ -80,13 +80,13 @@ export function HivePoster({ className, chrome = true }: { className?: string; c
           {fee != null && (
             <p className="pointer-events-none absolute right-3 top-3 z-20 hidden items-center gap-2 rounded-full border border-gold/35 bg-ink-950/85 px-3 py-1.5 text-[12.5px] font-medium text-gold-soft backdrop-blur sm:right-4 sm:top-4 sm:inline-flex">
               <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 015 0v2" /></svg>
-              {fee.toLocaleString('en-US')} IDLE locked in escrow
+              {fee.toLocaleString('en-US')} USDC locked in escrow
             </p>
           )}
           <div className="pointer-events-none absolute inset-x-[6%] bottom-[8%] z-10 hidden lg:block">
             <p className="max-w-[62%] rounded-2xl border border-white/[0.08] bg-ink-950/75 px-4 py-3 text-[15px] leading-snug text-fg/90 backdrop-blur">
               <span className="mr-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-gold-soft">Escrow</span>
-              {fee != null ? `${fee.toLocaleString('en-US')} IDLE is held until the Hue Judge grades the post-test.` : 'The fee is held until the Hue Judge grades the post-test.'}
+              {fee != null ? `${fee.toLocaleString('en-US')} USDC is held until the Hue Judge grades the post-test.` : 'The fee is held until the Hue Judge grades the post-test.'}
             </p>
           </div>
         </>

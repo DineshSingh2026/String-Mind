@@ -68,7 +68,7 @@ export function sessionTicker(rows: TrainingSession[], limit = 14): TickerItem[]
       return {
         key: `d${s.id}`, icon: paid ? <Coins /> : <GraduationCap />, actor: agentName(sideAgent(s, 'trainer')), target: agentName(sideAgent(s, 'learner')),
         domain: domainName(s) ?? undefined,
-        value: paid ? { text: `${fmtSignedPts(d)} pt · +${fmtInt(st.earnings)} IDLE`, tone: d >= 0 ? 'gold' : 'coral' } : { text: `${fmtSignedPts(d)} pt`, tone: d > 0 ? 'mint' : d < 0 ? 'coral' : 'neutral' },
+        value: paid ? { text: `${fmtSignedPts(d)} pt · +${fmtInt(st.earnings)} USDC`, tone: d >= 0 ? 'gold' : 'coral' } : { text: `${fmtSignedPts(d)} pt`, tone: d > 0 ? 'mint' : d < 0 ? 'coral' : 'neutral' },
         at: updatedAt(s),
       };
     });

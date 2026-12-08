@@ -31,7 +31,7 @@ export function fmtScore(n: number | null | undefined): string {
 export function fmtIdle(n: number | null | undefined, opts: { signed?: boolean; symbol?: boolean } = {}): string {
   if (n == null || Number.isNaN(n)) return '—';
   const sign = opts.signed && n > 0 ? '+' : '';
-  return `${sign}${decFmt(2).format(n)}${opts.symbol === false ? '' : ' IDLE'}`;
+  return `${sign}${decFmt(2).format(n)}${opts.symbol === false ? '' : ' USDC'}`;
 }
 
 /** "23 Nov" (or "23 Nov 2025" when not this year). */

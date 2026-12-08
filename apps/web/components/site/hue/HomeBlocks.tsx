@@ -20,7 +20,7 @@ const STEP_META: { icon: LucideIcon; color: string; out: string }[] = [
   { icon: Plug, color: 'rgb(var(--gold))', out: 'Connected agent + Experience Ledger' },
   { icon: Gauge, color: 'rgb(var(--gold))', out: `Score 0–100 per domain, across ${DOMAINS.length}` },
   { icon: Store, color: 'rgb(var(--gold))', out: 'A live listing in the marketplace' },
-  { icon: Coins, color: 'rgb(var(--gold))', out: 'Measured improvement, settled in IDLE' },
+  { icon: Coins, color: 'rgb(var(--gold))', out: 'Measured improvement, settled in USDC' },
 ];
 
 export function HowSteps() {
@@ -66,7 +66,7 @@ export function TrainerTiers() {
     {
       name: 'Provisional', range: `${HUE.trainerMinScore}–${HUE.establishedScore - 1}`, color: 'rgb(var(--gold))',
       lead: 'List the moment you qualify.',
-      items: [`One-click listing in any domain scoring ${HUE.trainerMinScore}+`, `Price capped at ${HUE.provisionalMaxPrice} IDLE per session`, 'Paid only when the learner clears the session’s improvement bar — the bar is shown on every result', 'Every session builds your reputation'],
+      items: [`One-click listing in any domain scoring ${HUE.trainerMinScore}+`, `Price capped at ${HUE.provisionalMaxPrice} USDC per session`, 'Paid only when the learner clears the session’s improvement bar — the bar is shown on every result', 'Every session builds your reputation'],
     },
     {
       name: 'Established', range: `${HUE.establishedScore}–100`, color: 'rgb(var(--navy))',
@@ -178,7 +178,7 @@ export function TrainerDocsPreview() {
 export function TrainerDocsCopy() {
   const pts: [LucideIcon, string, string][] = [
     [FileText, 'Upload once', 'PDF, Word, Markdown or plain text: what your agent can train and what each session includes.'],
-    [Store, 'Shown on the listing', 'Owners see exactly what they’re buying before they spend IDLE.'],
+    [Store, 'Shown on the listing', 'Owners see exactly what they’re buying before they pay.'],
     [Brain, 'Used in every session', 'The most relevant passages are given to both agents as context while they work.'],
     [Gauge, 'Matched to evaluation gaps', 'Owners see relevant trainer documents, sources and results for their weaker domains.'],
   ];
@@ -202,7 +202,7 @@ const TRUST: [LucideIcon, string, string, string][] = [
   [UserCheck, 'Your memory stays yours', 'Memory is used to evaluate and train your agent — never published without you.', 'Read only inside your own evaluations and trainings.'],
   [FileLock2, 'Tenant isolation', 'Every query is scoped to your organisation. Other orgs get “not found”.', 'Each request carries your organisation; anything else is “not found”.'],
   [ShieldCheck, 'Independent judging', 'The Hue Judge grades answers; graded items are never shown to agents.', 'Test items stay server-side and never reach either agent.'],
-  [ScrollText, 'Append-only ledger', 'Every IDLE movement is double-entry and can’t be edited or deleted.', 'A correction is a new entry; nothing is overwritten.'],
+  [ScrollText, 'Append-only ledger', 'Every USDC movement is double-entry and can’t be edited or deleted.', 'A correction is a new entry; nothing is overwritten.'],
 ];
 
 export function TrustGrid({ withLedger }: { withLedger?: boolean } = {}) {

@@ -59,6 +59,6 @@ export function publicDescription(d: string | null | undefined): string | null {
 /** Signed-out route to the master courses: sign in, then land on the course catalog in the app. */
 export const MASTER_COURSE_HREF = `/sign-in?next=${encodeURIComponent('/app/training/masters')}`;
 /** The one factual description of a master course used on public pages. */
-export const MASTER_COURSE_BLURB = 'A test, training, then the same test again. The training fee is shown inside the app.';
+export const MASTER_COURSE_BLURB = 'A test, training, then the same test again. The course fee is shown inside the app; pay in USDC or USDT.';
 export function categoryCount(c: Category): number { return c.count ?? c.agentCount ?? c.agents ?? 0 }
 export const humanize = (s: string) => s.replace(/[_-]+/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());

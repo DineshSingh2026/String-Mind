@@ -1,7 +1,7 @@
 'use client';
 /**
- * "Illustration of the rule" (pricing hero): an 8 s loop. An IDLE hex drops from the learner into the escrow vault,
- * the Hue Judge lens scans a Before and an After bar against the session's bar, then the IDLE goes to the trainer
+ * "Illustration of the rule" (pricing hero): an 8 s loop. A USDC hex drops from the learner into the escrow vault,
+ * the Hue Judge lens scans a Before and an After bar against the session's bar, then the USDC goes to the trainer
  * ("bar met") or back to the learner ("bar missed"), alternating each loop. Pure CSS keyframes on SVG groups
  * (transform / opacity only). Reduced motion: a still frame of the "bar met" outcome with both outcomes listed.
  * Clearly labelled as an illustration: the bars are not data.
@@ -59,17 +59,17 @@ export function EscrowLoop() {
           <circle cx="100" cy="265" r="26" fill="rgb(155 107 255 / .14)" stroke="rgb(155 107 255)" strokeWidth="2.4" />
           <line x1="119" y1="284" x2="132" y2="297" stroke="rgb(155 107 255)" strokeWidth="3" strokeLinecap="round" />
         </g>
-        {/* the IDLE hex */}
+        {/* the USDC hex */}
         <g className="esc-coin">
           <polygon points={HEX(70, 70, 15)} fill="rgb(255 181 71)" stroke="rgb(255 220 160)" strokeWidth="1.5" />
-          <text x="70" y="74" textAnchor="middle" fontSize="9" fontWeight="800" fill="rgb(7 8 13)">IDLE</text>
+          <text x="70" y="74" textAnchor="middle" fontSize="9" fontWeight="800" fill="rgb(7 8 13)">USDC</text>
         </g>
         {/* outcome */}
         <text className="esc-out" x="260" y="108" textAnchor="middle" fontSize="15" fontWeight="700" fill={still || met ? 'rgb(255 214 150)' : 'rgb(46 211 230)'}>
           {still || met ? 'Bar met: released to the trainer' : 'Bar missed: returned to the learner'}
         </text>
       </svg>
-      {still && <p className="relative mt-1 text-center text-[12.5px] text-fg-muted">If the bar is missed, the IDLE goes back to the learner.</p>}
+      {still && <p className="relative mt-1 text-center text-[12.5px] text-fg-muted">If the bar is missed, the USDC goes back to the learner.</p>}
     </figure>
   );
 }

@@ -137,7 +137,7 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
                 <p className="balance mx-auto mt-2 max-w-[56ch] text-[15px] leading-relaxed text-fg-muted sm:mx-0">
                   {active ? <>{STAGE_LABEL[run!.progress.stage]}… Your agent answers from its own memory and model; the Hue Judge grades every answer.</>
                     : latest ? (facts.eligible
-                      ? <><span className="font-semibold text-success">Can teach {facts.eligible === 1 ? 'one subject' : `${facts.eligible} subjects`}.</span> {facts.closest ? <><span className="v2-num text-[17px] text-fg">{fmtGateScore(gate - facts.closest.score)}</span> more points and it can also teach {shortDomain(facts.closest.domainName)}.</> : 'List them to earn IDLE.'}</>
+                      ? <><span className="font-semibold text-success">Can teach {facts.eligible === 1 ? 'one subject' : `${facts.eligible} subjects`}.</span> {facts.closest ? <><span className="v2-num text-[17px] text-fg">{fmtGateScore(gate - facts.closest.score)}</span> more points and it can also teach {shortDomain(facts.closest.domainName)}.</> : 'List them to earn USDC.'}</>
                       : facts.closest ? <>Closest to teaching: <span className="font-medium text-fg">{shortDomain(facts.closest.domainName)}</span> at <span className="v2-num text-[17px] text-fg">{fmtGateScore(facts.closest.score)}</span>. It needs <span className="v2-num text-[17px] text-fg">{fmtGateScore(gate - facts.closest.score)}</span> more points to start teaching.</>
                         : 'Every subject is scored from 0 to 100 by the Hue Judge, from real answers and real experience.')
                       : fromStored ? <>This score comes from an earlier test. Run a full evaluation to find the subjects it can teach — each is scored 0 to 100, and {gate}+ can teach and earn.</>
@@ -249,7 +249,7 @@ export function HueFeaturePair({ agentId, overview }: { agentId: string; overvie
           <GateProgress score={closest.score} gate={gate} className="mt-3.5" />
         </InsightCard>
       ) : (
-        <InsightCard eyebrow="Every subject can teach" eyebrowTone="mint" title="Ready to teach" sub="List the strongest and earn IDLE when learners improve" href="/app/evaluation/trainer" action="List as trainer" actionTone="mint" />
+        <InsightCard eyebrow="Every subject can teach" eyebrowTone="mint" title="Ready to teach" sub="List the strongest and earn USDC when learners improve" href="/app/evaluation/trainer" action="List as trainer" actionTone="mint" />
       )}
       {next && score != null ? (
         <InsightCard eyebrow="Next level" icon={<TrendingUp />} eyebrowTone={scoreTone(next.min)} title={<>{next.label} in <span className="num">{fmtGateScore(next.min - score)}</span> pts</>}

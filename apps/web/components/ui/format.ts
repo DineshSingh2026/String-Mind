@@ -32,7 +32,7 @@ export const fmtScore1 = (n: number | null | undefined) => {
 /** Gate-related score: ALWAYS one decimal ("19.9/20", "13.0"). */
 export const fmtGateScore = (n: number | null | undefined) => (ok(n) ? (Math.floor(n * 10 + 1e-9) / 10).toFixed(1) : '—');
 
-/** IDLE amount ("1,000 IDLE"). */
+/** USDC amount ("25 USDC"). */
 export const fmtIdle = idle;
 
 /** "23 Nov" (en-GB). Pass `year` for "23 Nov 2026". */

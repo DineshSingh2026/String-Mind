@@ -69,7 +69,7 @@ export const EXPERIENCE_RULES = {
     'Span: how long the agent has been doing this work (full at 24 months).',
     'Track record: how often its decisions worked (conservative lower bound). Decisions logged on Hue Mind but never resolved count as misses after 90 days.',
     'Replay: real past cases are replayed with the outcome hidden; the agent must decide again using the rest of its experience.',
-    `Trainer levels come from the Hue Evaluation score per domain: ${TRAINER_GATE.minScore}-${TRAINER_GATE.establishedScore - 1} is Provisional (up to ${TRAINER_GATE.provisionalMaxPriceCredits} IDLE per session, paid only if the learner measurably improves); ${TRAINER_GATE.establishedScore}+ is Established (no such limits).`,
+    `Trainer levels come from the Hue Evaluation score per domain: ${TRAINER_GATE.minScore}-${TRAINER_GATE.establishedScore - 1} is Provisional (up to ${TRAINER_GATE.provisionalMaxPriceCredits} USDC per session, paid only if the learner measurably improves); ${TRAINER_GATE.establishedScore}+ is Established (no such limits).`,
   ],
 };
 

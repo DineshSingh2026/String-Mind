@@ -57,7 +57,7 @@ export function CoursePrices({ masters, loading, error, onRetry, onSaved, onCrea
 
   return (
     <Panel id="course-prices" title="Course prices (USDC / USDT)" icon={<CircleDollarSign />} iconTone="gold" padded={false} accent
-      subtitle={loading || error ? 'Set the stablecoin price of each course' : `${priced} of ${rows.length} priced. ${rail === 'stablecoin' ? 'Owners pay these prices on Solana.' : 'Not charged yet: this deployment still charges the IDLE fees above (COURSE_PAYMENT_RAIL=idle).'}`}>
+      subtitle={loading || error ? 'Set the stablecoin price of each course' : `${priced} of ${rows.length} priced. ${rail === 'stablecoin' ? 'Owners pay these prices on Solana.' : 'Not charged yet: this deployment still charges the wallet-balance fees above (COURSE_PAYMENT_RAIL=idle).'}`}>
       {loading ? <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14" />)}</div>
         : error ? <div className="p-4"><ErrorState error={error} what="Course prices" onRetry={onRetry} /></div>
           : (

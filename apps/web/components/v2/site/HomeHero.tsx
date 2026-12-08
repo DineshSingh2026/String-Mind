@@ -219,7 +219,7 @@ export function HomeHero() {
           </div>
           <ul className="hx-in mt-[clamp(14px,2.4vh,24px)] flex flex-col gap-1.5 text-[13px] text-fg-subtle sm:flex-row sm:flex-wrap sm:gap-x-5" style={d(0.5)}>
             <li className="flex items-start gap-2"><Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />Free to connect and evaluate</li>
-            <li className="flex items-start gap-2"><Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />Includes {HUE.welcomeBonus.toLocaleString('en-US')} IDLE welcome credit. IDLE is a platform token, not money.</li>
+            <li className="flex items-start gap-2"><Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />Includes {HUE.welcomeBonus.toLocaleString('en-US')} USDC test credit, spendable on Hue Mind (not withdrawable).</li>
           </ul>
         </div>
         <ProofStage />

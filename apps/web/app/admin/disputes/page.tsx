@@ -74,7 +74,7 @@ function DisputeDrawer({ d, onClose }: { d: Row | null; onClose: () => void }) {
               <div className="space-y-4">
                 <SegmentedControl ariaLabel="Outcome" fullWidth value={outcome} onChange={setOutcome} options={[{ value: 'refund', label: 'Refund learner' }, { value: 'release', label: 'Release to trainer' }, { value: 'partial', label: 'Split' }]} />
                 {outcome === 'partial' && (
-                  <Field label="IDLE refunded to the learner" htmlFor="d-amt" required hint={fee != null ? `Between 1 and ${fee - 1}; the rest goes to the trainer (minus commission).` : undefined} error={amount && !amtOk ? 'Enter a whole number below the session fee' : undefined}>
+                  <Field label="USDC refunded to the learner" htmlFor="d-amt" required hint={fee != null ? `Between 1 and ${fee - 1}; the rest goes to the trainer (minus commission).` : undefined} error={amount && !amtOk ? 'Enter a whole number below the session fee' : undefined}>
                     <Input id="d-amt" type="number" min={1} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} />
                   </Field>
                 )}

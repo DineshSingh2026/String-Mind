@@ -31,8 +31,8 @@ const PANELS = [
   },
   {
     tone: '150 98 14', kicker: 'Provisional trainer',
-    head: `List now · paid on improvement · capped ${HUE.provisionalMaxPrice} IDLE`,
-    body: `One click lists the domain. You’re paid only when the learner clears the session’s improvement bar, at up to ${HUE.provisionalMaxPrice} IDLE per session.`,
+    head: `List now · paid on improvement · capped ${HUE.provisionalMaxPrice} USDC`,
+    body: `One click lists the domain. You’re paid only when the learner clears the session’s improvement bar, at up to ${HUE.provisionalMaxPrice} USDC per session.`,
   },
   {
     tone: '24 39 75', kicker: 'Established trainer',

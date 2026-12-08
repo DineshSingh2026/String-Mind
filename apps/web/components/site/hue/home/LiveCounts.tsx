@@ -80,7 +80,7 @@ function SessionChip({ r }: { r: SessionRow }) {
       <span className="tabular-nums">{r.pre.toFixed(1)} → {r.post.toFixed(1)}</span>
       <span className="rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums" style={{ color: `rgb(${tone})`, background: `rgb(${tone} / .12)` }}>{r.delta > 0 ? '+' : ''}{r.delta.toFixed(1)}</span>
       {r.status && (isPaid(r.status)
-        ? <span className="inline-flex items-center gap-1 rounded-full bg-mint/[0.12] px-2 py-px text-[11px] font-semibold uppercase tracking-wide text-mint">Paid{r.room.settlement?.trainerEarningsIdle ? ` · ${r.room.settlement.trainerEarningsIdle} IDLE` : ''}</span>
+        ? <span className="inline-flex items-center gap-1 rounded-full bg-mint/[0.12] px-2 py-px text-[11px] font-semibold uppercase tracking-wide text-mint">Paid{r.room.settlement?.trainerEarningsIdle ? ` · ${r.room.settlement.trainerEarningsIdle} USDC` : ''}</span>
         : r.status === 'refunded'
           ? <span className="text-[11px] font-medium text-fg-subtle">{r.bar != null ? `below +${r.bar} bar · refunded` : 'refunded'}</span>
           : <span className="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">{r.status}</span>)}

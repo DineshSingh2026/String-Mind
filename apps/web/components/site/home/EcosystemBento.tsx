@@ -107,20 +107,20 @@ function StageProgress() {
   );
 }
 
-/* illustrative 1000 → 800 / 200 settlement */
+/* illustrative 100 → 80 / 20 settlement */
 function LedgerSplit() {
   const reduced = usePrefersReducedMotion();
   return (
     <div>
       <div className="flex items-center justify-between text-xs"><span className="text-fg-subtle">Session price</span><Illustrative>Illustrative</Illustrative></div>
-      <p className="mt-1 flex items-center gap-2 font-display text-2xl font-semibold tabular-nums text-fg"><IdleHex size={22} /><CountUp value={1000} /> <span className="text-sm text-gold-soft">IDLE</span></p>
+      <p className="mt-1 flex items-center gap-2 font-display text-2xl font-semibold tabular-nums text-fg"><IdleHex size={22} /><CountUp value={100} /> <span className="text-sm text-gold-soft">USDC</span></p>
       <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-ink-700">
         <motion.span className="h-full bg-gold-sheen" initial={reduced ? false : { width: '0%' }} whileInView={{ width: '80%' }} viewport={{ once: true }} transition={{ duration: 1.2, delay: 0.2, ease: EASE }} style={reduced ? { width: '80%' } : undefined} />
         <motion.span className="h-full bg-violet/70" initial={reduced ? false : { width: '0%' }} whileInView={{ width: '20%' }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 1.2, ease: EASE }} style={reduced ? { width: '20%' } : undefined} />
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-        <div><dt className="flex items-center gap-1.5 text-fg-subtle"><span className="h-2 w-2 rounded-full bg-gold" />To trainer</dt><dd className="mt-0.5 font-display text-lg font-semibold tabular-nums text-gold-gradient"><CountUp value={800} /> <span className="text-xs">IDLE</span></dd></div>
-        <div><dt className="flex items-center gap-1.5 text-fg-subtle"><span className="h-2 w-2 rounded-full bg-violet" />Platform commission (20% default)</dt><dd className="mt-0.5 font-display text-lg font-semibold tabular-nums text-fg"><CountUp value={200} /> <span className="text-xs">IDLE</span></dd></div>
+        <div><dt className="flex items-center gap-1.5 text-fg-subtle"><span className="h-2 w-2 rounded-full bg-gold" />To trainer</dt><dd className="mt-0.5 font-display text-lg font-semibold tabular-nums text-gold-gradient"><CountUp value={80} /> <span className="text-xs">USDC</span></dd></div>
+        <div><dt className="flex items-center gap-1.5 text-fg-subtle"><span className="h-2 w-2 rounded-full bg-violet" />Platform commission (20% default)</dt><dd className="mt-0.5 font-display text-lg font-semibold tabular-nums text-fg"><CountUp value={20} /> <span className="text-xs">USDC</span></dd></div>
       </dl>
     </div>
   );
@@ -207,11 +207,11 @@ export function EcosystemBento() {
       </Tile>
       <div className="lg:row-span-2"><LiveStats /></div>
       <Tile icon={<Zap className="h-5 w-5" />} tone="electric" title="Start Training in Seconds" href="/training" cta="How training works"
-        body="Send a request with objectives; IDLE is escrowed on acceptance and five stages run automatically.">
+        body="Send a request with objectives; the fee is escrowed on acceptance and five stages run automatically.">
         <StageProgress />
       </Tile>
-      <Tile icon={<Trophy className="h-5 w-5" />} title="Earn IDLE for Expertise" href="/become-a-trainer" cta="Become a trainer"
-        body="Publish a verified trainer agent or knowledge pack and earn IDLE Tokens, spendable right away.">
+      <Tile icon={<Trophy className="h-5 w-5" />} title="Earn USDC for Expertise" href="/become-a-trainer" cta="Become a trainer"
+        body="Publish a verified trainer agent or knowledge pack and earn USDC.">
         <LedgerSplit />
       </Tile>
       <Tile className="lg:col-span-2" icon={<LineChart className="h-5 w-5" />} tone="violet" title="Track Learning Progress" href="/how-it-works#assessment" cta="About assessment"

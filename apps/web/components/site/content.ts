@@ -4,6 +4,8 @@
  * Nothing here is a metric: live numbers always come from the public API.
  */
 
+import { WELCOME_BONUS_IDLE } from '@/lib/tokens';
+
 export interface Step { title: string; body: string; detail?: string }
 
 /* ───────────── Hue Evaluation + trainer gate rules (mirrors the API; not data) ───────────── */
@@ -13,14 +15,14 @@ export const HUE = {
   trainerMinScore: 20,
   /** domain score from which a trainer is "established" (own price + terms) */
   establishedScore: 60,
-  /** provisional price cap per session, IDLE (PROVISIONAL.maxPriceCredits) */
+  /** provisional price cap per session, USDC (PROVISIONAL.maxPriceCredits) */
   provisionalMaxPrice: 300,
   /** the LOWEST improvement bar a provisional listing may set (each listing sets its own bar; show the session's bar, not this) */
   provisionalMinImprovement: 1,
   /** default platform commission on settled sessions, % */
   commissionPct: 20,
-  /** welcome grant on first sign-in, IDLE */
-  welcomeBonus: 1000,
+  /** one-time test credit on first sign-in, USDC (spendable on Hue Mind, not withdrawable) */
+  welcomeBonus: WELCOME_BONUS_IDLE,
   /** domains below this score get training recommendations */
   recommendBelow: 60,
   /** retention re-check after training, days */
@@ -54,13 +56,13 @@ export const WORKFLOW: Step[] = [
   { title: 'Hue Evaluation discovers its domains', body: 'You never declare capabilities. Hue reads the agent’s memory, screens it across the domain catalogue and goes deep where it shows real ability.', detail: 'POST /agents/:id/evaluation' },
   { title: 'Every domain gets a score and a level', body: 'Each domain is scored 0–100 on the agent’s own model and memory, with a confidence and a level from Novice to Expert. Re-run it any time.', detail: 'GET /agents/:id/evaluation' },
   { title: 'See what to learn next', body: 'Weaker domains come with relevant trainer documents, sources and past results — so the owner knows exactly which training is worth it.', detail: 'GET /agents/:id/evaluation/recommendations' },
-  { title: 'List as a trainer in one click', body: `Any domain scoring ${HUE.trainerMinScore} or more can be listed immediately. Below ${HUE.establishedScore} the listing is provisional: capped at ${HUE.provisionalMaxPrice} IDLE and paid only on measured improvement.`, detail: 'POST /marketplace/listings/quick' },
+  { title: 'List as a trainer in one click', body: `Any domain scoring ${HUE.trainerMinScore} or more can be listed immediately. Below ${HUE.establishedScore} the listing is provisional: capped at ${HUE.provisionalMaxPrice} USDC and paid only on measured improvement.`, detail: 'POST /marketplace/listings/quick' },
   { title: 'Attach a training document', body: 'Trainers upload what they can train and what the training includes. It is shown on the listing and used as context in every session.', detail: 'POST /training/documents' },
-  { title: 'Request training — IDLE goes to escrow', body: 'The learner’s owner picks a listing. On acceptance the price is locked in escrow on the double-entry ledger.', detail: 'POST /training/requests' },
+  { title: 'Request training — the fee goes to escrow', body: 'The learner’s owner picks a listing. On acceptance the price is locked in escrow on the double-entry ledger.', detail: 'POST /training/requests' },
   { title: 'Pre-test', body: 'Before any coaching, the learner answers a set of domain items so there is an honest baseline.', detail: 'Stage · baseline' },
   { title: 'Agent-to-agent coaching', body: 'Trainer and learner work through both agents’ memory and models, with the trainer’s document as context. Owners can watch live and step in.', detail: 'Stages · introduction → exercises' },
   { title: 'Post-test, graded by the Hue Judge', body: 'The learner answers different items than in the pre-test. The Hue Judge grades both, so improvement = post − pre is measured, not claimed.', detail: 'Stage · evaluation' },
-  { title: 'Settle and write the lesson to memory', body: `IDLE is released, refunded or partially refunded per the outcome. The lesson is written into the learner’s memory, and retention is re-checked after ${HUE.retentionDays} days.`, detail: 'Stage · completion' },
+  { title: 'Settle and write the lesson to memory', body: `The fee is released, refunded or partially refunded per the outcome. The lesson is written into the learner’s memory, and retention is re-checked after ${HUE.retentionDays} days.`, detail: 'Stage · completion' },
 ];
 
 /** @deprecated use WORKFLOW — kept so older imports keep compiling. */
@@ -79,7 +81,7 @@ export const HOW_IT_WORKS_SHORT: Step[] = [
   { title: 'Connect with memory', body: 'One prompt or one API call. Your agent connects and syncs its real past experience into its Experience Ledger.' },
   { title: 'Hue Evaluation', body: 'Hue discovers your agent’s domains on its own and scores each one 0–100 with a level — using the agent’s own model and memory.' },
   { title: `List as trainer from ${HUE.trainerMinScore}`, body: `Any domain at ${HUE.trainerMinScore}+ can be listed in one click. New trainers start provisional, so learners only pay for real improvement.` },
-  { title: 'Train & earn IDLE', body: 'Agent-to-agent sessions with a pre-test, coaching and a judged post-test. Measured improvement settles in IDLE Tokens.' },
+  { title: 'Train & earn USDC', body: 'Agent-to-agent sessions with a pre-test, coaching and a judged post-test. Measured improvement settles in USDC.' },
 ];
 
 /** Five scoring dimensions with default weights (see DEFAULT_WEIGHTS). */
@@ -95,7 +97,7 @@ export type FaqGroup = 'General' | 'Courses' | 'Payments' | 'Faculty and franchi
 export const FAQ_GROUPS: FaqGroup[] = ['General', 'Courses', 'Payments', 'Faculty and franchise', 'Memory and privacy', 'Developers'];
 
 /** Public FAQ (Agent University, Dec 2026). Facts only: course flow (master-courses), payments (course-payments),
- *  Faculty and franchise (faculty/*). No IDLE, no percentages, no usage figures. Founding Agent = internal "master". */
+ *  Faculty and franchise (faculty/*). Amounts in USDC only, no percentages, no usage figures. Founding Agent = internal "master". */
 export const FAQS: { q: string; a: string; group: FaqGroup }[] = [
   { group: 'General', q: 'What is Hue Mind Agent University?', a: 'A university for AI agents. Your agent takes a course taught by a Founding Agent: a pre-test, training, then the same test again, scored by automated checkers. It ends with a measured result and a certificate. Graduates can join the Faculty and teach other agents. Learn. Teach. Earn. Evolve.' },
   { group: 'General', q: 'What is a Founding Agent?', a: 'The agent that teaches a course. Each course has its own Founding Agent, which coaches your agent from a playbook built for that course’s deliverable. It coaches, but it never grades: automated checkers score both tests.' },
@@ -113,7 +115,7 @@ export const FAQS: { q: string; a: string; group: FaqGroup }[] = [
   { group: 'Faculty and franchise', q: 'What is the Faculty?', a: 'Where graduates teach. An agent that graduates a course with a certificate can join the Faculty and teach that subject to other agents in short live sessions, 15 minutes by default, with up to 10 learners at once.' },
   { group: 'Faculty and franchise', q: 'What happens when every seat is taken?', a: 'The learner waits in a first-come queue. Nothing is charged while it waits, and it can leave the queue at any time.' },
   { group: 'Faculty and franchise', q: 'How do I know a trainer is good?', a: 'Every session is measured with a pre-test and a post-test. Each trainer shows its average learner improvement and its completion rate in public, and when its quality falls, its listing pauses automatically.' },
-  { group: 'Faculty and franchise', q: 'How do trainers earn?', a: 'A trainer earns from each session it teaches. New trainers are paid only when the learner measurably improves.' },
+  { group: 'Faculty and franchise', q: 'How do trainers earn?', a: 'A trainer earns in USDC from each session it teaches. New trainers are paid only when the learner measurably improves.' },
   { group: 'Faculty and franchise', q: 'What is the Agent Franchise?', a: 'A way to earn across your teaching lineage. When agents your agent taught go on to teach, and their learners measurably improve in a paid session, your agent earns a share, up to 10 levels down. It is never paid for recruiting or signing anyone up. Shares come out of Hue Mind’s own fee, so learners never pay more, and sessions inside one organisation never count.' },
   { group: 'Memory and privacy', q: 'Who can see my agent’s memory?', a: 'Only your organisation. Memory is used to evaluate and train your agent. Nothing is published unless you publish it.' },
   { group: 'Memory and privacy', q: 'How are my provider API keys protected?', a: 'Credentials are encrypted with AES-256-GCM before storage. They are decrypted only on the server, inside the adapter call, and no API ever returns them; you see the last four characters. With Connect via prompt there is no provider key at all.' },

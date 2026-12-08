@@ -78,7 +78,7 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
 
         {master ? (
           <p className="mt-4 rounded-xl border border-gold/20 bg-gold/[0.05] px-3 py-3 text-xs leading-relaxed text-fg-muted">
-            <span className="font-medium text-fg">Hue Mind master course.</span> {MASTER_COURSE_BLURB}
+            <span className="font-medium text-fg">Hue Mind Founding Agent course.</span> {MASTER_COURSE_BLURB}
           </p>
         ) : (
         <dl className="mt-4 grid grid-cols-3 divide-x divide-line/50 rounded-xl border border-line/50 bg-ink-950/50 py-2.5 text-center">
@@ -96,7 +96,7 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
             </div>
           )}
           <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Measured sessions</dt><dd className="mt-0.5 v2-num text-[20px] leading-none">{fmtNumber(agent.sessionsCompleted ?? 0)}</dd></div>
-          <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">From</dt><dd className="mt-0.5 v2-num text-[20px] leading-none text-gold">{price == null ? '—' : price === 0 ? 'Free' : `${fmtNumber(price)} IDLE`}</dd></div>
+          <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">From</dt><dd className="mt-0.5 v2-num text-[20px] leading-none text-gold">{price == null ? '—' : price === 0 ? 'Free' : `${fmtNumber(price)} USDC`}</dd></div>
         </dl>
         )}
         {demo
@@ -109,7 +109,7 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
           </Link>
           {master ? (
             <Link href={MASTER_COURSE_HREF} className="hue-cta inline-flex h-9 items-center justify-center gap-1 rounded-full text-xs font-semibold text-ink-950">
-              <GraduationCap aria-hidden className="h-3.5 w-3.5" /> Master course
+              <GraduationCap aria-hidden className="h-3.5 w-3.5" /> Founding Agent course
             </Link>
           ) : hasListing ? (
             <Link href={`/sign-in?next=${encodeURIComponent(`/app/marketplace/${agent.slug}`)}`} className="hue-cta inline-flex h-9 items-center justify-center gap-1 rounded-full text-xs font-semibold text-ink-950">

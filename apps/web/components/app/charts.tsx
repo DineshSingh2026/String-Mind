@@ -1,6 +1,6 @@
 'use client';
 /**
- * Recharts wrappers styled per the Hue Mind reference: dark tooltip card, gold = IDLE tokens, electric blue = activity.
+ * Recharts wrappers styled per the Hue Mind reference: dark tooltip card, gold = USDC, electric blue = activity.
  * Rules: one y-axis per chart (two measures of different scale → synced small multiples), thin 2px lines,
  * recessive grid, rounded bar ends, tooltip on hover. Every chart must be fed real API data only.
  */
@@ -79,7 +79,7 @@ function GrowthTooltip({ active, payload, label, earningsLabel }: TooltipProps<n
  * "Your Growth Journey": earnings (gold) and training sessions (blue) as two synced panels
  * sharing one x-axis and hover — never a dual-axis chart. Lines draw in on mount.
  */
-export function GrowthChart({ data, height = 260, earningsLabel = 'IDLE earned' }: { data: { date: string; earnings: number; sessions: number }[]; height?: number; earningsLabel?: string }) {
+export function GrowthChart({ data, height = 260, earningsLabel = 'USDC earned' }: { data: { date: string; earnings: number; sessions: number }[]; height?: number; earningsLabel?: string }) {
   const sync = useId();
   const gid = useId().replace(/:/g, '');
   const reduce = useReducedMotion();
@@ -90,7 +90,7 @@ export function GrowthChart({ data, height = 260, earningsLabel = 'IDLE earned' 
   const reveal = reduce ? {} : { initial: { clipPath: 'inset(0 100% 0 0)' }, animate: { clipPath: 'inset(0 0% 0 0)' }, transition: { duration: 1.4, ease: [0.2, 0.7, 0.2, 1] as const } };
   const totals = data.reduce((a, d) => ({ e: a.e + d.earnings, s: a.s + d.sessions }), { e: 0, s: 0 });
   return (
-    <div role="img" aria-label={`Growth chart with ${data.length} points: ${totals.e} IDLE earned and ${totals.s} training sessions over the period`}>
+    <div role="img" aria-label={`Growth chart with ${data.length} points: ${totals.e} USDC earned and ${totals.s} training sessions over the period`}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <Legend items={[{ label: earningsLabel, color: C.gold, kind: 'line' }, { label: 'Training sessions', color: C.electric, kind: 'area' }]} />
         <p className="text-[11px] text-fg-subtle">Period total: <span className="font-medium text-gold-soft">{fmtIdle(totals.e)}</span> · <span className="font-medium text-electric-soft">{totals.s.toLocaleString('en-US')} sessions</span></p>

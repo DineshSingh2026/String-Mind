@@ -80,7 +80,7 @@ export async function resolveDispute(
     delete plan.disputePreviousStatus;
     await tx.update(schema.trainingSessions).set({ status: prev, plan, updatedAt: new Date() }).where(eq(schema.trainingSessions.id, s.id));
     await audit({ action: 'dispute.resolve', targetType: 'dispute', targetId: disputeId, actorUserId, actorType: 'admin', metadata: { outcome, refundCredits: refunded, sessionId: s.id } }, null, tx);
-    const msg = `Dispute on "${s.subject}" resolved (${outcome}${refunded ? `, ${refunded} IDLE refunded` : ''}): ${resolution}`;
+    const msg = `Dispute on "${s.subject}" resolved (${outcome}${refunded ? `, ${refunded} USDC refunded` : ''}): ${resolution}`;
     await notifyOrg(s.learnerOrgId, 'dispute_update', 'Dispute resolved', msg, `/disputes/${disputeId}`, tx);
     if (s.trainerOrgId !== s.learnerOrgId) await notifyOrg(s.trainerOrgId, 'dispute_update', 'Dispute resolved', msg, `/disputes/${disputeId}`, tx);
     return u!;

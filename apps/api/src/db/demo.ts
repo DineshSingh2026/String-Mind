@@ -73,7 +73,7 @@ export async function seedDemo(db: DB) {
     let [user] = await db.select().from(schema.users).where(eq(schema.users.email, email)).limit(1);
     if (!user) [user] = await db.insert(schema.users).values({ email, name, passwordHash: hash, persona, defaultOrgId: org!.id, emailVerifiedAt: new Date() }).returning();
     await db.insert(schema.memberships).values({ orgId: org!.id, userId: user!.id, role: 'owner' }).onConflictDoNothing();
-    await db.insert(schema.wallets).values({ orgId: org!.id, kind: 'org' }).onConflictDoNothing(); // zero balance; IDLE only via ledger (welcome bonus on first login)
+    await db.insert(schema.wallets).values({ orgId: org!.id, kind: 'org' }).onConflictDoNothing(); // zero balance; USDC only via ledger (welcome bonus on first login)
     return { org: org!, user: user! };
   }
 

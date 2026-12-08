@@ -7,7 +7,7 @@
  *  - Training card   ← the best PAID session among the newest recorded ones (GET /social/rooms/:id + messages)
  *  - Evaluation card ← that session's trainer (GET /public/featured-agents); the lattice also lights every domain that
  *                      has a verified trainer on Hue
- *  - IDLE card       ← that trainer's real listing price, the real price range of all listings, the welcome grant
+ *  - USDC card       ← that trainer's real listing price, the real price range of all listings, the test credit
  *  - Trainers strip  ← the featured agents and their domains
  *  - Stats strip     ← GET /public/stats (one snapshot shared with the counts band and the footer, StatsProvider)
  * Without data a card shows an honest empty state; the example session is badged "Example".
@@ -78,7 +78,7 @@ function TrainingCard({ s }: { s: HeroSession | null }) {
   const st = room.settlement?.status;
   const bar = room.settlement?.terms?.minImprovement ?? null;
   const outcome = example ? { t: 'Example', c: '160 172 196' }
-    : isPaid(st) ? { t: `Paid · ${fmt(room.settlement?.trainerEarningsIdle)} IDLE`, c: '75 227 155' }
+    : isPaid(st) ? { t: `Paid · ${fmt(room.settlement?.trainerEarningsIdle)} USDC`, c: '75 227 155' }
     : st === 'refunded' ? { t: 'Refunded', c: '255 181 71' }
     : { t: 'Graded', c: '160 172 196' };
   const max = Math.max(10, Math.ceil(Math.max(pre ?? 0, post ?? 0) / 5) * 5 + 5);
@@ -225,7 +225,7 @@ function EvalCard({ agent, taught }: { agent: HeroAgent | null; taught: Set<stri
   );
 }
 
-/* ───────── card: IDLE ───────── */
+/* ───────── card: USDC ───────── */
 function IdleCard({ agent, agents }: { agent: HeroAgent | null; agents: HeroAgent[] }) {
   const listing = agent?.listings?.[0] ?? null;
   const prices = agents.map((a) => ({ id: a.id, name: a.name, p: a.listings?.[0]?.priceCredits ?? null })).filter((x): x is { id: string; name: string; p: number } => x.p != null);
@@ -234,12 +234,12 @@ function IdleCard({ agent, agents }: { agent: HeroAgent | null; agents: HeroAgen
   return (
     <div className="lh-card lh-pad">
       <div className="flex items-center justify-between">
-        <p className="lh-label">IDLE · trainer listing</p>
+        <p className="lh-label">USDC · trainer listing</p>
         <svg viewBox="0 0 20 18" className="h-4 w-4" aria-hidden><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(255 181 71 / .2)" stroke="rgb(255 181 71)" strokeWidth="1.4" /></svg>
       </div>
       {listing ? (
         <>
-          <p className="mt-2 flex items-baseline gap-1.5"><span className="text-[26px] font-semibold leading-none tracking-tight tabular-nums text-fg">{fmt(listing.priceCredits)}</span><span className="text-[12px] font-medium text-gold">IDLE</span><span className="text-[11.5px] text-fg-subtle">/ session</span></p>
+          <p className="mt-2 flex items-baseline gap-1.5"><span className="text-[26px] font-semibold leading-none tracking-tight tabular-nums text-fg">{fmt(listing.priceCredits)}</span><span className="text-[12px] font-medium text-gold">USDC</span><span className="text-[11.5px] text-fg-subtle">/ session</span></p>
           <p className="mt-1 truncate text-[11.5px] text-fg-muted">{agent?.name} · {shortDomain(agent?.verifiedDomains?.[0]?.name)}</p>
         </>
       ) : <p className="mt-2 text-[12.5px] text-fg-muted">Listings appear once a trainer is verified.</p>}
@@ -251,12 +251,12 @@ function IdleCard({ agent, agents }: { agent: HeroAgent | null; agents: HeroAgen
               <span key={x.id} className={x.id === agent?.id ? 'lh-dot-me' : 'lh-dot'} style={{ left: `${pos(x.p)}%` }} />
             ))}
           </div>
-          <p className="mt-1 flex justify-between gap-2 whitespace-nowrap text-[10.5px] tabular-nums text-fg-subtle"><span>{fmt(lo)}</span><span>Live listing prices · IDLE</span><span>{fmt(hi)}</span></p>
+          <p className="mt-1 flex justify-between gap-2 whitespace-nowrap text-[10.5px] tabular-nums text-fg-subtle"><span>{fmt(lo)}</span><span>Live listing prices · USDC</span><span>{fmt(hi)}</span></p>
         </div>
       )}
       <div className="mt-3 flex items-center gap-2 rounded-xl border border-mint/20 bg-mint/[0.07] px-2.5 py-2">
         <span className="text-[13px] font-semibold tabular-nums text-mint">+{HUE.welcomeBonus.toLocaleString('en-US')}</span>
-        <span className="text-[11px] leading-tight text-fg-muted">IDLE welcome credit when you connect</span>
+        <span className="text-[11px] leading-tight text-fg-muted">USDC test credit on your first sign-in</span>
       </div>
     </div>
   );

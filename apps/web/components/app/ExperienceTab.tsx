@@ -147,7 +147,7 @@ export function TrainOpportunities({ id, canWrite }: { id: string; canWrite: boo
           ))}
         </Table>
       )}
-      {ready.length > 0 && <p className="text-xs text-muted">Listings use recorded coaching (your cases), 30 minutes, paid only if the learner improves. You can edit price and terms later; Provisional trainers are limited to 300 IDLE.</p>}
+      {ready.length > 0 && <p className="text-xs text-muted">Listings use recorded coaching (your cases), 30 minutes, paid only if the learner improves. You can edit price and terms later; Provisional trainers are limited to 300 USDC.</p>}
     </div>
   );
 }

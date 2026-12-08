@@ -1,7 +1,7 @@
 'use client';
 /**
  * WalletPanel (Dashboard Language v2 §F5) for /app overview, /app/wallet and the admin economy.
- * Real ledger numbers only: a null delta hides its chip; no deposit/withdraw (IDLE is a platform token, not money).
+ * Real ledger numbers only: a null delta hides its chip; no deposit/withdraw here (amounts are USDC).
  */
 import type { ReactNode } from 'react';
 import { clsx as cn } from 'clsx';
@@ -30,11 +30,11 @@ function WDelta({ label, value }: { label: string; value: number | null | undefi
 export interface WalletStat { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: HueTone }
 export interface WalletSlice { label: string; value: number; tone: HueTone }
 
-export function WalletPanel({ balance, loading, title = 'IDLE wallet', chip = 'Platform tokens', delta24h, delta7d, deltaNote, stats, allocation, actions, className, coin = true, size = 'md', countUp = false, children }: {
+export function WalletPanel({ balance, loading, title = 'USDC wallet', chip = 'USDC', delta24h, delta7d, deltaNote, stats, allocation, actions, className, coin = true, size = 'md', countUp = false, children }: {
   balance: number | null | undefined; loading?: boolean; title?: ReactNode; chip?: ReactNode;
   /** real ledger sums; null/undefined hides the chip. When 7d equals 24h only the 24h chip shows. */
   delta24h?: number | null; delta7d?: number | null;
-  /** small caption after the chips (e.g. "excl. 1,000 welcome bonus") */
+  /** small caption after the chips (e.g. "excl. test credit") */
   deltaNote?: ReactNode;
   /** count the balance up (off by default: the top bar already shows the same number) */
   countUp?: boolean;
@@ -63,7 +63,7 @@ export function WalletPanel({ balance, loading, title = 'IDLE wallet', chip = 'P
           {loading ? <div className="ax-shimmer h-14 w-48 rounded-lg bg-ink-800/80" /> : (
             <p className="flex items-baseline">
               <span className={cn('num leading-none text-fg', size === 'lg' ? 'text-[48px] sm:text-[56px]' : 'text-[44px] sm:text-[52px]')}><NumberTween value={balance ?? null} countUp={countUp} /></span>
-              {balance != null && <span className="num-unit !text-[15px] !text-gold-soft">IDLE</span>}
+              {balance != null && <span className="num-unit !text-[15px] !text-gold-soft">USDC</span>}
             </p>
           )}
           {(delta24h != null || delta7d != null) && (

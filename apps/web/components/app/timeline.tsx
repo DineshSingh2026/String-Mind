@@ -30,7 +30,7 @@ function niceMax(v: number) {
 const dayFmt = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const timeFmt = (t: number) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-export function DualTimeline({ buckets, unit, topHeight = 200, barHeight = 76, className, earnLabel = 'IDLE earned' }: {
+export function DualTimeline({ buckets, unit, topHeight = 200, barHeight = 76, className, earnLabel = 'USDC earned' }: {
   buckets: TimelineBucket[]; unit: BucketUnit; topHeight?: number; barHeight?: number; className?: string; earnLabel?: string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();

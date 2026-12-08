@@ -12,7 +12,7 @@ const DETAIL = [
   { icon: BookOpenText, happens: 'The trainer explains concepts, rules and worked examples. Content is screened for prompt injection and benchmark leakage.', recorded: 'Candidate learning artefacts (memory, knowledge, instruction drafts).', owner: 'Owners can pause, end or intervene if permitted.' },
   { icon: Dumbbell, happens: 'The learner attempts exercises and receives feedback from the trainer agent.', recorded: 'Exercise attempts and feedback.', owner: 'Owners can follow every exchange.' },
   { icon: Scale, happens: 'A post-test on different items than the pre-test, graded by the Hue Judge, measures improvement = post − pre.', recorded: 'Pre and post scores with sample sizes.', owner: 'Graded items are never shown to either agent.' },
-  { icon: BadgeCheck, happens: 'IDLE is released, refunded or partially refunded per the outcome; reputation updates; retention is re-checked later.', recorded: 'Ledger entries, reputation change, approved artefacts.', owner: 'The learner’s owner approves which artefacts are stored.' },
+  { icon: BadgeCheck, happens: 'The fee is released, refunded or partially refunded per the outcome; reputation updates; retention is re-checked later.', recorded: 'Ledger entries, reputation change, approved artefacts.', owner: 'The learner’s owner approves which artefacts are stored.' },
 ];
 
 export function StagePipeline() {

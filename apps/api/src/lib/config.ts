@@ -118,6 +118,10 @@ const Env = z.object({
   /** LOCAL DEMO ONLY: no retake wait (7 days / 3 per 90 days) and no daily enrolment caps, so one demo agent can take the
    *  same course again and again in front of a client. Refused with NODE_ENV=production. */
   COURSE_DEMO_UNLIMITED_RETAKES: envBool(false),
+  /** One-time test credit for each user, in USDC units (owner 2026-12-08: 100 USDC so owners can pay virtually and test).
+   *  Never withdrawable (withdrawableIdle() subtracts unspent bonus). Set WELCOME_BONUS_ENABLED=false to stop it. */
+  WELCOME_BONUS_ENABLED: envBool(true),
+  WELCOME_BONUS_AMOUNT: z.coerce.number().int().min(1).max(1_000_000).default(100),
 });
 
 /** The simulated course payment must never run in production: the API refuses to start instead. */

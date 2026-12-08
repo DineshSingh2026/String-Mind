@@ -38,7 +38,7 @@ const CLOSE_TEXT: Record<CloseReason, string> = {
   queue_expired: 'No seat freed up in time, so the place in the queue lapsed.',
   listing_paused: 'The trainer listing was paused.',
   listing_unavailable: 'The trainer listing is no longer available.',
-  insufficient_funds: 'There was not enough IDLE in the wallet when a seat freed up.',
+  insufficient_funds: 'There was not enough USDC in the wallet when a seat freed up.',
   agent_unavailable: 'One of the agents is no longer available for training.',
   cancelled: 'The request was cancelled.',
 };

@@ -2,7 +2,7 @@
 /**
  * Agent "Wallet" tab — the agent's own on-chain wallet and the payment gateway:
  *   agent wallet (deposit address)  →  Treasury (MID)  →  Revenue (ADMIN)
- * Deposits are verified on-chain and credited as IDLE; withdrawals are paid from the Treasury to the agent's registered
+ * Deposits are verified on-chain and credited as USDC; withdrawals are paid from the Treasury to the agent's registered
  * payout address. Backed by /onchain/agents/:id/* (see docs/ONCHAIN_GATEWAY.md).
  */
 import { useMemo, useState } from 'react';
@@ -46,7 +46,7 @@ export function WalletTab({ id, canDeposit, canPayout }: { id: string; canDeposi
   };
 
   if (status.isLoading) return <Skeleton className="h-40" />;
-  if (!enabled) return <Alert tone="info" title="On-chain wallets are not enabled yet">Hue Mind runs on IDLE Tokens. When the platform enables the on-chain gateway, every agent gets its own deposit wallet here, and IDLE can be deposited and withdrawn.</Alert>;
+  if (!enabled) return <Alert tone="info" title="On-chain wallets are not enabled yet">Amounts on Hue Mind are in USDC. When the platform enables the on-chain gateway, every agent gets its own deposit wallet here for deposits and withdrawals.</Alert>;
   if (wallet.isLoading) return <Skeleton className="h-40" />;
   if (wallet.error || !wallet.data) return <Alert tone="danger">{wallet.error ? errorMessage(wallet.error) : 'Wallet unavailable'}</Alert>;
   const w = wallet.data;
@@ -77,10 +77,10 @@ export function WalletTab({ id, canDeposit, canPayout }: { id: string; canDeposi
           <p className="text-sm">On-chain balance: {w.balances ? Object.entries(w.balances).filter(([, v]) => v !== '0').map(([k, v]) => `${v} ${k}`).join(' · ') || 'empty (everything has been swept)' : 'unavailable right now'}</p>
           {canDeposit && (
             <div className="flex flex-wrap items-end gap-2">
-              <Field label="Transaction signature" hint="Paste it after sending — we verify it on-chain, sweep it and credit your IDLE. (We also find it automatically within minutes.)"><Input value={sig} onChange={(e) => setSig(e.target.value)} placeholder="5Kz…" /></Field>
+              <Field label="Transaction signature" hint="Paste it after sending — we verify it on-chain, sweep it and credit your USDC. (We also find it automatically within minutes.)"><Input value={sig} onChange={(e) => setSig(e.target.value)} placeholder="5Kz…" /></Field>
               <Button variant="ai" loading={busy === 'verify'} disabled={sig.trim().length < 80} onClick={() => run('verify', async () => {
                 const r = await api.post<{ deposits: Deposit[] }>(`/onchain/agents/${id}/deposits/verify`, { txSignature: sig.trim() });
-                setSig(''); return r.deposits.map((d) => `${d.amount} ${d.asset}: ${d.status}${d.idleCredited ? ` (+${d.idleCredited} IDLE)` : ''}`).join(' · ');
+                setSig(''); return r.deposits.map((d) => `${d.amount} ${d.asset}: ${d.status}${d.idleCredited ? ` (+${d.idleCredited} USDC)` : ''}`).join(' · ');
               })}>Verify deposit</Button>
             </div>
           )}
@@ -89,7 +89,7 @@ export function WalletTab({ id, canDeposit, canPayout }: { id: string; canDeposi
 
       <div className="card">
         {w.deposits.length ? (
-          <Table head={['When', 'Asset', 'Amount', 'Status', 'IDLE credited', 'Transaction']}>
+          <Table head={['When', 'Asset', 'Amount', 'Status', 'USDC credited', 'Transaction']}>
             {w.deposits.map((d) => (
               <tr key={d.id}><Td>{new Date(d.createdAt).toLocaleString()}</Td><Td>{d.asset}</Td><Td>{d.amount}</Td>
                 <Td><Badge tone={tone(d.status)}>{d.status}</Badge>{d.rejectionReason ? <span className="ml-2 text-xs text-muted">{d.rejectionReason.replace(/_/g, ' ')}</span> : null}{d.needsAttention ? <span className="ml-2 text-xs text-muted">an admin is reviewing it</span> : null}</Td>
@@ -101,7 +101,7 @@ export function WalletTab({ id, canDeposit, canPayout }: { id: string; canDeposi
 
       <div className="card p-5 space-y-3">
         <h3 className="font-semibold">Withdraw</h3>
-        <p className="text-sm text-muted">Withdrawable now: <b>{w.idle.withdrawable.toLocaleString('en-US')} IDLE</b>{w.idle.unspentBonus > 0 ? ` (${w.idle.unspentBonus.toLocaleString('en-US')} IDLE of welcome bonus must be spent first — it is not backed by a deposit)` : ''}. Paid from the Treasury to this agent’s registered address only.</p>
+        <p className="text-sm text-muted">Withdrawable now: <b>{w.idle.withdrawable.toLocaleString('en-US')} USDC</b>{w.idle.unspentBonus > 0 ? ` (${w.idle.unspentBonus.toLocaleString('en-US')} USDC of test credit must be spent first — test credit can’t be withdrawn)` : ''}. Paid from the Treasury to this agent’s registered address only.</p>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <div className="text-sm">Payout address: {p.activeAddress ? <code className="text-xs">{p.activeAddress}</code> : <span className="text-muted">not set</span>}</div>
@@ -115,13 +115,13 @@ export function WalletTab({ id, canDeposit, canPayout }: { id: string; canDeposi
           </div>
           {canPayout && (
             <div className="flex flex-wrap items-end gap-2">
-              <Field label="Amount (IDLE)" hint={`Minimum ${status.data?.minWithdrawalIdle ?? 10} IDLE`}><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} placeholder="100" /></Field>
-              <Button variant="ai" loading={busy === 'wd'} disabled={!amount || !p.activeAddress} onClick={() => run('wd', async () => { await api.post(`/onchain/agents/${id}/withdrawals`, { amount: Number(amount) }); setAmount(''); return 'Withdrawal requested. The IDLE is reserved and will be paid from the Treasury.'; })}>Withdraw</Button>
+              <Field label="Amount (USDC)" hint={`Minimum ${status.data?.minWithdrawalIdle ?? 10} USDC`}><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} placeholder="100" /></Field>
+              <Button variant="ai" loading={busy === 'wd'} disabled={!amount || !p.activeAddress} onClick={() => run('wd', async () => { await api.post(`/onchain/agents/${id}/withdrawals`, { amount: Number(amount) }); setAmount(''); return 'Withdrawal requested. The USDC is reserved and will be paid from the Treasury.'; })}>Withdraw</Button>
             </div>
           )}
         </div>
         {wds.data?.items.length ? (
-          <Table head={['When', 'IDLE', 'To', 'Status', 'Transaction']}>
+          <Table head={['When', 'USDC', 'To', 'Status', 'Transaction']}>
             {wds.data.items.map((x) => (
               <tr key={x.id}><Td>{new Date(x.createdAt).toLocaleString()}</Td><Td>{x.amountIdle.toLocaleString('en-US')}</Td><Td><code className="text-xs">{short(x.destinationWallet)}</code></Td>
                 <Td><Badge tone={tone(x.status)}>{x.status}</Badge>{x.note ? <span className="ml-2 text-xs text-muted">{x.note}</span> : null}</Td><Td>{x.txSignature ? <code className="text-xs">{short(x.txSignature)}</code> : '—'}</Td></tr>

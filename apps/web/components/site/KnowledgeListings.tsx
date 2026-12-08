@@ -59,7 +59,7 @@ export function KnowledgeListings() {
                 <div className="mt-auto flex items-end justify-between gap-2 pt-4">
                   <div className="text-xs text-fg-subtle">{l.licence && <p>Licence: {l.licence}</p>}{l.contributor?.name && <p>by {l.contributor.name}</p>}{l.qualityScore != null && <p>Quality {Math.round(l.qualityScore)}/100</p>}</div>
                   <div className="text-right">
-                    <p className="font-display font-semibold text-gold">{!l.priceCredits ? 'Free' : `${fmtNumber(l.priceCredits)} IDLE`}</p>
+                    <p className="font-display font-semibold text-gold">{!l.priceCredits ? 'Free' : `${fmtNumber(l.priceCredits)} USDC`}</p>
                     <Button size="sm" variant="outline" className="mt-2" href="/sign-in?next=%2Fapp%2Fknowledge">License</Button>
                   </div>
                 </div>

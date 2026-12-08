@@ -2,7 +2,7 @@
 /**
  * The verdict, from room.settlement only: released (trainer paid), refunded (escrow back to the learner),
  * any other status (humanised, no amounts), or "graded" when a room has no settlement. Example sessions never
- * show IDLE amounts.
+ * show USDC amounts.
  */
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';

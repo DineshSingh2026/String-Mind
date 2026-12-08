@@ -84,8 +84,8 @@ export function BeforeAfter({ className }: { className?: string }) {
   const met = target != null ? row.post >= target : null;
   const earned = row.room.settlement?.trainerEarningsIdle;
   const fee = row.room.settlement?.feeIdle;
-  const outcome = isPaid(row.status) ? `Settled: paid · trainer earned ${earned != null ? `${earned.toLocaleString('en-US')} IDLE` : 'its fee'}`
-    : row.status === 'refunded' ? `Settled: refunded · trainer earned 0${fee != null ? ` · ${fee.toLocaleString('en-US')} IDLE back to the learner` : ''}`
+  const outcome = isPaid(row.status) ? `Settled: paid · trainer earned ${earned != null ? `${earned.toLocaleString('en-US')} USDC` : 'its fee'}`
+    : row.status === 'refunded' ? `Settled: refunded · trainer earned 0${fee != null ? ` · ${fee.toLocaleString('en-US')} USDC back to the learner` : ''}`
       : row.status ? `Settled: ${row.status}` : 'Graded by the Hue Judge';
 
   const at = (clientX: number) => {

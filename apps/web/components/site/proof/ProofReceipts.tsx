@@ -55,14 +55,14 @@ function Settlement({ r }: { r: RoomDetail }) {
   if (st.status === 'released' || st.status === 'settled') {
     return (
       <p className="text-xs leading-relaxed text-gold-soft">
-        <span className="font-semibold">Paid.</span> Trainer received {st.trainerEarningsIdle ?? '—'} IDLE · Hue commission {st.commissionIdle ?? '—'} IDLE
+        <span className="font-semibold">Paid.</span> Trainer received {st.trainerEarningsIdle ?? '—'} USDC · Hue commission {st.commissionIdle ?? '—'} USDC
       </p>
     );
   }
   if (st.status === 'refunded') {
     return (
       <p className="text-xs leading-relaxed text-cyan">
-        <span className="font-semibold">Refunded.</span> Below the +{st.terms?.minImprovement ?? '—'} bar, so {st.feeIdle ?? '—'} IDLE went back to the learner. The trainer earned nothing.
+        <span className="font-semibold">Refunded.</span> Below the +{st.terms?.minImprovement ?? '—'} bar, so {st.feeIdle ?? '—'} USDC went back to the learner. The trainer earned nothing.
       </p>
     );
   }

@@ -30,20 +30,20 @@ const CLAIM_STALE_MS = 2 * 60_000;
 
 export async function requestWithdrawal(agent: { id: string; orgId: string; name: string }, userId: string, amountIdle: number): Promise<Withdrawal> {
   const s = await getOnchainSettings();
-  if (!Number.isSafeInteger(amountIdle) || amountIdle <= 0) throw badRequest('amount must be a whole number of IDLE');
-  if (amountIdle < s.minWithdrawalIdle) throw badRequest(`Minimum withdrawal is ${s.minWithdrawalIdle} IDLE`);
-  if (s.maxWithdrawalPerRequestIdle > 0 && amountIdle > s.maxWithdrawalPerRequestIdle) throw badRequest(`Maximum withdrawal per request is ${s.maxWithdrawalPerRequestIdle} IDLE`);
+  if (!Number.isSafeInteger(amountIdle) || amountIdle <= 0) throw badRequest('amount must be a whole number of USDC');
+  if (amountIdle < s.minWithdrawalIdle) throw badRequest(`Minimum withdrawal is ${s.minWithdrawalIdle} USDC`);
+  if (s.maxWithdrawalPerRequestIdle > 0 && amountIdle > s.maxWithdrawalPerRequestIdle) throw badRequest(`Maximum withdrawal per request is ${s.maxWithdrawalPerRequestIdle} USDC`);
   if (s.maxDailyWithdrawalIdle > 0) {
     const [r] = await db().select({ n: sql<number>`coalesce(sum(${schema.onchainWithdrawals.amountIdle}),0)::bigint` }).from(schema.onchainWithdrawals)
       .where(and(eq(schema.onchainWithdrawals.orgId, agent.orgId), ne(schema.onchainWithdrawals.status, 'failed'), gte(schema.onchainWithdrawals.createdAt, new Date(Date.now() - 86_400_000))));
     const recent = Number(r?.n ?? 0);
-    if (recent + amountIdle > s.maxDailyWithdrawalIdle) throw badRequest(`Daily withdrawal limit is ${s.maxDailyWithdrawalIdle} IDLE; ${Math.max(0, s.maxDailyWithdrawalIdle - recent)} IDLE left in the last 24 h`);
+    if (recent + amountIdle > s.maxDailyWithdrawalIdle) throw badRequest(`Daily withdrawal limit is ${s.maxDailyWithdrawalIdle} USDC; ${Math.max(0, s.maxDailyWithdrawalIdle - recent)} USDC left in the last 24 h`);
   }
   const destination = await getEffectivePayoutAddress(agent.id);
   if (!destination) throw badRequest('Register a payout address for this agent first');
   const w = await withdrawableIdle(agent.orgId);
   if (amountIdle > w.withdrawable) {
-    throw unprocessable(`Only ${w.withdrawable} IDLE is withdrawable: ${w.unspentBonus} IDLE of welcome bonus has to be spent first (bonuses are not backed by a deposit).`, { reason: 'not_withdrawable', ...w });
+    throw unprocessable(`Only ${w.withdrawable} USDC is withdrawable: ${w.unspentBonus} USDC of test credit has to be spent first (bonuses are not backed by a deposit).`, { reason: 'not_withdrawable', ...w });
   }
   return db().transaction(async (tx) => {
     const [row] = await tx.insert(schema.onchainWithdrawals).values({ agentId: agent.id, orgId: agent.orgId, requestedBy: userId, amountIdle, destinationWallet: destination }).returning();
@@ -51,7 +51,7 @@ export async function requestWithdrawal(agent: { id: string; orgId: string; name
     // Authoritative re-check AFTER the reserve (which locked the wallet row until commit): two simultaneous requests can no
     // longer both pass the pre-check above and together dip into the unbacked welcome bonus.
     const after = await withdrawableIdle(agent.orgId, tx);
-    if (after.available - after.unspentBonus < 0) throw unprocessable(`Only ${w.withdrawable} IDLE is withdrawable: welcome-bonus IDLE has to be spent first.`, { reason: 'not_withdrawable' });
+    if (after.available - after.unspentBonus < 0) throw unprocessable(`Only ${w.withdrawable} USDC is withdrawable: test-credit USDC has to be spent first.`, { reason: 'not_withdrawable' });
     const [out] = await tx.update(schema.onchainWithdrawals).set({ reserveTxId: r.transactionId }).where(eq(schema.onchainWithdrawals.id, row!.id)).returning();
     return out!;
   });
@@ -72,7 +72,7 @@ async function applyPayoutState(id: string, signature: string, state: sol.TxStat
       return row;
     });
     if (!done) return 'superseded';
-    await notifyOrg(done.orgId, 'payment_update', `Withdrawal completed: ${done.amountIdle.toLocaleString('en-US')} IDLE`, `Sent on-chain to ${done.destinationWallet}.`, '/wallet').catch(() => undefined);
+    await notifyOrg(done.orgId, 'payment_update', `Withdrawal completed: ${done.amountIdle.toLocaleString('en-US')} USDC`, `Sent on-chain to ${done.destinationWallet}.`, '/wallet').catch(() => undefined);
     return 'applied';
   }
   // 'failed' (landed, errored) or 'expired' (can never land): the funds provably did not move — back to pending so it can be settled again
@@ -177,7 +177,7 @@ export async function declineWithdrawal(id: string, reason: string): Promise<Wit
     if (!cur) throw notFound('Withdrawal');
     throw conflict(`This withdrawal is already ${cur.status}`);
   }
-  await notifyOrg(out.orgId, 'payment_update', 'Withdrawal declined', `${out.amountIdle.toLocaleString('en-US')} IDLE returned to your wallet.${reason ? ` Reason: ${reason}` : ''}`, '/wallet').catch(() => undefined);
+  await notifyOrg(out.orgId, 'payment_update', 'Withdrawal declined', `${out.amountIdle.toLocaleString('en-US')} USDC returned to your wallet.${reason ? ` Reason: ${reason}` : ''}`, '/wallet').catch(() => undefined);
   return (await db().select().from(schema.onchainWithdrawals).where(eq(schema.onchainWithdrawals.id, id)).limit(1))[0]!;
 }
 

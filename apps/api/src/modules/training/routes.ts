@@ -207,12 +207,12 @@ export async function createTrainingRequest(a: ReturnType<typeof requirePerm>, b
   } else if (trainer.orgId !== a.orgId) {
     throw badRequest('listingId is required to train with an agent from another organisation');
   }
-  if (price > 0 && (await availableCredits(a.orgId)) < price) throw insufficientFunds(`Insufficient IDLE: this training costs ${price} IDLE`);
+  if (price > 0 && (await availableCredits(a.orgId)) < price) throw insufficientFunds(`Insufficient USDC: this training costs ${price} USDC`);
   const maxPerDay = learner.usageLimits?.maxCreditsPerDay;
   if (price > 0 && typeof maxPerDay === 'number') {
     const spent = await learnerCreditsSpentToday(learner.id);
     if (spent + price > maxPerDay) {
-      throw unprocessable(`Daily credit limit for ${learner.name} would be exceeded: ${spent} of ${maxPerDay} IDLE already committed today (UTC); this training costs ${price}. Raise maxCreditsPerDay in the agent's limits settings.`);
+      throw unprocessable(`Daily credit limit for ${learner.name} would be exceeded: ${spent} of ${maxPerDay} USDC already committed today (UTC); this training costs ${price}. Raise maxCreditsPerDay in the agent's limits settings.`);
     }
   }
 
@@ -246,7 +246,7 @@ export async function createTrainingRequest(a: ReturnType<typeof requirePerm>, b
   await audit({ action: 'training.request.create', targetType: 'training_request', targetId: r!.id, metadata: { price, autoAccept } }, req);
   await emitEvent(trainer.orgId, 'training.requested', { requestId: r!.id, learnerAgentId: learner.id, trainerAgentId: trainer.id, domain: domain.slug, priceCredits: price });
   if (!autoAccept) {
-    await notifyOrg(trainer.orgId, 'training_request', `Training request for ${trainer.name}`, `${learner.name} wants training in ${domain.name}${price ? ` (${price} IDLE)` : ''}.`, '/training/requests?direction=incoming');
+    await notifyOrg(trainer.orgId, 'training_request', `Training request for ${trainer.name}`, `${learner.name} wants training in ${domain.name}${price ? ` (${price} USDC)` : ''}.`, '/training/requests?direction=incoming');
     return { request: r!, placement: null };
   }
   const { placeRequest } = await import('../faculty/seats.js');

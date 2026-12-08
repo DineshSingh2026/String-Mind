@@ -59,7 +59,7 @@ export default function AdminCommandCenter() {
           <AdminKpi icon={<Users />} label="Members" href="/admin/users" loading={!d} value={d?.members.total ?? null} exact hint={d ? `${fmtNumber(d.members.new7)} new this week` : undefined} />
           <AdminKpi icon={<Bot />} label="Active agents" href="/admin/agents" loading={!d} value={d?.agents.active ?? null} exact hint={d ? `of ${fmtNumber(d.agents.total)} connected` : undefined} />
           <AdminKpi icon={<Radio />} label="Trainings live now" href="/admin/live" loading={!live.data} value={live.data ? onAir : null} exact live={onAir > 0} hint={d ? `${fmtNumber(d.training.completed)} completed in total` : undefined} />
-          <AdminKpi icon={<Coins />} label="IDLE in circulation" href="/admin/finance" loading={!d} value={d?.economy.inCirculation ?? null} exact unit="IDLE" hint={d ? `${fmtNumber(d.economy.lockedInEscrow)} held in escrow` : undefined} />
+          <AdminKpi icon={<Coins />} label="USDC in circulation" href="/admin/finance" loading={!d} value={d?.economy.inCirculation ?? null} exact unit="USDC" hint={d ? `${fmtNumber(d.economy.lockedInEscrow)} held in escrow` : undefined} />
         </AdminKpiGrid>
       </section>
 
@@ -86,7 +86,7 @@ export default function AdminCommandCenter() {
             </div>
           </section>
           <section aria-labelledby="sec-eco" className="space-y-3.5">
-            <SectionLabel sub="Where the IDLE sits and how it moved"><span id="sec-eco">Economy</span></SectionLabel>
+            <SectionLabel sub="Where the USDC sits and how it moved"><span id="sec-eco">Economy</span></SectionLabel>
             <div className="adm-grid-gap grid xl:grid-cols-12">
               <EconomyCard d={d} className="xl:col-span-5" />
               <IdleFlow chart={chart} loading={!pulse.data} period={period} className="xl:col-span-7" />
@@ -192,7 +192,7 @@ const ACTIVITY: Kpi[] = [
 ];
 const MONEY: Kpi[] = [
   { key: 'revenue', label: 'Commission settled', icon: <Landmark />, idle: true, href: '/admin/commissions', hint: 'Platform share', off: 'Not available', kind: 'bars' },
-  { key: 'volume', label: 'IDLE moved', icon: <ArrowLeftRight />, idle: true, href: '/admin/transactions', hint: 'Every posted ledger movement' },
+  { key: 'volume', label: 'USDC moved', icon: <ArrowLeftRight />, idle: true, href: '/admin/transactions', hint: 'Every posted ledger movement' },
   { key: 'deposits', label: 'Deposits in', icon: <Download />, idle: true, href: '/admin/treasury', hint: 'On-chain', off: 'Gateway is off' },
   { key: 'withdrawals', label: 'Withdrawals out', icon: <Upload />, idle: true, href: '/admin/treasury', hint: 'On-chain', off: 'Gateway is off' },
 ];
@@ -207,7 +207,7 @@ function KpiGroups({ pulse, loading, period }: { pulse?: Pulse; loading: boolean
     return (
       <AdminKpi key={k.key} size="sm" label={k.label} icon={k.icon} loading={loading} href={k.href} sparkKind={k.kind ?? 'area'}
         value={isAvg && value != null ? (value > 0 ? `+${value}` : String(value)) : value} exact
-        unit={k.idle ? 'IDLE' : k.unit} delta={delta} deltaSuffix={isAvg ? ' pts' : '%'}
+        unit={k.idle ? 'USDC' : k.unit} delta={delta} deltaSuffix={isAvg ? ' pts' : '%'}
         hint={pulse && m === null ? k.off ?? 'Unavailable' : prev ? `${k.hint} · ${prev}` : k.hint}
         spark={m?.series} sparkLabels={pulse?.labels} sparkLabelFormat={bucketLabel} />
     );
@@ -219,7 +219,7 @@ function KpiGroups({ pulse, loading, period }: { pulse?: Pulse; loading: boolean
         <AdminKpiGrid>{ACTIVITY.map(tile)}</AdminKpiGrid>
       </section>
       <section aria-labelledby="sec-money" className="space-y-3.5">
-        <SectionLabel sub={`IDLE totals for the ${PERIOD_LABEL[period]}`}><span id="sec-money">Money</span></SectionLabel>
+        <SectionLabel sub={`USDC totals for the ${PERIOD_LABEL[period]}`}><span id="sec-money">Money</span></SectionLabel>
         <AdminKpiGrid>{MONEY.map(tile)}</AdminKpiGrid>
       </section>
     </>
@@ -276,7 +276,7 @@ function PlatformTrend({ chart, loading, period, className, switcher }: { chart:
   );
 }
 
-/* ───────────── IDLE flow (detail) ───────────── */
+/* ───────────── USDC flow (detail) ───────────── */
 
 function IdleFlow({ chart, loading, period, className }: { chart: ChartWindow; loading: boolean; period: Period; className?: string }) {
   const opts: { value: PulseKey; label: string }[] = [{ value: 'volume', label: 'Moved' }, { value: 'revenue', label: 'Commission' }, { value: 'deposits', label: 'Deposits' }, { value: 'withdrawals', label: 'Withdrawals' }];
@@ -286,17 +286,17 @@ function IdleFlow({ chart, loading, period, className }: { chart: ChartWindow; l
   const per = chart?.unit === 'hour' ? 'hour' : 'day';
   const label = opts.find((o) => o.value === k)!.label;
   return (
-    <AdminPanel className={className} title={`IDLE flow · ${span}`} subtitle={windowNote(chart, period)}>
-      <SegmentedControl size="sm" ariaLabel="IDLE measure" value={k} onChange={setK} className="adm-scroll-x max-w-full" options={opts.map((o) => ({ ...o, disabled: chart ? chart.metrics[o.value] == null : false }))} />
+    <AdminPanel className={className} title={`USDC flow · ${span}`} subtitle={windowNote(chart, period)}>
+      <SegmentedControl size="sm" ariaLabel="USDC measure" value={k} onChange={setK} className="adm-scroll-x max-w-full" options={opts.map((o) => ({ ...o, disabled: chart ? chart.metrics[o.value] == null : false }))} />
       <div className="mb-3 mt-4 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
         <span className="v2-num text-[32px] leading-none text-fg">{m?.value != null ? fmtNumber(m.value) : '—'}</span>
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gold-soft">IDLE</span>
+        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gold-soft">USDC</span>
         <Delta value={pctChange(m?.value, m?.previous)} />
         <span className="w-full text-[13px] text-fg-subtle">{m === null ? 'The on-chain gateway is off on this deployment.' : m?.previous != null ? `Previous ${span.replace('last ', '')}: ${fmtIdle(m.previous)}` : ' '}</span>
       </div>
       {loading || !chart ? <Skeleton className="h-[200px]" /> : !m ? <p className="py-12 text-center text-[14px] text-fg-muted">Gateway tables are not present.</p> : (
-        <LuxChart height={200} labels={chart.labels} values={m.series} seriesLabel={`${label} per ${per}`} unitLabel="IDLE" labelFormat={bucketLabel} tipLabelFormat={bucketLong} valueFormat={(n) => fmtCompact(n)}
-          empty={`No IDLE ${label.toLowerCase()} in the ${span}.`} ariaLabel={`IDLE ${label.toLowerCase()} per ${per}, ${span}`} />
+        <LuxChart height={200} labels={chart.labels} values={m.series} seriesLabel={`${label} per ${per}`} unitLabel="USDC" labelFormat={bucketLabel} tipLabelFormat={bucketLong} valueFormat={(n) => fmtCompact(n)}
+          empty={`No USDC ${label.toLowerCase()} in the ${span}.`} ariaLabel={`USDC ${label.toLowerCase()} per ${per}, ${span}`} />
       )}
     </AdminPanel>
   );
@@ -307,20 +307,20 @@ function IdleFlow({ chart, loading, period, className }: { chart: ChartWindow; l
 function EconomyCard({ d, className }: { d?: CommandCenter; className?: string }) {
   const e = d?.economy;
   return (
-    <AdminPanel className={className} title="IDLE economy" subtitle="Ledger-backed balances" actions={<PanelAction href="/admin/finance">Economy</PanelAction>}>
+    <AdminPanel className={className} title="USDC economy" subtitle="Ledger-backed balances" actions={<PanelAction href="/admin/finance">Economy</PanelAction>}>
       {!e ? <Skeleton className="h-48" /> : (
         <div className="adm-stack">
           <div>
             <p className="text-[12.5px] font-medium text-fg-muted">In member wallets</p>
-            <p className="mt-1.5 flex items-baseline gap-1.5"><span className="v2-num text-[clamp(30px,1vw+20px,40px)] leading-none text-fg">{fmtNumber(e.inCirculation)}</span><span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gold-soft">IDLE</span></p>
+            <p className="mt-1.5 flex items-baseline gap-1.5"><span className="v2-num text-[clamp(30px,1vw+20px,40px)] leading-none text-fg">{fmtNumber(e.inCirculation)}</span><span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gold-soft">USDC</span></p>
           </div>
           <StackMeter format={(n) => fmtNumber(n)} items={[
             { key: 'free', label: 'Free to spend', value: Math.max(0, e.inCirculation - e.lockedInEscrow), tone: 'navy' as HueTone },
             { key: 'escrow', label: 'Held in escrow', value: e.lockedInEscrow, tone: 'gold' },
           ]} />
           <div className="grid grid-cols-2 gap-4 border-t border-line pt-4">
-            <MiniStat label="Platform revenue" value={fmtNumber(e.platformRevenue)} sub="IDLE, all time" />
-            <MiniStat label="Welcome bonuses" value={fmtNumber(e.welcomeIssued)} sub={`IDLE to ${fmtNumber(e.welcomeBonuses)} ${e.welcomeBonuses === 1 ? 'account' : 'accounts'}`} />
+            <MiniStat label="Platform revenue" value={fmtNumber(e.platformRevenue)} sub="USDC, all time" />
+            <MiniStat label="Test credit granted" value={fmtNumber(e.welcomeIssued)} sub={`USDC to ${fmtNumber(e.welcomeBonuses)} ${e.welcomeBonuses === 1 ? 'account' : 'accounts'}`} />
           </div>
           <Link href="/admin/treasury" className="inline-flex min-h-[44px] items-center gap-1.5 text-[13.5px] font-semibold text-gold-soft hover:text-gold-deep">Open the treasury<ArrowRight aria-hidden className="h-3.5 w-3.5" /></Link>
         </div>
@@ -360,10 +360,10 @@ function LiveNow({ live, loading, liveDebates, health, className }: { live?: Liv
 /* ───────────── activity ───────────── */
 
 const COPY: Record<string, [string, (n: number) => string]> = {
-  'wallet.training_escrow': ['IDLE locked in escrow for a training', (n) => `${n} trainings locked IDLE in escrow`],
+  'wallet.training_escrow': ['USDC locked in escrow for a training', (n) => `${n} trainings locked USDC in escrow`],
   'wallet.training_settle': ['A training settled and paid out', (n) => `${n} trainings settled and paid out`],
-  'wallet.welcome_bonus': ['Welcome bonus granted', (n) => `${n} welcome bonuses granted`],
-  'wallet.dispute_clawback': ['IDLE clawed back after a dispute', (n) => `${n} dispute clawbacks`],
+  'wallet.welcome_bonus': ['Test credit granted', (n) => `${n} test credits granted`],
+  'wallet.dispute_clawback': ['USDC clawed back after a dispute', (n) => `${n} dispute clawbacks`],
   'wallet.adjustment': ['Wallet adjusted', (n) => `${n} wallet adjustments`],
   'auth.login': ['Signed in', (n) => `${n} sign-ins`],
   'auth.login_failed': ['Failed sign-in attempt', (n) => `${n} failed sign-in attempts`],

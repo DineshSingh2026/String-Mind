@@ -43,7 +43,7 @@ const CodeBody = z.object({ code: z.string().trim().regex(/^\d{6}$/, 'Enter the 
 
 /**
  * One-time IDLE welcome bonus on the first successful session (docs/IDLE_TOKENS.md). Idempotent
- * (`welcome:<userId>`), so it is safe to call on every session creation. Non-null only when THIS
+ * (`welcome-usdc:<userId>`), so it is safe to call on every session creation. Non-null only when THIS
  * call granted it. A ledger failure never blocks sign-in (logged; retried on the next login).
  */
 async function welcomeBonusOnLogin(req: FastifyRequest, userId: string): Promise<{ amount: number; transactionId: string } | null> {

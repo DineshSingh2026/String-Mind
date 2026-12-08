@@ -22,13 +22,14 @@
  *
  * Policy: earnings (training settlement, knowledge sales) land in `available` and are immediately
  * spendable; spending (training fees, knowledge purchases) uses `available` only. The welcome bonus
- * (WELCOME_BONUS_IDLE, once per user) is minted external → org available.
+ * (welcomeBonusAmount(), once per user) is minted external → org available.
  * Org/platform buckets can never go negative (checked under SELECT … FOR UPDATE).
  * Franchise shares (modules/faculty/franchise.ts) are paid from platform revenue to the trainer's lineage ancestors in
  * the SAME transaction as the settlement that earned the commission, never more than that commission.
  */
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
-import { DEFAULT_COMMISSION_BPS, MIN_PAYOUT_CREDITS, WELCOME_BONUS_IDLE } from '@aix/shared';
+import { DEFAULT_COMMISSION_BPS, MIN_PAYOUT_CREDITS } from '@aix/shared';
+import { config } from '../../lib/config.js';
 import { db, rowsOf, schema, type DbOrTx, type Tx } from '../../db/client.js';
 import { AppError, badRequest, conflict, insufficientFunds, notFound } from '../../lib/errors.js';
 import { audit } from '../../lib/audit.js';
@@ -120,7 +121,7 @@ async function post(tx: Tx, p: PostInput): Promise<{ id: string; created: boolea
     for (const col of ['available', 'locked', 'withdrawable'] as const) {
       if (w[col] < 0) {
         const bucket = w.kind === 'platform' ? 'revenue' : col;
-        throw insufficientFunds(`Insufficient ${bucket} IDLE for this operation`);
+        throw insufficientFunds(`Insufficient ${bucket} USDC for this operation`);
       }
     }
   }
@@ -561,37 +562,42 @@ export async function rejectPayout(payoutId: string, actorUserId: string, reason
 
 /* ───────────────────────────── welcome bonus ───────────────────────────── */
 
-export const fmtIdle = (n: number) => `${n.toLocaleString('en-US')} IDLE`;
-export const welcomeKey = (userId: string) => `welcome:${userId}`;
+/** The test credit each user receives once (USDC units). */
+export const welcomeBonusAmount = (): number => config.WELCOME_BONUS_AMOUNT;
+
+export const fmtIdle = (n: number) => `${n.toLocaleString('en-US')} USDC`;
+/** v2 key (USDC switch 2026-12-08): users who got the old IDLE bonus receive the USDC test credit once more after the reset. */
+export const welcomeKey = (userId: string) => `welcome-usdc:${userId}`;
 
 /**
- * Grant the one-time welcome bonus (WELCOME_BONUS_IDLE) to the user's default organisation wallet:
- * external → org available, type `welcome_bonus`, idempotency key `welcome:<userId>`.
+ * Grant the one-time welcome bonus (welcomeBonusAmount()) to the user's default organisation wallet:
+ * external → org available, type `welcome_bonus`, idempotency key `welcome-usdc:<userId>`.
  * Exactly-once even under concurrent logins: the unique idempotency key makes the losing insert a
  * no-op (it waits for the winner's commit, then returns `created:false`), so balances move once.
  * Returns `granted:true` only for the call that actually posted it. Users without a default org get nothing.
  */
 export async function grantWelcomeBonus(userId: string, tx?: DbOrTx): Promise<{ granted: boolean; transactionId: string | null; amount: number }> {
+  if (!config.WELCOME_BONUS_ENABLED) return { granted: false, transactionId: null, amount: 0 };
   return withTx(tx, async (t) => {
     const key = welcomeKey(userId);
     const [done] = await t.select({ id: schema.transactions.id }).from(schema.transactions).where(eq(schema.transactions.idempotencyKey, key)).limit(1);
-    if (done) return { granted: false, transactionId: done.id, amount: WELCOME_BONUS_IDLE };
+    if (done) return { granted: false, transactionId: done.id, amount: welcomeBonusAmount() };
     const [u] = await t.select({ defaultOrgId: schema.users.defaultOrgId, status: schema.users.status, platformRole: schema.users.platformRole }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
     // Platform administrators are controllers, not participants: they never receive tokens.
-    if (!u || !u.defaultOrgId || u.status !== 'active' || u.platformRole !== 'user') return { granted: false, transactionId: null, amount: WELCOME_BONUS_IDLE };
+    if (!u || !u.defaultOrgId || u.status !== 'active' || u.platformRole !== 'user') return { granted: false, transactionId: null, amount: welcomeBonusAmount() };
     const w = await getOrCreateWallet(u.defaultOrgId, t);
     const { external } = await platformWallets(t);
     const r = await post(t, {
       type: 'welcome_bonus', idempotencyKey: key, orgId: u.defaultOrgId, referenceType: 'user', referenceId: userId,
-      description: `Welcome bonus: ${fmtIdle(WELCOME_BONUS_IDLE)}`, createdBy: userId,
-      legs: [{ walletId: external.id, bucket: 'external', amount: -WELCOME_BONUS_IDLE }, { walletId: w.id, bucket: 'available', amount: WELCOME_BONUS_IDLE }],
+      description: `Test credit: ${fmtIdle(welcomeBonusAmount())}`, createdBy: userId,
+      legs: [{ walletId: external.id, bucket: 'external', amount: -welcomeBonusAmount() }, { walletId: w.id, bucket: 'available', amount: welcomeBonusAmount() }],
     });
     if (r.created) {
-      await audit({ action: 'wallet.welcome_bonus', targetType: 'wallet', targetId: w.id, orgId: u.defaultOrgId, actorUserId: userId, actorType: 'system', metadata: { transactionId: r.id, amount: WELCOME_BONUS_IDLE } }, null, t);
-      await notify(userId, 'payment_update', 'Welcome to Hue Mind — 1,000 IDLE Tokens added',
-        `${fmtIdle(WELCOME_BONUS_IDLE)} were added to your wallet. Spend them on training and knowledge, and earn more by teaching other agents.`, '/wallet', t);
+      await audit({ action: 'wallet.welcome_bonus', targetType: 'wallet', targetId: w.id, orgId: u.defaultOrgId, actorUserId: userId, actorType: 'system', metadata: { transactionId: r.id, amount: welcomeBonusAmount() } }, null, t);
+      await notify(userId, 'payment_update', `${fmtIdle(welcomeBonusAmount())} test credit added`,
+        `${fmtIdle(welcomeBonusAmount())} test credit was added to your wallet so you can try courses and payments. It can be spent on Hue Mind but not withdrawn.`, '/wallet', t);
     }
-    return { granted: r.created, transactionId: r.id, amount: WELCOME_BONUS_IDLE };
+    return { granted: r.created, transactionId: r.id, amount: welcomeBonusAmount() };
   });
 }
 
@@ -599,7 +605,7 @@ export async function grantWelcomeBonus(userId: string, tx?: DbOrTx): Promise<{ 
 export async function welcomeBonusStatus(userId: string, tx?: DbOrTx): Promise<{ granted: boolean; amount: number; grantedAt: string | null }> {
   const [row] = await (tx ?? db()).select({ amount: schema.transactions.amount, createdAt: schema.transactions.createdAt }).from(schema.transactions)
     .where(eq(schema.transactions.idempotencyKey, welcomeKey(userId))).limit(1);
-  return row ? { granted: true, amount: row.amount, grantedAt: new Date(row.createdAt).toISOString() } : { granted: false, amount: WELCOME_BONUS_IDLE, grantedAt: null };
+  return row ? { granted: true, amount: row.amount, grantedAt: new Date(row.createdAt).toISOString() } : { granted: false, amount: config.WELCOME_BONUS_ENABLED ? welcomeBonusAmount() : 0, grantedAt: null };
 }
 
 /** IDLE received by a wallet from welcome bonuses (no cached column; computed from the ledger). */
@@ -830,7 +836,7 @@ export async function chargeMasterCourse(
   { courseId, orgId, userId, amount, label }: { courseId: string; orgId: string; userId: string; amount: number; label: string },
   tx?: DbOrTx,
 ): Promise<{ transactionId: string; created: boolean }> {
-  if (!Number.isSafeInteger(amount) || amount <= 0) throw badRequest('A course fee must be a positive whole number of IDLE');
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw badRequest('A course fee must be a positive whole number of USDC');
   return withTx(tx, async (t) => {
     const w = await getOrCreateWallet(orgId, t);
     const { platform } = await platformWallets(t);

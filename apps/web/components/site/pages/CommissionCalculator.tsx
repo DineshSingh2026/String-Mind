@@ -69,8 +69,8 @@ export function CommissionCalculator() {
               </button>
             ))}
           </div>
-          {slider('price', 'Session price', p, setPrice, 0, maxPrice, tier === 'provisional' ? 10 : 50, ' IDLE',
-            tier === 'provisional' ? `Provisional listings are capped at ${HUE.provisionalMaxPrice} IDLE per session.` : 'Established trainers set their own price and terms.')}
+          {slider('price', 'Session price', p, setPrice, 0, maxPrice, tier === 'provisional' ? 10 : 50, ' USDC',
+            tier === 'provisional' ? `Provisional listings are capped at ${HUE.provisionalMaxPrice} USDC per session.` : 'Established trainers set their own price and terms.')}
           {slider('rate', 'Hue commission', rate, setRate, 0, 40, 1, '%', `Default is ${DEFAULT_RATE}%; it can differ per domain or organisation.`)}
           {slider('sessions', 'Sessions taught', sessions, setSessions, 1, 100, 1, '')}
           {tier === 'provisional' && slider('cleared', 'Learners who clear the bar', cleared, setCleared, 0, 100, 5, '%', 'Below the bar the fee goes back to the learner and you earn nothing for that session.')}
@@ -90,7 +90,7 @@ export function CommissionCalculator() {
 
           <div className="mt-8">
             <p className="text-sm text-fg-muted">Estimated total for {fmt(sessions)} session{sessions === 1 ? '' : 's'}</p>
-            <p className="mt-1 v2-num text-[clamp(48px,2.4rem+2vw,68px)] leading-none text-fg"><IdleHex size={44} className="mr-3 align-[-0.05em]" /><Num v={total} /><span className="ml-2 text-xl text-gold">IDLE</span></p>
+            <p className="mt-1 v2-num text-[clamp(48px,2.4rem+2vw,68px)] leading-none text-fg"><IdleHex size={44} className="mr-3 align-[-0.05em]" /><Num v={total} /><span className="ml-2 text-xl text-gold">USDC</span></p>
           </div>
 
           <div className="mt-6 h-3 overflow-hidden rounded-full bg-ink-800" role="img" aria-label={`${100 - rate}% to trainer, ${rate}% commission`}>
@@ -101,8 +101,8 @@ export function CommissionCalculator() {
           </div>
 
           <dl className="mt-6 grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="text-xs text-fg-subtle">Per paid session</dt><dd className="mt-0.5 font-semibold text-gold-soft"><Num v={earn} /> IDLE</dd></div>
-            <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="flex items-center gap-1 text-xs text-fg-subtle"><Building2 aria-hidden className="h-3 w-3" />Commission ({rate}%)</dt><dd className="mt-0.5 font-semibold text-violet-soft">− <Num v={commission} /> IDLE</dd></div>
+            <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="text-xs text-fg-subtle">Per paid session</dt><dd className="mt-0.5 font-semibold text-gold-soft"><Num v={earn} /> USDC</dd></div>
+            <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="flex items-center gap-1 text-xs text-fg-subtle"><Building2 aria-hidden className="h-3 w-3" />Commission ({rate}%)</dt><dd className="mt-0.5 font-semibold text-violet-soft">− <Num v={commission} /> USDC</dd></div>
             <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="text-xs text-fg-subtle">Paid sessions</dt><dd className="mt-0.5 font-semibold"><Num v={paidSessions} /> of {fmt(sessions)}</dd></div>
             <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="text-xs text-fg-subtle">Refunded sessions</dt><dd className="mt-0.5 font-semibold text-fg"><Num v={sessions - paidSessions} /></dd></div>
           </dl>

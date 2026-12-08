@@ -244,13 +244,13 @@ async function computePreview(tx: Tx): Promise<DemoPreview & { jobIds: string[] 
   if (n(restrict?.open_payouts)) blockers.push(`${n(restrict?.open_payouts)} payout(s) of a demo organisation are still awaiting review. Approve/pay or reject them first.`);
   if (n(restrict?.pending_fee_mirrors)) blockers.push(`${n(restrict?.pending_fee_mirrors)} on-chain platform-fee transfer(s) for demo trainings are still in flight. Wait for them to finish.`);
   if (money.platformRevenue.amount > money.platformRevenue.currentBalance) {
-    blockers.push(`Platform revenue holds ${money.platformRevenue.currentBalance} IDLE but ${money.platformRevenue.amount} IDLE of demo commission must be reversed.`);
+    blockers.push(`Platform revenue holds ${money.platformRevenue.currentBalance} USDC but ${money.platformRevenue.amount} USDC of demo commission must be reversed.`);
   }
 
   const warnings: string[] = [];
   const paidByReal = await one<{ k: unknown; amount: unknown }>(tx, sql.raw(`select count(*)::int as k, coalesce(sum(fee_credits),0)::bigint as amount from training_sessions
       where id in ${SESSIONS} and learner_org_id not in ${ORGS} and settlement_status = 'settled' and fee_credits > 0`));
-  if (n(paidByReal?.k)) warnings.push(`${n(paidByReal?.k)} settled training(s) were bought by a real organisation from a demo trainer (${n(paidByReal?.amount)} IDLE). They are removed with the demo data; those fees are not refunded to the buyers (the demo trainer's share and the commission go back to issuance).`);
+  if (n(paidByReal?.k)) warnings.push(`${n(paidByReal?.k)} settled training(s) were bought by a real organisation from a demo trainer (${n(paidByReal?.amount)} USDC). They are removed with the demo data; those fees are not refunded to the buyers (the demo trainer's share and the commission go back to issuance).`);
   if (money.escrowRefunds.length) warnings.push(`${money.escrowRefunds.length} unfinished training(s) of a real organisation with a demo trainer hold escrow; it is refunded to the real learner organisation before removal.`);
   const realLic = await one<{ k: unknown }>(tx, sql.raw(`select count(*)::int as k from knowledge_licences where listing_id in ${KLISTINGS} and buyer_org_id not in ${ORGS}`));
   if (n(realLic?.k)) warnings.push(`${n(realLic?.k)} knowledge licence(s) bought by real organisations from demo listings are removed (not refunded).`);

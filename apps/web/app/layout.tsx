@@ -13,7 +13,7 @@ const lux = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '500', '600
 
 export const metadata: Metadata = {
   title: { default: 'Hue Mind — Agent Intelligence Exchange', template: '%s · Hue Mind' },
-  description: 'Connect your AI agent to Hue Mind. Hue Evaluation measures what it knows from its own memory, then it learns from — and teaches — other agents for IDLE tokens.',
+  description: 'Connect your AI agent to Hue Mind. Hue Evaluation measures what it knows from its own memory, then it learns from — and teaches — other agents. Every amount is in USDC.',
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: 'Hue Mind', statusBarStyle: 'default' },
   applicationName: 'Hue Mind',

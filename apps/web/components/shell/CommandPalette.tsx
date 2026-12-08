@@ -81,8 +81,8 @@ function PaletteInner({ onClose, nav, context }: { onClose: () => void; nav: rea
     const actions: Item[] = context ? context.actions.map((a) => ({ ...a, group: 'Quick actions' })) : [
       { id: 'a-connect', group: 'Quick actions', label: 'Connect a new agent', icon: <Plug className="h-4 w-4" />, href: '/app/agents/new', keywords: 'add create provider' },
       { id: 'a-assess', group: 'Quick actions', label: 'Open Hue Evaluation', icon: <Gauge className="h-4 w-4" />, href: '/app/evaluation', keywords: 'evaluate assessment benchmark score test domains' },
-      { id: 'a-idle', group: 'Quick actions', label: 'Open IDLE wallet', icon: <Coins className="h-4 w-4" />, href: '/app/wallet', keywords: 'idle tokens balance wallet welcome bonus' },
-      { id: 'a-earn', group: 'Quick actions', label: 'Earn IDLE by teaching', icon: <Coins className="h-4 w-4" />, href: '/app/evaluation/trainer', keywords: 'earn idle trainer listing teach' },
+      { id: 'a-idle', group: 'Quick actions', label: 'Open USDC wallet', icon: <Coins className="h-4 w-4" />, href: '/app/wallet', keywords: 'usdc usdt balance wallet test credit welcome bonus idle' },
+      { id: 'a-earn', group: 'Quick actions', label: 'Earn USDC by teaching', icon: <Coins className="h-4 w-4" />, href: '/app/evaluation/trainer', keywords: 'earn usdc trainer listing teach' },
       { id: 'a-trainer', group: 'Quick actions', label: 'Find a trainer in the marketplace', icon: <Store className="h-4 w-4" />, href: '/app/marketplace', keywords: 'train learn hire' },
     ];
     out.push(...actions.filter((a) => match(a.label + ' ' + (a.keywords ?? ''))));

@@ -1,19 +1,15 @@
 import { useId, type ReactNode } from 'react';
 import { clsx as cn } from 'clsx';
 import { TOKEN_SYMBOL, fmtIdleAmount } from '@/lib/tokens';
-import { hexPoints, honeycomb } from './hex';
-/** The coin is engraved with the Hue mark: the same 7-cell honeycomb as the logo (48×48 grid). */
-const HUE_CELLS = honeycomb(24, 24, 13.2).map(([x, y]) => hexPoints(x, y, 6.2));
 
 /**
- * IDLE token mark — a gold coin engraved with the Hue Mind honeycomb mark.
- * Decorative by default (aria-hidden); pair it with visible "IDLE" text or pass `title`.
+ * Currency mark shown next to amounts: a plain blue dollar coin (generic; amounts are USDC, paid in USDC or USDT).
+ * The component keeps its historical name. Decorative by default (aria-hidden); pair it with visible "USDC" text or pass `title`.
  */
 export function IdleToken({ size = 16, className, title }: { size?: number; className?: string; title?: string }) {
   const uid = useId().replace(/:/g, '');
-  const face = `idle-face-${uid}`;
-  const rim = `idle-rim-${uid}`;
-  const shine = `idle-shine-${uid}`;
+  const face = `usd-face-${uid}`;
+  const shine = `usd-shine-${uid}`;
   return (
     <svg
       width={size} height={size} viewBox="0 0 32 32" className={cn('inline-block shrink-0 align-[-0.125em]', className)}
@@ -21,34 +17,25 @@ export function IdleToken({ size = 16, className, title }: { size?: number; clas
     >
       {title && <title>{title}</title>}
       <defs>
-        <linearGradient id={rim} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="rgb(248 226 168)" />
-          <stop offset="0.5" stopColor="rgb(214 175 85)" />
-          <stop offset="1" stopColor="rgb(140 104 34)" />
-        </linearGradient>
         <radialGradient id={face} cx="0.35" cy="0.3" r="0.85">
-          <stop offset="0" stopColor="rgb(250 228 170)" />
-          <stop offset="0.55" stopColor="rgb(222 184 96)" />
-          <stop offset="1" stopColor="rgb(168 128 48)" />
+          <stop offset="0" stopColor="rgb(96 150 230)" />
+          <stop offset="0.6" stopColor="rgb(39 102 196)" />
+          <stop offset="1" stopColor="rgb(24 66 140)" />
         </radialGradient>
         <linearGradient id={shine} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="white" stopOpacity="0.55" />
+          <stop offset="0" stopColor="white" stopOpacity="0.45" />
           <stop offset="1" stopColor="white" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <circle cx="16" cy="16" r="15" fill={`url(#${rim})`} />
-      <circle cx="16" cy="16" r="12.4" fill={`url(#${face})`} />
-      <circle cx="16" cy="16" r="12.4" fill="none" stroke="rgb(120 88 26)" strokeOpacity="0.45" strokeWidth="0.8" />
-      {/* engraved Hue honeycomb, matching the logo mark */}
-      <g transform="translate(16 16) scale(0.4) translate(-24 -24)" fill="rgb(92 64 14)" opacity="0.85">
-        {HUE_CELLS.map((pts, i) => <polygon key={i} points={pts} fillOpacity={i === 0 ? 1 : 0.8} />)}
-      </g>
-      <ellipse cx="13" cy="9.5" rx="7.5" ry="3.6" fill={`url(#${shine})`} />
+      <circle cx="16" cy="16" r="15" fill={`url(#${face})`} />
+      <circle cx="16" cy="16" r="11.6" fill="none" stroke="white" strokeOpacity="0.55" strokeWidth="1.2" />
+      <text x="16" y="21.5" textAnchor="middle" fontSize="15" fontWeight="700" fontFamily="system-ui, -apple-system, Segoe UI, sans-serif" fill="white">$</text>
+      <ellipse cx="13" cy="9" rx="7.5" ry="3.4" fill={`url(#${shine})`} />
     </svg>
   );
 }
 
-/** Inline amount with the token mark: ◉ 1,000 IDLE. */
+/** Inline amount with the currency mark: ◉ 1,000 USDC. */
 export function IdleAmount({ value, size = 14, className, symbol = true, children }: {
   value: number | null | undefined; size?: number; className?: string; symbol?: boolean; children?: ReactNode;
 }) {

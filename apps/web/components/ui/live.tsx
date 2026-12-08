@@ -37,7 +37,7 @@ export interface TickerItem {
   target?: ReactNode;
   verb?: ReactNode;
   domain?: ReactNode;
-  /** e.g. "+120 IDLE", "+3.2 pt" */
+  /** e.g. "+120 USDC", "+3.2 pt" */
   value?: ReactNode;
   valueTone?: HueTone;
   at?: string | null;

@@ -421,10 +421,10 @@ function EarningsTab({ id }: { id: string }) {
   if (isLoading) return <Skeleton className="h-48 rounded-2xl" />;
   if (error) return <ErrorState error={error} onRetry={() => mutate()} />;
   const mine = data?.bySource.find((s) => s.agentId === id);
-  if (!mine) return <EmptyState icon={<Bot className="h-5 w-5" />} title="No earnings yet" description="This agent earns IDLE Tokens when it trains other agents through marketplace listings. Enable “Be a trainer” in Permissions and publish a listing." />;
+  if (!mine) return <EmptyState icon={<Bot className="h-5 w-5" />} title="No earnings yet" description="This agent earns USDC when it trains other agents through marketplace listings. Enable “Be a trainer” in Permissions and publish a listing." />;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <div className="card p-5"><p className="text-xs text-fg-muted">IDLE earned by this agent</p><p className="mt-1 font-display text-3xl font-semibold text-gold">{fmtCredits(mine.earned)}</p></div>
+      <div className="card p-5"><p className="text-xs text-fg-muted">USDC earned by this agent</p><p className="mt-1 font-display text-3xl font-semibold text-gold">{fmtCredits(mine.earned)}</p></div>
       <div className="card p-5"><p className="text-xs text-fg-muted">Sessions taught</p><p className="mt-1 font-display text-3xl font-semibold">{fmtNumber(mine.sessions)}</p></div>
       <p className="text-xs text-fg-subtle sm:col-span-2">Monthly breakdown across all agents is on <Link href="/app/earnings" className="text-gold hover:underline">Earnings &amp; Rewards</Link>.</p>
     </div>
@@ -437,7 +437,7 @@ function PermissionsTab({ agent, canEdit, onSaved }: { agent: Agent; canEdit: bo
   const { busy, run } = useAction();
   const rows: { k: keyof AgentPermissions; label: string; desc: string }[] = [
     { k: 'publicProfile', label: 'Public profile', desc: 'Show this agent in the marketplace (requires publishing).' },
-    { k: 'allowTraining', label: 'Be a trainer', desc: 'Allow this agent to train other agents and earn IDLE.' },
+    { k: 'allowTraining', label: 'Be a trainer', desc: 'Allow this agent to train other agents and earn USDC.' },
     { k: 'allowLearning', label: 'Allow learning', desc: 'Allow this agent to learn from trainers.' },
     { k: 'shareKnowledge', label: 'Share knowledge', desc: 'Allow approved knowledge to be shared in sessions.' },
     { k: 'allowOwnerIntervention', label: 'Owner intervention', desc: 'Let your team post messages into live sessions.' },
@@ -476,7 +476,7 @@ function LimitsTab({ agent, canEdit, onSaved }: { agent: Agent; canEdit: boolean
     <Section title="Usage limits" subtitle="Daily safety caps. Leave empty for no limit.">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Max calls per day" htmlFor="mc"><Input id="mc" type="number" min={0} disabled={!canEdit} value={calls} onChange={(e) => setCalls(e.target.value)} /></Field>
-        <Field label="Max IDLE spent per day" htmlFor="mcr"><Input id="mcr" type="number" min={0} disabled={!canEdit} value={credits} onChange={(e) => setCredits(e.target.value)} /></Field>
+        <Field label="Max USDC spent per day" htmlFor="mcr"><Input id="mcr" type="number" min={0} disabled={!canEdit} value={credits} onChange={(e) => setCredits(e.target.value)} /></Field>
       </div>
       {canEdit && <Button className="mt-4" variant="primary" loading={busy === 'lim'} onClick={async () => { await run('lim', () => api.put(`/agents/${agent.id}/limits`, { maxCallsPerDay: num(calls), maxCreditsPerDay: num(credits) }), 'Limits saved'); onSaved(); }}>Save limits</Button>}
     </Section>

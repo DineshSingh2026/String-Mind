@@ -71,7 +71,7 @@ export default function CoursePaymentsPage() {
       )}
       {o && !o.checkoutAvailable && (
         <Alert tone="info" title="Stablecoin checkout is off">
-          {o.reason ?? 'Checkout is not available.'} It needs <code className="font-mono text-[12px]">COURSE_PAYMENT_RAIL=stablecoin</code>, <code className="font-mono text-[12px]">ONCHAIN_ENABLED=true</code>, the Treasury address and the USDC / USDT mints for {o.network}. Until then courses keep charging IDLE and nothing on this page moves.
+          {o.reason ?? 'Checkout is not available.'} It needs <code className="font-mono text-[12px]">COURSE_PAYMENT_RAIL=stablecoin</code>, <code className="font-mono text-[12px]">ONCHAIN_ENABLED=true</code>, the Treasury address and the USDC / USDT mints for {o.network}. Until then courses keep charging USDC and nothing on this page moves.
         </Alert>
       )}
 

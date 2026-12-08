@@ -1,5 +1,5 @@
 'use client';
-/** Fraud flags raised by automated rules (self-dealing training, wash reviews, IDLE farming…). Confirm or dismiss. */
+/** Fraud flags raised by automated rules (self-dealing training, wash reviews, USDC farming…). Confirm or dismiss. */
 import { useState } from 'react';
 import { ScanSearch, ShieldAlert, Siren } from 'lucide-react';
 import {

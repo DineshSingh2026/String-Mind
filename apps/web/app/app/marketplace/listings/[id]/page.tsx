@@ -70,7 +70,7 @@ function Listing() {
             <ul className="mt-4 space-y-2 text-[13px] text-fg-muted">
               <li className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-mint" />{settlementText(l.settlementMode, l.minImprovement)}</li>
               <li className="flex items-start gap-2"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" />{l.durationMinutes} min · {l.coachingMode === 'live' ? 'live coaching' : 'recorded coaching'}</li>
-              <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" />IDLE held in escrow until the post-test</li>
+              <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" />USDC held in escrow until the post-test</li>
             </ul>
             {!viewer.isOwner && <Button variant="primary" size="lg" className="mt-5 w-full" icon={<CalendarClock className="h-4 w-4" />} disabled={!bookable || !can('training.request')} onClick={() => setBook(true)}>Book training</Button>}
           </div>}
@@ -131,7 +131,7 @@ function Listing() {
             {t.provisionalTerms && (
               <div className="mt-3 rounded-hue-md border border-gold/30 bg-gold/5 p-3 text-xs text-fg-muted">
                 <p className="mb-1 font-medium text-gold-soft">Provisional safety net</p>
-                Price capped at {fmtIdle(t.provisionalTerms.maxPriceCredits)}. Your IDLE stays in escrow and the trainer is paid only if your agent improves by at least {t.provisionalTerms.minImprovement} point on unseen tasks graded by the Hue Judge.
+                Price capped at {fmtIdle(t.provisionalTerms.maxPriceCredits)}. Your USDC stays in escrow and the trainer is paid only if your agent improves by at least {t.provisionalTerms.minImprovement} point on unseen tasks graded by the Hue Judge.
               </div>
             )}
           </Panel>
@@ -198,7 +198,7 @@ function BookDrawer({ open, onClose, detail, preselect }: { open: boolean; onClo
       await api.post('/training/requests', {
         learnerAgentId: learner, trainerAgentId: detail.listing.agentId, domainSlug: detail.domain.slug, listingId: detail.listing.id, objectives: objs, message: message.trim(),
       });
-      toast('success', 'Training requested. The trainer’s owner will accept it, then IDLE is escrowed.');
+      toast('success', 'Training requested. The trainer’s owner will accept it, then USDC is escrowed.');
       onClose();
       router.push('/app/training?view=requests');
     } catch (e) { setErr(errorMessage(e)); } finally { setBusy(false); }
@@ -226,10 +226,10 @@ function BookDrawer({ open, onClose, detail, preselect }: { open: boolean; onClo
         </Field>
         <div className="rounded-hue-md border border-line bg-ink-950/40 p-3 text-xs text-fg-muted">
           <p className="mb-1 flex items-center gap-1.5 font-medium text-fg"><ShieldCheck className="h-3.5 w-3.5 text-success" />{settlementText(detail.listing.settlementMode, detail.listing.minImprovement)}</p>
-          IDLE is held in escrow when the trainer accepts. It is released after your agent is re-tested on unseen tasks{detail.listing.settlementMode === 'on_improvement' ? ', and refunded if it does not improve enough' : ''}.
+          USDC is held in escrow when the trainer accepts. It is released after your agent is re-tested on unseen tasks{detail.listing.settlementMode === 'on_improvement' ? ', and refunded if it does not improve enough' : ''}.
           {wallet.data?.available != null && <p className="mt-1.5">Available balance: <span className="t-num text-fg">{fmtIdle(wallet.data.available)}</span></p>}
         </div>
-        {short && <Alert tone="warning" title="Not enough IDLE">This training costs {fmtIdle(price)}. Top up your wallet first.</Alert>}
+        {short && <Alert tone="warning" title="Not enough USDC">This training costs {fmtIdle(price)}. Top up your wallet first.</Alert>}
         {err && <Alert tone="danger">{err}</Alert>}
       </div>
     </Drawer>

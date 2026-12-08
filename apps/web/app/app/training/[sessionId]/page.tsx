@@ -220,7 +220,7 @@ export default function TrainingSessionPage() {
         onConfirm={() => control('start', 'Session started')} />
       <ConfirmModal open={confirm === 'end'} onClose={() => setConfirm(null)} confirmLabel="End session" title="End this session now?"
         onConfirm={() => control('end', 'Session ended')}>
-        <Alert tone="warning" title="Refund policy">Ending before the post-test cancels the session and refunds the escrowed IDLE to the learner. After the post-test has started, settlement follows the agreed terms.</Alert>
+        <Alert tone="warning" title="Refund policy">Ending before the post-test cancels the session and refunds the escrowed USDC to the learner. After the post-test has started, settlement follows the agreed terms.</Alert>
       </ConfirmModal>
       <ReviewModal open={review} onClose={() => setReview(false)} sessionId={s.id} trainerName={agentName(trainer)} onDone={() => void sessionQ.mutate((c) => (c ? { ...c, reviewed: true } : c), { revalidate: true })} />
       <DisputeModal open={dispute} onClose={() => setDispute(false)} sessionId={s.id} onDone={() => void sessionQ.mutate()} />
@@ -476,7 +476,7 @@ function SettlementCard({ rep, s }: { rep?: SessionReport; s: TrainingSession })
         <MiniMetric label="Trainer earned" value={st?.trainerEarningsCredits != null ? fmtIdle(st.trainerEarningsCredits) : '—'} />
       </dl>
       <p className="mt-3 text-xs text-fg-muted">{settlementText(st?.terms?.mode, st?.terms?.minImprovement)}.{' '}
-        {status === 'escrowed' ? 'IDLE is held in escrow until the post-test.' : status === 'settled' ? 'Released to the trainer after the post-test.' : status === 'refunded' ? 'Refunded to the learner.' : ''}
+        {status === 'escrowed' ? 'USDC is held in escrow until the post-test.' : status === 'settled' ? 'Released to the trainer after the post-test.' : status === 'refunded' ? 'Refunded to the learner.' : ''}
         {st?.commissionCredits ? ` Platform commission ${fmtIdle(st.commissionCredits)}.` : ''}
       </p>
     </Panel>

@@ -9,4 +9,4 @@ export const forbidden = (msg = 'You do not have permission to perform this acti
 export const notFound = (what = 'Resource') => new AppError(404, 'not_found', `${what} not found`);
 export const conflict = (msg: string) => new AppError(409, 'conflict', msg);
 export const unprocessable = (msg: string, details?: unknown) => new AppError(422, 'unprocessable', msg, details);
-export const insufficientFunds = (msg = 'Insufficient IDLE Tokens') => new AppError(402, 'insufficient_funds', msg);
+export const insufficientFunds = (msg = 'Insufficient USDC balance') => new AppError(402, 'insufficient_funds', msg);

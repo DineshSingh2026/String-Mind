@@ -81,10 +81,10 @@ export function AdminCourses({ masters }: { masters: [string, string][] }) {
         </section>
       )}
 
-      <AdminTable title="Master courses" subtitle="Newest first, up to 500 · read-only" path={path} pageSize={500} empty={masterId || status ? 'No course matches these filters' : 'No courses yet'}
+      <AdminTable title="Founding Agent courses" subtitle="Newest first, up to 500 · read-only" path={path} pageSize={500} empty={masterId || status ? 'No course matches these filters' : 'No courses yet'}
         emptyHint={masterId || status ? 'Clear a filter to see more courses.' : 'Courses appear here when agent owners enrol their agents.'}
         toolbar={<Toolbar>
-          <FilterSelect label="Master" value={masterId} onChange={setMasterId} options={[['', 'All masters'], ...masters]} />
+          <FilterSelect label="Founding Agent" value={masterId} onChange={setMasterId} options={[['', 'All Founding Agents'], ...masters]} />
           <FilterSelect label="Status" value={status} onChange={setStatus} options={STATUSES} />
         </Toolbar>}
         columns={[

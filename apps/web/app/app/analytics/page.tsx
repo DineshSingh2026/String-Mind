@@ -62,12 +62,12 @@ export default function AnalyticsPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Earnings Trend">
           {isLoading ? <Skeleton className="h-56" /> : data?.earningsTrend?.length ? (
-            <AreaTrend data={data.earningsTrend.map((r) => ({ date: r.date, v: r.earnings ?? r.value ?? 0 }))} xKey="date" yKey="v" name="IDLE earned" />
+            <AreaTrend data={data.earningsTrend.map((r) => ({ date: r.date, v: r.earnings ?? r.value ?? 0 }))} xKey="date" yKey="v" name="USDC earned" />
           ) : <ChartEmpty />}
         </Section>
-        <Section title="IDLE spent on training" subtitle={costTotal != null ? `Total ${fmtCredits(costTotal)}` : undefined}>
+        <Section title="USDC spent on training" subtitle={costTotal != null ? `Total ${fmtCredits(costTotal)}` : undefined}>
           {isLoading ? <Skeleton className="h-56" /> : costSeries.length ? (
-            <BarTrend data={costSeries.map((r) => ({ date: r.date, v: r.spend ?? r.value ?? 0 }))} xKey="date" yKey="v" name="IDLE spent" color={C.gold} xFormatter={(s) => fmtDate(s)} />
+            <BarTrend data={costSeries.map((r) => ({ date: r.date, v: r.spend ?? r.value ?? 0 }))} xKey="date" yKey="v" name="USDC spent" color={C.gold} xFormatter={(s) => fmtDate(s)} />
           ) : <ChartEmpty />}
         </Section>
       </div>

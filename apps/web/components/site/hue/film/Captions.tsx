@@ -148,7 +148,7 @@ export function TitleCard({ film, t, m, L, lite }: { film: Film; t: number; m: M
 export function EscrowChip({ film, t, m, className }: { film: Film; t: number; m: Marks; className?: string }) {
   const s = film.source === 'example' ? null : film.room.settlement?.status ?? null;
   const settled = t >= m.card && (isPaid(s) || s === 'refunded');
-  const amount = film.fee != null ? `${film.fee.toLocaleString('en-US')} IDLE` : null;
+  const amount = film.fee != null ? `${film.fee.toLocaleString('en-US')} USDC` : null;
   if (!amount && !film.escrowLine && film.source !== 'example') return null;
   const label = settled
     ? isPaid(s) ? `${amount ?? 'Fee'} released to ${film.trainerName}` : `${amount ?? 'Fee'} returned to ${film.learnerName}`

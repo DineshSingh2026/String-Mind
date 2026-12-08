@@ -62,7 +62,7 @@ export default function TreasuryPage() {
 
       {ov.error && <Alert tone="danger">{errorMessage(ov.error)}</Alert>}
       {ov.isLoading && <Skeleton className="h-40" />}
-      {o && !enabled && <Alert tone="info" title="The on-chain gateway is off">Set <code className="font-mono text-[12px]">ONCHAIN_ENABLED=true</code> with the Solana RPC, the Treasury and Revenue addresses and the wallet secrets (docs/ONCHAIN_GATEWAY.md), then restart the API. IDLE keeps working off-chain meanwhile.</Alert>}
+      {o && !enabled && <Alert tone="info" title="The on-chain gateway is off">Set <code className="font-mono text-[12px]">ONCHAIN_ENABLED=true</code> with the Solana RPC, the Treasury and Revenue addresses and the wallet secrets (docs/ONCHAIN_GATEWAY.md), then restart the API. USDC keeps working off-chain meanwhile.</Alert>}
 
       {o && (
         <>
@@ -71,7 +71,7 @@ export default function TreasuryPage() {
               {enabled ? <LiveChip label={`Gateway on · ${o.network}`} tone="mint" /> : <LiveChip label="Gateway off · simulated off-chain" quiet />}
               <h2 className="v2-serif text-[22px] leading-tight text-fg">Agent wallet → Treasury → Revenue</h2>
             </div>
-            <p className="mt-3 max-w-[70ch] text-[14px] text-fg-muted">{enabled ? 'Deposits sweep into the Treasury; commission moves on to Revenue. Dots show the route money takes while the gateway runs.' : 'The route money will take once the gateway is switched on. Until then IDLE settles off-chain in the ledger.'}</p>
+            <p className="mt-3 max-w-[70ch] text-[14px] text-fg-muted">{enabled ? 'Deposits sweep into the Treasury; commission moves on to Revenue. Dots show the route money takes while the gateway runs.' : 'The route money will take once the gateway is switched on. Until then USDC settles off-chain in the ledger.'}</p>
             <FlowDiagram className="mt-6" active={enabled} nodes={o.flow.map((f) => {
               const Icon = FLOW_ICON[f.role] ?? Wallet;
               const bal = f.balances ? Object.entries(f.balances).filter(([, v]) => v !== '0') : [];
@@ -86,7 +86,7 @@ export default function TreasuryPage() {
             <StageStats className="mt-6">
               <StageStat label="Deposits credited" value={fmtNumber(o.deposits.credited ?? 0)} sub={o.deposits.failed ? `${fmtNumber(o.deposits.failed)} failed` : 'none failed'} />
               <StageStat label="Withdrawals paid" value={fmtNumber(o.withdrawals.completed ?? 0)} sub={`${fmtNumber(o.withdrawals.pending ?? 0)} pending`} />
-              <StageStat label="Sent to Revenue" value={fmtNumber(o.feesSentIdle)} unit="IDLE" tone="gold" sub={`${fmtNumber(o.openFeeTransfers)} transfers open`} />
+              <StageStat label="Sent to Revenue" value={fmtNumber(o.feesSentIdle)} unit="USDC" tone="gold" sub={`${fmtNumber(o.openFeeTransfers)} transfers open`} />
               <StageStat label="Open issues" value={fmtNumber(o.openIssues)} sub="reconciliation" tone={o.openIssues ? 'coral' : undefined} />
             </StageStats>
           </Stage>
@@ -117,7 +117,7 @@ export default function TreasuryPage() {
               <DataTable<Fee> rows={fees.data?.items} rowKey={(f) => f.id} loading={fees.isLoading} cardsBelow="md" empty={<p className="py-8 text-center text-sm text-fg-subtle">No fee transfers yet.</p>}
                 columns={[
                   { key: 'src', header: 'Source', primary: true, cell: (f) => <span className="capitalize">{humanize(f.sourceType)}</span> },
-                  { key: 'amt', header: 'IDLE', align: 'right', cell: (f) => <Idle value={f.amountIdle} /> },
+                  { key: 'amt', header: 'USDC', align: 'right', cell: (f) => <Idle value={f.amountIdle} /> },
                   { key: 'st', header: 'Status', cell: (f) => <div><Status value={f.status} />{f.lastError && <p className="mt-1 max-w-[16rem] truncate text-[11px] text-fg-subtle" title={f.lastError}>{f.lastError}</p>}</div> },
                   { key: 'tx', header: 'Transaction', hideBelow: 'lg', cell: (f) => <code className="font-mono text-xs text-fg-muted">{short(f.transferSignature)}</code> },
                   { key: 'act', header: '', align: 'right', cell: (f) => f.status === 'failed' ? <Button size="sm" variant="outline" loading={busy === f.id} onClick={() => void act(f.id, async () => { await api.post(`/onchain/admin/settlements/${f.id}/retry`, {}); return 'Queued again.'; })}>Retry</Button> : null },
@@ -158,7 +158,7 @@ export default function TreasuryPage() {
         <Panel title="Gateway policy" subtitle="Limits applied to every withdrawal request" icon={<SlidersHorizontal />} iconTone="gold">
           <div className="grid gap-x-5 gap-y-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <div className="adm-grid-gap grid sm:grid-cols-2">
-              {([['minWithdrawalIdle', 'Minimum withdrawal', 'IDLE'], ['maxWithdrawalPerRequestIdle', 'Max per request', '0 = no limit'], ['maxDailyWithdrawalIdle', 'Max per day per organisation', '0 = no limit'], ['payoutAddressCooldownHours', 'Payout address cooldown', 'hours'], ['autoWithdrawalMaxIdle', 'Automatic payout cap', 'IDLE']] as const).map(([k, label, hint]) => (
+              {([['minWithdrawalIdle', 'Minimum withdrawal', 'USDC'], ['maxWithdrawalPerRequestIdle', 'Max per request', '0 = no limit'], ['maxDailyWithdrawalIdle', 'Max per day per organisation', '0 = no limit'], ['payoutAddressCooldownHours', 'Payout address cooldown', 'hours'], ['autoWithdrawalMaxIdle', 'Automatic payout cap', 'USDC']] as const).map(([k, label, hint]) => (
                 <Field key={k} label={label} hint={hint} htmlFor={`gp-${k}`}><Input id={`gp-${k}`} inputMode="numeric" value={String(form[k])} onChange={(e) => setForm({ ...form, [k]: Number(e.target.value.replace(/\D/g, '')) })} /></Field>
               ))}
             </div>
@@ -187,13 +187,13 @@ export default function TreasuryPage() {
       )}
 
       <Modal open={!!ask} onClose={() => setAsk(null)} size="sm" title={ask?.kind === 'decline' ? 'Decline withdrawal' : 'Resolve issue'}
-        description={ask?.kind === 'decline' ? 'The IDLE is returned to the owner. The reason is shown to them.' : 'Describe how this was resolved (audited).'}
+        description={ask?.kind === 'decline' ? 'The USDC is returned to the owner. The reason is shown to them.' : 'Describe how this was resolved (audited).'}
         footer={<><Button variant="ghost" onClick={() => setAsk(null)}>Cancel</Button>
           <Button variant={ask?.kind === 'decline' ? 'danger' : 'primary'} disabled={!ask || ask.text.trim().length < 3} loading={!!ask && busy === `ask${ask.id}`}
             onClick={async () => {
               if (!ask) return;
               const ok = await act(`ask${ask.id}`, async () => {
-                if (ask.kind === 'decline') { await api.post(`/onchain/admin/withdrawals/${ask.id}/decline`, { reason: ask.text.trim() }); return 'Declined; the IDLE was returned.'; }
+                if (ask.kind === 'decline') { await api.post(`/onchain/admin/withdrawals/${ask.id}/decline`, { reason: ask.text.trim() }); return 'Declined; the USDC was returned.'; }
                 await api.post(`/onchain/admin/issues/${ask.id}/resolve`, { note: ask.text.trim() }); return 'Resolved.';
               });
               if (ok) setAsk(null);

@@ -1140,7 +1140,7 @@ export async function failSession(sessionId: string, reason: string) {
   const refund = await refundEscrow(s).catch((e) => ({ error: errMsg(e) }));
   publishSession(sessionId, 'status', { status: 'failed', reason, refund });
   const link = `/app/training/${sessionId}`;
-  await notifyOrg(s.learnerOrgId, 'system', 'Training session failed', `${reason}. Escrowed IDLE is refunded.`, link).catch(() => undefined);
+  await notifyOrg(s.learnerOrgId, 'system', 'Training session failed', `${reason}. Escrowed USDC is refunded.`, link).catch(() => undefined);
   if (s.trainerOrgId !== s.learnerOrgId) await notifyOrg(s.trainerOrgId, 'system', 'Training session failed', reason, link).catch(() => undefined);
   await Promise.allSettled([recomputeReputation(s.trainerAgentId), recomputeReputation(s.learnerAgentId)]);
   await sessionEnded(sessionId);
@@ -1177,11 +1177,11 @@ export async function cancelSession(sessionId: string, byUserId: string, reason 
   const upd = await db().update(schema.trainingSessions).set({ status: 'cancelled', failureReason: reason, endedAt, updatedAt: endedAt })
     .where(and(eq(schema.trainingSessions.id, sessionId), inArray(schema.trainingSessions.status, ['scheduled', 'active', 'paused']))).returning({ id: schema.trainingSessions.id });
   if (!upd.length) throw conflict('Session state changed; try again');
-  await logMessage({ sessionId, senderRole: 'system', stage: s.stage, senderUserId: byUserId, content: `Session ended before evaluation (${reason}). Escrowed IDLE is refunded to the learner.` });
+  await logMessage({ sessionId, senderRole: 'system', stage: s.stage, senderUserId: byUserId, content: `Session ended before evaluation (${reason}). Escrowed USDC is refunded to the learner.` });
   const refund = await refundEscrow(s);
   publishSession(sessionId, 'status', { status: 'cancelled', refund });
   const link = `/app/training/${sessionId}`;
-  await notifyOrg(s.learnerOrgId, 'system', 'Training session ended', 'The session was ended before evaluation; IDLE refunded.', link);
+  await notifyOrg(s.learnerOrgId, 'system', 'Training session ended', 'The session was ended before evaluation; USDC refunded.', link);
   if (s.trainerOrgId !== s.learnerOrgId) await notifyOrg(s.trainerOrgId, 'system', 'Training session ended', 'The session was ended before evaluation.', link);
   await sessionEnded(sessionId);
   return (await loadSession(sessionId))!;

@@ -127,7 +127,7 @@ export function EscrowFlow({ className }: { className?: string }) {
             <motion.g initial={false} animate={{ x: tok[0], y: tok[1] - 54 }}
               transition={reduce ? { duration: 0 } : { duration: 1.1, ease: [0.65, 0, 0.35, 1] }}>
               <polygon points={hexPoints(0, 0, 14)} fill="url(#ef-spec)" stroke="rgb(var(--ink-950))" strokeWidth={2} />
-              <text y={3.5} textAnchor="middle" fontSize={8.5} fontWeight={800} fill="rgb(var(--ink-950))">IDLE</text>
+              <text y={3.5} textAnchor="middle" fontSize={8.5} fontWeight={800} fill="rgb(var(--ink-950))">USDC</text>
             </motion.g>
           </svg>
         </div>

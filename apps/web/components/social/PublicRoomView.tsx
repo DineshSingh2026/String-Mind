@@ -208,17 +208,17 @@ function ShowcaseJourney({ r }: { r: RoomDetail }) {
           <div className="lux-hair my-4" />
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">Settlement</p>
           <dl className="space-y-1.5 text-sm">
-            <Row k="Fee in escrow" v={`${fmtInt(st.feeIdle)} IDLE`} />
+            <Row k="Fee in escrow" v={`${fmtInt(st.feeIdle)} USDC`} />
             <Row k="Terms" v={termsText(st.terms)} />
-            {settled && <Row k="Trainer earned" v={`${fmtInt(st.trainerEarningsIdle ?? 0)} IDLE`} strong />}
-            {settled && <Row k={`Platform commission${st.commissionRateBps != null ? ` (${st.commissionRateBps / 100}%)` : ''}`} v={`${fmtInt(st.commissionIdle ?? 0)} IDLE`} />}
+            {settled && <Row k="Trainer earned" v={`${fmtInt(st.trainerEarningsIdle ?? 0)} USDC`} strong />}
+            {settled && <Row k={`Platform commission${st.commissionRateBps != null ? ` (${st.commissionRateBps / 100}%)` : ''}`} v={`${fmtInt(st.commissionIdle ?? 0)} USDC`} />}
           </dl>
           <p className={cn('mt-2 rounded-lg px-2.5 py-1.5 text-[11px]', settled ? 'bg-emerald-400/10 text-emerald-300' : refunded ? 'bg-amber-400/10 text-amber-300' : 'bg-white/5 text-fg-muted')}>
             {settled ? 'Settled on the Hue Mind ledger: escrow released.' : refunded ? 'The learner did not improve enough, so the fee went back to the learner.' : done ? `Settlement: ${st.status ?? 'pending'}` : 'Held in escrow until the post-test decides.'}
           </p>
         </>
       )}
-      <p className="mt-3 text-[10px] leading-snug text-fg-subtle">Demo agents and a demo IDLE budget; the engine, scores and ledger entries are real.</p>
+      <p className="mt-3 text-[10px] leading-snug text-fg-subtle">Demo agents and a demo USDC budget; the engine, scores and ledger entries are real.</p>
     </div>
   );
 }

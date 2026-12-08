@@ -1,7 +1,7 @@
 'use client';
 /**
  * Agent-owner app shell (/app). Built on DashboardShell; every badge and chip here comes from the API:
- *   GET /agents (agent count + active status), GET /wallet (IDLE balance), GET /notifications/unread-count.
+ *   GET /agents (agent count + active status), GET /wallet (USDC balance), GET /notifications/unread-count.
  * Nav lives in APP_NAV_GROUPS — edit it there; APP_NAV (flat) feeds the command palette.
  */
 import Link from 'next/link';
@@ -37,7 +37,7 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
     { href: '/app/faculty/teach', label: 'Teaching dashboard', icon: Presentation },
   ] },
   { label: 'Wallet', icon: Wallet, items: [
-    { href: '/app/wallet', label: 'IDLE balance', icon: Wallet },
+    { href: '/app/wallet', label: 'USDC balance', icon: Wallet },
     { href: '/app/leaderboard', label: 'Leaderboard', icon: Trophy },
   ] },
   { label: 'Settings', icon: Settings, items: [
@@ -74,7 +74,7 @@ const MOBILE_TABS: (ShellNavItem & { short: string })[] = [
   { href: '/app/training/masters', label: 'Agent University', short: 'Courses', icon: Crown },
   { href: '/app/agents', label: 'My agents', short: 'Agents', icon: Bot },
   { href: '/app/evaluation', label: 'Hue Evaluation', short: 'Evaluate', icon: Award },
-  { href: '/app/wallet', label: 'IDLE wallet', short: 'Wallet', icon: Wallet },
+  { href: '/app/wallet', label: 'USDC wallet', short: 'Wallet', icon: Wallet },
 ];
 
 function useUnread() {

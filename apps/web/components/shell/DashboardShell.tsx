@@ -26,7 +26,7 @@ export interface ShellNavItem {
   href: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
-  /** count or short text on the right (e.g. 3, "27,588 IDLE", "new") */
+  /** count or short text on the right (e.g. 3, "27,588 USDC", "new") */
   badge?: ReactNode;
   badgeTone?: HueTone;
   /** a small status dot instead of / next to the badge (e.g. system health) */

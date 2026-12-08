@@ -1,7 +1,7 @@
 'use client';
 /**
  * Admin → Settings → "Demo data". Shows, in plain words, what removing the demo/showcase data deletes, what it keeps and
- * which IDLE goes back to issuance (GET /admin/demo-data/preview), then removes it after the owner types the confirmation
+ * which USDC goes back to issuance (GET /admin/demo-data/preview), then removes it after the owner types the confirmation
  * phrase (POST /admin/demo-data/remove, one database transaction). Super admins only. Every number comes from the API.
  */
 import { useId, useState } from 'react';
@@ -40,11 +40,11 @@ interface Result {
 }
 
 const fmt = (v: number) => v.toLocaleString('en-US');
-const idle = (v: number) => `${fmt(v)} IDLE`;
+const idle = (v: number) => `${fmt(v)} USDC`;
 const fmtDate = (at: string) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const TX_TYPE: Record<string, string> = {
-  training_settlement: 'Commission on demo trainings', knowledge_purchase: 'Commission on demo knowledge sales', master_course_fee: 'Master course fees paid by demo organisations',
-  master_course_refund: 'Master course refunds to demo organisations', dispute_refund: 'Dispute refunds',
+  training_settlement: 'Commission on demo trainings', knowledge_purchase: 'Commission on demo knowledge sales', master_course_fee: 'Founding Agent course fees paid by demo organisations',
+  master_course_refund: 'Founding Agent course refunds to demo organisations', dispute_refund: 'Dispute refunds',
 };
 
 function download(name: string, data: unknown) {
@@ -79,7 +79,7 @@ function MoneyBlock({ money }: { money: Money }) {
   const rev = money.platformRevenue;
   return (
     <div className="space-y-3 text-[14px]">
-      {money.wallets.length === 0 && money.escrowRefunds.length === 0 && rev.amount === 0 ? <p className="text-fg-muted">No IDLE to move: demo wallets are already empty.</p> : null}
+      {money.wallets.length === 0 && money.escrowRefunds.length === 0 && rev.amount === 0 ? <p className="text-fg-muted">No USDC to move: demo wallets are already empty.</p> : null}
       {money.wallets.filter((w) => w.total > 0).map((w) => (
         <div key={w.orgName} className="rounded-xl border border-line bg-ink-950/50 px-3.5 py-2.5">
           <p className="font-medium text-fg">{w.orgName} wallet → issuance: <span className="v2-num tabular-nums">{idle(w.total)}</span></p>
@@ -165,7 +165,7 @@ export function DemoDataPanel() {
 
   return (
     <AdminPanel id="demo-data" eyebrow="Danger zone" title="Demo data"
-      subtitle="Remove the demo and showcase data (Hue Live trainings and debates, demo agents and users) for good. Real organisations, agents, users, admins and master agents are kept."
+      subtitle="Remove the demo and showcase data (Hue Live trainings and debates, demo agents and users) for good. Real organisations, agents, users, admins and Founding Agents are kept."
       actions={removedAt && p?.nothingToDo ? <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-[12px] font-semibold text-success-soft"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden />Removed</span> : undefined}>
       {q.isLoading ? (
         <div className="space-y-3" role="status" aria-live="polite">
@@ -176,7 +176,7 @@ export function DemoDataPanel() {
         <div className="space-y-4" aria-live="polite">
           {result && !result.nothingToDo && (
             <Alert tone="success" title={`Demo data removed on ${fmtDate(result.removedAt)}`}>
-              <p>{fmt(result.totalRowsDeleted)} demo records deleted · {fmt(result.money.reversals.reduce((s, r) => s + r.amount, 0))} IDLE moved in {result.money.reversals.length} ledger transaction(s) · every wallet reconciled.</p>
+              <p>{fmt(result.totalRowsDeleted)} demo records deleted · {fmt(result.money.reversals.reduce((s, r) => s + r.amount, 0))} USDC moved in {result.money.reversals.length} ledger transaction(s) · every wallet reconciled.</p>
               <p className="mt-1">{result.users.map((u) => `${u.email}: ${u.outcome === 'deleted' ? 'deleted' : 'anonymised and disabled'}`).join(' · ')}{result.organisationsArchived.length ? ` · archived ${result.organisationsArchived.map((o) => o.name).join(', ')}` : ''}{result.inFlightTrainingsStopped ? ` · ${result.inFlightTrainingsStopped} running showcase training(s) stopped` : ''}.</p>
               <Button size="sm" variant="ghost" className="mt-2" icon={<Download className="h-3.5 w-3.5" aria-hidden />} onClick={() => download(`demo-removal-${result.removedAt.slice(0, 10)}.json`, result)}>Download summary (JSON)</Button>
             </Alert>
@@ -213,14 +213,14 @@ export function DemoDataPanel() {
                     { label: 'Real organisations', value: fmt(p.keep.realOrganisations) },
                     { label: 'Real agents', value: fmt(p.keep.realAgents) },
                     { label: 'Real users', value: fmt(p.keep.realUsers) },
-                    { label: 'Master agents', value: fmt(p.keep.masterAgents.length) },
-                    { label: 'Master training documents', value: fmt(p.keep.masterTrainingDocuments) },
+                    { label: 'Founding Agents', value: fmt(p.keep.masterAgents.length) },
+                    { label: 'Founding Agent training documents', value: fmt(p.keep.masterTrainingDocuments) },
                   ]} />
-                  {p.keep.masterAgents.length > 0 && <p className="mt-2 text-[12.5px] text-fg-subtle">Masters: {p.keep.masterAgents.map((m) => m.name).join(', ')}.</p>}
+                  {p.keep.masterAgents.length > 0 && <p className="mt-2 text-[12.5px] text-fg-subtle">Founding Agents: {p.keep.masterAgents.map((m) => m.name).join(', ')}.</p>}
                   <p className="mt-2 text-[12.5px] text-fg-subtle">The ledger, transactions and audit log are append-only and are never deleted.</p>
                 </Section>
               </div>
-              <Section title="IDLE returned to issuance">
+              <Section title="USDC returned to issuance">
                 <MoneyBlock money={p.money} />
               </Section>
               <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
@@ -234,7 +234,7 @@ export function DemoDataPanel() {
       ) : null}
 
       <Modal open={open} onClose={busy ? () => undefined : () => setOpen(false)} title="Remove all demo data?" size="md"
-        description="This permanently deletes the demo agents, users, trainings, debates and everything linked to them, and returns their IDLE to issuance. It cannot be undone."
+        description="This permanently deletes the demo agents, users, trainings, debates and everything linked to them, and returns their USDC to issuance. It cannot be undone."
         footer={<>
           <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
           <Button variant="danger" loading={busy} disabled={typed.trim() !== PHRASE} onClick={() => void run()}>{busy ? 'Removing…' : 'Remove demo data'}</Button>

@@ -150,7 +150,7 @@ export function Conversation({ timeline, active }: { timeline: CourseTimeline | 
   const turns = timeline?.turns ?? [];
   return (
     <Surface className="overflow-hidden" live={active}>
-      <PanelHead icon={<MessagesSquare />} tone="electric" title="Master and agent conversation"
+      <PanelHead icon={<MessagesSquare />} tone="electric" title="Founding Agent and agent conversation"
         sub={active ? 'Live: every question, answer and checker verdict as it happens' : 'Every question, answer and checker verdict in this course'} />
       <div ref={scroller} className="max-h-[720px] overflow-y-auto px-4 py-5 sm:px-6">
         {!timeline ? <p className="py-10 text-center text-sm text-fg-muted">Loading the conversation…</p>

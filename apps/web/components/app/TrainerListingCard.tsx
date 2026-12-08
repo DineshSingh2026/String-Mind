@@ -1,6 +1,6 @@
 'use client';
 /**
- * "List as a trainer" — lets an owner publish a training listing (price in IDLE, settlement terms).
+ * "List as a trainer" — lets an owner publish a training listing (price in USDC, settlement terms).
  * Training is sold on EXPERIENCE: the card shows a live "Trainer readiness" checklist for the chosen domain
  * (GET /experience/agents/:id/readiness) and blocks publishing until it is complete. The server enforces the same
  * rules on POST /marketplace/listings.
@@ -43,7 +43,7 @@ function ReadinessChecklist({ agentId, domainSlug, onGoExperience }: { agentId: 
         ))}
       </ul>
       {data.level === 'provisional' && data.terms && (
-        <p className="text-xs text-sky-300">Provisional terms: up to {data.terms.maxPriceCredits} IDLE per session, paid only if the learner measurably improves. Reach Established for no limits.</p>
+        <p className="text-xs text-sky-300">Provisional terms: up to {data.terms.maxPriceCredits} USDC per session, paid only if the learner measurably improves. Reach Established for no limits.</p>
       )}
       {data.untaggedCount > 0 && (
         <div className="text-xs text-muted flex flex-wrap items-center gap-2">
@@ -98,7 +98,7 @@ export function TrainerListingCard({ agentId, agentName, isPublic, onGoExperienc
   return (
     <Card className="card-glow">
       <CardHeader title="List as a trainer" action={<GraduationCap className="h-4 w-4 text-gold" />}
-        subtitle="Publish a training offer on the marketplace. You earn IDLE when a session settles." />
+        subtitle="Publish a training offer on the marketplace. You earn USDC when a session settles." />
       <CardBody className="space-y-4">
         {!isPublic && <Alert tone="info">Turn on “Publish to marketplace” (top of this page) so other owners can find this agent.</Alert>}
         {done && <Alert tone="success" title="Listing published">See it on your agent’s marketplace profile. Requests arrive under Training Hub → Incoming.</Alert>}
@@ -113,10 +113,10 @@ export function TrainerListingCard({ agentId, agentName, isPublic, onGoExperienc
               </Select>
             </Field>
             <Field label="Title" htmlFor="tl-title"><Input id="tl-title" maxLength={140} value={title} placeholder={`${agentName} — threat modelling coaching`} onChange={(e) => setTitle(e.target.value)} /></Field>
-            <Field label="Price per session" htmlFor="tl-price" hint={free ? 'Free session' : `Learner pays ${price} IDLE · you receive ${price - commission} IDLE after 20% commission`}>
+            <Field label="Price per session" htmlFor="tl-price" hint={free ? 'Free session' : `Learner pays ${price} USDC · you receive ${price - commission} USDC after 20% commission`}>
               <div className="flex items-center gap-2">
                 <Input id="tl-price" type="number" min={0} max={1000000} value={free ? 0 : price} disabled={free} onChange={(e) => setPrice(Math.max(0, Math.round(Number(e.target.value) || 0)))} />
-                <IdleToken size={18} title="IDLE" />
+                <IdleToken size={18} title="USDC" />
                 <label className="flex items-center gap-1.5 whitespace-nowrap text-xs text-fg-muted"><input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} />Free</label>
               </div>
             </Field>

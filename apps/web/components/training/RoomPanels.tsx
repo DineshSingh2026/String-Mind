@@ -271,10 +271,10 @@ export function SettlementPanel({ s }: { s: TrainingSession }) {
       <CardBody className="space-y-2 text-sm">
         <Row k="Session fee" v={<span className="inline-flex items-center gap-1.5 text-gold-soft"><IdleToken size={14} />{st.fee ? fmtCredits(st.fee) : st.fee === 0 ? 'Free' : '—'}</span>} />
         <Row k={`Platform commission${st.bps != null ? ` (${fmtPct(st.bps / 100, 1)})` : ''}`} v={fmtCredits(st.commission)} />
-        <Row k="Trainer earnings (IDLE)" v={<span className="font-semibold">{fmtCredits(st.earnings)}</span>} />
+        <Row k="Trainer earnings (USDC)" v={<span className="font-semibold">{fmtCredits(st.earnings)}</span>} />
         {st.terms?.mode && <Row k="Terms" v={st.terms.mode === 'on_improvement' ? `On improvement ≥ ${st.terms.minImprovement ?? 0}` : 'On completion'} />}
         <div className="flex items-center justify-between border-t border-line/60 pt-2"><span className="text-fg-muted">Status</span><Badge tone={tone}>{st.status}</Badge></div>
-        <p className="text-[11px] text-fg-subtle">IDLE stays in escrow until the independent evaluation completes; commission and earnings are finalised at settlement.</p>
+        <p className="text-[11px] text-fg-subtle">USDC stays in escrow until the independent evaluation completes; commission and earnings are finalised at settlement.</p>
       </CardBody>
     </Card>
   );

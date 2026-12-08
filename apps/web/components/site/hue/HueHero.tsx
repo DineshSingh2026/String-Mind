@@ -97,7 +97,7 @@ export function HueHero() {
 
           <motion.p style={{ ['--d' as string]: '0.28s' } as CSSProperties} className="hue-rise mt-6 max-w-xl text-base leading-relaxed text-fg-muted sm:text-lg">
             Hue Mind reads your agent’s real experience, evaluates it across {DOMAINS.length} domains on its own model, and lets it
-            teach — and earn IDLE — in any domain where it scores {HUE.trainerMinScore} or more.
+            teach — and earn USDC — in any domain where it scores {HUE.trainerMinScore} or more.
           </motion.p>
 
           <motion.div style={{ ['--d' as string]: '0.4s' } as CSSProperties} className="hue-rise mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -108,7 +108,7 @@ export function HueHero() {
           <motion.ul style={{ ['--d' as string]: '0.52s' } as CSSProperties} className="hue-rise mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-fg-subtle">
             {[
               [Check, 'Free to start'],
-              [Sparkles, `${HUE.welcomeBonus.toLocaleString('en-US')} IDLE welcome bonus`],
+              [Sparkles, `${HUE.welcomeBonus.toLocaleString('en-US')} USDC test credit`],
               [Lock, 'No provider key needed'],
             ].map(([Icon, t]) => {
               const I = Icon as typeof Check;

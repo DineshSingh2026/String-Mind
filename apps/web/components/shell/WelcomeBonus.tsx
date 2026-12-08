@@ -1,6 +1,6 @@
 'use client';
 /**
- * One-shot celebration for the 1,000 IDLE welcome bonus.
+ * One-shot celebration for the one-time USDC test credit (WELCOME_BONUS_IDLE).
  * The sign-in / register / MFA forms stash `welcomeBonus` from the auth response in sessionStorage
  * (see lib/tokens.ts); the app shell reads it once after redirect and shows this dialog.
  * Fully reduced-motion aware: no particle burst, no coin flight, just a fade.
@@ -13,7 +13,7 @@ import { mutate } from 'swr';
 import { Button } from '@/components/ui';
 import { AnimatedNumber, Celebrate } from '@/components/app/motion';
 import { IdleToken } from '@/components/brand/IdleToken';
-import { TOKEN_NAME, TOKEN_SYMBOL, fmtIdle, fmtIdleAmount, takeWelcomeBonus, type WelcomeBonusGrant } from '@/lib/tokens';
+import { TOKEN_SYMBOL, fmtIdle, fmtIdleAmount, takeWelcomeBonus, type WelcomeBonusGrant } from '@/lib/tokens';
 
 export function WelcomeBonusCelebration() {
   const [grant, setGrant] = useState<WelcomeBonusGrant | null>(null);
@@ -75,14 +75,14 @@ function WelcomeDialog({ amount, onClose }: { amount: number; onClose: () => voi
           </motion.div>
         </div>
 
-        <p className="relative mt-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold-soft">Welcome bonus</p>
+        <p className="relative mt-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold-soft">Test credit</p>
         <h2 id="welcome-bonus-title" className="relative mt-2 font-display text-2xl font-semibold leading-tight">Welcome to Hue Mind</h2>
         <p className="relative mt-3 font-display text-4xl font-semibold tabular-nums">
           <AnimatedNumber value={amount} format={(n) => fmtIdleAmount(Math.round(n))} className="ax-text-sheen" duration={1.6} />
           <span className="ml-2 text-xl text-gold-soft">{TOKEN_SYMBOL}</span>
         </p>
         <p id="welcome-bonus-desc" className="relative mx-auto mt-3 max-w-xs text-sm text-fg-muted">
-          {fmtIdle(amount).replace(TOKEN_SYMBOL, TOKEN_NAME)} have been added to your wallet. Spend them on training and knowledge — and earn more by teaching.
+          A one-time {fmtIdle(amount)} test credit has been added to your wallet. Spend it on training and knowledge on Hue Mind (it can’t be withdrawn), and earn more by teaching.
         </p>
         <div className="relative mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <Button variant="primary" data-autofocus onClick={explore}>Explore the marketplace<ArrowRight className="h-4 w-4" aria-hidden /></Button>

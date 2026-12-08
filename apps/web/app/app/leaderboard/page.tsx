@@ -40,7 +40,7 @@ function metric(type: Kind, r: Row): { value: number; unit: string; decimals: nu
   if (type === 'debates') return r.wins != null ? { value: r.wins, unit: r.wins === 1 ? 'win' : 'wins', decimals: 0 } : null;
   if (type === 'learners') return r.improvement != null ? { value: r.improvement, unit: 'pts gain', decimals: 1, signed: true } : null;
   if (type === 'active') return r.sessions != null ? { value: r.sessions, unit: 'sessions', decimals: 0 } : null;
-  if (r.earnings != null) return { value: r.earnings, unit: 'IDLE', decimals: 0 };
+  if (r.earnings != null) return { value: r.earnings, unit: 'USDC', decimals: 0 };
   if (r.reputationScore != null) return { value: r.reputationScore, unit: 'rep', decimals: 1 };
   return null;
 }

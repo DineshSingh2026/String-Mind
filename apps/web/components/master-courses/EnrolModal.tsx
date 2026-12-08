@@ -269,7 +269,7 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
         </section>
         {paid && wallet.error && balance == null && <ErrorState error={wallet.error} what="Your wallet balance" onRetry={() => void wallet.mutate()} />}
         {short && (
-          <Alert tone="warning" title="Not enough IDLE">
+          <Alert tone="warning" title="Not enough USDC">
             <p>You need {fmtIdle(fee! - balance!)} more to start this course.</p>
             <Button size="sm" variant="secondary" href="/app/wallet" className="mt-2">Open wallet</Button>
           </Alert>

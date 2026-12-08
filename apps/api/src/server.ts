@@ -6,6 +6,7 @@ import { seed } from './db/seed.js';
 import { config } from './lib/config.js';
 import { lifecycle } from './lib/lifecycle.js';
 import { startWorker, stopWorker } from './jobs/queue.js';
+import { resetBalancesForUsdc } from './modules/wallet/usdc-reset.js';
 import { bootJobMaintenance, ensureJobIndexes, migrateJobsPolicy, purgeLegacyFailedJobs, stopJobRetention } from './jobs/maintenance.js';
 import { registerAllJobs } from './modules/index.js';
 import { ensureOnchainTickScheduled } from './modules/onchain/worker.js';
@@ -53,6 +54,12 @@ async function main() {
   // Job policy v2 (one-time): jobs run by default; clear the old "production starts paused" switch before the worker starts.
   step('job policy');
   await migrateJobsPolicy().catch((e) => console.error('[jobs] job policy migration failed', e));
+  // One-time (production): IDLE balances → 0 for the switch to USDC amounts. Before the server starts, so nobody signs in
+  // (and receives the USDC test credit) mid-reset. Never blocks start-up on failure.
+  step('USDC balance reset');
+  await resetBalancesForUsdc()
+    .then((r) => { if (r.outcome !== 'flag_set' && r.outcome !== 'skipped_not_production') console.log(`[wallet] USDC balance reset: ${r.outcome}`, JSON.stringify(r)); })
+    .catch((e) => console.error('[wallet] USDC balance reset failed (nothing was changed)', e));
   step('starting the HTTP server');
   const app = await buildApp();
   await app.listen({ port: config.PORT, host: config.HOST });

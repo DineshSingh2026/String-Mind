@@ -1,6 +1,6 @@
 /**
- * IDLE Token constants + formatting for the web app.
- * Hue Mind is a pure token economy (see docs/IDLE_TOKENS.md): rewards are IDLE Tokens, never money.
+ * Currency constants + formatting for the web app. Every amount is shown in USDC (course checkout: USDC or USDT on Solana).
+ * Function names keep "Idle" for history; what they print is USDC.
  *
  * Constants come from `@aix/shared`; this module is the single web-side entry point so every
  * screen formats amounts identically.
@@ -13,7 +13,7 @@ export const DEFAULT_COMMISSION_PCT = DEFAULT_COMMISSION_BPS / 100;
 
 const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
-/** `1000` → `1,000 IDLE`. Null-safe (renders an em dash). */
+/** `1000` → `1,000 USDC`. Null-safe (renders an em dash). */
 export function fmtIdle(n: number | null | undefined, opts: { symbol?: boolean; signed?: boolean } = {}) {
   if (n == null || Number.isNaN(n)) return '—';
   const { symbol = true, signed = false } = opts;
@@ -48,10 +48,13 @@ export function takeWelcomeBonus(): WelcomeBonusGrant | null {
 }
 
 /**
- * Legacy ledger/notification text from before the IDLE switch said "credits" / "Purchased".
- * Present it in IDLE terms (display only; stored data is untouched).
+ * Legacy ledger/notification text said "credits" / "IDLE" / "Purchased".
+ * Present it in USDC terms (display only; stored data is untouched).
  */
 export function idleText(s: string | null | undefined): string | null {
   if (!s) return s ?? null;
-  return s.replace(/^Purchased(?=\s)/i, 'Granted').replace(/(^|[^A-Za-z])credits?(?![A-Za-z])/gi, '$1IDLE');
+  return s.replace(/^Purchased(?=\s)/i, 'Granted')
+    .replace(/IDLE Tokens?/g, 'USDC').replace(/(^|[^A-Za-z])IDLE(?![A-Za-z])/g, '$1USDC')
+    .replace(/(^|[^A-Za-z])credits?(?![A-Za-z])/gi, '$1USDC')
+    .replace(/^Welcome bonus:/, 'Test credit:');
 }

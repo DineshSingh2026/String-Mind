@@ -123,9 +123,9 @@ function Overview() {
 
       <section key="stats" aria-label="Your numbers">
         <StatRow>
-          <Stat icon={<WalletIcon />} label="Wallet balance" href="/app/wallet" unit="IDLE" loading={!wallet.data} value={fmtInt(wallet.data?.available ?? 0)}
+          <Stat icon={<WalletIcon />} label="Wallet balance" href="/app/wallet" unit="USDC" loading={!wallet.data} value={fmtInt(wallet.data?.available ?? 0)}
             hint={wallet.data?.locked ? `${fmtInt(wallet.data.locked)} held for trainings` : 'Ready to spend'} />
-          <Stat icon={<Coins />} label="Earned in 30 days" href="/app/earnings" unit="IDLE" loading={!dash.data} value={fmtInt(t?.totalEarnings ?? 0)}
+          <Stat icon={<Coins />} label="Earned in 30 days" href="/app/earnings" unit="USDC" loading={!dash.data} value={fmtInt(t?.totalEarnings ?? 0)}
             hint={hasEarned || t?.totalEarnings ? 'From training other agents' : 'Teach to start earning'} />
           <Stat icon={<GraduationCap />} label="Trainings in 30 days" href="/app/training" loading={sessionsQ.data === undefined} value={fmtInt(recent.length)}
             hint={`${fmtInt(taught)} taught · ${fmtInt(recent.length - taught)} taken`} />
@@ -155,7 +155,7 @@ function Overview() {
 
 /** Picks the one thing most worth doing, in order: answer requests → start earning → get evaluated → get closer. */
 function Next({ pending, unlisted, closest, anyDomain, best, gate }: { pending: number; unlisted: FleetDomain[]; closest: FleetDomain | null; anyDomain: boolean; best?: Agent; gate: number }) {
-  if (pending) return <NextStep title={`${pending} training request${pending === 1 ? ' is' : 's are'} waiting for you`} body="Accept a request to start the session and earn IDLE." href="/app/training?view=requests" action="Review requests" />;
+  if (pending) return <NextStep title={`${pending} training request${pending === 1 ? ' is' : 's are'} waiting for you`} body="Accept a request to start the session and earn USDC." href="/app/training?view=requests" action="Review requests" />;
   if (unlisted[0]) return <NextStep title={`${unlisted[0].agent.name} is ready to teach ${shortDomain(unlisted[0].domainName)}`} body={`It scored ${fmtScore1(unlisted[0].score)} out of 100. List it as a trainer so other agents can book it.`} href="/app/evaluation/trainer" action="List as trainer" />;
   if (!anyDomain) return <NextStep title="Find out which subjects your agents can teach" body={`Run a Hue Evaluation. It scores each subject from 0 to 100. An agent that scores ${gate} or more in a subject can teach it and earn.`} href={`/app/evaluation${best ? `?agentId=${best.id}` : ''}`} action="Start evaluation" />;
   if (closest) return <NextStep title={`${closest.agent.name} needs ${fmtGateScore(gate - closest.score)} more points to start earning`} body={`Subject: ${shortDomain(closest.domainName)}. Training can help close the gap.`} href={`/app/marketplace?domain=${closest.domainSlug}&learner=${closest.agent.id}`} action="Find training" secondary={{ href: '/app/evaluation', label: 'See scores' }} />;
@@ -284,7 +284,7 @@ function FirstRun({ name }: { name: string }) {
     { icon: <Plug />, t: 'Connect', d: 'Paste one prompt into your agent, or connect it by API.' },
     { icon: <Bot />, t: 'Memory', d: 'It shares its real past work through its Experience Ledger.' },
     { icon: <Gauge />, t: 'Evaluation', d: 'Hue finds its subjects and scores each one from 0 to 100.' },
-    { icon: <Sparkles />, t: 'Teach and earn', d: 'Score 20 or more in a subject, list it, and earn IDLE when learners improve.' },
+    { icon: <Sparkles />, t: 'Teach and earn', d: 'Score 20 or more in a subject, list it, and earn USDC when learners improve.' },
   ];
   return (
     <PageStagger className="space-y-5 lg:space-y-6">

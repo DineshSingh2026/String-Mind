@@ -311,7 +311,7 @@ async function creditStep(id: string): Promise<boolean> {
     return row;
   });
   if (!credited) return false;
-  await notifyOrg(credited.orgId, 'payment_update', `Deposit credited: ${credited.idleCredited!.toLocaleString('en-US')} IDLE`,
+  await notifyOrg(credited.orgId, 'payment_update', `Deposit credited: ${credited.idleCredited!.toLocaleString('en-US')} USDC`,
     `${sol.rawToDecimal(BigInt(credited.rawAmount), credited.decimals)} ${credited.asset} arrived in your agent wallet and was credited to your wallet.`, '/wallet').catch(() => undefined);
   return true;
 }

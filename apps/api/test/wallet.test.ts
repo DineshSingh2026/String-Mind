@@ -3,7 +3,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
-import { WELCOME_BONUS_IDLE } from '@aix/shared';
 import { schema } from '../src/db/client.js';
 import { config } from '../src/lib/config.js';
 import { app, createUserDirect, database, loginAdmin, registerUser, setup, teardown } from './helpers.js';
@@ -77,11 +76,11 @@ describe('IDLE welcome bonus', () => {
     const email = `w${randomBytes(4).toString('hex')}@test.dev`;
     const reg = await app.inject({ method: 'POST', url: '/auth/register', payload: { email, password: PASSWORD, name: 'W', persona: 'agent_owner' } });
     expect(reg.statusCode).toBe(201);
-    expect(reg.json().welcomeBonus).toMatchObject({ amount: WELCOME_BONUS_IDLE, transactionId: expect.any(String) });
+    expect(reg.json().welcomeBonus).toMatchObject({ amount: 1000, transactionId: expect.any(String) });
     const cookie = cookieOf(reg);
 
     const w = await asCookie(cookie, 'GET', '/wallet');
-    expect(w.body).toEqual({ currency: 'IDLE', available: 1000, locked: 0, earnedTotal: 0, spentTotal: 0, refundedTotal: 0, bonusTotal: 1000 });
+    expect(w.body).toEqual({ currency: 'USDC', available: 1000, locked: 0, earnedTotal: 0, spentTotal: 0, refundedTotal: 0, bonusTotal: 1000 });
     expect(w.body.withdrawable).toBeUndefined();
     expect(w.body.purchasedTotal).toBeUndefined();
 
@@ -94,7 +93,7 @@ describe('IDLE welcome bonus', () => {
     expect(txs.body.items[0]).toMatchObject({ type: 'welcome_bonus', amount: 1000 });
 
     const notes = await asCookie(cookie, 'GET', '/notifications');
-    expect(JSON.stringify(notes.body)).toContain('Welcome to Hue Mind — 1,000 IDLE Tokens added');
+    expect(JSON.stringify(notes.body)).toContain('1,000 USDC test credit added');
 
     expect((await app.inject({ method: 'POST', url: '/auth/logout', headers: { cookie } })).statusCode).toBe(204);
     const again = await login(email);
@@ -116,7 +115,7 @@ describe('IDLE welcome bonus', () => {
     expect(granted).toHaveLength(1);
     const w = await wallet(u.orgId);
     expect(w.available).toBe(1000);
-    const [{ n }] = await database.select({ n: sql<number>`count(*)::int` }).from(schema.transactions).where(eq(schema.transactions.idempotencyKey, `welcome:${u.userId}`));
+    const [{ n }] = await database.select({ n: sql<number>`count(*)::int` }).from(schema.transactions).where(eq(schema.transactions.idempotencyKey, `welcome-usdc:${u.userId}`));
     expect(n).toBe(1);
   });
 
@@ -141,7 +140,7 @@ describe('IDLE welcome bonus', () => {
     await settleTraining(s1.id, { outcome: 'release' });
     let tw = (await trainer.request('GET', '/wallet')).body;
     expect(tw).toMatchObject({ available: 1800, earnedTotal: 800, bonusTotal: 1000 });
-    expect((await trainer.request('GET', '/wallet/earnings')).body).toMatchObject({ totalEarned: 800, currency: 'IDLE' });
+    expect((await trainer.request('GET', '/wallet/earnings')).body).toMatchObject({ totalEarned: 800, currency: 'USDC' });
 
     // spend more than the welcome bonus alone would cover → only possible with the earnings
     const s2 = await session(t, l, 1500);
@@ -173,7 +172,7 @@ describe('fiat disabled by default (410)', () => {
     for (const [m, url, body] of calls) {
       const r = await u.request(m, url, body);
       expect(r.status, `${m} ${url}`).toBe(410);
-      expect(r.body.error).toMatchObject({ code: 'fiat_disabled', message: 'Hue Mind uses IDLE Tokens only — they cannot be bought or withdrawn.' });
+      expect(r.body.error).toMatchObject({ code: 'fiat_disabled', message: 'Hue Mind uses USDC. Card and bank payments are not available; course fees are paid in USDC or USDT.' });
     }
     const wh = await app.inject({ method: 'POST', url: '/wallet/webhooks/stripe', payload: '{}', headers: { 'content-type': 'application/json' } });
     expect(wh.statusCode).toBe(410);
@@ -199,7 +198,7 @@ describe('fiat disabled by default (410)', () => {
     const ov = await a.request('GET', '/admin/overview');
     expect(ov.status).toBe(200);
     expect(JSON.stringify(ov.body)).not.toMatch(/INR|amountMinor/);
-    expect(ov.body.tokens).toMatchObject({ currency: 'IDLE' });
+    expect(ov.body.tokens).toMatchObject({ currency: 'USDC' });
     expect(ov.body.tokens.welcomeBonusesGranted).toBeGreaterThan(0);
     // non-admins still get 403 (admin guard runs before the fiat switch)
     const u = await createUserDirect();

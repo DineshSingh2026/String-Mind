@@ -1,5 +1,5 @@
 'use client';
-/** Transactions: the append-only IDLE ledger (GET /admin/transactions, /admin/transactions/types). Read-only. */
+/** Transactions: the append-only USDC ledger (GET /admin/transactions, /admin/transactions/types). Read-only. */
 import { useState } from 'react';
 import { ArrowLeftRight, Hash, Layers } from 'lucide-react';
 import {
@@ -15,7 +15,7 @@ import { AdminTable, DetailList, FilterSelect, IdCode, MobileRow, Primary, Searc
 type TypeRow = { type: string; count: number; total: number };
 const cap = (s: string) => humanize(s).replace(/^./, (c) => c.toUpperCase());
 
-/** Direction from the member wallet's point of view: +1 IDLE comes in, −1 goes out, 0 moves inside the platform. */
+/** Direction from the member wallet's point of view: +1 USDC comes in, −1 goes out, 0 moves inside the platform. */
 const DIR: Record<string, 1 | -1 | 0> = {
   welcome_bonus: 1, training_refund: 1, training_settle: 1, training_payout: 1, deposit: 1, payment_refund: 1, payout_reject: 1,
   training_escrow: -1, withdrawal: -1, purchase: -1, knowledge_purchase: -1, dispute_clawback: -1, payout_request: -1, commission: -1,
@@ -45,13 +45,13 @@ export default function TransactionsPage() {
 
   return (
     <div className="adm-stack">
-      <AdminHeader eyebrow="Money" title="Transactions" description="Every posted movement of IDLE. The ledger is append-only: corrections are reversals, never edits. Select a row for its references." />
+      <AdminHeader eyebrow="Money" title="Transactions" description="Every posted movement of USDC. The ledger is append-only: corrections are reversals, never edits. Select a row for its references." />
       <div className="adm-grid-gap grid items-stretch lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <div className="adm-grid-gap grid grid-cols-2 lg:grid-cols-1">
           <AdminKpi label="Transactions posted" value={total ?? null} icon={<Hash />} loading={!types} exact hint="All time" />
-          <AdminKpi label="IDLE moved" value={volume != null ? volume : null} exact unit="IDLE" icon={<ArrowLeftRight />} loading={!types} hint="All time · welcome bonuses not counted" />
+          <AdminKpi label="USDC moved" value={volume != null ? volume : null} exact unit="USDC" icon={<ArrowLeftRight />} loading={!types} hint="All time · test credit not counted" />
         </div>
-        <Panel title="By type" subtitle="The five most common types · count, with the IDLE they moved">
+        <Panel title="By type" subtitle="The five most common types · count, with the USDC they moved">
           {!types ? <Skeleton className="h-28" /> : <BarRows empty="No transactions yet" items={top.map((t) => ({ key: t.type, label: cap(t.type), value: t.count, hint: fmtIdle(t.total), tone: 'electric' as const }))} />}
         </Panel>
       </div>

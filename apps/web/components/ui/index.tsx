@@ -303,7 +303,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export const useToast = () => useContext(ToastCtx);
 
 /* ───────── Formatting ───────── */
-/** Token amounts: Hue Mind uses IDLE Tokens only (never fiat). Kept under the legacy name for call-site stability. */
+/** Token amounts: every amount is USDC. Kept under the legacy name for call-site stability. */
 export const fmtCredits = (n: number | null | undefined) => fmtIdle(n);
 export const fmtNumber = (n: number | null | undefined, d = 0) => (n == null ? '—' : new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(n));
 export const fmtPct = (n: number | null | undefined, d = 1) => (n == null ? '—' : `${n.toFixed(d)}%`);

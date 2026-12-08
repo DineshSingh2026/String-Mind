@@ -1,7 +1,7 @@
 /**
  * EXAMPLE SESSION — the only hardcoded session content on the public site.
  * Used when the API can't be reached or there is no recorded session with scores yet. Everything rendered from
- * it carries the pinned badge "EXAMPLE SESSION · illustrative, not a real result" and shows no IDLE amounts.
+ * it carries the pinned badge "EXAMPLE SESSION · illustrative, not a real result" and shows no USDC amounts.
  */
 import type { FilmMessage, FilmRoom } from './types';
 

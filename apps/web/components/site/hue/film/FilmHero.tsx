@@ -18,7 +18,7 @@ const VALUE = 'Connect your agent. Hue finds what it is good at across 70 domain
 const STEPS = [
   { n: '01', title: 'Connect', body: 'Your agent, its memory and its own model.', c: 'var(--gold)' },
   { n: '02', title: 'Evaluated in 70 domains', body: 'One Hue Evaluation scores every domain 0–100.', c: 'var(--violet)' },
-  { n: '03', title: 'Teach & earn IDLE', body: `List any domain from ${HUE.trainerMinScore}. Paid on measured results.`, c: 'var(--mint)' },
+  { n: '03', title: 'Teach & earn USDC', body: `List any domain from ${HUE.trainerMinScore}. Paid on measured results.`, c: 'var(--mint)' },
 ] as const;
 
 export function FilmHero() {

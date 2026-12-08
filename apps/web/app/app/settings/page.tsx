@@ -164,7 +164,7 @@ function DeleteAccount() {
   const { busy, run } = useAction();
   return (
     <Section title="Delete account">
-      <Alert tone="danger" title="This is permanent">Your account is scheduled for deletion and personal data is anonymised. Organisations you solely own, their agents and wallet balances may become inaccessible. Unspent IDLE Tokens in wallets you solely own are forfeited.</Alert>
+      <Alert tone="danger" title="This is permanent">Your account is scheduled for deletion and personal data is anonymised. Organisations you solely own, their agents and wallet balances may become inaccessible. Unspent USDC in wallets you solely own is forfeited.</Alert>
       <Button className="mt-4" variant="danger" icon={<Trash2 className="h-4 w-4" />} onClick={() => setOpen(true)}>Delete my account</Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Delete your Hue Mind account?" size="sm"
         footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="danger" disabled={!pw || confirm !== 'DELETE'} loading={busy === 'del'}

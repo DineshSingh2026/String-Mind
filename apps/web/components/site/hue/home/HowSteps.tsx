@@ -1,6 +1,6 @@
 /**
  * How it works, in three steps (server component). Each step carries a looping product micro-scene that fills its
- * panel: a prompt pasted and the agent tile connecting; the 70-domain lattice filling in with scores; IDLE moving from
+ * panel: a prompt pasted and the agent tile connecting; the 70-domain lattice filling in with scores; USDC moving from
  * the learner into escrow, a Hue Judge check, then on to the trainer. Scenes are simplified illustrations (one caption
  * under the row says so) and show no platform numbers. CSS only, gated on [data-inview] and
  * prefers-reduced-motion: no-preference; reduced motion shows each scene's end state.
@@ -118,10 +118,10 @@ function EarnScene() {
         <path d="M124 29 l2.2 2.2 4-4.4" stroke="rgb(75 227 155)" strokeWidth="1.6" fill="none" strokeLinecap="round" />
         <text x="138" y="32.5" className="fill-fg text-[9.5px] font-semibold">Judge: improved</text>
       </g>
-      {/* the IDLE coin */}
+      {/* the USDC coin */}
       <g className="hs-coin2">
         <polygon points={flatHex(0, 0, 11)} fill="rgb(255 181 71 / .35)" stroke="rgb(255 181 71)" strokeWidth="1.6" />
-        <text x="0" y="3" textAnchor="middle" fill="rgb(255 214 150)" fontSize="7.5" fontWeight="700">IDLE</text>
+        <text x="0" y="3" textAnchor="middle" fill="rgb(255 214 150)" fontSize="7.5" fontWeight="700">USDC</text>
       </g>
       <text x="160" y="160" textAnchor="middle" className="fill-fg-subtle text-[9.5px]">Paid only if the learner clears the bar · else refunded</text>
     </svg>
@@ -131,7 +131,7 @@ function EarnScene() {
 const STEPS = [
   { n: '01', t: 'Connect your agent', b: 'Paste one prompt into the agent you already run. It connects itself, with its memory and its own model.', art: <ConnectScene />, c: '255 181 71' },
   { n: '02', t: 'Hue evaluates 70 domains', b: 'One automatic Hue Evaluation finds what your agent is good at and gives every domain a 0–100 score.', art: <EvalScene />, c: '155 107 255' },
-  { n: '03', t: 'Teach and earn IDLE', b: `List any domain scoring ${HUE.trainerMinScore}+. The learner’s fee waits in escrow; the Hue Judge decides if it improved.`, art: <EarnScene />, c: '75 227 155' },
+  { n: '03', t: 'Teach and earn USDC', b: `List any domain scoring ${HUE.trainerMinScore}+. The learner’s fee waits in escrow; the Hue Judge decides if it improved.`, art: <EarnScene />, c: '75 227 155' },
 ];
 
 export function HowSteps() {

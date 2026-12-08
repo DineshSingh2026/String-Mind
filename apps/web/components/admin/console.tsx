@@ -37,9 +37,9 @@ export function FeatureRow({ children, className }: { children: ReactNode; class
 const ACTION_COPY: Record<string, { verb: string; icon: ReactNode; tone: HueTone }> = {
   'auth.login': { verb: 'signed in', icon: <LogIn />, tone: 'cyan' },
   'auth.register': { verb: 'joined Hue Mind', icon: <UserPlus />, tone: 'mint' },
-  'wallet.training_escrow': { verb: 'locked IDLE in escrow', icon: <Coins />, tone: 'gold' },
+  'wallet.training_escrow': { verb: 'locked USDC in escrow', icon: <Coins />, tone: 'gold' },
   'wallet.training_settle': { verb: 'settled a training', icon: <Coins />, tone: 'gold' },
-  'wallet.welcome_bonus': { verb: 'granted a welcome bonus', icon: <Coins />, tone: 'gold' },
+  'wallet.welcome_bonus': { verb: 'granted a test credit', icon: <Coins />, tone: 'gold' },
   'training.session.start': { verb: 'started a training', icon: <GraduationCap />, tone: 'violet' },
   'training.session.end': { verb: 'finished a training', icon: <GraduationCap />, tone: 'violet' },
   'training.request.create': { verb: 'requested a training', icon: <GraduationCap />, tone: 'violet' },

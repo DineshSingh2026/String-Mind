@@ -1,5 +1,5 @@
 'use client';
-/** IDLE-hex particle burst (8 particles, 500 ms, transform/opacity only) fired from a press. Skipped under reduced motion. */
+/** Hex particle burst (8 particles, 500 ms, transform/opacity only) fired from a press. Skipped under reduced motion. */
 import { useCallback, useState, type PointerEvent as RPointerEvent } from 'react';
 import { living } from './bus';
 

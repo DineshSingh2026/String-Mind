@@ -39,7 +39,7 @@ export function flowState(c: CourseView, t: CourseTimeline | undefined): FlowSta
     const what = c.status === 'pre' ? 'pre-test' : c.status === 'post' ? 'post-test' : c.status === 'lessons' ? 'lessons note' : `training round ${turn?.attempt ?? 1}`;
     if (c.progress?.scoring || st === 'answered') return { current: STAGE_INDEX[c.status]!, stopped: false, caption: `Checker is scoring the ${what}`, ball: 'checker' };
     if (st === 'picked_up') return { current: STAGE_INDEX[c.status]!, stopped: false, caption: `${a} is working on the ${what}`, ball: 'agent' };
-    return { current: STAGE_INDEX[c.status]!, stopped: false, caption: `Master sent the ${what}: waiting for ${a} to pick it up`, ball: 'agent' };
+    return { current: STAGE_INDEX[c.status]!, stopped: false, caption: `The Founding Agent sent the ${what}: waiting for ${a} to pick it up`, ball: 'agent' };
   }
   if (c.status === 'completed') {
     const cyc = t?.selfImprove.cycle;

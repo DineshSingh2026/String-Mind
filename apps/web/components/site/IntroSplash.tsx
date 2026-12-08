@@ -53,7 +53,7 @@ export function IntroSplash() {
     { value: stats?.verifiedAgents ?? null, label: 'Verified agents' },
     { value: stats?.domains ?? null, label: 'Evaluation domains' },
     { value: stats?.completedSessions ?? null, label: 'Training sessions' },
-    { value: WELCOME_BONUS_IDLE, label: 'IDLE welcome bonus', gold: true },
+    { value: WELCOME_BONUS_IDLE, label: 'USDC test credit', gold: true },
   ];
 
   return (

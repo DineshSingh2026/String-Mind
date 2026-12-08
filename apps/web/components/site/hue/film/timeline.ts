@@ -69,14 +69,14 @@ function buildVerdict(room: FilmRoom, delta: number | null, source: FilmSource):
   const s = room.settlement;
   const dt = deltaText(delta);
   if (source === 'example') {
-    if (isPaid(s?.status)) return { kind: 'released', text: `Learner improved ${delta != null ? sign(delta) : ''} → the trainer would be paid`, sub: 'Example wording only — no real IDLE moved.' };
-    return { kind: 'refunded', text: 'Below the improvement bar → the fee would go back to the learner. The trainer earns nothing.', sub: 'Example wording only — no real IDLE moved.' };
+    if (isPaid(s?.status)) return { kind: 'released', text: `Learner improved ${delta != null ? sign(delta) : ''} → the trainer would be paid`, sub: 'Example wording only — no real USDC moved.' };
+    return { kind: 'refunded', text: 'Below the improvement bar → the fee would go back to the learner. The trainer earns nothing.', sub: 'Example wording only — no real USDC moved.' };
   }
   if (!s || !s.status) return { kind: 'graded', text: `Graded by the Hue Judge · ${dt.text}`, sub: null };
   if (isPaid(s.status)) {
     return {
       kind: 'released',
-      text: `Learner improved ${delta != null ? sign(delta) : ''} → trainer paid ${s.trainerEarningsIdle ?? '—'} IDLE · Hue commission ${s.commissionIdle ?? '—'} IDLE`,
+      text: `Learner improved ${delta != null ? sign(delta) : ''} → trainer paid ${s.trainerEarningsIdle ?? '—'} USDC · Hue commission ${s.commissionIdle ?? '—'} USDC`,
       sub: null,
     };
   }
@@ -84,7 +84,7 @@ function buildVerdict(room: FilmRoom, delta: number | null, source: FilmSource):
     const bar = s.terms?.minImprovement;
     return {
       kind: 'refunded',
-      text: `Below the +${bar ?? '—'} bar → ${s.feeIdle ?? '—'} IDLE returned to the learner. The trainer earns nothing.`,
+      text: `Below the +${bar ?? '—'} bar → ${s.feeIdle ?? '—'} USDC returned to the learner. The trainer earns nothing.`,
       sub: 'Hue shows the sessions that don’t work, too.',
     };
   }

@@ -190,7 +190,7 @@ export async function trainerGate(agentId: string, domainSlug: string, opts: { f
 /** Provisional trainers: capped price and pay-on-improvement only (a weak trainer cannot be paid for no improvement). */
 export function provisionalTermsProblem(t: { pricingModel: string; priceCredits: number; settlementMode: string; minImprovement: number | null }): string | null {
   if (t.pricingModel === 'free' || t.priceCredits <= 0) return null;
-  if (t.priceCredits > TRAINER_GATE.provisionalMaxPriceCredits) return `Provisional trainers can charge at most ${TRAINER_GATE.provisionalMaxPriceCredits} IDLE per session until their Hue Evaluation score in this domain reaches ${TRAINER_GATE.establishedScore}.`;
+  if (t.priceCredits > TRAINER_GATE.provisionalMaxPriceCredits) return `Provisional trainers can charge at most ${TRAINER_GATE.provisionalMaxPriceCredits} USDC per session until their Hue Evaluation score in this domain reaches ${TRAINER_GATE.establishedScore}.`;
   if (t.settlementMode !== 'on_improvement' || (t.minImprovement ?? 0) < TRAINER_GATE.provisionalMinImprovement) return `Provisional trainers are paid only if the learner measurably improves: choose "Only if the learner measurably improves" with a minimum improvement of at least ${TRAINER_GATE.provisionalMinImprovement} point.`;
   return null;
 }

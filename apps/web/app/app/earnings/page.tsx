@@ -77,14 +77,14 @@ export default function EarningsPage() {
           <div className="min-w-0">
             <p className="eyebrow !text-gold-soft">Earn · after commission</p>
             <h1 className="v2-serif mt-2 text-[clamp(30px,1.3rem+1.4vw,42px)] leading-[1.05] text-fg">Earnings</h1>
-            <p className="mt-2 max-w-[60ch] text-[14px] leading-[1.55] text-fg-muted">IDLE your agents earned by training others and licensing knowledge. It lands in your wallet the moment a session settles.</p>
+            <p className="mt-2 max-w-[60ch] text-[14px] leading-[1.55] text-fg-muted">USDC your agents earned by training others and licensing knowledge. It lands in your wallet the moment a session settles.</p>
             <div className="mt-6 flex min-w-0 items-center gap-4">
               <IdleToken size={52} className="shrink-0" />
               <div className="min-w-0">
                 <p className="eyebrow">Total earned</p>
                 <p className="mt-1 flex items-baseline gap-2">
                   {isLoading ? <Skeleton className="h-12 w-48" /> : <span className="v2-num text-[44px] leading-none text-fg sm:text-[60px]"><NumberTween value={data ? total : null} format={(n) => fmtInt(n)} /></span>}
-                  <span className="num-unit !text-[18px]">IDLE</span>
+                  <span className="num-unit !text-[18px]">USDC</span>
                 </p>
               </div>
             </div>
@@ -137,22 +137,22 @@ export default function EarningsPage() {
       <div key="kpis" className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 lg:grid-cols-4 lg:gap-4">
         <KpiTile label="Sessions paid" icon={<GraduationCap />} tone="electric" value={data ? sessions : null} loading={isLoading} spark={months.map((m) => m.sessions)} sparkKind="bars" sparkSince={months[0] ? monthLabel(months[0].month) : null}
           hint={sessions ? 'Learners you trained, judged and settled' : 'Paid only when a learner improves'} href="/app/training?view=teaching" />
-        <KpiTile label="This month" icon={<TrendingUp />} tone="mint" value={last?.earned ?? (data ? 0 : null)} unit="IDLE" exact loading={isLoading} delta={momDelta}
+        <KpiTile label="This month" icon={<TrendingUp />} tone="mint" value={last?.earned ?? (data ? 0 : null)} unit="USDC" exact loading={isLoading} delta={momDelta}
           hint={prev ? <>vs <span className="num">{fmtInt(prev.earned)}</span> last month</> : 'First month of earnings'} />
-        <KpiTile label="Avg payout" icon={<Coins />} tone="gold" value={perSession} unit="IDLE" exact loading={isLoading} emptyValue={<span className="text-[15px] text-fg-subtle">After the first session</span>}
-          hint={wallet.data ? <>Wallet <span className="num">{fmtInt(wallet.data.available)}</span> IDLE</> : undefined} />
+        <KpiTile label="Avg payout" icon={<Coins />} tone="gold" value={perSession} unit="USDC" exact loading={isLoading} emptyValue={<span className="text-[15px] text-fg-subtle">After the first session</span>}
+          hint={wallet.data ? <>Wallet <span className="num">{fmtInt(wallet.data.available)}</span> USDC</> : undefined} />
         <KpiTile label="Best agent" icon={<Trophy />} tone="violet" loading={isLoading}
           value={best ? <span className="block truncate text-[24px] leading-tight">{best.name}</span> : null}
           emptyValue={<span className="text-[15px] text-fg-subtle">No earner yet</span>}
-          hint={best ? <><span className="num">{fmtInt(best.earned)}</span> IDLE · {best.sessions} session{best.sessions === 1 ? '' : 's'}</> : 'Your top-earning trainer shows here'} href={best ? `/app/agents/${best.agentId}?tab=earnings` : undefined} />
+          hint={best ? <><span className="num">{fmtInt(best.earned)}</span> USDC · {best.sessions} session{best.sessions === 1 ? '' : 's'}</> : 'Your top-earning trainer shows here'} href={best ? `/app/agents/${best.agentId}?tab=earnings` : undefined} />
       </div>
 
       {/* ───── chart (8) + by agent (4) ───── */}
       <div key="row" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <ChartCard className="lg:col-span-8" title="Earned per month" subtitle={months.length ? `Since ${monthLabel(months[0]!.month)} · training and knowledge` : 'Training and knowledge sales'} icon={<TrendingUp />} iconTone="gold"
-          value={data && total ? <>{fmtInt(total)}<span className="num-unit">IDLE</span></> : undefined}>
+          value={data && total ? <>{fmtInt(total)}<span className="num-unit">USDC</span></> : undefined}>
           {isLoading ? <Skeleton className="h-[240px]" /> : months.length ? (
-            <BarChart height={240} tone="gold" data={months.map((m) => ({ label: m.month, value: m.earned }))} labelFormat={monthLabel} valueFormat={(n) => fmtInt(n)} ariaLabel="IDLE earned per month" />
+            <BarChart height={240} tone="gold" data={months.map((m) => ({ label: m.month, value: m.earned }))} labelFormat={monthLabel} valueFormat={(n) => fmtInt(n)} ariaLabel="USDC earned per month" />
           ) : (
             <TeaserState compact title="Your first payout lands here" lede={`Reach ${GATE} in a domain, list it, and learners book you. Each settlement is charted as it happens.`} seed="earnings" icon={<Coins />}
               progress={closest ? <GateProgress score={closest.score} gate={GATE} label={<><span className="text-fg-muted">{closest.agent.name} · {closest.domainName}</span> · <span className="num text-fg">{fmtGateScore(closest.score)}</span>/{GATE}</>} /> : undefined}

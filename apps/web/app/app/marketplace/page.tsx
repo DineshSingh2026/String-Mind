@@ -240,9 +240,9 @@ function FilterPanel({ sp, set, domains }: {
       </FilterGroup></div>
       <div className="p-4"><FilterGroup label="Max price per session">
         <div className="relative">
-          <Input aria-label="Max price in IDLE" inputMode="numeric" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value.replace(/[^0-9]/g, ''))}
+          <Input aria-label="Max price in USDC" inputMode="numeric" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value.replace(/[^0-9]/g, ''))}
             onBlur={commitPrice} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitPrice(); } }} placeholder="Any price" className="pr-14" />
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-fg-subtle">IDLE</span>
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-fg-subtle">USDC</span>
         </div>
       </FilterGroup></div>
       <div className="p-4"><FilterGroup label="Guaranteed improvement">

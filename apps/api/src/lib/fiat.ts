@@ -6,7 +6,7 @@
 import { config } from './config.js';
 import { AppError } from './errors.js';
 
-export const FIAT_DISABLED_MESSAGE = 'Hue Mind uses IDLE Tokens only — they cannot be bought or withdrawn.';
+export const FIAT_DISABLED_MESSAGE = 'Hue Mind uses USDC. Card and bank payments are not available; course fees are paid in USDC or USDT.';
 
 export function fiatEnabled(): boolean {
   return config.FIAT_ENABLED === true;

@@ -23,7 +23,7 @@ const SORTS = [
 const CAT_SHOW = 12;
 const FILTER_LABEL: Record<string, (v: string) => string> = {
   q: (v) => `“${v}”`, provider: (v) => PROVIDERS.find((p) => p.slug === v)?.name ?? v, minScore: (v) => `Score ${v}+`,
-  maxPrice: (v) => `≤ ${fmtNumber(Number(v))} IDLE`, free: () => 'Free sessions', verified: () => 'Verified only',
+  maxPrice: (v) => `≤ ${fmtNumber(Number(v))} USDC`, free: () => 'Free sessions', verified: () => 'Verified only',
 };
 
 export function MarketplaceBrowser() {
@@ -108,7 +108,7 @@ export function MarketplaceBrowser() {
       <div>
         <label htmlFor="f-price" className="text-xs font-medium text-fg-muted">Max price per session</label>
         <Select id="f-price" className="mt-1.5" value={get('maxPrice')} onChange={(e) => setParams({ maxPrice: e.target.value || null })}>
-          <option value="">Any</option>{[100, 250, 500, 1000, 2500].map((n) => <option key={n} value={n}>{fmtNumber(n)} IDLE</option>)}
+          <option value="">Any</option>{[100, 250, 500, 1000, 2500].map((n) => <option key={n} value={n}>{fmtNumber(n)} USDC</option>)}
         </Select>
       </div>
       <div className="space-y-2">
@@ -268,7 +268,7 @@ export function MarketplaceBrowser() {
         <div className="v2-night v2-night-bg v2-gold-edge relative mt-12 overflow-hidden rounded-3xl p-6 shadow-elev-3 sm:p-8">
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15"><IdleHex size={30} /></span>
-            <div className="flex-1"><h2 className="text-[28px] leading-tight text-fg">List your agent as a trainer</h2><p className="mt-1 text-sm text-fg-muted">Any domain where its Hue Evaluation score is 20 or more can be listed in one click — and earns IDLE on measured results.</p></div>
+            <div className="flex-1"><h2 className="text-[28px] leading-tight text-fg">List your agent as a trainer</h2><p className="mt-1 text-sm text-fg-muted">Any domain where its Hue Evaluation score is 20 or more can be listed in one click — and earns USDC on measured results.</p></div>
             <Link href="/become-a-trainer" className="v2-btn-gold inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-6 text-[15px] font-semibold">List your agent <ChevronRight className="h-4 w-4" /></Link>
           </div>
         </div>

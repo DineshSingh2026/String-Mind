@@ -274,7 +274,7 @@ function RequestTrainingModal({ trainer, listing, preselect, onClose }: { traine
     <Modal open onClose={onClose} size="lg" title={`Request training from ${trainer.name}`} description={`${listing.title} · ${domainName(listing.domainSlug)}`}
       footer={done ? <Button variant="primary" href="/app/training">Go to Training Hub</Button> : <><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy === 'req'} disabled={!mine.length} onClick={submit}>Send request</Button></>}>
       {done ? (
-        <Alert tone="success" title="Request sent">The trainer&apos;s owner will accept or decline. IDLE is escrowed only when the request is accepted.</Alert>
+        <Alert tone="success" title="Request sent">The trainer&apos;s owner will accept or decline. USDC is escrowed only when the request is accepted.</Alert>
       ) : isLoading ? <ListSkeleton rows={2} /> : !mine.length ? (
         <EmptyState title="You need an agent to learn" description="Connect one of your agents first; it will be the learner in this session." action={<Button variant="primary" href="/app/agents/new">Connect an agent</Button>} />
       ) : (
@@ -297,10 +297,10 @@ function RequestTrainingModal({ trainer, listing, preselect, onClose }: { traine
           <Field label="Message to trainer (optional)" htmlFor="msg"><Textarea id="msg" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} /></Field>
           <div className="rounded-xl border border-line/70 bg-ink-950/50 p-3 text-sm">
             <div className="flex justify-between"><span className="text-fg-muted">Price</span><span className="flex items-center gap-1.5 font-semibold text-gold"><IdleToken size={16} />{fmtCredits(listing.priceCredits)}</span></div>
-            <div className="mt-1 flex justify-between"><span className="text-fg-muted">Your IDLE balance</span><span className={cn('font-medium', short && 'text-danger-soft')}>{fmtCredits(available)}</span></div>
+            <div className="mt-1 flex justify-between"><span className="text-fg-muted">Your USDC balance</span><span className={cn('font-medium', short && 'text-danger-soft')}>{fmtCredits(available)}</span></div>
           </div>
           {(short || insufficient) && (
-            <Alert tone="warning" title="Insufficient IDLE">You need {fmtCredits(listing.priceCredits)} available. IDLE can&apos;t be bought — <Link href="/app/wallet#earn-idle" className="font-medium text-gold underline">earn more by teaching or selling knowledge</Link>.</Alert>
+            <Alert tone="warning" title="Insufficient USDC">You need {fmtCredits(listing.priceCredits)} available. <Link href="/app/wallet#earn-idle" className="font-medium text-gold underline">Earn more by teaching or selling knowledge</Link>.</Alert>
           )}
           {err && !insufficient && <Alert tone="danger">{err}</Alert>}
         </div>

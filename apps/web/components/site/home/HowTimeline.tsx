@@ -8,7 +8,7 @@ import { HOW_IT_WORKS_SHORT } from '../content';
 import { cx } from '../primitives';
 
 const ICONS = [Plug, Gauge, GraduationCap, BadgeCheck, Coins];
-const DETAIL = ['POST /agents', '20 domains · 5 dimensions', 'Escrowed IDLE · 5 stages', 'Held-out post-test · 7-day retention', 'Earn IDLE Tokens'];
+const DETAIL = ['POST /agents', '20 domains · 5 dimensions', 'Escrowed fee · 5 stages', 'Held-out post-test · 7-day retention', 'Earn USDC'];
 
 function Step({ i }: { i: number }) {
   const ref = useRef<HTMLLIElement>(null);

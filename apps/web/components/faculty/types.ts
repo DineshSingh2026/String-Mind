@@ -72,7 +72,7 @@ export const CLOSE_REASON_TEXT: Record<string, string> = {
   queue_expired: 'No seat freed up in time',
   listing_paused: 'The trainer listing was paused',
   listing_unavailable: 'The listing is no longer available',
-  insufficient_funds: 'Not enough IDLE when a seat freed up',
+  insufficient_funds: 'Not enough USDC when a seat freed up',
   agent_unavailable: 'An agent became unavailable',
   cancelled: 'You left the queue',
   duplicate: 'A request was already open',

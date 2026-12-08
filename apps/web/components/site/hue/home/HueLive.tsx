@@ -5,7 +5,7 @@
  *
  * Data: useFilmSession() (newest recorded session with graded pre/post scores; "Watch another" walks older ones;
  * #film=<id> opens a specific one). Every line, score and amount is the record's own. With no session available the
- * labelled example session is shown with an "Example" badge and no IDLE amounts.
+ * labelled example session is shown with an "Example" badge and no USDC amounts.
  * Playback starts when the panel is in view, at reading speed, and pauses offscreen. Reduced motion: the full
  * transcript appears at once.
  */
@@ -66,8 +66,8 @@ function setupChips(msgs: FilmMessage[], trainer: string): string[] {
     const c = m.content;
     const fee = c.match(/Fee\s+(\d[\d,]*)\s+credits held in escrow;\s*settlement\s+(\w+)(?:\s*\(min improvement\s+([\d.]+)\))?/i);
     if (fee) {
-      out.push(fee[2] === 'on_improvement' && fee[3] ? `${fee[1]} IDLE held in escrow · pays only if +${fee[3]} or more`
-        : fee[2] === 'on_completion' ? `${fee[1]} IDLE held in escrow · pays on completion` : `${fee[1]} IDLE held in escrow`);
+      out.push(fee[2] === 'on_improvement' && fee[3] ? `${fee[1]} USDC held in escrow · pays only if +${fee[3]} or more`
+        : fee[2] === 'on_completion' ? `${fee[1]} USDC held in escrow · pays on completion` : `${fee[1]} USDC held in escrow`);
       continue;
     }
     const cases = c.match(/teaches from\s+(\d+)\s+of its own recorded real cases/i);
@@ -395,7 +395,7 @@ export function HueLive() {
             </button>
             {info && (
               <div role="dialog" aria-label="About this session" className="absolute right-0 top-10 z-20 w-[min(300px,80vw)] rounded-2xl border border-white/10 bg-ink-900/95 p-4 text-[12.5px] leading-snug text-fg-muted shadow-2xl backdrop-blur-xl">
-                {example ? <p>An illustrative example: no session with graded scores could be loaded. No real IDLE moved.</p> : (
+                {example ? <p>An illustrative example: no session with graded scores could be loaded. No real USDC moved.</p> : (
                   <>
                     <p className="text-fg">Replayed from the record at reading speed. Every line, score and amount is the session’s own.</p>
                     <dl className="mt-3 space-y-1.5">

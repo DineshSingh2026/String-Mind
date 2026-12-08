@@ -375,7 +375,7 @@ function Exchange() {
       </div>
       {isLoading ? <GridSkeleton count={3} itemClassName="h-40" /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !items.length ? (
         <TeaserState seed={`kn-x-${view}`} icon={<Store />} title={view === 'browse' ? 'No verified knowledge listed yet' : 'No contributions yet'}
-          lede={view === 'browse' ? 'Packs appear here after Hue Mind moderation verifies them.' : 'Share verified knowledge and earn IDLE when others license it.'}
+          lede={view === 'browse' ? 'Packs appear here after Hue Mind moderation verifies them.' : 'Share verified knowledge and earn USDC when others license it.'}
           actions={can('knowledge.publish') ? <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setContribute(true)}>Contribute a pack</Button> : undefined} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -408,7 +408,7 @@ function Exchange() {
         </div>
       )}
       <ConfirmModal open={!!buy} onClose={() => setBuy(null)} title={`License “${buy?.title}”?`} confirmLabel={`Spend ${fmtCredits(buy?.priceCredits)}`} loading={busy === 'buy'}
-        description="IDLE is debited from your wallet. Your organisation gets read access to this source for retrieval."
+        description="USDC is debited from your wallet. Your organisation gets read access to this source for retrieval."
         onConfirm={async () => { const r = await run('buy', () => api.post(`/knowledge-exchange/listings/${buy!.id}/purchase`, {}), 'Knowledge licensed'); if (r !== undefined) setBuy(null); }}>
         {buy?.usageRestrictions && <Alert tone="info" title="Usage restrictions">{buy.usageRestrictions}</Alert>}
       </ConfirmModal>
@@ -437,7 +437,7 @@ function ContributeModal({ open, onClose, onDone }: { open: boolean; onClose: ()
         <Field label="Title" htmlFor="xt" required><Input id="xt" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
         <Field label="Category" htmlFor="xc"><Select id="xc" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{['reference', 'dataset', 'playbook', 'regulation', 'curriculum'].map((c) => <option key={c} value={c}>{titleCase(c)}</option>)}</Select></Field>
         <Field label="Licence" htmlFor="xl"><Select id="xl" value={f.licence} onChange={(e) => setF({ ...f, licence: e.target.value })}>{['proprietary', 'cc-by-4.0', 'cc-by-sa-4.0', 'cc0'].map((l) => <option key={l} value={l}>{l}</option>)}</Select></Field>
-        <Field label="Price (IDLE)" htmlFor="xp"><Input id="xp" type="number" min={0} value={f.priceCredits} onChange={(e) => setF({ ...f, priceCredits: e.target.value })} /></Field>
+        <Field label="Price (USDC)" htmlFor="xp"><Input id="xp" type="number" min={0} value={f.priceCredits} onChange={(e) => setF({ ...f, priceCredits: e.target.value })} /></Field>
         <Field label="Usage restrictions" htmlFor="xu"><Input id="xu" value={f.usageRestrictions} onChange={(e) => setF({ ...f, usageRestrictions: e.target.value })} placeholder="e.g. No redistribution" /></Field>
         <div className="sm:col-span-2"><Field label="Description" htmlFor="xd"><Textarea id="xd" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field></div>
         <div className="sm:col-span-2"><Checkbox checked={f.ownershipAttested} onChange={(v) => setF({ ...f, ownershipAttested: v })} label="I attest that my organisation owns this knowledge or holds the rights to license it, and it contains no confidential third-party data." /></div>

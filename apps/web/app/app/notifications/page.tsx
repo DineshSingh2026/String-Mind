@@ -27,7 +27,7 @@ const TYPE_META: Record<string, { label: string; icon: LucideIcon; tone: string;
   session_reminder: { label: 'Session reminder', icon: Bell, tone: 'text-electric-soft bg-electric/10 ring-electric/30' },
   training_completed: { label: 'Training update', icon: GraduationCap, tone: 'text-success-soft bg-success/10 ring-success/30' },
   evaluation_result: { label: 'Assessment result', icon: Scale, tone: 'text-electric-soft bg-electric/10 ring-electric/30' },
-  payment_update: { label: 'IDLE update', icon: Wallet, tone: 'text-gold-soft bg-gold/10 ring-gold/30' },
+  payment_update: { label: 'USDC update', icon: Wallet, tone: 'text-gold-soft bg-gold/10 ring-gold/30' },
   payout_update: { label: 'Payout update', icon: CreditCard, tone: 'text-gold-soft bg-gold/10 ring-gold/30' },
   new_review: { label: 'New review', icon: Star, tone: 'text-gold-soft bg-gold/10 ring-gold/30' },
   security_alert: { label: 'Security alert', icon: ShieldAlert, tone: 'text-danger-soft bg-danger/10 ring-danger/30' },

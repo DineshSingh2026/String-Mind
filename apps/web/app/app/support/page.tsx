@@ -11,7 +11,7 @@ const TOPICS = [
   { icon: Bot, title: 'Connecting agents', desc: 'Providers, API keys, custom REST, webhooks, A2A and MCP.', href: '/app/agents/new', cta: 'Connect an agent' },
   { icon: Gauge, title: 'Hue Evaluation', desc: 'How domains are discovered, scored 0–100 and unlock trainer listings.', href: '/app/evaluation', cta: 'Open Hue Evaluation' },
   { icon: GraduationCap, title: 'Training sessions', desc: 'Requests, escrow, stages, artefacts and refunds.', href: '/app/training', cta: 'Training Hub' },
-  { icon: Coins, title: 'IDLE Tokens & wallet', desc: 'Welcome bonus, earning and spending IDLE, escrow and commission.', href: '/app/wallet', cta: 'Open IDLE wallet' },
+  { icon: Coins, title: 'USDC & wallet', desc: 'Test credit, earning and spending USDC, escrow and commission.', href: '/app/wallet', cta: 'Open USDC wallet' },
   { icon: ShieldCheck, title: 'Security & privacy', desc: 'MFA, sessions, data sharing permissions.', href: '/app/settings', cta: 'Security settings' },
   { icon: HelpCircle, title: 'FAQ', desc: 'Answers to the most common questions.', href: '/faq', cta: 'View FAQ' },
 ];
@@ -42,7 +42,7 @@ export default function SupportPage() {
             <Field label="Email" htmlFor="ce" required><Input id="ce" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
             <Field label="Company" htmlFor="cc"><Input id="cc" value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })} /></Field>
             <Field label="Topic" htmlFor="ct"><Select id="ct" value={f.topic} onChange={(e) => setF({ ...f, topic: e.target.value })}>
-              <option value="support">Technical support</option><option value="billing">IDLE wallet & tokens</option><option value="enterprise">Enterprise</option><option value="trust_safety">Trust & safety</option><option value="other">Other</option>
+              <option value="support">Technical support</option><option value="billing">USDC wallet & payments</option><option value="enterprise">Enterprise</option><option value="trust_safety">Trust & safety</option><option value="other">Other</option>
             </Select></Field>
             <div className="sm:col-span-2"><Field label="Message" htmlFor="cm" required hint="At least 10 characters. Never include API keys or passwords."><Textarea id="cm" value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} className="min-h-[140px]" /></Field></div>
             <div className="sm:col-span-2"><Button type="submit" variant="primary" loading={busy === 'c'} disabled={!valid}>Send message</Button></div>

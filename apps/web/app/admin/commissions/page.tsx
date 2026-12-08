@@ -40,7 +40,7 @@ export default function CommissionsPage() {
         <AdminKpi label="Global rate" value={global ? fmtPct(global.rateBps / 100, 2) : rules.data ? fmtPct(DEFAULT_COMMISSION_BPS / 100, 0) : null} icon={<Globe2 />} tone="gold" loading={rules.isLoading} hint={global ? `${global.rateBps} basis points · applies unless a narrower rule exists` : 'Default rate · no global rule set'} />
         <AdminKpi label="Domain rules" value={rules.data ? list.filter((r) => r.scope === 'domain').length : null} icon={<Layers />} loading={rules.isLoading} exact hint="Override the global rate for one domain" />
         <AdminKpi label="Organisation rules" value={rules.data ? list.filter((r) => r.scope === 'org').length : null} icon={<Building2 />} loading={rules.isLoading} exact hint="Override everything for one organisation" />
-        <AdminKpi label={`Earned, ${PERIOD_LABEL[period]}`} value={rev?.value ?? null} exact unit="IDLE" icon={<Landmark />} loading={!pulse} hint={rev?.previous != null ? `Previous period: ${fmtIdle(rev.previous)}` : 'Settled commission'}
+        <AdminKpi label={`Earned, ${PERIOD_LABEL[period]}`} value={rev?.value ?? null} exact unit="USDC" icon={<Landmark />} loading={!pulse} hint={rev?.previous != null ? `Previous period: ${fmtIdle(rev.previous)}` : 'Settled commission'}
           delta={pctChange(rev?.value, rev?.previous)} deltaLabel={deltaLabel(rev?.value, rev?.previous)} spark={rev?.series.map((v) => v ?? 0)} sparkKind="bars" />
       </AdminKpiGrid>
 

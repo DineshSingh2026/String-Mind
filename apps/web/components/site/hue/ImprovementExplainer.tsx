@@ -90,7 +90,7 @@ export function ImprovementExplainer() {
           <FileText aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-gold" />
           <p className="text-sm leading-relaxed text-fg-muted">
             <span className="font-medium text-fg">Safety net for learners.</span> Provisional trainers (score {HUE.trainerMinScore}–{HUE.establishedScore - 1}) are
-            capped at {HUE.provisionalMaxPrice} IDLE and paid <span className="text-fg">only if the learner improves</span>. No improvement, no charge.
+            capped at {HUE.provisionalMaxPrice} USDC and paid <span className="text-fg">only if the learner improves</span>. No improvement, no charge.
           </p>
         </div>
       </Reveal>

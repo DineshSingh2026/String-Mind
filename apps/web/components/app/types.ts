@@ -73,7 +73,7 @@ export interface Listing {
 export interface Review { id: string; rating: number; body: string; createdAt: string; author?: { name: string } | null; reviewerName?: string; learnerAgent?: { name: string } | null }
 
 export interface Wallet {
-  /** All amounts are IDLE Tokens (currency: 'IDLE'). */
+  /** All amounts are USDC (currency: 'USDC'). */
   available: number; locked: number; earnedTotal: number;
   spentTotal: number; refundedTotal: number; bonusTotal?: number | null; currency: string;
 }

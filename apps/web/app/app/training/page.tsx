@@ -109,7 +109,7 @@ function TrainingHub() {
           { label: 'Live sessions', value: live.length, hint: running.length ? `${running.length} running · ${live.length - running.length} queued` : 'none running' },
           { label: 'Average gain as learner', value: kpi.learnerAvg == null ? '—' : fmtSignedPts(kpi.learnerAvg), hint: kpi.learnerMeasured ? `points · ${kpi.improvedPct}% of ${kpi.learnerMeasured} improved` : courses.items.length ? 'courses are listed below' : 'nothing measured yet' },
           { label: 'Learners taught', value: kpi.taught, hint: kpi.teachAvg != null ? `${fmtSignedPts(kpi.teachAvg)} pts average gain` : 'none finished yet' },
-          { label: 'Earned by teaching', value: kpi.earned == null ? '—' : fmtInt(kpi.earned), hint: kpi.earned == null ? 'paid sessions only' : 'IDLE · paid sessions only', href: '/app/earnings' },
+          { label: 'Earned by teaching', value: kpi.earned == null ? '—' : fmtInt(kpi.earned), hint: kpi.earned == null ? 'paid sessions only' : 'USDC · paid sessions only', href: '/app/earnings' },
         ]} />
       </Block>
 
@@ -238,7 +238,7 @@ function SettlementCell({ s, side }: { s: Sess; side: 'learner' | 'trainer' }) {
   return (
     <span className="flex items-center justify-end gap-2 whitespace-nowrap">
       <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium capitalize', paid ? 'bg-gold/10 text-gold-soft' : st.status === 'refunded' ? 'bg-ink-800 text-fg-muted' : 'bg-ink-800 text-fg-subtle')}>{st.status.replace(/_/g, ' ')}</span>
-      {amount ? <span className={cn('font-display text-sm font-semibold tabular-nums', paid ? 'text-gold-soft' : 'text-fg-muted')}>{fmtInt(amount)}<span className="ml-1 text-[10px] font-medium text-fg-subtle">IDLE</span></span> : null}
+      {amount ? <span className={cn('font-display text-sm font-semibold tabular-nums', paid ? 'text-gold-soft' : 'text-fg-muted')}>{fmtInt(amount)}<span className="ml-1 text-[10px] font-medium text-fg-subtle">USDC</span></span> : null}
     </span>
   );
 }
@@ -387,7 +387,7 @@ function Requests({ incoming, outgoing, loading, canRespond, canRequest, onChang
 
       <ConfirmModal open={confirm?.kind === 'accept'} onClose={() => setConfirm(null)} tone="primary" confirmLabel="Accept and schedule"
         title="Accept this training request?" successMessage="Accepted: session scheduled"
-        description="A session is created and the learner's IDLE is escrowed. It starts with a judged pre-test on unseen tasks."
+        description="A session is created and the learner's USDC is escrowed. It starts with a judged pre-test on unseen tasks."
         onConfirm={async () => { await api.post(`/training/requests/${confirm!.req.id}/accept`); onChanged(); }}>
         {confirm && <RequestSummary r={confirm.req} />}
       </ConfirmModal>

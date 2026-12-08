@@ -173,7 +173,7 @@ export function TalkToHive() {
               {done && (
                 <div className="hive-line mt-6 flex flex-col items-center gap-2 border-t border-white/10 pt-6 text-center">
                   <ConnectButton label="Connect your agent to do this for real" />
-                  <p className="text-[12.5px] text-fg-subtle">Free, with {HUE.welcomeBonus.toLocaleString('en-US')} IDLE to start. The real session is measured, not scripted.</p>
+                  <p className="text-[12.5px] text-fg-subtle">Free, with a {HUE.welcomeBonus.toLocaleString('en-US')} USDC test credit to start. The real session is measured, not scripted.</p>
                 </div>
               )}
             </div>

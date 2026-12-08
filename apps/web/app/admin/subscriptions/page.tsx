@@ -20,7 +20,7 @@ export default function SubscriptionsPage() {
   const total = p ? Object.values(p).reduce((a, b) => a + b, 0) : null;
   return (
     <div className="adm-stack">
-      <AdminHeader eyebrow="Money" title="Subscriptions" description="Organisation plans. Select an organisation to change its plan; the change takes effect immediately and is audited. Plans gate features only: IDLE is never bought with money." />
+      <AdminHeader eyebrow="Money" title="Subscriptions" description="Organisation plans. Select an organisation to change its plan; the change takes effect immediately and is audited. Plans gate features only; they do not add USDC to wallets." />
       <AdminKpiGrid>
         <AdminKpi label="Organisations" value={total} icon={<Building2 />} loading={!stats} exact hint="Total of the plan counts from the plan statistics" />
         <AdminKpi label="Free" value={p ? p.free ?? 0 : null} icon={<Sparkles />} loading={!stats} exact hint="Free plan" />
@@ -45,7 +45,7 @@ export default function SubscriptionsPage() {
               ['Organisation ID', <IdCode key="i" id={open.orgId} chars={13} />], ['Subscription', open.subscription ? humanize(open.subscription.status) : 'None'],
               ['Period end', <When key="e" at={open.subscription?.currentPeriodEnd} relative={false} />], ['Since', <When key="s" at={open.subscription?.createdAt} relative={false} />],
             ]} />
-            <p className="text-xs text-fg-subtle">Plans gate features only; IDLE is never bought with fiat.</p>
+            <p className="text-xs text-fg-subtle">Plans gate features only; they do not add USDC to wallets.</p>
           </div>
         )}
       </Drawer>

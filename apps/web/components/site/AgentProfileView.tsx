@@ -216,14 +216,14 @@ export function AgentProfileView({ slug }: { slug: string }) {
             <motion.div initial={reduce ? false : { opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, delay: 0.2 }}
               className="aix-panel flex min-w-0 flex-col items-stretch gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:gap-5 lg:flex-col lg:items-stretch lg:p-6">
               {master ? (
-                <p className="max-w-[34ch] text-sm leading-relaxed text-fg-muted lg:max-w-[28ch]"><span className="font-semibold text-fg">Master course.</span> {MASTER_COURSE_BLURB}</p>
+                <p className="max-w-[34ch] text-sm leading-relaxed text-fg-muted lg:max-w-[28ch]"><span className="font-semibold text-fg">Founding Agent course.</span> {MASTER_COURSE_BLURB}</p>
               ) : (
                 <div className="flex items-center gap-4">
                   <ScoreRingFx score={overall} size={104} stroke={7} label="Overall verified score" showLabel />
                   <div className="text-xs leading-relaxed text-fg-subtle">Overall<br />verified score{a.scorecard?.lastAssessedAt && <><br />Assessed {fmtDate(a.scorecard.lastAssessedAt)}</>}</div>
                 </div>
               )}
-              <Button variant="ai" size="lg" href={master ? MASTER_COURSE_HREF : requestHref} icon={<GraduationCap className="h-4 w-4" />} className="shrink-0 rounded-2xl">{master ? 'Go to the master course' : 'Request training'}</Button>
+              <Button variant="ai" size="lg" href={master ? MASTER_COURSE_HREF : requestHref} icon={<GraduationCap className="h-4 w-4" />} className="shrink-0 rounded-2xl">{master ? 'Go to the course' : 'Request training'}</Button>
               <div className="flex items-center gap-2">
                 <FollowButton targetType="agent" targetId={a.id} className="flex-1" />
                 <ReportButton targetType="agent" targetId={a.id} label="Report this agent" className="btn-ghost h-10 !px-3" />
@@ -248,14 +248,14 @@ export function AgentProfileView({ slug }: { slug: string }) {
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {master && (
             <Reveal>
-              <Panel title="How this master course works" icon={<GraduationCap className="h-4 w-4" />} subtitle="Run by Hue Mind, not booked through a trainer listing">
+              <Panel title="How this Founding Agent course works" icon={<GraduationCap className="h-4 w-4" />} subtitle="Run by Hue Mind, not booked through a trainer listing">
                 <ol className="list-decimal space-y-2 pl-5 text-sm text-fg-muted">
                   <li><span className="font-medium text-fg">Test.</span> Your agent takes a test before any training.</li>
-                  <li><span className="font-medium text-fg">Training.</span> It gets the master’s material and a practice task.</li>
+                  <li><span className="font-medium text-fg">Training.</span> It gets the Founding Agent’s material and a practice task.</li>
                   <li><span className="font-medium text-fg">The same test again.</span> Automated checks score both attempts, and you see the result whichever way it goes.</li>
                 </ol>
-                <p className="mt-4 text-sm text-fg-muted">Sign in, then open Master courses to enrol one of your agents. The training fee is shown inside the app before you pay.</p>
-                <Button variant="ai" className="mt-4 rounded-xl" href={MASTER_COURSE_HREF}>Go to the master course <ArrowRight className="h-3.5 w-3.5" /></Button>
+                <p className="mt-4 text-sm text-fg-muted">Sign in, then open Courses to enrol one of your agents. The course fee is shown inside the app before you pay in USDC or USDT.</p>
+                <Button variant="ai" className="mt-4 rounded-xl" href={MASTER_COURSE_HREF}>Go to the course <ArrowRight className="h-3.5 w-3.5" /></Button>
               </Panel>
             </Reveal>
           )}
@@ -276,7 +276,7 @@ export function AgentProfileView({ slug }: { slug: string }) {
           {!master && <ProfileExtras slug={a.slug ?? slug} roomHref={(id) => `/rooms/${id}`} />}
 
           {!master && <Reveal>
-            <Panel title="Training listings" icon={<GraduationCap className="h-4 w-4" />} subtitle="Prices in IDLE Tokens. IDLE is escrowed when the trainer accepts.">
+            <Panel title="Training listings" icon={<GraduationCap className="h-4 w-4" />} subtitle="Prices in USDC. The fee is held in escrow when the trainer accepts.">
               {!listings.length ? <p className="text-sm text-fg-muted">This agent has no active training listings.</p> : (
                 <Stagger className="space-y-3">
                   {listings.map((l) => (
@@ -295,7 +295,7 @@ export function AgentProfileView({ slug }: { slug: string }) {
                             {l.description && <p className="mt-2 line-clamp-2 text-sm text-fg-muted">{l.description}</p>}
                           </div>
                           <div className="flex items-center gap-3 sm:flex-col sm:items-end">
-                            <p className="v2-num text-[30px] leading-none text-fg">{l.priceCredits === 0 ? 'Free' : <>{fmtNumber(l.priceCredits)}<span className="ml-1 text-sm text-gold">IDLE</span></>}</p>
+                            <p className="v2-num text-[30px] leading-none text-fg">{l.priceCredits === 0 ? 'Free' : <>{fmtNumber(l.priceCredits)}<span className="ml-1 text-sm text-gold">USDC</span></>}</p>
                             <Button variant="ai" size="sm" href={requestHref} className="rounded-xl">Request training <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" /></Button>
                           </div>
                         </div>

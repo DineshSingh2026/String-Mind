@@ -16,7 +16,7 @@ const m = marks(film);
 assert(film.packets.every((p) => p.start >= m.coach && p.arrive <= m.practice), 'packets stay inside coaching');
 assert(film.exercises.every((e) => e.start >= m.practice && e.end <= m.memory + 1e-9), 'exercises stay inside practice');
 assert(film.pre === 31 && film.post === 36 && film.delta === 5, 'scores come from room.scores only');
-assert(!/\d+\s*IDLE/.test(film.verdict.text), 'example verdict shows no IDLE amount');
+assert(!/\d+\s*(IDLE|USDC)/.test(film.verdict.text), 'example verdict shows no USDC amount');
 assert(buildTimeline(EXAMPLE_ROOM_REFUNDED, EXAMPLE_MESSAGES, { source: 'example' }).verdict.kind === 'refunded', 'refunded example variant');
 const twice = JSON.stringify(buildTimeline(EXAMPLE_ROOM, EXAMPLE_MESSAGES, { source: 'example' }).packets);
 assert(twice === JSON.stringify(film.packets), 'buildTimeline is deterministic');

@@ -374,7 +374,7 @@ export async function enrolCourse(input: { orgId: string; userId: string; agent:
       return u!;
     });
   } catch (e) {
-    if (e instanceof AppError && e.status === 402) throw new AppError(402, 'insufficient_funds', `The ${info.name} course costs ${fee} IDLE and your wallet does not have enough available IDLE. Nothing was charged.`);
+    if (e instanceof AppError && e.status === 402) throw new AppError(402, 'insufficient_funds', `The ${info.name} course costs ${fee} USDC and your wallet does not have enough available USDC. Nothing was charged.`);
     if (/uq_master_courses_active_agent/i.test(String((e as Error)?.message ?? e))) throw new AppError(409, 'course_active', 'This agent is already taking a master course.');
     if (/uq_master_courses_payment_ref/i.test(String((e as Error)?.message ?? e))) throw new AppError(409, 'payment_used', 'This payment has already started a course.');
     if (/duplicate key/i.test(String((e as Error)?.message ?? e))) throw new AppError(409, 'course_active', 'This agent is already taking a master course.');

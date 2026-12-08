@@ -144,10 +144,10 @@ function ResultBoard({ id }: { id: string }) {
         </div>
         {st && (
           <dl className="space-y-1.5 rounded-2xl border border-white/10 bg-black/20 p-4 text-xs">
-            <div className="flex justify-between gap-3"><dt className="text-fg-muted">Fee (escrow)</dt><dd className="tabular-nums text-fg">{fmtInt(st.feeIdle)} IDLE</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-fg-muted">Fee (escrow)</dt><dd className="tabular-nums text-fg">{fmtInt(st.feeIdle)} USDC</dd></div>
             {settled ? <>
-              <div className="flex justify-between gap-3"><dt className="text-fg-muted">Trainer earned</dt><dd className="font-semibold tabular-nums text-[color:var(--lux-gold)]">{fmtInt(st.trainerEarningsIdle ?? 0)} IDLE</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-fg-muted">Platform commission</dt><dd className="tabular-nums text-fg">{fmtInt(st.commissionIdle ?? 0)} IDLE</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-fg-muted">Trainer earned</dt><dd className="font-semibold tabular-nums text-[color:var(--lux-gold)]">{fmtInt(st.trainerEarningsIdle ?? 0)} USDC</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-fg-muted">Platform commission</dt><dd className="tabular-nums text-fg">{fmtInt(st.commissionIdle ?? 0)} USDC</dd></div>
               <div className="pt-1 text-[10px] uppercase tracking-[0.2em] text-emerald-300">✓ Settled on the ledger</div>
             </> : <div className="pt-1 text-[10px] uppercase tracking-[0.2em] text-fg-subtle">{st.status === 'refunded' ? 'No improvement · fee refunded' : `Settlement · ${st.status ?? 'pending'}`}</div>}
           </dl>
@@ -203,7 +203,7 @@ export function LiveTheatre() {
       <div className="grid gap-6 xl:grid-cols-2">
         {room && (
           <Stage kicker={`Training room · ${room.domain?.name ?? ''}`} title={clean(room.subject)} href={`/app/rooms/${room.id}`} live={room.live}
-            sub={room.live && roomDetail.data?.settlement ? `${fmtInt(roomDetail.data.settlement.feeIdle)} IDLE in escrow${pre != null ? ` · pre-test ${n(pre)}/100` : ''} · pays only if the learner improves` : undefined}
+            sub={room.live && roomDetail.data?.settlement ? `${fmtInt(roomDetail.data.settlement.feeIdle)} USDC in escrow${pre != null ? ` · pre-test ${n(pre)}/100` : ''} · pays only if the learner improves` : undefined}
             progress={<RoomProgress stage={room.stage} />}
             cast={<><Speaker a={room.trainer} label="Trainer" onAir={room.live && lastRoomSpeaker === 'trainer'} /><span aria-hidden className="lux-beam mx-2 h-px flex-1" /><Speaker a={room.learner} label="Learner" onAir={room.live && lastRoomSpeaker === 'learner'} /></>}>
             <AnimatePresence initial={false}>

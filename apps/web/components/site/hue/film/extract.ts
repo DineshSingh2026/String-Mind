@@ -116,17 +116,17 @@ export function relativeTime(iso: string | null | undefined, now = Date.now()): 
 /* ───────────── caption formatter ───────────── */
 
 /** Acronyms that stay in capitals when a system line is de-shouted. */
-const KEEP_CAPS = new Set(['IDLE', 'HTTP', 'HTTPS', 'JSON', 'FIFO', 'LIFO', 'CRUD', 'REST', 'SQL', 'API', 'APIS', 'GDPR', 'HIPAA', 'KYC', 'AML', 'EBITDA', 'ROI', 'SaaS', 'NEW']);
+const KEEP_CAPS = new Set(['USDC', 'USDT', 'HTTP', 'HTTPS', 'JSON', 'FIFO', 'LIFO', 'CRUD', 'REST', 'SQL', 'API', 'APIS', 'GDPR', 'HIPAA', 'KYC', 'AML', 'EBITDA', 'ROI', 'SaaS', 'NEW']);
 
 /**
  * Presentation pass for film captions (never for the transcript, which stays verbatim):
- *  - the ledger unit "credits" reads as IDLE (the same token the verdict shows);
+ *  - the ledger unit "credits" (and the legacy token name) reads as USDC, the currency the verdict shows;
  *  - system / judge lines (`calm`) lose shouted capitals ("6 DIFFERENT unseen" → "6 different unseen");
  *  - snake/kebab domain slugs read as the domain's display name;
  *  - sentence case and no dangling markdown.
  */
 export function tidy(text: string, opts: { calm?: boolean; slugs?: { slug: string; name: string }[] } = {}): string {
-  let s = text.replace(/\bcredits?\b/gi, 'IDLE');
+  let s = text.replace(/IDLE Tokens?/g, 'USDC').replace(/\bIDLE\b/g, 'USDC').replace(/\bcredits?\b/gi, 'USDC');
   if (opts.slugs?.length) {
     for (const d of opts.slugs) {
       const variants = new Set([d.slug, d.slug.replace(/-/g, '_'), d.slug.replace(/_/g, '-')]);

@@ -69,7 +69,7 @@ export function JoinFacultyCard({ courseId, agentName }: { courseId: string; age
           {provisional ? ` As a Provisional trainer the price is capped at ${fmtIdle(cap)}` : ' You set the price'}, and you are paid only when the learner measurably improves.
         </p>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Price per session (IDLE)" htmlFor="jf-price" hint={provisional ? `Up to ${cap}` : '0 makes it free'}>
+          <Field label="Price per session (USDC)" htmlFor="jf-price" hint={provisional ? `Up to ${cap}` : '0 makes it free'}>
             <Input id="jf-price" type="number" inputMode="numeric" min={0} max={provisional ? cap : 1_000_000} value={price} onChange={(x) => setPrice(x.target.value)} placeholder={provisional ? String(cap) : '100'} />
           </Field>
           <Field label="Seats" htmlFor="jf-seats" hint={`At most ${e.defaults.seatMax} run at once`}>

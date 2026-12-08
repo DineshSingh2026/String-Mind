@@ -214,7 +214,7 @@ async function publicCourses() {
     const fee = av.ok ? av.fee : av.fee ?? null;
     const price = stablecoinRail()
       ? (av.price ? priceView(av.price) : av.ok && av.payment === 'free' ? { amount: '0', currency: 'USD' as const, assets: [], free: true, label: 'Free' } : null)
-      : fee == null ? null : { amount: String(fee), currency: 'IDLE' as const, assets: [], free: fee === 0, label: fee === 0 ? 'Free' : `${fee} IDLE` };
+      : fee == null ? null : { amount: String(fee), currency: 'USDC' as const, assets: [], free: fee === 0, label: fee === 0 ? 'Free' : `${fee} USDC` };
     items.push({
       id: m.id, name: m.name, outputDescription: m.outputDescription, domainSlug: m.domainSlug,
       available: av.ok, ...(av.ok ? {} : { reasonCode: av.code }),

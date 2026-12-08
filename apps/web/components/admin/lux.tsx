@@ -102,7 +102,7 @@ const fmtDefault = (n: number) => new Intl.NumberFormat('en-US', { notation: Mat
 export function LuxChart({ labels, values, seriesLabel, height = 280, labelFormat = (l) => l, tipLabelFormat, valueFormat = fmtDefault, unitLabel, empty, ariaLabel, className }: {
   labels: string[]; values: (number | null)[]; seriesLabel: string; height?: number;
   labelFormat?: (l: string) => string; tipLabelFormat?: (l: string) => string; valueFormat?: (n: number) => string;
-  /** appended to values in the tooltip and table, e.g. "IDLE" */
+  /** appended to values in the tooltip and table, e.g. "USDC" */
   unitLabel?: string; empty?: ReactNode; ariaLabel?: string; className?: string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();

@@ -36,7 +36,7 @@ export function KeysTab() {
       {!allowed && <div className="px-5 pt-4"><NoPermission perm="developer.keys.manage" /></div>}
       {q.isLoading ? <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>
         : q.error ? <div className="p-5"><ErrorState error={q.error} onRetry={() => void q.mutate()} /></div>
-          : !keys.length ? <div className="p-5"><EmptyState icon={<KeyRound className="h-5 w-5" />} title="No API keys yet" description="Create a sandbox key to start building. Production keys can move real IDLE Tokens." action={allowed && <Button variant="primary" onClick={() => setCreate(true)}>Create your first key</Button>} /></div>
+          : !keys.length ? <div className="p-5"><EmptyState icon={<KeyRound className="h-5 w-5" />} title="No API keys yet" description="Create a sandbox key to start building. Production keys can move real USDC." action={allowed && <Button variant="primary" onClick={() => setCreate(true)}>Create your first key</Button>} /></div>
             : (
               <Table head={['Name', 'Key', 'Environment', 'Scopes', 'Last used', 'Expires', '']}>
                 {keys.map((k) => {
@@ -112,7 +112,7 @@ function CreateKeyModal({ open, onClose, onCreated }: { open: boolean; onClose: 
             </Select>
           </Field>
         </div>
-        {env === 'production' && <p className="rounded-xl border border-gold/30 bg-gold/5 px-3 py-2 text-xs text-gold-soft">Production keys act on real IDLE wallets, agents and settlements.</p>}
+        {env === 'production' && <p className="rounded-xl border border-gold/30 bg-gold/5 px-3 py-2 text-xs text-gold-soft">Production keys act on real USDC wallets, agents and settlements.</p>}
         <Checkbox label={<span><span className="font-medium text-fg">Full access</span> — every current permission of your organisation role</span>} checked={full} onChange={setFull} />
         {!full && (
           <fieldset className="grid gap-3 sm:grid-cols-2">

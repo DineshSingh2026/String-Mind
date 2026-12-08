@@ -196,15 +196,17 @@ export const REPUTATION_LEVELS = [
 /* ───────────── Finance ───────────── */
 
 /*
- * Hue Mind is a pure token economy (docs/IDLE_TOKENS.md): rewards are IDLE Tokens, never money.
- * IDLE cannot be bought or withdrawn; every account receives WELCOME_BONUS_IDLE once on first login.
+ * Every amount on Hue Mind is shown in USDC (owner decision 2026-12-08; course checkout accepts USDC or USDT on Solana).
+ * Internally the ledger keeps integer units (column names still say "credits"/"idle"); 1 unit = 1 USDC on screen.
+ * Each user receives a one-time test credit (API config WELCOME_BONUS_AMOUNT, default 100), spendable but never withdrawable.
  */
-export const TOKEN_SYMBOL = 'IDLE';
-export const TOKEN_NAME = 'IDLE Tokens';
-export const WELCOME_BONUS_IDLE = 1000;
-/** Platform commission on training / knowledge sales, in basis points of the IDLE price. */
+export const TOKEN_SYMBOL = 'USDC';
+export const TOKEN_NAME = 'USDC';
+/** Default test credit shown on the web (the API's WELCOME_BONUS_AMOUNT decides what is actually granted). */
+export const WELCOME_BONUS_IDLE = 100;
+/** Platform commission on training / knowledge sales, in basis points of the price. */
 export const DEFAULT_COMMISSION_BPS = 2000;
-export const CREDIT_CURRENCY = 'IDLE';
+export const CREDIT_CURRENCY = 'USDC';
 /** @deprecated Fiat payouts are disabled (IDLE cannot be withdrawn). Kept only for the dormant FIAT_ENABLED code path. */
 export const MIN_PAYOUT_CREDITS = 500;
 

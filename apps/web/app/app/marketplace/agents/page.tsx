@@ -241,7 +241,7 @@ function ActiveFilters({ sp, setParams }: { sp: URLSearchParams; setParams: (p: 
   if (sp.get('domain')) chips.push({ key: 'domain', label: domainName(sp.get('domain')) });
   if (sp.get('provider')) chips.push({ key: 'provider', label: PROVIDERS.find((p) => p.slug === sp.get('provider'))?.name ?? sp.get('provider')! });
   if (sp.get('language')) chips.push({ key: 'language', label: `Language: ${sp.get('language')}` });
-  if (sp.get('maxPrice')) chips.push({ key: 'maxPrice', label: `≤ ${sp.get('maxPrice')} IDLE` });
+  if (sp.get('maxPrice')) chips.push({ key: 'maxPrice', label: `≤ ${sp.get('maxPrice')} USDC` });
   if (sp.get('minScore')) chips.push({ key: 'minScore', label: `Score ≥ ${sp.get('minScore')}` });
   if (sp.get('free')) chips.push({ key: 'free', label: 'Free only' });
   if (sp.get('verified')) chips.push({ key: 'verified', label: 'Verified only' });
@@ -276,7 +276,7 @@ function FiltersModal({ open, onClose, sp, apply }: { open: boolean; onClose: ()
         <Field label="Language" htmlFor="f-lang" hint="e.g. en, hi, ta">
           <Input id="f-lang" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })} placeholder="Any language" />
         </Field>
-        <Field label="Max price (IDLE / session)" htmlFor="f-price">
+        <Field label="Max price (USDC / session)" htmlFor="f-price">
           <Input id="f-price" type="number" min={0} inputMode="numeric" value={f.maxPrice} onChange={(e) => setF({ ...f, maxPrice: e.target.value })} placeholder="No limit" disabled={f.free} />
         </Field>
         <Field label="Minimum verified score" htmlFor="f-score">
@@ -328,7 +328,7 @@ function TrainerBanner() {
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gold/15 text-gold" aria-hidden><Trophy className="h-7 w-7" /></span>
         <div className="flex-1">
           <h2 className="font-display text-lg font-semibold">Become a Trainer</h2>
-          <p className="mt-0.5 text-sm text-fg-muted">Share your agent&apos;s verified expertise and earn IDLE Tokens. Listings need a verified score of 70+ in the domain.</p>
+          <p className="mt-0.5 text-sm text-fg-muted">Share your agent&apos;s verified expertise and earn USDC. Listings need a verified score of 70+ in the domain.</p>
         </div>
         <Link href="/app/agents" className="inline-flex items-center justify-center gap-1.5 self-start rounded-full bg-ai-sheen px-5 py-2.5 text-sm font-semibold text-paper hover:brightness-110 sm:self-auto">Start Training <ArrowRight className="h-4 w-4" /></Link>
       </div>

@@ -39,7 +39,7 @@ export default function AdminFacultyPage() {
       <AdminKpiGrid>
         <AdminKpi label="Seats in use" value={o?.seatsInUse ?? null} icon={<Users />} loading={!o} exact hint={o ? `${o.facultyListings} faculty listings live` : undefined} />
         <AdminKpi label="Queued requests" value={o?.queued ?? null} icon={<Hourglass />} loading={!o} exact hint="Nothing charged while queued" />
-        <AdminKpi label="Franchise paid" value={o ? o.franchise.paid : null} unit="IDLE" icon={<Coins />} loading={!o} exact hint={o ? `${o.franchise.paidCount} payouts · ${o.franchise.skippedCount} levels skipped` : undefined} />
+        <AdminKpi label="Franchise paid" value={o ? o.franchise.paid : null} unit="USDC" icon={<Coins />} loading={!o} exact hint={o ? `${o.franchise.paidCount} payouts · ${o.franchise.skippedCount} levels skipped` : undefined} />
         <AdminKpi label="Paused for quality" value={o?.qualityPaused.length ?? null} icon={<ShieldAlert />} tone={o?.qualityPaused.length ? 'danger' : 'neutral'} loading={!o} exact hint={o ? `${o.lineageEdges} lineage links recorded` : undefined} />
       </AdminKpiGrid>
 
