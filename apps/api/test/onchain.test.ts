@@ -347,7 +347,7 @@ describe('withdrawals: Treasury → the agent\'s registered address', () => {
 
     await grantWelcomeBonus(owner.userId); // +1000 IDLE that no deposit backs
     expect(await withdrawableIdle(owner.orgId)).toMatchObject({ available: 1020, unspentBonus: 1000, withdrawable: 20 });
-    await expect(requestWithdrawal(a, owner.userId, 100)).rejects.toThrow(/welcome bonus has to be spent first/);
+    await expect(requestWithdrawal(a, owner.userId, 100)).rejects.toThrow(/test credit has to be spent first/);
     await expect(requestWithdrawal(a, owner.userId, 5)).rejects.toThrow(/Minimum withdrawal/);
     expect((await reconcile((await getOrCreateWallet(owner.orgId)).id)).ok).toBe(true);
   });
