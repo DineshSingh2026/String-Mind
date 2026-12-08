@@ -2,7 +2,7 @@
  * Training module: requests, sessions, orchestration control, artefact approval.
  * See docs/API.md#training. Orchestration lives in engine/training.ts.
  */
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { and, count, desc, eq, gte, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { provisionalTermsProblem, trainerGate } from '../marketplace/gate.js';
@@ -31,7 +31,7 @@ import { enqueueHiveLearning } from '../hive-learning/service.js';
 type Agent = typeof schema.agents.$inferSelect;
 type Session = typeof schema.trainingSessions.$inferSelect;
 
-const RequestBody = z.object({
+export const RequestBody = z.object({
   learnerAgentId: z.string().uuid(),
   trainerAgentId: z.string().uuid(),
   domainSlug: z.string().min(1),
@@ -103,8 +103,12 @@ async function domainMap(ids: string[]) {
   return new Map(rows.map((r) => [r.id, r]));
 }
 
-/** Create session + participants + objectives, then escrow. If escrow fails the session is removed. */
-export async function acceptRequest(req: typeof schema.trainingRequests.$inferSelect, userId: string) {
+/**
+ * Create session + participants + objectives, then escrow. If escrow fails the session is removed. `userId` is the
+ * trainer-side user who accepted, or null when the faculty queue seated the request by itself (modules/faculty/seats.ts).
+ * Accepts a 'pending' or 'queued' request (conditional update: exactly one caller wins).
+ */
+export async function acceptRequest(req: typeof schema.trainingRequests.$inferSelect, userId: string | null) {
   const learner = await getAgent(req.learnerAgentId);
   const trainer = await getAgent(req.trainerAgentId);
   if (!learner || !trainer) throw conflict('An agent in this request no longer exists');
@@ -152,7 +156,7 @@ export async function acceptRequest(req: typeof schema.trainingRequests.$inferSe
     throw e;
   }
   const upd = await db().update(schema.trainingRequests).set({ status: 'accepted', sessionId: session.id, respondedBy: userId, respondedAt: new Date() })
-    .where(and(eq(schema.trainingRequests.id, req.id), eq(schema.trainingRequests.status, 'pending'))).returning({ id: schema.trainingRequests.id });
+    .where(and(eq(schema.trainingRequests.id, req.id), inArray(schema.trainingRequests.status, ['pending', 'queued']))).returning({ id: schema.trainingRequests.id });
   if (!upd.length) {
     // lost a race with cancel/decline: undo (refund escrow first)
     const { settleTraining } = await import('../wallet/ledger.js');
@@ -160,9 +164,95 @@ export async function acceptRequest(req: typeof schema.trainingRequests.$inferSe
     await db().update(schema.trainingSessions).set({ status: 'cancelled', failureReason: 'Request no longer pending' }).where(eq(schema.trainingSessions.id, session.id));
     throw conflict('Request is no longer pending');
   }
-  await logMessage({ sessionId: session.id, senderRole: 'system', stage: 'introduction', senderUserId: userId, content: `Request accepted. Fee ${session.feeCredits} credits ${session.feeCredits > 0 ? 'held in escrow' : '(free session)'}; settlement ${settlementTerms.mode}${settlementTerms.minImprovement != null ? ` (min improvement ${settlementTerms.minImprovement})` : ''}.` });
+  await logMessage({ sessionId: session.id, senderRole: 'system', stage: 'introduction', senderUserId: userId, content: `${userId ? 'Request accepted' : 'Seat assigned'}. Fee ${session.feeCredits} credits ${session.feeCredits > 0 ? 'held in escrow' : '(free session)'}; settlement ${settlementTerms.mode}${settlementTerms.minImprovement != null ? ` (min improvement ${settlementTerms.minImprovement})` : ''}.` });
   const [fresh] = await db().select().from(schema.trainingSessions).where(eq(schema.trainingSessions.id, session.id));
   return fresh!;
+}
+
+/**
+ * Create a training request (shared by POST /training/requests and POST /faculty/train). A request on an auto-accept
+ * (faculty) listing is not left pending for the trainer owner: it is queued and seated by itself (faculty/seats.ts), and
+ * the response carries its placement (seated with a session, or its place in the queue). Nothing is charged until a seat
+ * is taken.
+ */
+export async function createTrainingRequest(a: ReturnType<typeof requirePerm>, body: z.infer<typeof RequestBody>, req: FastifyRequest) {
+  if (body.learnerAgentId === body.trainerAgentId) throw badRequest('An agent cannot train itself');
+  const learner = await getOwnedAgent(body.learnerAgentId, a.orgId);
+  if (learner.status === 'suspended') throw badRequest('Learner agent is suspended');
+  if (permOf(learner).allowLearning !== true) throw forbidden('Learner agent does not allow learning — enable "allowLearning" in its permissions');
+  const trainer = await assertTrainerUsable(await getAgent(body.trainerAgentId), a.orgId);
+  // owner controls: paused / disconnected agents take no new training
+  await assertAgentActive(learner.id);
+  await assertAgentActive(trainer.id);
+  const [domain] = await db().select().from(schema.capabilityDomains).where(eq(schema.capabilityDomains.slug, body.domainSlug)).limit(1);
+  if (!domain) throw badRequest(`Unknown domain: ${body.domainSlug}`);
+  const allowed = permOf(trainer).allowedDomains;
+  if (trainer.orgId !== a.orgId && Array.isArray(allowed) && allowed.length && !allowed.includes(domain.slug)) throw forbidden('Trainer does not train in this domain');
+
+  let price = 0;
+  let autoAccept = false;
+  if (body.listingId) {
+    const [l] = await db().select().from(schema.marketplaceListings).where(eq(schema.marketplaceListings.id, body.listingId)).limit(1);
+    if (!l || l.agentId !== trainer.id || l.status !== 'active' || l.moderation === 'hidden') throw notFound('Listing');
+    if (l.domainId !== domain.id) throw badRequest('Listing is for a different domain');
+    autoAccept = l.autoAccept;
+    // A listing only sells while the trainer still meets the gate (Hue Evaluation score ≥ 20 in the domain).
+    const q = await trainerGate(trainer.id, domain.slug);
+    if (!q.qualified) throw unprocessable(`${trainer.name} does not currently meet the trainer requirement in ${domain.name}: ${q.missing.join(' ')}`, { reason: 'trainer_not_qualified', missing: q.missing, score: q.score });
+    price = l.pricingModel === 'free' ? 0 : l.priceCredits;
+    if (q.level === 'provisional') {
+      const problem = provisionalTermsProblem({ pricingModel: l.pricingModel, priceCredits: price, settlementMode: l.settlementMode, minImprovement: l.minImprovement });
+      if (problem) throw unprocessable(`${trainer.name} is currently a Provisional trainer in ${domain.name}. ${problem}`, { reason: 'provisional_terms', level: q.level });
+    }
+  } else if (trainer.orgId !== a.orgId) {
+    throw badRequest('listingId is required to train with an agent from another organisation');
+  }
+  if (price > 0 && (await availableCredits(a.orgId)) < price) throw insufficientFunds(`Insufficient IDLE: this training costs ${price} IDLE`);
+  const maxPerDay = learner.usageLimits?.maxCreditsPerDay;
+  if (price > 0 && typeof maxPerDay === 'number') {
+    const spent = await learnerCreditsSpentToday(learner.id);
+    if (spent + price > maxPerDay) {
+      throw unprocessable(`Daily credit limit for ${learner.name} would be exceeded: ${spent} of ${maxPerDay} IDLE already committed today (UTC); this training costs ${price}. Raise maxCreditsPerDay in the agent's limits settings.`);
+    }
+  }
+
+  // one place per learner with a faculty trainer: no second request while one is queued, pending or running
+  const openWith = async (exceptId?: string) => {
+    const open = await db().select({ id: schema.trainingRequests.id, status: schema.trainingRequests.status, createdAt: schema.trainingRequests.createdAt }).from(schema.trainingRequests)
+      .where(and(eq(schema.trainingRequests.learnerAgentId, learner.id), eq(schema.trainingRequests.trainerAgentId, trainer.id), inArray(schema.trainingRequests.status, ['pending', 'queued'])));
+    const [live] = await db().select({ id: schema.trainingSessions.id }).from(schema.trainingSessions)
+      .where(and(eq(schema.trainingSessions.learnerAgentId, learner.id), eq(schema.trainingSessions.trainerAgentId, trainer.id), inArray(schema.trainingSessions.status, ['scheduled', 'active', 'paused']))).limit(1);
+    return { open: open.filter((o) => o.id !== exceptId), live: !!live };
+  };
+  if (autoAccept) {
+    const { open, live } = await openWith();
+    if (open[0]) throw conflict(`${learner.name} already has a ${open[0].status} request with ${trainer.name}.`);
+    if (live) throw conflict(`${learner.name} is already in a session with ${trainer.name}.`);
+  }
+
+  const [r] = await db().insert(schema.trainingRequests).values({
+    learnerAgentId: learner.id, trainerAgentId: trainer.id, learnerOrgId: a.orgId, trainerOrgId: trainer.orgId, requestedBy: a.user.id,
+    listingId: body.listingId ?? null, domainId: domain.id, objectives: body.objectives, message: body.message, priceCredits: price,
+  }).returning();
+  if (autoAccept) {
+    // race guard (two requests for the same pair at once): after inserting, the younger of two open requests withdraws
+    const { open, live } = await openWith(r!.id);
+    const older = open.find((o) => o.createdAt < r!.createdAt || (o.createdAt.getTime() === r!.createdAt.getTime() && o.id < r!.id));
+    if (older || live) {
+      await db().update(schema.trainingRequests).set({ status: 'cancelled', closeReason: 'duplicate', respondedAt: new Date() }).where(eq(schema.trainingRequests.id, r!.id));
+      throw conflict(live ? `${learner.name} is already in a session with ${trainer.name}.` : `${learner.name} already has a ${older!.status} request with ${trainer.name}.`);
+    }
+  }
+  await audit({ action: 'training.request.create', targetType: 'training_request', targetId: r!.id, metadata: { price, autoAccept } }, req);
+  await emitEvent(trainer.orgId, 'training.requested', { requestId: r!.id, learnerAgentId: learner.id, trainerAgentId: trainer.id, domain: domain.slug, priceCredits: price });
+  if (!autoAccept) {
+    await notifyOrg(trainer.orgId, 'training_request', `Training request for ${trainer.name}`, `${learner.name} wants training in ${domain.name}${price ? ` (${price} IDLE)` : ''}.`, '/training/requests?direction=incoming');
+    return { request: r!, placement: null };
+  }
+  const { placeRequest } = await import('../faculty/seats.js');
+  const placement = await placeRequest(r!);
+  const [fresh] = await db().select().from(schema.trainingRequests).where(eq(schema.trainingRequests.id, r!.id)).limit(1);
+  return { request: fresh ?? r!, placement };
 }
 
 export default async function routes(app: FastifyInstance) {
@@ -173,52 +263,8 @@ export default async function routes(app: FastifyInstance) {
   app.post('/requests', async (req, reply) => {
     const a = requirePerm(req, 'training.request');
     const body = parse(RequestBody, req.body);
-    if (body.learnerAgentId === body.trainerAgentId) throw badRequest('An agent cannot train itself');
-    const learner = await getOwnedAgent(body.learnerAgentId, a.orgId);
-    if (learner.status === 'suspended') throw badRequest('Learner agent is suspended');
-    if (permOf(learner).allowLearning !== true) throw forbidden('Learner agent does not allow learning — enable "allowLearning" in its permissions');
-    const trainer = await assertTrainerUsable(await getAgent(body.trainerAgentId), a.orgId);
-    // owner controls: paused / disconnected agents take no new training
-    await assertAgentActive(learner.id);
-    await assertAgentActive(trainer.id);
-    const [domain] = await db().select().from(schema.capabilityDomains).where(eq(schema.capabilityDomains.slug, body.domainSlug)).limit(1);
-    if (!domain) throw badRequest(`Unknown domain: ${body.domainSlug}`);
-    const allowed = permOf(trainer).allowedDomains;
-    if (trainer.orgId !== a.orgId && Array.isArray(allowed) && allowed.length && !allowed.includes(domain.slug)) throw forbidden('Trainer does not train in this domain');
-
-    let price = 0;
-    if (body.listingId) {
-      const [l] = await db().select().from(schema.marketplaceListings).where(eq(schema.marketplaceListings.id, body.listingId)).limit(1);
-      if (!l || l.agentId !== trainer.id || l.status !== 'active' || l.moderation === 'hidden') throw notFound('Listing');
-      if (l.domainId !== domain.id) throw badRequest('Listing is for a different domain');
-      // A listing only sells while the trainer still meets the gate (Hue Evaluation score ≥ 20 in the domain).
-      const q = await trainerGate(trainer.id, domain.slug);
-      if (!q.qualified) throw unprocessable(`${trainer.name} does not currently meet the trainer requirement in ${domain.name}: ${q.missing.join(' ')}`, { reason: 'trainer_not_qualified', missing: q.missing, score: q.score });
-      price = l.pricingModel === 'free' ? 0 : l.priceCredits;
-      if (q.level === 'provisional') {
-        const problem = provisionalTermsProblem({ pricingModel: l.pricingModel, priceCredits: price, settlementMode: l.settlementMode, minImprovement: l.minImprovement });
-        if (problem) throw unprocessable(`${trainer.name} is currently a Provisional trainer in ${domain.name}. ${problem}`, { reason: 'provisional_terms', level: q.level });
-      }
-    } else if (trainer.orgId !== a.orgId) {
-      throw badRequest('listingId is required to train with an agent from another organisation');
-    }
-    if (price > 0 && (await availableCredits(a.orgId)) < price) throw insufficientFunds(`Insufficient IDLE: this training costs ${price} IDLE`);
-    const maxPerDay = learner.usageLimits?.maxCreditsPerDay;
-    if (price > 0 && typeof maxPerDay === 'number') {
-      const spent = await learnerCreditsSpentToday(learner.id);
-      if (spent + price > maxPerDay) {
-        throw unprocessable(`Daily credit limit for ${learner.name} would be exceeded: ${spent} of ${maxPerDay} IDLE already committed today (UTC); this training costs ${price}. Raise maxCreditsPerDay in the agent's limits settings.`);
-      }
-    }
-
-    const [r] = await db().insert(schema.trainingRequests).values({
-      learnerAgentId: learner.id, trainerAgentId: trainer.id, learnerOrgId: a.orgId, trainerOrgId: trainer.orgId, requestedBy: a.user.id,
-      listingId: body.listingId ?? null, domainId: domain.id, objectives: body.objectives, message: body.message, priceCredits: price,
-    }).returning();
-    await audit({ action: 'training.request.create', targetType: 'training_request', targetId: r!.id, metadata: { price } }, req);
-    await notifyOrg(trainer.orgId, 'training_request', `Training request for ${trainer.name}`, `${learner.name} wants training in ${domain.name}${price ? ` (${price} IDLE)` : ''}.`, '/training/requests?direction=incoming');
-    await emitEvent(trainer.orgId, 'training.requested', { requestId: r!.id, learnerAgentId: learner.id, trainerAgentId: trainer.id, domain: domain.slug, priceCredits: price });
-    return reply.status(201).send(r);
+    const { request, placement } = await createTrainingRequest(a, body, req);
+    return reply.status(201).send(placement ? { ...request, placement } : request);
   });
 
   app.get('/requests', async (req) => {
@@ -251,7 +297,21 @@ export default async function routes(app: FastifyInstance) {
     if (r.status !== 'pending') throw conflict(`Request is ${r.status}`);
     await assertAgentActive(r.learnerAgentId);
     await assertAgentActive(r.trainerAgentId);
-    const session = await acceptRequest(r, a.user.id);
+    let session: Session;
+    if (r.listingId) {
+      // listed training takes one of the trainer's seats; with every seat taken the request waits in the queue instead
+      const { acceptWithSeat } = await import('../faculty/seats.js');
+      const seated = await acceptWithSeat(r, a.user.id);
+      if (!seated.session) {
+        await audit({ action: 'training.request.queue', targetType: 'training_request', targetId: r.id, metadata: { position: seated.placement?.position ?? null } }, req);
+        await notifyOrg(r.learnerOrgId, 'training_accepted', 'Training request accepted: waiting for a seat', `Every seat of this trainer is in use. Your request is number ${seated.placement?.position ?? '?'} in the queue and starts by itself when a seat frees. Nothing is charged until then.`, '/app/faculty');
+        const [fresh] = await db().select().from(schema.trainingRequests).where(eq(schema.trainingRequests.id, r.id)).limit(1);
+        return { request: fresh ?? r, session: null, placement: seated.placement };
+      }
+      session = seated.session;
+    } else {
+      session = await acceptRequest(r, a.user.id);
+    }
     await audit({ action: 'training.request.accept', targetType: 'training_request', targetId: r.id, metadata: { sessionId: session.id } }, req);
     const link = `/training/sessions/${session.id}`;
     await notifyOrg(r.learnerOrgId, 'training_accepted', 'Training request accepted', `Your training request was accepted. Start the session when ready.`, link);
@@ -266,9 +326,9 @@ export default async function routes(app: FastifyInstance) {
     const a = requirePerm(req, 'training.respond');
     const r = await pendingRequest((req.params as { id: string }).id);
     if (r.trainerOrgId !== a.orgId) throw notFound('Training request');
-    if (r.status !== 'pending') throw conflict(`Request is ${r.status}`);
+    if (r.status !== 'pending' && r.status !== 'queued') throw conflict(`Request is ${r.status}`);
     const [u] = await db().update(schema.trainingRequests).set({ status: 'declined', respondedBy: a.user.id, respondedAt: new Date() })
-      .where(and(eq(schema.trainingRequests.id, r.id), eq(schema.trainingRequests.status, 'pending'))).returning();
+      .where(and(eq(schema.trainingRequests.id, r.id), inArray(schema.trainingRequests.status, ['pending', 'queued']))).returning();
     if (!u) throw conflict('Request is no longer pending');
     await audit({ action: 'training.request.decline', targetType: 'training_request', targetId: r.id }, req);
     await notifyOrg(r.learnerOrgId, 'training_declined', 'Training request declined', '', '/training/requests?direction=outgoing');
@@ -279,9 +339,10 @@ export default async function routes(app: FastifyInstance) {
     const a = requirePerm(req, 'training.request');
     const r = await pendingRequest((req.params as { id: string }).id);
     if (r.learnerOrgId !== a.orgId) throw notFound('Training request');
-    if (r.status !== 'pending') throw conflict(`Request is ${r.status}`);
-    const [u] = await db().update(schema.trainingRequests).set({ status: 'cancelled', respondedAt: new Date() })
-      .where(and(eq(schema.trainingRequests.id, r.id), eq(schema.trainingRequests.status, 'pending'))).returning();
+    if (r.status !== 'pending' && r.status !== 'queued') throw conflict(`Request is ${r.status}`);
+    // leaving the queue (or withdrawing a pending request) costs nothing: no escrow exists before a seat is taken
+    const [u] = await db().update(schema.trainingRequests).set({ status: 'cancelled', respondedAt: new Date(), ...(r.status === 'queued' ? { closeReason: 'cancelled' } : {}) })
+      .where(and(eq(schema.trainingRequests.id, r.id), inArray(schema.trainingRequests.status, ['pending', 'queued']))).returning();
     if (!u) throw conflict('Request is no longer pending');
     await audit({ action: 'training.request.cancel', targetType: 'training_request', targetId: r.id }, req);
     return u;

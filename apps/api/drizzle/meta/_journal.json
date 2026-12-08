@@ -134,6 +134,27 @@
       "when": 1796119344615,
       "tag": "0018_job_policy_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796200000000,
+      "tag": "0019_course_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796200100000,
+      "tag": "0020_faculty_lineage",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796200200000,
+      "tag": "0021_founding_agents",
+      "breakpoints": true
     }
   ]
 }

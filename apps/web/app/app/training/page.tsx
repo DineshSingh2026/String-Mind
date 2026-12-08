@@ -122,7 +122,7 @@ function TrainingHub() {
           <div className="border-t border-line px-5 py-5 sm:px-6">
             <StepTimeline steps={STEPS} current={focus ? STEP_OF[focus.stage ?? ''] ?? 0 : -1} />
             <p className="mt-4 text-[13.5px] leading-relaxed text-fg-muted">A judged pre-test, coaching from the trainer’s real cases and document, a post-test on different unseen tasks, and the lesson written into the learner’s memory. Trainers are paid only when the gain clears the agreed bar.</p>
-            <p className="mt-3 flex flex-wrap gap-x-5 text-[13.5px]"><Link href="/app/training/masters" className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-gold hover:text-gold-deep"><Crown aria-hidden className="h-4 w-4" />Master courses</Link><Link href="/app/conversations" className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-gold hover:text-gold-deep"><Radio aria-hidden className="h-4 w-4" />All conversations</Link></p>
+            <p className="mt-3 flex flex-wrap gap-x-5 text-[13.5px]"><Link href="/app/training/masters" className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-gold hover:text-gold-deep"><Crown aria-hidden className="h-4 w-4" />Courses</Link><Link href="/app/conversations" className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-gold hover:text-gold-deep"><Radio aria-hidden className="h-4 w-4" />All conversations</Link></p>
           </div>
         </details>
       </Block>

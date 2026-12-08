@@ -18,6 +18,14 @@ export const OnchainSettings = z.object({
   autoWithdrawalMaxIdle: z.number().int().min(0).default(0),
   /** A deposit is valued at the price least favourable to the depositor; the floor is at most this fraction below the trailing 1 h median. */
   depositPriceMaxDropPct: z.number().min(0).max(1).default(0.05),
+  /**
+   * Course payments: refund a stablecoin course fee on-chain without an admin click (exact amount and asset, back to the
+   * wallet that paid). Off → every refund waits in the admin refund queue. A refund is always bounded by what that one
+   * payment brought in.
+   */
+  autoCourseRefundsEnabled: z.boolean().default(true),
+  /** Refunds below this many base units (6 decimals: 100000 = 0.10 USDC/USDT) wait for an admin: dust sent with a checkout reference must not drain the Treasury's gas. */
+  minAutoCourseRefundUnits: z.number().int().min(0).default(100_000),
 });
 export type OnchainSettingsT = z.infer<typeof OnchainSettings>;
 const KEY = 'onchain';

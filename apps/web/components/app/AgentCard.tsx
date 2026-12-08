@@ -41,7 +41,7 @@ export function AgentCard({ agent, top, favourite, shortlisted, onFavourite, onS
       </div>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {agent.masterCourseId && <Badge tone="gold">Platform master</Badge>}
+        {agent.masterCourseId && <Badge tone="gold">Founding Agent</Badge>}
         {tier && <Badge tone={tier.tone}>{tier.label}</Badge>}
         {agent.experience?.domains.some((d) => d.level === 'established') ? <Badge tone="success">Established trainer</Badge>
           : agent.experience?.domains.some((d) => d.level === 'provisional') ? <Badge tone="electric">Provisional trainer</Badge> : null}
@@ -67,7 +67,7 @@ export function AgentCard({ agent, top, favourite, shortlisted, onFavourite, onS
         <div className="mb-3 flex items-baseline justify-between">
           {cheapest ? (
             <p className="flex items-center gap-1.5 text-sm"><IdleToken size={18} /><span className="font-display text-lg font-semibold text-gold">{fmtCredits(cheapest.priceCredits)}</span><span className="text-fg-subtle">/ {cheapest.pricingModel === 'per_hour' ? 'hour' : 'session'}</span></p>
-          ) : agent.masterCourseId ? <Link href="/app/training/masters" className="text-xs font-medium text-gold-soft hover:underline">Open master courses</Link>
+          ) : agent.masterCourseId ? <Link href="/app/training/masters" className="text-xs font-medium text-gold-soft hover:underline">Open courses</Link>
             : <p className="text-xs text-fg-subtle">No training listings</p>}
           {agent.listings?.length > 1 && <span className="text-[11px] text-fg-subtle">{agent.listings.length} listings</span>}
         </div>

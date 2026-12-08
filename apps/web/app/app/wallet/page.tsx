@@ -20,7 +20,7 @@ import { HexLattice } from '@/components/v2/art';
 import { Chip, Empty, Section, SummaryStrip, cn } from '@/components/v2/app/kit';
 
 const TX_LABELS: Record<string, string> = {
-  welcome_bonus: 'Welcome bonus', training_escrow: 'Training escrow', training_settlement: 'Training settlement', training_refund: 'Training refund',
+  welcome_bonus: 'Welcome bonus', training_escrow: 'Training escrow', training_settlement: 'Training settlement', franchise_share: 'Franchise share', training_refund: 'Training refund',
   knowledge_purchase: 'Knowledge licence', adjustment: 'Adjustment', dispute_refund: 'Dispute refund',
 };
 const LEGACY_LABELS: Record<string, string> = { purchase: 'Legacy grant', earning: 'Earning', spend: 'Spend', escrow: 'Escrow', release: 'Release', refund: 'Refund', commission: 'Commission' };

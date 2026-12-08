@@ -1,5 +1,5 @@
 'use client';
-/** One master course: live stage progress (polls every 5s while running), results, lessons, downloads. */
+/** One course: live stage progress (polls every 5s while running), results, lessons, downloads. */
 import Link from 'next/link';
 import { useState } from 'react';
 import { Award, Ban, Bot, ExternalLink, FileText, SearchX } from 'lucide-react';
@@ -11,11 +11,18 @@ import { Block, Eyebrow, LiveChip, PageStagger, PanelHead, Stage, StageButton, S
 import { COURSE_STEPS, fmtDate, fmtWhen, isActive, statusMeta, statusNarrative, stepIndex } from './model';
 import { DownloadButtons } from './Downloads';
 import { BodyPortal } from './BodyPortal';
-import { PAYMENT_META, REFUND_RULE } from './fees';
-import { fmtIdle } from '@/lib/tokens';
+import { PAYMENT_META, REFUND_RULE, paidLabel } from './fees';
+import { StablecoinRefundNote } from './Checkout';
 import { HeldOutPanel, LessonsPanel, ScoreBoard, TaughtChecks, preWithheld } from './results';
 import { WaitingHelp } from './WaitingHelp';
-import type { CourseView } from './types';
+import { ProcessFlow, currentTurn } from './ProcessFlow';
+import { Conversation } from './Conversation';
+import { TrainingPanel } from './TrainingPanel';
+import { MilestonePopup } from './MilestonePopup';
+import { SelfImproveNext } from './SelfImproveNext';
+import { AgentOnlineCard } from './AgentLink';
+import { JoinFacultyCard } from '@/components/faculty/JoinFacultyCard';
+import type { CourseTimeline, CourseView } from './types';
 
 /** Label for the end time of a course that is no longer running. */
 const END_LABEL: Partial<Record<CourseView['status'], string>> = { completed: 'Finished', cancelled: 'Cancelled on', expired: 'Expired on', incomplete: 'Ended' };
@@ -25,7 +32,7 @@ const END_LABEL: Partial<Record<CourseView['status'], string>> = { completed: 'F
  * pre-test stage that is certainly over; during it, `progress.preDelivered` says which side we are on when the API sends it.
  */
 function cancelRefundLine(c: CourseView) {
-  const paid = `You paid ${fmtIdle(c.fee)}.`;
+  const paid = `You paid ${paidLabel(c)}.`;
   const delivered = c.status !== 'pre' || c.progress?.preDelivered === true || (c.progress?.practiceSubmissions ?? 0) > 0;
   if (delivered) return `${paid} Cancelling now will not refund it: the pre-test has already reached your agent.`;
   if (c.progress?.preDelivered === false) return `${paid} Cancelling now refunds it: the pre-test has not been delivered to your agent yet.`;
@@ -43,13 +50,13 @@ export function CourseSkeleton() {
 
 export function CourseDetail({ courseId }: { courseId: string }) {
   const q = useApi<CourseView>(`/master-courses/${encodeURIComponent(courseId)}`, {
-    refreshInterval: (d?: CourseView) => (d && isActive(d.status) ? 5000 : 0),
+    refreshInterval: (d?: CourseView) => (d && isActive(d.status) ? 3000 : 0),
   });
   if (!q.data) {
     if (!q.error) return <CourseSkeleton />;
     if (q.error.status === 404) {
       return <TeaserState icon={<SearchX />} title="Course not found" lede="It may belong to another organisation, or the link is wrong."
-        actions={<Button variant="primary" href="/app/training/masters">Back to master courses</Button>} />;
+        actions={<Button variant="primary" href="/app/training/masters">Back to courses</Button>} />;
     }
     return <ErrorState error={q.error} what="This course" onRetry={() => void q.mutate()} />;
   }
@@ -59,17 +66,25 @@ export function CourseDetail({ courseId }: { courseId: string }) {
 function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown; refresh: () => void }) {
   const { can } = useSession();
   const [cancelling, setCancelling] = useState(false);
+  const [improveClick, setImproveClick] = useState(0);
   const active = isActive(course.status);
+  const tl = useApi<CourseTimeline>(`/master-courses/${encodeURIComponent(course.id)}/timeline`, {
+    // live while the course runs, and while a self-improvement cycle is running after it
+    refreshInterval: (d?: CourseTimeline) => (active ? 3000 : d?.selfImprove.cycle && !['promoted', 'rejected', 'discarded', 'failed', 'cancelled', 'stale'].includes(d.selfImprove.cycle.status) ? 8000 : 0),
+  });
+  const timeline = tl.data;
+  const turn = currentTurn(timeline, course.status);
   const meta = statusMeta(course.status);
-  const refunded = course.paymentStatus === 'refunded';
+  // 'refunding' = paid in USDC/USDT and the refund is on its way on-chain: the enrolment already has no results
+  const refunded = course.paymentStatus === 'refunded' || course.paymentStatus === 'refunding';
   const narrative = statusNarrative(course);
   // a refunded enrolment has no report, so the narrative must not point to one
   const now = refunded && !active ? { ...narrative, body: course.endReason ?? 'This course has ended and its training fee was refunded.' } : narrative;
   const heldOutNote = preWithheld(course) ? 'Scores are shown when the course finishes.' : refunded ? 'Not shown for a refunded enrolment.' : undefined;
   const cert = course.certificate;
   const pay = course.paymentStatus ? PAYMENT_META[course.paymentStatus] : null;
-  const payText = !pay ? null : course.paymentStatus === 'paid' || course.paymentStatus === 'refunded'
-    ? `${fmtIdle(course.fee)} · ${pay.label}` : pay.label;
+  const payText = !pay ? null : ['paid', 'refunded', 'refunding', 'refund_pending'].includes(course.paymentStatus ?? '')
+    ? `${paidLabel(course)} · ${pay.label}` : pay.label;
   const facts: [string, string][] = [
     ['Agent', course.agent.name],
     ['Test brief (before and after)', course.testBrief?.title ?? '—'],
@@ -80,11 +95,14 @@ function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown
 
   return (
     <PageStagger className="space-y-6">
+      <ProcessFlow course={course} timeline={timeline} online={timeline?.agent.online ?? null} />
+      <MilestonePopup course={course} timeline={timeline} onImprove={() => setImproveClick(Date.now())} />
+
       <Block>
-        <Stage back={{ href: '/app/training/masters', label: 'Master courses' }} compact
+        <Stage back={{ href: '/app/training/masters', label: 'Agent University' }} compact
           eyebrow={<>
-            {active ? <LiveChip>{meta.label} · updates every 5s</LiveChip> : <StatusChip tone={meta.tone} dot>{meta.label}</StatusChip>}
-            {refunded && <StatusChip tone={PAYMENT_META.refunded.tone}>{PAYMENT_META.refunded.label}</StatusChip>}
+            {active ? <LiveChip>{meta.label} · live</LiveChip> : <StatusChip tone={meta.tone} dot>{meta.label}</StatusChip>}
+            {refunded && <StatusChip tone={PAYMENT_META[course.paymentStatus === 'refunding' ? 'refunding' : 'refunded'].tone}>{PAYMENT_META[course.paymentStatus === 'refunding' ? 'refunding' : 'refunded'].label}</StatusChip>}
             <Eyebrow className="!text-gold">{course.master.name}</Eyebrow>
           </>}
           title={<span className="break-words">{now.title}</span>}
@@ -94,10 +112,15 @@ function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown
             {active && can('agents.update') && <StageButton variant="ghost" icon={<Ban />} onClick={() => { refresh(); setCancelling(true); }}>Cancel course</StageButton>}
           </>}
           aside={
-            <div className="h-full rounded-2xl border border-white/[0.07] bg-ink-950/45 p-5 backdrop-blur-sm">
-              <Eyebrow className="mb-4 block">Course progress</Eyebrow>
-              {/* phones: step names only, so the scores are not pushed far down */}
-              <StepTimeline steps={COURSE_STEPS} current={stepIndex(course.status)} className="max-sm:space-y-2 max-sm:[&_.leading-snug]:hidden" />
+            <div className="h-full space-y-4 rounded-2xl border border-white/[0.07] bg-ink-950/45 p-5 backdrop-blur-sm">
+              <Eyebrow className="block">Student agent</Eyebrow>
+              {timeline ? (
+                <AgentOnlineCard name={course.agent.name} online={timeline.agent.online} lastSeenAt={timeline.agent.lastSeenAt}
+                  wakePrompt={active ? timeline.agent.wakePrompt : null} compact={!active}
+                  waitingFor={active && turn && !turn.answer ? 'Its next question is waiting for it.' : null} />
+              ) : <Skeleton className="h-24 w-full rounded-2xl" />}
+              <Eyebrow className="block pt-1">Course steps</Eyebrow>
+              <StepTimeline steps={COURSE_STEPS} current={stepIndex(course.status)} className="max-sm:space-y-2 [&_.leading-snug]:hidden" />
             </div>
           }>
           <dl className="mt-6 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
@@ -113,24 +136,24 @@ function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown
 
       {!!stale && <ErrorState inline error={stale} what="this course" onRetry={refresh} />}
 
-      {course.paymentStatus === 'refunded' && (
+      {refunded && (
         <Block>
-          <Alert tone="info" title={`Training fee refunded: ${fmtIdle(course.fee)}`}>
-            Returned to your wallet{course.refund?.at ? ` on ${fmtDate(course.refund.at)}` : ''}.{course.refund?.reason ? ` Reason: ${course.refund.reason}` : ''} A refunded enrolment has no report or certificate.
-          </Alert>
+          {course.stablecoin ? <StablecoinRefundNote course={course} /> : (
+            <Alert tone="info" title={`Training fee refunded: ${paidLabel(course)}`}>
+              Returned to your wallet{course.refund?.at ? ` on ${fmtDate(course.refund.at)}` : ''}.{course.refund?.reason ? ` Reason: ${course.refund.reason}` : ''} A refunded enrolment has no report or certificate.
+            </Alert>
+          )}
         </Block>
       )}
 
       {active && <Block><WaitingHelp course={course} /></Block>}
 
-      <Block><ScoreBoard course={course} /></Block>
-
       <Block className="grid gap-6 xl:grid-cols-12">
-        <div className="min-w-0 space-y-6 xl:col-span-8">
-          <TaughtChecks rows={course.taughtChecks ?? []} active={active} withheld={preWithheld(course)} refunded={refunded} />
-          <LessonsPanel course={{ ...course, taughtChecks: course.taughtChecks ?? [] }} />
+        <div className="min-w-0 xl:col-span-7">
+          <Conversation timeline={timeline} active={active} />
         </div>
-        <aside className="order-first min-w-0 space-y-6 xl:order-none xl:col-span-4">
+        <aside className="min-w-0 space-y-6 xl:col-span-5">
+          <TrainingPanel course={course} timeline={timeline} />
           <Surface tone="gold" className="overflow-hidden">
             <PanelHead icon={cert ? <Award /> : <FileText />} tone="gold" title="Report and certificate" sub={cert ? `Certificate issued ${fmtDate(cert.issuedAt)}` : 'Downloads'} />
             <div className="space-y-4 p-5">
@@ -144,19 +167,31 @@ function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown
                   </Link>
                 </div>
               )}
-              {course.paymentStatus === 'refunded'
+              {refunded
                 ? <p className="text-sm text-fg-muted">The fee was refunded, so this enrolment has no report or certificate download.</p>
                 : !active
                 ? <DownloadButtons courseId={course.id} pdfAvailable={course.pdfAvailable} kinds={cert && !cert.revoked ? ['certificate', 'report'] : ['report']} />
                 : <p className="text-sm text-fg-muted">The results report and certificate become available when the course ends.</p>}
               {cert?.revoked && <p className="text-xs text-fg-subtle">This certificate was revoked, so it can no longer be downloaded.</p>}
-              {!active && !cert && course.paymentStatus !== 'refunded' && <p className="text-xs text-fg-subtle">No certificate was issued for this course. The report records what was measured.</p>}
-              {!active && course.status !== 'completed' && <Button variant="outline" href="/app/training/masters" className="w-full">Back to the catalog</Button>}
+              {!active && !cert && !refunded && <p className="text-xs text-fg-subtle">No certificate was issued for this course. The report records what was measured.</p>}
+              {!active && course.status !== 'completed' && <Button variant="outline" href="/app/training/masters" className="w-full">Back to the courses</Button>}
             </div>
           </Surface>
-          <div className="hidden xl:block"><HeldOutPanel heldOut={course.heldOut ?? { pre: null, post: null }} hiddenNote={heldOutNote} /></div>
+          {course.status === 'completed' && cert && !cert.revoked && !refunded && <JoinFacultyCard courseId={course.id} agentName={course.agent.name} />}
+          <SelfImproveNext timeline={timeline} agentId={course.agent.id} autoStart={improveClick} onStarted={() => void tl.mutate()} />
         </aside>
-        <div className="xl:hidden"><HeldOutPanel heldOut={course.heldOut ?? { pre: null, post: null }} hiddenNote={heldOutNote} /></div>
+      </Block>
+
+      <Block><ScoreBoard course={course} /></Block>
+
+      <Block className="grid gap-6 xl:grid-cols-12">
+        <div className="min-w-0 space-y-6 xl:col-span-8">
+          <TaughtChecks rows={course.taughtChecks ?? []} active={active} withheld={preWithheld(course)} refunded={refunded} />
+          <LessonsPanel course={{ ...course, taughtChecks: course.taughtChecks ?? [] }} />
+        </div>
+        <aside className="min-w-0 xl:col-span-4">
+          <HeldOutPanel heldOut={course.heldOut ?? { pre: null, post: null }} hiddenNote={heldOutNote} />
+        </aside>
       </Block>
 
       <BodyPortal><ConfirmModal open={cancelling} onClose={() => setCancelling(false)} title="Cancel this course?" confirmLabel="Cancel course" successMessage="Course cancelled"

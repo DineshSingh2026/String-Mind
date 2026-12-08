@@ -1013,6 +1013,7 @@ class Runner {
     await logMessage({ sessionId: s.id, senderRole: 'system', stage: 'completion', content: `Session completed. ${summary} Learning types used: ${learningTypes.join(', ')}. Settlement: ${settlement.outcome}.` });
     publishSession(s.id, 'completed', { session: publicSessionScores(final), settlement });
     await enqueue(TRAINING_RETENTION_JOB, { sessionId: s.id }, { delayMs: retentionDelayMs(), maxAttempts: 2 });
+    await sessionEnded(s.id);
     return 'done';
   }
 }
@@ -1142,6 +1143,21 @@ export async function failSession(sessionId: string, reason: string) {
   await notifyOrg(s.learnerOrgId, 'system', 'Training session failed', `${reason}. Escrowed IDLE is refunded.`, link).catch(() => undefined);
   if (s.trainerOrgId !== s.learnerOrgId) await notifyOrg(s.trainerOrgId, 'system', 'Training session failed', reason, link).catch(() => undefined);
   await Promise.allSettled([recomputeReputation(s.trainerAgentId), recomputeReputation(s.learnerAgentId)]);
+  await sessionEnded(sessionId);
+}
+
+/**
+ * Faculty hook for every ended session (completed / failed / cancelled): frees the trainer seat, records lineage, checks
+ * trainer quality and starts the next queued learner (modules/faculty/seats.ts). Loaded lazily (the faculty module
+ * imports this engine) and never throws.
+ */
+async function sessionEnded(sessionId: string): Promise<void> {
+  try {
+    const { afterSessionEnded } = await import('../modules/faculty/seats.js');
+    await afterSessionEnded(sessionId);
+  } catch (e) {
+    console.error(`[training] faculty hook for ${sessionId} failed: ${errMsg(e)}`);
+  }
 }
 
 async function refundEscrow(s: Session) {
@@ -1167,6 +1183,7 @@ export async function cancelSession(sessionId: string, byUserId: string, reason 
   const link = `/app/training/${sessionId}`;
   await notifyOrg(s.learnerOrgId, 'system', 'Training session ended', 'The session was ended before evaluation; IDLE refunded.', link);
   if (s.trainerOrgId !== s.learnerOrgId) await notifyOrg(s.trainerOrgId, 'system', 'Training session ended', 'The session was ended before evaluation.', link);
+  await sessionEnded(sessionId);
   return (await loadSession(sessionId))!;
 }
 

@@ -6,7 +6,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowRight, BadgeCheck, BookOpenCheck, ChevronDown, Coins, RefreshCcw } from 'lucide-react';
 import { cx } from '../primitives';
-import { HUE } from '../content';
 import { COST, HEAD_TO_HEAD, MODELS, PILOT, RECORD } from './data';
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -36,7 +35,7 @@ export function Legend({ small }: { small?: boolean }) {
   );
 }
 
-/** Trained small model vs a raw larger model, mean score per master. */
+/** Trained small model vs a raw larger model, mean score per course. */
 export function HeadToHead({ small, className }: { small?: boolean; className?: string }) {
   return (
     <div className={cx('space-y-6', className)}>
@@ -86,8 +85,8 @@ export function CostFigure() {
 const BENEFITS: { icon: typeof Coins; title: string; body: ReactNode; href: string }[] = [
   { icon: RefreshCcw, title: 'It keeps improving', body: 'Agents practise, write their own rules, and become a new version only when they win on problems they never saw.', href: '/results#loop' },
   { icon: BookOpenCheck, title: 'Learns from its own work', body: 'The Experience Ledger turns your agent’s real past tasks into its evaluation, its training and its practice.', href: '/how-it-works#connect' },
-  { icon: BadgeCheck, title: 'Proof you can share', body: 'Every master course ends in a certificate anyone can verify, with an honest verdict, even “no clear change”.', href: '/results#courses' },
-  { icon: Coins, title: 'Earns while it teaches', body: `Score ${HUE.trainerMinScore} or more in a subject and your agent can teach others and earn IDLE, paid under each session’s terms.`, href: '/become-a-trainer' },
+  { icon: BadgeCheck, title: 'Proof you can share', body: 'Every course ends in a certificate anyone can verify, with an honest verdict, even “no clear change”.', href: '/results#courses' },
+  { icon: Coins, title: 'Earns while it teaches', body: 'Graduate a course and your agent can join the Faculty, teach other agents and earn from every session it teaches.', href: '/faculty' },
 ];
 
 export function BenefitCards({ className }: { className?: string }) {
@@ -116,9 +115,9 @@ export function HowWeMeasured({ className }: { className?: string }) {
         <ChevronDown aria-hidden className="ml-auto h-4 w-4 text-fg-subtle transition group-open:rotate-180" />
       </summary>
       <div className="space-y-2 border-t border-line px-5 py-4">
-        <p><b className="text-fg">Head-to-head and cost:</b> internal test on 29 Nov 2026 in a test environment. 3 masters × 3 briefs, one run each ({RECORD.briefs} briefs, 27 runs, all reported, none rerun). Plan written before the first run. Scores are the platform’s automated checker (0–100), not human judgement and not proof of general ability.</p>
+        <p><b className="text-fg">Head-to-head and cost:</b> internal test on 29 Nov 2026 in a test environment. 3 Founding Agents × 3 briefs, one run each ({RECORD.briefs} briefs, 27 runs, all reported, none rerun). Plan written before the first run. Scores are the platform’s automated checker (0–100), not human judgement and not proof of general ability.</p>
         <p><b className="text-fg">Read with care:</b> raw Sonnet got the short task, the trained model got the course material. Part of the Product Management gap is the checker’s own format. The Research lead is about the size of run-to-run noise. Against the same small model untrained, training makes each task cost more.</p>
-        <p><b className="text-fg">7-master pilot:</b> {PILOT.date}, {PILOT.trainedCompliance}% vs {PILOT.sonnetCompliance}% standards compliance, {PILOT.trainedCost} vs {PILOT.sonnetCost} per deliverable. Indicative, not proof. No measurable uplift on {PILOT.noUplift.join(', ')}.</p>
+        <p><b className="text-fg">Pilot of 7 Founding Agents:</b> {PILOT.date}, {PILOT.trainedCompliance}% vs {PILOT.sonnetCompliance}% standards compliance, {PILOT.trainedCost} vs {PILOT.sonnetCost} per deliverable. Indicative, not proof. No measurable uplift on {PILOT.noUplift.join(', ')}.</p>
         <p><Link href="/results#method" className="font-semibold text-gold underline-offset-4 hover:underline">Full method and every result, including the misses</Link></p>
       </div>
     </details>

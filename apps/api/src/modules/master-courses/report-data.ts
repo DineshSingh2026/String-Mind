@@ -12,6 +12,8 @@ import { isGate, taughtRows } from './lessons.js';
 import { ACTIVE_STATUSES, bundleInfo, hasAccess, stagesOf, type Course } from './engine.js';
 import type { CertificateData, ResultsReportData } from './credentials.js';
 import type { MasterId, ScoreResult, Verdict } from './types.js';
+import { assetDecimals, type CourseAsset } from '../course-payments/price.js';
+import { rawToDecimal } from '../onchain/solana.js';
 
 const briefTitle = (masterId: string, id: string) => {
   try {
@@ -103,6 +105,10 @@ export function courseView(c: Course, agent: { id: string; name: string }, opts:
       : null,
     fee: c.feeAmount,
     paymentStatus: c.paymentStatus,
+    // paid in USDC/USDT: the exact amount and the checkout (its transfers and any on-chain refund: GET /course-payments/:id)
+    stablecoin: c.paymentAsset && c.paymentAmountUnits && c.paymentRef
+      ? { asset: c.paymentAsset, amount: rawToDecimal(BigInt(c.paymentAmountUnits), assetDecimals(c.paymentAsset as CourseAsset)), paymentId: c.paymentRef }
+      : null,
     refund: c.refundedAt ? { at: c.refundedAt.toISOString(), reason: c.refundReason } : null,
     endReason: s.endReason ?? null,
     expiresAt: c.expiresAt.toISOString(),

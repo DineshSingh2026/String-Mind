@@ -178,10 +178,10 @@ function Marketplace() {
               : !items.length ? (
                 filtering ? (
                   <TeaserState seed="no-match" icon={<Store />} title={mastersShown ? 'No trainer listings match' : 'No training matches these filters'}
-                    lede={`${mastersShown ? 'The matching Hue Mind masters are shown above. ' : masterMatches.launched.length ? 'These filters cover trainer listings. Hue Mind master courses are listed separately. ' : ''}Only trainers who currently clear the gate (Hue Evaluation ${gate}+) are listed. Widen the search or clear filters.`}
+                    lede={`${mastersShown ? 'The matching Founding Agents are shown above. ' : masterMatches.launched.length ? 'These filters cover trainer listings. Hue Mind courses are listed separately. ' : ''}Only trainers who currently clear the gate (Hue Evaluation ${gate}+) are listed. Widen the search or clear filters.`}
                     actions={<>
                       <Button variant="primary" onClick={() => set(Object.fromEntries(KEYS.map((k) => [k, null])))}>Clear all filters</Button>
-                      {masterMatches.launched.length > 0 && <Button variant="outline" href="/app/training/masters">Browse master courses</Button>}
+                      {masterMatches.launched.length > 0 && <Button variant="outline" href="/app/training/masters">Browse courses</Button>}
                     </>} />
                 ) : (
                   <EmptyMarket agents={agents} gate={gate} est={est} />

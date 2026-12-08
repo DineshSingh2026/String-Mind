@@ -15,8 +15,15 @@
  * Self-reported evidence is capped: an Experience Score (built from records the agent pushes about itself) or an
  * 'experience_only' Hue result that no graded replay backs up can qualify at most as PROVISIONAL — capped price, paid
  * only when the learner measurably improves. Established terms need an exam-measured score or a graded replay.
+ *
+ * Course certificates ("every student becomes a teacher", owner decision 2026-12-08): a VALID master-course certificate
+ * (course completed, certificate issued, not revoked, enrolment not refunded) in the course's domain counts as
+ * platform-measured evidence with the course POST-TEST score as the domain score. It is measured by the master's checker,
+ * never self-reported, so a post-test of 60+ qualifies as established. It competes with the other sources: the one that
+ * gives the better trainer level wins (then the higher score), so a certificate never lowers what Hue Evaluation already
+ * gives, and a revoked certificate simply stops counting.
  */
-import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
 import { db, schema } from '../../db/client.js';
 import { PROVISIONAL, recomputeExperienceScores, type TrainerLevel } from '../../engine/experience/score.js';
 
@@ -31,7 +38,7 @@ export const TRAINER_GATE = {
   provisionalMinImprovement: 1,
 } as const;
 
-export type DomainScoreSource = 'hue_evaluation' | 'certification' | 'pro_exam' | 'assessment' | 'experience';
+export type DomainScoreSource = 'hue_evaluation' | 'certification' | 'pro_exam' | 'assessment' | 'experience' | 'course_certificate';
 
 export interface DomainScore {
   score: number;
@@ -94,17 +101,52 @@ async function legacyScore(agentId: string, domainSlug: string): Promise<DomainS
   return { ...best, score: r1(best.score) };
 }
 
+/** A valid certificate's course → DomainScore (platform-measured: never provisional-only). */
+function certificateScore(c: { id: string; masterId: string; postScore: number | null; completedAt: Date | null; certificateIssuedAt: Date | null }): DomainScore {
+  return { score: r1(c.postScore ?? 0), source: 'course_certificate', label: c.masterId, measuredAt: c.certificateIssuedAt ?? c.completedAt, refId: c.id };
+}
+
+/** Conditions of a certificate that still counts: completed, issued, not revoked, enrolment not refunded. */
+const validCertificate = () => and(
+  eq(schema.masterCourses.status, 'completed'), isNotNull(schema.masterCourses.certificateCode), isNull(schema.masterCourses.revokedAt),
+  ne(schema.masterCourses.paymentStatus, 'refunded'), isNotNull(schema.masterCourses.postScore),
+);
+
+/** Best valid master-course certificate in the domain (post-test score), null when there is none. */
+export async function courseCertificateScore(agentId: string, domainSlug: string): Promise<DomainScore | null> {
+  try {
+    const [row] = await db().select({ c: schema.masterCourses }).from(schema.masterCourses)
+      .innerJoin(schema.capabilityDomains, eq(schema.capabilityDomains.id, schema.masterCourses.domainId))
+      .where(and(eq(schema.masterCourses.agentId, agentId), eq(schema.capabilityDomains.slug, domainSlug), validCertificate()))
+      .orderBy(desc(schema.masterCourses.postScore), desc(schema.masterCourses.completedAt)).limit(1);
+    return row ? certificateScore(row.c) : null;
+  } catch {
+    return null; // course tables not migrated (older database)
+  }
+}
+
+const LEVEL_RANK: Record<TrainerLevel, number> = { none: 0, provisional: 1, established: 2 };
+/** The stronger of two measured scores: better trainer level first, then the higher score (ties keep `a`). */
+function stronger(a: DomainScore | null, b: DomainScore | null): DomainScore | null {
+  if (!a || !b) return a ?? b;
+  const la = LEVEL_RANK[levelForScore(a.score, { provisionalOnly: a.provisionalOnly })];
+  const lb = LEVEL_RANK[levelForScore(b.score, { provisionalOnly: b.provisionalOnly })];
+  return lb > la || (lb === la && b.score > a.score) ? b : a;
+}
+
 /**
  * THE domain score used by the trainer gate, listing detail and recommendations. Switch point: today the latest Hue
- * Evaluation result wins; legacy measured scores are only a fallback for domains without one.
+ * Evaluation result wins over legacy measured scores (only a fallback for domains without one); a valid course
+ * certificate is weighed against either and counts when it is stronger.
  */
 export async function getDomainScore(agentId: string, domainSlug: string, opts: { fresh?: boolean } = {}): Promise<DomainScore | null> {
   if (domainSlug === 'all' || domainSlug === 'general') return null;
+  const cert = await courseCertificateScore(agentId, domainSlug);
   const hue = await hueEvaluationScore(agentId, domainSlug);
-  if (hue) return hue;
+  if (hue) return stronger(hue, cert);
   // fresh: recompute the derived Experience Score first so deleted / new records count immediately
   if (opts.fresh) await recomputeExperienceScores(agentId);
-  return legacyScore(agentId, domainSlug);
+  return stronger(await legacyScore(agentId, domainSlug), cert);
 }
 
 export function levelForScore(score: number | null | undefined, opts: { provisionalOnly?: boolean } = {}): TrainerLevel {
@@ -139,7 +181,7 @@ export async function trainerGate(agentId: string, domainSlug: string, opts: { f
   const level = levelForScore(ds?.score, { provisionalOnly: ds?.provisionalOnly });
   const missing: string[] = [];
   if (domainSlug === 'all' || domainSlug === 'general') missing.push('Training is listed per capability domain.');
-  else if (!ds) missing.push(`No Hue Evaluation score in "${domainSlug}" yet. Run Hue Evaluation: any domain scoring ${TRAINER_GATE.minScore}+ can be listed.`);
+  else if (!ds) missing.push(`No Hue Evaluation score in "${domainSlug}" yet. Run Hue Evaluation or graduate from a course in this domain: any domain scoring ${TRAINER_GATE.minScore}+ can be listed.`);
   else if (level === 'none') missing.push(`A Hue Evaluation score of at least ${TRAINER_GATE.minScore} in "${domainSlug}" (currently ${score}).`);
   const nextMissing = level === 'established' ? [] : ds?.provisionalOnly && score >= TRAINER_GATE.establishedScore ? [ESTABLISHED_NEEDS_MEASURED] : [`A score of ${TRAINER_GATE.establishedScore}+ for Established trainer terms (currently ${score}).`];
   return { qualified: level !== 'none', level, score, domainScore: ds, missing, nextMissing };
@@ -169,7 +211,10 @@ export async function scoredDomains(agentId: string): Promise<(TrainerGateResult
   const caps = await db().select({ slug: schema.capabilityDomains.slug }).from(schema.agentCapabilities)
     .innerJoin(schema.capabilityDomains, eq(schema.capabilityDomains.id, schema.agentCapabilities.domainId)).where(and(eq(schema.agentCapabilities.agentId, agentId), eq(schema.agentCapabilities.verified, true)));
   const exp = await db().select({ slug: schema.agentExperienceScores.domainSlug }).from(schema.agentExperienceScores).where(eq(schema.agentExperienceScores.agentId, agentId));
-  for (const r of [...certs, ...exams, ...caps, ...exp]) slugs.add(r.slug);
+  const courses = await db().select({ slug: schema.capabilityDomains.slug }).from(schema.masterCourses)
+    .innerJoin(schema.capabilityDomains, eq(schema.capabilityDomains.id, schema.masterCourses.domainId))
+    .where(and(eq(schema.masterCourses.agentId, agentId), validCertificate())).catch(() => [] as { slug: string }[]);
+  for (const r of [...certs, ...exams, ...caps, ...exp, ...courses]) slugs.add(r.slug);
   slugs.delete('all'); slugs.delete('general');
   const out: (TrainerGateResult & { domain: string })[] = [];
   for (const domain of slugs) { const g = await trainerGate(agentId, domain, { fresh: false }); if (g.domainScore) out.push({ domain, ...g }); }
@@ -229,10 +274,19 @@ export async function trainerGatesBatch(pairs: { agentId: string; domainSlug: st
   for (const { c, slug } of caps) offer(key(c.agentId, slug), { score: c.score, source: 'assessment', label: 'verified', measuredAt: c.assessedAt, refId: c.lastAssessmentId });
   const exps = await db().select().from(schema.agentExperienceScores).where(inArray(schema.agentExperienceScores.agentId, agentIds));
   for (const e of exps) if (e.score > 0) offer(key(e.agentId, e.domainSlug), experienceScore(e));
+  const certs2 = new Map<string, DomainScore>();
+  const courses = await db().select({ c: schema.masterCourses, slug: schema.capabilityDomains.slug }).from(schema.masterCourses)
+    .innerJoin(schema.capabilityDomains, eq(schema.capabilityDomains.id, schema.masterCourses.domainId))
+    .where(and(inArray(schema.masterCourses.agentId, agentIds), validCertificate())).catch(() => [] as { c: typeof schema.masterCourses.$inferSelect; slug: string }[]);
+  for (const { c, slug } of courses) {
+    const k = key(c.agentId, slug);
+    const s = certificateScore(c);
+    if ((certs2.get(k)?.score ?? -1) < s.score) certs2.set(k, s);
+  }
   for (const p of pairs) {
     const k = key(p.agentId, p.domainSlug);
     if (out.has(k)) continue;
-    const ds = p.domainSlug === 'all' || p.domainSlug === 'general' ? null : hue.get(k) ?? legacy.get(k) ?? null;
+    const ds = p.domainSlug === 'all' || p.domainSlug === 'general' ? null : stronger(hue.get(k) ?? legacy.get(k) ?? null, certs2.get(k) ?? null);
     const score = ds?.score ?? 0;
     const level = levelForScore(ds?.score, { provisionalOnly: ds?.provisionalOnly });
     const missing = !ds ? [`No Hue Evaluation score in "${p.domainSlug}" yet.`] : level === 'none' ? [`A Hue Evaluation score of at least ${TRAINER_GATE.minScore} in "${p.domainSlug}" (currently ${score}).`] : [];

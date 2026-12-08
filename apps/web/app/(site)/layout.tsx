@@ -6,7 +6,12 @@ import { LivingRoot } from '@/components/site/living/LivingRoot';
 import { StatsProvider } from '@/components/site/living/StatsProvider';
 import { serverGet } from '@/components/site/hue/film/serverSeed';
 import type { PublicStatsData } from '@/components/fx/types';
+import { HueIntro } from '@/components/site/university/HueIntro';
 import '@/components/site/site.css';
+
+/** Before first paint: turn on entrance animations, and play the entry intro once per browser session (never under
+ *  reduced motion). Without JS neither runs and everything stays visible. */
+const INIT = "(function(){var d=document.documentElement;d.dataset.anim='1';try{if(sessionStorage.getItem('hue-intro')||matchMedia('(prefers-reduced-motion: reduce)').matches){d.dataset.intro='skip'}else{sessionStorage.setItem('hue-intro','1')}}catch(e){d.dataset.intro='skip'}})()";
 
 /** Every public page is titled "{Page} — Hue Mind". The share image shows the brand mark only — never stats. */
 export const metadata: Metadata = {
@@ -22,7 +27,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
     <StatsProvider stats={stats}>
     <LivingRoot>
       {/* entrance animations run only when JS is present (set before first paint; without JS everything stays visible) */}
-      <script dangerouslySetInnerHTML={{ __html: "document.documentElement.dataset.anim='1'" }} />
+      <script dangerouslySetInnerHTML={{ __html: INIT }} />
+      <HueIntro />
       {/* one type family across the public site: display / serif / label-mono all resolve to Inter; real code keeps mono */}
       <div className="hue-site-fonts" style={{ ['--font-mono-code' as string]: 'var(--font-mono)' }}>
         <div className="hue-site flex min-h-screen flex-col">

@@ -103,9 +103,35 @@ const Env = z.object({
   RECONCILIATION_INTERVAL_SECONDS: z.coerce.number().min(1).default(600),
   /** A sweep/fee/payout whose transaction expired this many times is parked as 'failed' and raised as a reconciliation issue. */
   ONCHAIN_MAX_ATTEMPTS: z.coerce.number().int().min(1).default(8),
+
+  /* ── Course payments (Agent University). See modules/course-payments ────────────────────────────────────────────────
+   * idle       (default) courses are priced and charged in IDLE from the org wallet, as before.
+   * stablecoin courses are sold for USDC / USDT on Solana (Solana Pay transfer into the Treasury), at the price the admin
+   *            sets per course. A course without a stablecoin price is not purchasable unless it is free; there is no
+   *            fallback to IDLE. Checkout additionally needs ONCHAIN_ENABLED=true and MID_WALLET_ADDRESS (the Treasury). */
+  COURSE_PAYMENT_RAIL: z.enum(['idle', 'stablecoin']).default('idle'),
+  /** How long an owner has to pay a checkout (a later payment is detected and refunded automatically). */
+  COURSE_PAYMENT_EXPIRY_MINUTES: z.coerce.number().int().min(5).max(24 * 60).default(30),
+  /** LOCAL DEMO ONLY: with COURSE_PAYMENT_RAIL=stablecoin, checkouts are demo checkouts (network 'demo', no real
+   *  recipient, a QR no wallet can pay) and the owner can press "Simulate payment". Refused with NODE_ENV=production. */
+  COURSE_PAYMENT_DEMO: envBool(false),
+  /** LOCAL DEMO ONLY: no retake wait (7 days / 3 per 90 days) and no daily enrolment caps, so one demo agent can take the
+   *  same course again and again in front of a client. Refused with NODE_ENV=production. */
+  COURSE_DEMO_UNLIMITED_RETAKES: envBool(false),
 });
 
+/** The simulated course payment must never run in production: the API refuses to start instead. */
+export function assertCoursePaymentDemoAllowed(env: { NODE_ENV?: string; COURSE_PAYMENT_DEMO?: boolean; COURSE_DEMO_UNLIMITED_RETAKES?: boolean }): void {
+  if (env.COURSE_PAYMENT_DEMO && env.NODE_ENV === 'production') {
+    throw new Error('Hue Mind API refused to start — COURSE_PAYMENT_DEMO=true (simulated course payments) is not allowed with NODE_ENV=production. Remove it.');
+  }
+  if (env.COURSE_DEMO_UNLIMITED_RETAKES && env.NODE_ENV === 'production') {
+    throw new Error('Hue Mind API refused to start — COURSE_DEMO_UNLIMITED_RETAKES=true (local demo, no retake limits) is not allowed with NODE_ENV=production. Remove it.');
+  }
+}
+
 const parsed = Env.parse(process.env);
+assertCoursePaymentDemoAllowed(parsed);
 
 const DEFAULT_ADMIN_PASSWORD = 'AixAdmin!2026';
 

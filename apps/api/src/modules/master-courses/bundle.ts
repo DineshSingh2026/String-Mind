@@ -80,11 +80,15 @@ export const getBundle = (id: MasterId): MasterBundle => load(id).bundle;
 
 export const scoringClass = (id: MasterId): ScoringClass => (WORKER_ONLY.has(id) ? 'worker' : 'server');
 
+/** Public name: the platform's course agents are "Founding Agents" ("Prompting Master" -> "Prompting Founding Agent").
+ *  Display only: the prompts keep the bundle's own name, so the training text stays identical to the measured pilot. */
+const publicName = (name: string): string => (name.endsWith(' Master') ? `${name.slice(0, -' Master'.length)} Founding Agent` : name);
+
 export function listMasters(): MasterInfo[] {
   return bundledIds().map((id) => {
     const b = getBundle(id);
     return {
-      id: b.id, name: b.name, version: b.version, domainSlug: b.domainSlug,
+      id: b.id, name: publicName(b.name), version: b.version, domainSlug: b.domainSlug,
       outputExt: b.output.ext, outputDescription: b.output.description, scoring: scoringClass(b.id),
       briefs: b.briefs, taughtCount: b.taught.length, heldOutCount: b.heldOut.length,
     };

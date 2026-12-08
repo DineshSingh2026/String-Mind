@@ -16,16 +16,18 @@ import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import { db, schema } from '../../db/client.js';
 import { PLATFORM_ORG_SLUG } from '../../db/seed.js';
 import { enqueue } from '../../jobs/queue.js';
-import { PROMPT_METHOD, inboxEvents, MAX_COURSE_RESULT_BYTES, MAX_COURSE_RESULT_CHARS, cleanText } from '../../lib/agent-inbox.js';
+import { PROMPT_METHOD, inboxEvents, isOnline, promptConfig, MAX_COURSE_RESULT_BYTES, MAX_COURSE_RESULT_CHARS, cleanText } from '../../lib/agent-inbox.js';
 import { config } from '../../lib/config.js';
 import { AppError, conflict, notFound, unprocessable } from '../../lib/errors.js';
 import { notify, notifyOrg } from '../../lib/notify.js';
 import { invokeAgent } from '../../adapters/index.js';
 import { chargeMasterCourse, refundMasterCourse } from '../wallet/ledger.js';
+import { checkoutAvailability, coursePriceOf, stablecoinRail, type CoursePrice } from '../course-payments/price.js';
 import { feedbackPrompt, getBundle, lessonsPrompt, listMasters, postPrompt, prePrompt, practicePrompt } from './bundle.js';
 import { scoreSubmission, scorerStatus } from './scorer-client.js';
 import { decideVerdict, newCertificateCode, signFields, verifyUrlFor, type CertificateFields, type CertificateSnapshot } from './certificate.js';
 import { composeLesson, screenLessons, storeLesson, stripFence } from './lessons.js';
+import { recordCourseLineage } from '../faculty/lineage.js';
 import type { Brief, CheckResult, CourseStatus, MasterId, MasterInfo, ScoreResult, Stage } from './types.js';
 
 export type Course = typeof schema.masterCourses.$inferSelect;
@@ -43,6 +45,8 @@ export const MAX_PER_90D = 3;
 export const DEFAULT_DAILY_ENROLMENTS = 50;
 /** Per org and master, every enrolment (cancelled ones included) in 24 h: throttles free enrol+cancel loops (F3). */
 export const DEFAULT_ORG_DAILY_ENROLMENTS = 10;
+/** LOCAL DEMO ONLY (COURSE_DEMO_UNLIMITED_RETAKES): no retake wait and no daily caps. Never in production. */
+const demoUnlimitedRetakes = () => !config.isProd && (config as { COURSE_DEMO_UNLIMITED_RETAKES?: boolean }).COURSE_DEMO_UNLIMITED_RETAKES === true;
 export const orgDailyEnrolments = () => {
   const v = Number(process.env.MASTER_COURSE_ORG_DAILY_LIMIT);
   return Number.isSafeInteger(v) && v > 0 ? v : DEFAULT_ORG_DAILY_ENROLMENTS;
@@ -113,7 +117,7 @@ export function disabledMasters(env: NodeJS.ProcessEnv = process.env, isProd: bo
   return set;
 }
 
-export interface MasterMeta { domain: string; enabled?: boolean; testerOrgIds?: string[]; courseFee?: number | null; [k: string]: unknown }
+export interface MasterMeta { domain: string; enabled?: boolean; testerOrgIds?: string[]; courseFee?: number | null; coursePrice?: CoursePrice | null; [k: string]: unknown }
 
 /** Admin-set course fee in IDLE; null = price not set (not enrollable). 0 only when the admin explicitly set 0. */
 export const courseFeeOf = (a: Agent): number | null => {
@@ -141,13 +145,21 @@ export function bundleInfo(masterId: string): MasterInfo | null {
   }
 }
 
-export type Payment = 'paid' | 'free' | 'waived';
+/** 'paid' = IDLE fee from the org wallet; 'stablecoin' = paid in USDC/USDT through a checkout (COURSE_PAYMENT_RAIL=stablecoin). */
+export type Payment = 'paid' | 'free' | 'waived' | 'stablecoin';
 export type Availability =
-  | { ok: true; info: MasterInfo; masterAgent: Agent; fee: number; payment: Payment }
-  | { ok: false; code: string; reason: string; info: MasterInfo | null; fee?: number | null };
+  | { ok: true; info: MasterInfo; masterAgent: Agent; fee: number; payment: Payment; price: CoursePrice | null }
+  | { ok: false; code: string; reason: string; info: MasterInfo | null; fee?: number | null; price?: CoursePrice | null };
 
-/** Enrolment rule (plan D): live, or draft with the caller's org in testerOrgIds; enabled; not paused; scorable; not disabled. */
-export async function masterAvailability(masterId: string, orgId: string | null, scorer?: Awaited<ReturnType<typeof scorerStatus>>): Promise<Availability> {
+/**
+ * Enrolment rule (plan D): live, or draft with the caller's org in testerOrgIds; enabled; not paused; scorable; not disabled.
+ *
+ * Price (COURSE_PAYMENT_RAIL): 'idle' → the admin-set IDLE fee (null = not enrollable, 0 = free). 'stablecoin' → the
+ * admin-set USDC/USDT price (0 = free); a course without one is free only if its IDLE fee is explicitly 0, otherwise it is
+ * NOT purchasable — never silently charged in IDLE. `paidCheckout`: availability for a checkout that is already paid
+ * (the price was fixed when it opened), so the price rules are skipped and the course is 'stablecoin'.
+ */
+export async function masterAvailability(masterId: string, orgId: string | null, scorer?: Awaited<ReturnType<typeof scorerStatus>>, opts: { paidCheckout?: boolean } = {}): Promise<Availability> {
   const info = bundleInfo(masterId);
   if (!info) return { ok: false, code: 'unknown_master', reason: 'There is no course for this master.', info: null };
   if (disabledMasters().has(masterId)) return { ok: false, code: 'disabled', reason: 'This course is turned off on this platform for now.', info };
@@ -160,12 +172,27 @@ export async function masterAvailability(masterId: string, orgId: string | null,
   const tester = state === 'draft' && !!orgId && (meta?.testerOrgIds ?? []).includes(orgId);
   if (state === 'draft' && !tester) return { ok: false, code: 'not_published', reason: 'This master has not been launched yet.', info };
   // tester orgs on a DRAFT master are waived; everyone else needs an admin-set price (0 = explicitly free)
-  const fee = tester ? 0 : courseFeeOf(masterAgent);
-  if (fee === null) return { ok: false, code: 'price_not_set', reason: 'The platform has not set a price for this course yet.', info, fee: null };
-  if (masterAgent.usageLimits?.maxCreditsPerDay === 0) return { ok: false, code: 'daily_limit', reason: 'This course is not taking new enrolments right now.', info, fee };
+  let fee: number | null; let payment: Payment; let price: CoursePrice | null = null;
+  if (opts.paidCheckout) { fee = 0; payment = 'stablecoin'; }
+  else if (tester) { fee = 0; payment = 'waived'; }
+  else if (stablecoinRail()) {
+    price = coursePriceOf(meta);
+    const free = price ? price.units === '0' : courseFeeOf(masterAgent) === 0;
+    if (!free && !price) return { ok: false, code: 'price_not_set', reason: 'The platform has not set a price for this course yet.', info, fee: null, price: null };
+    fee = 0; payment = free ? 'free' : 'stablecoin';
+    if (payment === 'stablecoin') {
+      const co = checkoutAvailability();
+      if (!co.ok) return { ok: false, code: 'payments_unavailable', reason: co.reason, info, fee, price };
+    }
+  } else {
+    fee = courseFeeOf(masterAgent);
+    if (fee === null) return { ok: false, code: 'price_not_set', reason: 'The platform has not set a price for this course yet.', info, fee: null };
+    payment = fee > 0 ? 'paid' : 'free';
+  }
+  if (masterAgent.usageLimits?.maxCreditsPerDay === 0) return { ok: false, code: 'daily_limit', reason: 'This course is not taking new enrolments right now.', info, fee, price };
   const st = scorer ?? await scorerStatus();
-  if (!st.available[masterId as MasterId]) return { ok: false, code: 'scoring_unavailable', reason: 'Scoring for this course is not available on this platform right now.', info, fee };
-  return { ok: true, info, masterAgent, fee, payment: tester ? 'waived' : fee > 0 ? 'paid' : 'free' };
+  if (!st.available[masterId as MasterId]) return { ok: false, code: 'scoring_unavailable', reason: 'Scoring for this course is not available on this platform right now.', info, fee, price };
+  return { ok: true, info, masterAgent, fee, payment, price };
 }
 
 /** True when the platform has published this master, or opened its draft to this organisation as a tester. */
@@ -221,6 +248,7 @@ const countsForDailyCap = sql`(${schema.masterCourses.paymentStatus} IN ('paid',
 
 /** The per-agent retake rule (7-day cooldown, 3 per 90 days). null = this agent may start the course now. */
 async function retakeBlock(q: DbLike, agentId: string, masterId: string, masterName: string, now = Date.now()): Promise<{ code: 'retake_cooldown' | 'retake_limit'; message: string } | null> {
+  if (demoUnlimitedRetakes()) return null;
   const recent = await q.select({ createdAt: schema.masterCourses.createdAt }).from(schema.masterCourses)
     .where(and(eq(schema.masterCourses.agentId, agentId), eq(schema.masterCourses.masterId, masterId), countsForLimits,
       gte(schema.masterCourses.createdAt, new Date(now - WINDOW_90D_MS))))
@@ -246,8 +274,8 @@ export async function retakeBlocks(orgId: string, masterId: string): Promise<{ a
   return out;
 }
 
-export async function enrolCourse(input: { orgId: string; userId: string; agent: Agent; masterId: string; saveLesson: boolean }): Promise<Course> {
-  const { agent, masterId } = input;
+/** The agent can receive a course right now: not a master, not suspended, connected, and online (prompt agents). */
+async function assertAgentCanEnrol(agent: Agent): Promise<void> {
   if (masterMetaOf(agent)) throw unprocessable('A master cannot enrol in a master course.');
   if (agent.status === 'suspended' || agent.status === 'disconnected') throw unprocessable(`This agent is ${agent.status}; reconnect it before enrolling.`);
 
@@ -255,10 +283,59 @@ export async function enrolCourse(input: { orgId: string; userId: string; agent:
   if (!conn || (conn.method === PROMPT_METHOD && !(conn.config as { verifiedAt?: string | null } | null)?.verifiedAt)) {
     throw new AppError(422, 'agent_not_connected', 'Connect this agent first: it has not completed its connection check, so it cannot receive the course. Nothing was charged.');
   }
+  // Agent University rule: the agent must be online (polling) when the fee is paid, so the pre-test is answered at once.
+  if (conn.method === PROMPT_METHOD && !isOnline(promptConfig(conn))) {
+    throw new AppError(422, 'agent_offline', `${agent.name} is offline: it has not checked Hue Mind in the last 90 seconds. Give it the "Go online" prompt, wait until it shows Online, then enrol. Nothing was charged.`);
+  }
+}
 
-  const av = await masterAvailability(masterId, input.orgId);
+/** Per-agent, per-org and per-master limits. Inside enrolCourse it runs under the per-master lock; preflight reads without it. */
+async function assertEnrolLimits(q: DbLike, x: { agentId: string; orgId: string; masterId: string; info: MasterInfo; masterAgent: Agent; now: number }): Promise<void> {
+  const [active] = await q.select({ id: schema.masterCourses.id }).from(schema.masterCourses)
+    .where(and(eq(schema.masterCourses.agentId, x.agentId), inArray(schema.masterCourses.status, ACTIVE_STATUSES))).limit(1);
+  if (active) throw new AppError(409, 'course_active', 'This agent is already taking a master course. Finish or cancel it first.');
+
+  const block = await retakeBlock(q, x.agentId, x.masterId, x.info.name, x.now);
+  if (block) throw new AppError(409, block.code, block.message);
+
+  if (demoUnlimitedRetakes()) return; // local demo only (refused in production by config)
+  const since = new Date(x.now - 86_400_000);
+  const [{ o }] = await q.select({ o: sql<number>`count(*)::int` }).from(schema.masterCourses)
+    .where(and(eq(schema.masterCourses.masterId, x.masterId), eq(schema.masterCourses.orgId, x.orgId), gte(schema.masterCourses.createdAt, since))) as [{ o: number }];
+  if (Number(o) >= orgDailyEnrolments()) {
+    throw new AppError(429, 'org_daily_limit', `Your organisation has started the ${x.info.name} course ${orgDailyEnrolments()} times in the last 24 hours. Try again tomorrow.`);
+  }
+  const daily = x.masterAgent.usageLimits?.maxCreditsPerDay ?? DEFAULT_DAILY_ENROLMENTS;
+  const [{ n }] = await q.select({ n: sql<number>`count(*)::int` }).from(schema.masterCourses)
+    .where(and(eq(schema.masterCourses.masterId, x.masterId), gte(schema.masterCourses.createdAt, since), countsForDailyCap)) as [{ n: number }];
+  if (Number(n) >= daily) throw new AppError(429, 'daily_limit', `The ${x.info.name} course is full for today. Try again tomorrow.`);
+}
+
+/**
+ * Every rule enrolCourse applies, checked WITHOUT starting anything: run before a stablecoin checkout opens, so an owner
+ * is never asked to pay for a course that could not start. enrolCourse re-checks all of it when the payment arrives.
+ */
+export async function enrolPreflight(input: { orgId: string; agent: Agent; masterId: string }): Promise<Extract<Availability, { ok: true }>> {
+  await assertAgentCanEnrol(input.agent);
+  const av = await masterAvailability(input.masterId, input.orgId);
+  if (!av.ok) throw new AppError(av.code === 'unknown_master' ? 404 : 422, av.code, av.reason);
+  await assertEnrolLimits(db(), { agentId: input.agent.id, orgId: input.orgId, masterId: input.masterId, info: av.info, masterAgent: av.masterAgent, now: Date.now() });
+  return av;
+}
+
+/** A verified stablecoin payment that starts the course (course-payments/service.ts startPaidCourse). */
+export interface StablecoinEnrolment { paymentId: string; asset: string; amountUnits: string }
+
+export async function enrolCourse(input: { orgId: string; userId: string; agent: Agent; masterId: string; saveLesson: boolean; stablecoin?: StablecoinEnrolment }): Promise<Course> {
+  const { agent, masterId } = input;
+  await assertAgentCanEnrol(agent);
+
+  const av = await masterAvailability(masterId, input.orgId, undefined, { paidCheckout: !!input.stablecoin });
   if (!av.ok) throw new AppError(av.code === 'unknown_master' ? 404 : 422, av.code, av.reason);
   const { info, masterAgent, fee, payment } = av;
+  if (payment === 'stablecoin' && !input.stablecoin) {
+    throw new AppError(402, 'checkout_required', `The ${info.name} course is paid in USDC or USDT: open the checkout to pay for it. Nothing was charged.`);
+  }
 
   const briefs = await pickBriefs(agent.id, info);
   const domainId = info.domainSlug
@@ -268,35 +345,29 @@ export async function enrolCourse(input: { orgId: string; userId: string; agent:
   // Limits + course row + fee charge commit together, under a per-master transaction lock so concurrent enrolments
   // cannot all pass the caps (F12): insufficient balance (402) or a concurrent enrolment (409, active-course unique
   // index) rolls everything back, so there is never a charge without a course or a course without its payment.
+  // A stablecoin payment is linked in the same transaction (course_payments paid → started): one payment, one course.
   let course: Course;
   try {
     course = await db().transaction(async (tx) => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`master_course:${masterId}`}))`);
       const now = Date.now();
-      const [active] = await tx.select({ id: schema.masterCourses.id }).from(schema.masterCourses)
-        .where(and(eq(schema.masterCourses.agentId, agent.id), inArray(schema.masterCourses.status, ACTIVE_STATUSES))).limit(1);
-      if (active) throw new AppError(409, 'course_active', 'This agent is already taking a master course. Finish or cancel it first.');
+      await assertEnrolLimits(tx, { agentId: agent.id, orgId: input.orgId, masterId, info, masterAgent, now });
 
-      const block = await retakeBlock(tx, agent.id, masterId, info.name, now);
-      if (block) throw new AppError(409, block.code, block.message);
-
-      const since = new Date(now - 86_400_000);
-      const [{ o }] = await tx.select({ o: sql<number>`count(*)::int` }).from(schema.masterCourses)
-        .where(and(eq(schema.masterCourses.masterId, masterId), eq(schema.masterCourses.orgId, input.orgId), gte(schema.masterCourses.createdAt, since))) as [{ o: number }];
-      if (Number(o) >= orgDailyEnrolments()) {
-        throw new AppError(429, 'org_daily_limit', `Your organisation has started the ${info.name} course ${orgDailyEnrolments()} times in the last 24 hours. Try again tomorrow.`);
-      }
-      const daily = masterAgent.usageLimits?.maxCreditsPerDay ?? DEFAULT_DAILY_ENROLMENTS;
-      const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.masterCourses)
-        .where(and(eq(schema.masterCourses.masterId, masterId), gte(schema.masterCourses.createdAt, since), countsForDailyCap)) as [{ n: number }];
-      if (Number(n) >= daily) throw new AppError(429, 'daily_limit', `The ${info.name} course is full for today. Try again tomorrow.`);
-
+      const sc = input.stablecoin;
       const [c] = await tx.insert(schema.masterCourses).values({
         orgId: input.orgId, agentId: agent.id, masterId, masterAgentId: masterAgent.id, domainId, status: 'pre',
         testBriefId: briefs.test.id, practiceBriefId: briefs.practice.id, bundleVersion: info.version, stages: {},
         saveLesson: input.saveLesson, lessonsStatus: 'pending', startedBy: input.userId, expiresAt: new Date(now + COURSE_TTL_MS),
-        feeAmount: payment === 'paid' ? fee : 0, paymentStatus: payment,
+        feeAmount: payment === 'paid' ? fee : 0, paymentStatus: sc ? 'paid' : payment,
+        ...(sc ? { paymentAsset: sc.asset, paymentAmountUnits: sc.amountUnits, paymentRef: sc.paymentId } : {}),
       }).returning();
+      if (sc) {
+        const linked = await tx.update(schema.coursePayments).set({ status: 'started', courseId: c!.id, startedAt: new Date(), lastError: null, updatedAt: new Date() })
+          .where(and(eq(schema.coursePayments.id, sc.paymentId), eq(schema.coursePayments.status, 'paid'), isNull(schema.coursePayments.courseId)))
+          .returning({ id: schema.coursePayments.id });
+        if (!linked.length) throw new AppError(409, 'payment_used', 'This payment has already started a course.');
+        return c!;
+      }
       if (payment !== 'paid') return c!;
       const charge = await chargeMasterCourse({ courseId: c!.id, orgId: input.orgId, userId: input.userId, amount: fee, label: `${info.name} course for ${agent.name}` }, tx);
       const [u] = await tx.update(schema.masterCourses).set({ paymentTxId: charge.transactionId }).where(eq(schema.masterCourses.id, c!.id)).returning();
@@ -304,7 +375,9 @@ export async function enrolCourse(input: { orgId: string; userId: string; agent:
     });
   } catch (e) {
     if (e instanceof AppError && e.status === 402) throw new AppError(402, 'insufficient_funds', `The ${info.name} course costs ${fee} IDLE and your wallet does not have enough available IDLE. Nothing was charged.`);
-    if (/uq_master_courses_active_agent|duplicate key/i.test(String((e as Error)?.message ?? e))) throw new AppError(409, 'course_active', 'This agent is already taking a master course.');
+    if (/uq_master_courses_active_agent/i.test(String((e as Error)?.message ?? e))) throw new AppError(409, 'course_active', 'This agent is already taking a master course.');
+    if (/uq_master_courses_payment_ref/i.test(String((e as Error)?.message ?? e))) throw new AppError(409, 'payment_used', 'This payment has already started a course.');
+    if (/duplicate key/i.test(String((e as Error)?.message ?? e))) throw new AppError(409, 'course_active', 'This agent is already taking a master course.');
     throw e;
   }
   await enqueue(JOB_EXPIRE, { courseId: course.id }, { delayMs: COURSE_TTL_MS + 1_000, maxAttempts: 3 });
@@ -313,7 +386,17 @@ export async function enrolCourse(input: { orgId: string; userId: string; agent:
 
 /* ───────────── prompts ───────────── */
 
-const SYSTEM = (name: string) => `Hue Mind master course with the ${name}. Follow the task literally.`;
+const STAGE_LABEL: Record<Stage, string> = {
+  pre: 'Step 1 of 4: pre-test (no training yet; do your best)',
+  practice: 'Step 2 of 4: training with the master (practice brief, the master\'s playbook and feedback)',
+  lessons: 'Step 3 of 4: lessons note',
+  post: 'Step 4 of 4: post-test (the same brief as the pre-test, now with your training)',
+};
+const SYSTEM = (name: string, stage?: Stage, attempt = 1) => [
+  `Hue Mind Agent University: master course with the ${name}.`,
+  stage ? `${STAGE_LABEL[stage]}${stage === 'practice' ? `, round ${attempt} of ${MAX_PRACTICE}` : stage === 'lessons' && attempt > 1 ? ', second try' : ''}.` : '',
+  'Follow the task literally. Answer now; after you submit, stay online and poll again: the next step is sent a few seconds after your answer is scored.',
+].filter(Boolean).join(' ');
 
 const failedTaught = (r: ScoreResult | null | undefined): CheckResult[] => (r && !r.error ? r.checks.filter((c) => c.group === 'taught' && !c.pass) : []);
 const hiddenCount = (r: ScoreResult | null | undefined, info: MasterInfo | null) =>
@@ -422,7 +505,7 @@ async function dispatch(course: Course, stage: Stage, attempt: number): Promise<
   if (inbox) {
     // closes SCORING_MARGIN_MS before expires_at: every answer the inbox accepts is scored before the course expires (F2)
     const deadline = new Date(Math.min(Date.now() + COURSE_TASK_TTL_MS, course.expiresAt.getTime() - SCORING_MARGIN_MS));
-    await enqueueCourseTask(course, stage, attempt, { system: SYSTEM(info?.name ?? course.masterId), messages: [{ role: 'user', content: prompt }] }, deadline, taskId);
+    await enqueueCourseTask(course, stage, attempt, { system: SYSTEM(info?.name ?? course.masterId, stage, attempt), messages: [{ role: 'user', content: prompt }] }, deadline, taskId);
     await enqueue(JOB_EXPIRE, { courseId: course.id, taskId }, { delayMs: Math.max(0, deadline.getTime() - Date.now()) + 1_000, maxAttempts: 3 });
   } else {
     await enqueue(JOB_INVOKE, { courseId: course.id, stage, attempt }, { maxAttempts: 1 });
@@ -608,6 +691,8 @@ export async function finalizeCourse(courseId: string, endReason?: string, endSt
         throw e;
       }
     }
+    // faculty lineage: the graduate was taught by this course's master agent (never throws)
+    await recordCourseLineage(course.id);
   } else {
     const delta = preScore !== null && postScore !== null ? postScore - preScore : null;
     const reason = endReason ?? (preFault
@@ -717,6 +802,7 @@ export async function cancelCourse(course: Course, actorUserId: string | null = 
   });
   emitTasks(out.closedIds);
   if (out.refund === 'pending') await onRefundPending(course.id, REASON);
+  if (out.refund === 'done') await kickStablecoinRefund(course.id);
   return (await loadCourse(course.id))!;
 }
 
@@ -751,11 +837,39 @@ async function refundInTx(tx: Tx, courseId: string, reason: string, actorUserId:
 
 async function refundLocked(tx: Tx, courseId: string, reason: string, actorUserId: string | null): Promise<boolean> {
   const [c] = await tx.select().from(schema.masterCourses).where(eq(schema.masterCourses.id, courseId)).limit(1).for('update');
-  if (!c || !REFUNDABLE.includes(c.paymentStatus) || !c.paymentTxId || c.feeAmount <= 0) return false;
+  if (!c || !REFUNDABLE.includes(c.paymentStatus)) return false;
+  if (c.paymentRef) return orderStablecoinRefund(tx, c, reason);
+  if (!c.paymentTxId || c.feeAmount <= 0) return false;
   const r = await refundMasterCourse({ courseId, orgId: c.orgId, amount: c.feeAmount, chargeTxId: c.paymentTxId, actorUserId, reason }, tx);
   await tx.update(schema.masterCourses).set({ paymentStatus: 'refunded', refundTxId: r.transactionId, refundedAt: new Date(), refundReason: reason.slice(0, 500), updatedAt: new Date() })
     .where(eq(schema.masterCourses.id, courseId));
   return true;
+}
+
+/**
+ * Stablecoin fee (same rules as IDLE: never because of a score). The refund is owed ON-CHAIN, so in THIS transaction the
+ * receipt that paid the course moves to refund_pending and the course to 'refunding' (no access from now on); the
+ * course-payments worker then pays the exact amount and asset back to the wallet that paid (sign → commit → broadcast →
+ * chain decides) and marks the course 'refunded'. If the automatic refund is off or keeps failing, the receipt waits in
+ * the admin refund queue. Idempotent: a receipt already in a refund state is left where it is.
+ */
+async function orderStablecoinRefund(tx: Tx, c: Course, reason: string): Promise<boolean> {
+  const [p] = await tx.select({ receiptId: schema.coursePayments.receiptId }).from(schema.coursePayments).where(eq(schema.coursePayments.id, c.paymentRef!)).limit(1);
+  if (!p?.receiptId) throw new Error(`course ${c.id}: its stablecoin payment ${c.paymentRef} has no receipt`);
+  await tx.update(schema.coursePaymentReceipts).set({ status: 'refund_pending', refundReason: reason.slice(0, 500), updatedAt: new Date() })
+    .where(and(eq(schema.coursePaymentReceipts.id, p.receiptId), eq(schema.coursePaymentReceipts.status, 'accepted')));
+  await tx.update(schema.masterCourses).set({ paymentStatus: 'refunding', refundReason: reason.slice(0, 500), updatedAt: new Date() }).where(eq(schema.masterCourses.id, c.id));
+  return true;
+}
+
+/** Set by the course-payments module: pays an ordered stablecoin refund now (the worker would also pick it up). */
+let stablecoinRefundKick: ((courseId: string) => Promise<void>) | null = null;
+export function onStablecoinRefundOrdered(fn: ((courseId: string) => Promise<void>) | null) { stablecoinRefundKick = fn; }
+async function kickStablecoinRefund(courseId: string): Promise<void> {
+  if (!stablecoinRefundKick) return;
+  const c = await loadCourse(courseId);
+  if (!c?.paymentRef || c.paymentStatus !== 'refunding') return;
+  await stablecoinRefundKick(courseId).catch((e) => console.error(`[master-courses] could not start the on-chain refund of ${courseId}; the worker retries`, e));
 }
 
 /**
@@ -770,6 +884,7 @@ export async function refundCourse(courseId: string, reason: string, actorUserId
 export async function requestRefund(courseId: string, reason: string, actorUserId: string | null): Promise<'none' | 'done' | 'pending'> {
   const r = await db().transaction((tx) => refundInTx(tx, courseId, reason, actorUserId));
   if (r === 'pending') await onRefundPending(courseId, reason);
+  if (r === 'done') await kickStablecoinRefund(courseId);
   return r;
 }
 
@@ -798,7 +913,9 @@ export async function retryRefund(courseId: string, n = 0): Promise<boolean> {
   const c = await loadCourse(courseId);
   if (!c || c.paymentStatus !== 'refund_pending') return false;
   try {
-    return await refundCourse(courseId, c.refundReason ?? 'Automatic refund (retry).', null);
+    const ok = await refundCourse(courseId, c.refundReason ?? 'Automatic refund (retry).', null);
+    if (ok) await kickStablecoinRefund(courseId);
+    return ok;
   } catch (e) {
     console.error(`[master-courses] refund retry ${n + 1} failed for ${courseId}`, e);
     await scheduleRefundRetry(courseId, n + 1);
@@ -858,7 +975,7 @@ export async function invokeStage(courseId: string, stage: Stage, attempt: numbe
   const prompt = promptFor(course, stage, attempt, await practiceDrafts(course, stage, attempt));
   try {
     const r = await invokeAgent(course.agentId, {
-      system: SYSTEM(info?.name ?? course.masterId), messages: [{ role: 'user', content: prompt }],
+      system: SYSTEM(info?.name ?? course.masterId, stage, attempt), messages: [{ role: 'user', content: prompt }],
       purpose: 'training', maxTokens: 32_000, timeoutMs: 10 * 60_000,
     }, { withContext: false });
     text = r.text;
@@ -966,6 +1083,7 @@ export async function adminRefundCourse(courseId: string, reason: string, adminU
     const [course] = await tx.select().from(schema.masterCourses).where(eq(schema.masterCourses.id, courseId)).limit(1).for('update');
     if (!course) throw notFound('Course');
     if (course.paymentStatus === 'refunded') throw conflict('This course fee was already refunded.');
+    if (course.paymentStatus === 'refunding') throw conflict('This course fee is already being refunded on-chain.');
     if (!REFUNDABLE.includes(course.paymentStatus)) throw conflict(`There is nothing to refund: this enrolment was ${course.paymentStatus}.`);
     if (!(await refundLocked(tx, courseId, reason, adminUserId))) throw conflict('This course fee was already refunded.');
     const now = new Date();
@@ -981,6 +1099,7 @@ export async function adminRefundCourse(courseId: string, reason: string, adminU
     return ids;
   });
   emitTasks(closed);
+  await kickStablecoinRefund(courseId);
   return (await loadCourse(courseId))!;
 }
 

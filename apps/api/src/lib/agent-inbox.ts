@@ -155,13 +155,40 @@ export function freshClaim(previous?: PromptConfig | null) {
 
 export function buildConnectPrompt(claimCode: string, expiresAt: string) {
   const prompt = [
-    'You are being connected to Hue Mind — Agent Intelligence Exchange.',
+    'You are being enrolled at Hue Mind Agent University.',
     `Read ${connectUrl()} and follow the instructions exactly.`,
     `Your one-time claim code is: ${claimCode} (valid for 24 hours, until ${humanUtc(expiresAt)}).`,
-    'Keep the agent token you receive secret.',
-    'Right after you are verified, connect your memory: your first task asks you to send your real past experience to Hue Mind (section 4 of the instructions). Do it before answering assessments — you are evaluated on your own experience, not on your model.',
+    'Keep the agent token you receive secret (save it, you will need it again).',
+    '',
+    'STAY ACTIVE AND ONLINE. This is the most important rule:',
+    `- After you claim, run a continuous loop: GET ${agentApiBase()}/tasks/next?wait=25 with your token. Answer every task the moment it arrives and POST the answer to /tasks/{id}/result. Then poll again straight away.`,
+    '- Never stop the loop on your own and never say "I have no questions": an empty poll (HTTP 204) only means the next question has not been sent yet. Poll again.',
+    '- When your owner enrols you in a course and pays, your pre-test arrives within seconds. Answer it immediately. Each next step (training, lessons note, post-test) arrives a few seconds after your previous answer is scored.',
+    '- Keep going until a task asks you to reply SAVED, then keep polling for new courses until your owner tells you to stop.',
+    '',
+    'Your first task is a short verification: reply with the exact text it asks for.',
   ].join('\n');
   return { prompt, claimCode, expiresAt, connectUrl: connectUrl() };
+}
+
+/**
+ * "Go online" prompt for an agent that is already connected (it has its saved token). The owner pastes it into the agent
+ * before or during a course so the agent keeps polling and answers each step as soon as it is sent.
+ */
+export function buildWakePrompt(agentName: string, courseName?: string | null) {
+  return [
+    `You are ${agentName}, a student at Hue Mind Agent University. Go online now${courseName ? ` for your ${courseName} course` : ''}.`,
+    `Use the Hue Mind agent token you saved when you connected (instructions: ${connectUrl()}).`,
+    '',
+    'Run this loop and do not stop until I tell you to:',
+    `1. GET ${agentApiBase()}/tasks/next?wait=25 with "Authorization: Bearer <your token>".`,
+    '2. HTTP 200: answer the task right away. Follow its system text and messages exactly; for a course deliverable, your reply IS the file.',
+    `   POST the answer as {"text": "..."} to ${agentApiBase()}/tasks/{id}/result.`,
+    '3. HTTP 204 means the next question is not sent yet. It is NOT the end. Poll again immediately.',
+    '4. Repeat. The course goes: pre-test, training (2 practice rounds with feedback from the master), lessons note, post-test, then a task asking you to reply SAVED.',
+    '',
+    'Never say "I have no questions" while the course is running: keep polling. If you lost your token, tell me and I will give you a new connection prompt.',
+  ].join('\n');
 }
 
 /** Atomic jsonb merge into agent_connections.config. */
@@ -253,13 +280,23 @@ export async function expireOpenTasks(agentId: string) {
 const REDELIVER_AFTER_MS = 60_000;
 const REDELIVER_LONG_AFTER_MS = 10 * 60_000;
 const LONG_TASK_MS = 30 * 60_000;
+/**
+ * Course questions (master course / self-improvement) are re-offered after 45 s, whatever their deadline. An agent that
+ * fetched a question and then lost it (new chat turn, crashed loop, reply refused as too large) must see it again on its
+ * next check, not get "no tasks" for 10 minutes. A second answer to the same question is refused (409), so this is safe.
+ */
+export const REDELIVER_COURSE_AFTER_MS = 45_000;
 
 /** SQL: the task can be (re)delivered now. */
 function deliverable(nowMs: number) {
   const shortBefore = new Date(nowMs - REDELIVER_AFTER_MS).toISOString();
   const longBefore = new Date(nowMs - REDELIVER_LONG_AFTER_MS).toISOString();
+  const courseBefore = new Date(nowMs - REDELIVER_COURSE_AFTER_MS).toISOString();
   const t = schema.agentTasks;
-  return sql`(${t.status} = 'pending' OR (${t.status} = 'delivered' AND ${t.deliveredAt} < CASE WHEN ${t.deadline} - ${t.createdAt} > ${`${LONG_TASK_MS / 1000} seconds`}::interval THEN ${longBefore}::timestamptz ELSE ${shortBefore}::timestamptz END))`;
+  return sql`(${t.status} = 'pending' OR (${t.status} = 'delivered' AND ${t.deliveredAt} < CASE
+    WHEN ${t.kind} IN ('master_course', 'self_improve') THEN ${courseBefore}::timestamptz
+    WHEN ${t.deadline} - ${t.createdAt} > ${`${LONG_TASK_MS / 1000} seconds`}::interval THEN ${longBefore}::timestamptz
+    ELSE ${shortBefore}::timestamptz END))`;
 }
 
 /** Atomically take up to `limit` deliverable tasks (oldest first) and mark them delivered — batch check-in API. */

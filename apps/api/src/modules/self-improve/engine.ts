@@ -124,7 +124,7 @@ function masterBriefs(masterId: string): Brief[] | null {
 
 export async function trackLabel(t: Track): Promise<string> {
   if (t.kind === 'experience') return domainName(t.id);
-  return listMasters().find((m) => m.id === t.id)?.name.replace(/\s+Master$/i, '') ?? t.id;
+  return listMasters().find((m) => m.id === t.id)?.name.replace(/\s+(Master|Founding Agent)$/i, '') ?? t.id;
 }
 
 /* ───────────────────────────── eligibility ───────────────────────────── */
@@ -186,7 +186,7 @@ export async function listTracks(agentId: string): Promise<TrackInfo[]> {
       const available = !!scorer?.available[masterId as MasterId] && !disabled.has(masterId);
       const key = trackKey('master', masterId);
       out.push({
-        key, kind: 'master', id: masterId, label: info.name.replace(/\s+Master$/i, ''),
+        key, kind: 'master', id: masterId, label: info.name.replace(/\s+(Master|Founding Agent)$/i, ''),
         eligible: completed && available && practiceBriefs >= 1 + 1,
         reason: !completed ? 'Complete this master course first (with a certificate). Self-improvement uses the course material.'
           : !available ? 'The checker for this master is not available on this platform right now.'

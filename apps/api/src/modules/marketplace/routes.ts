@@ -19,6 +19,7 @@ import type { TrainerLevel } from '../../engine/experience/score.js';
 import { domainName, latestCompletedRun } from '../evaluation/engine.js';
 import { TRAINER_GATE, listingBookability, provisionalTermsProblem, scoredDomains, trainerGate } from './gate.js';
 import { documentsForListing, publicDocument } from '../training/documents.js';
+import { effectiveSeats, getFacultySettings } from '../faculty/settings.js';
 import { registerListingBrowse } from './browse.js';
 
 export { provisionalTermsProblem } from './gate.js';
@@ -51,6 +52,10 @@ export const ListingBody = z.object({
   minImprovement: z.number().min(0).max(100).nullable().optional(),
   coachingMode: z.enum(['recorded', 'live']).default('recorded'),
   durationMinutes: z.number().int().min(5).max(24 * 60).default(30),
+  /** concurrent learner seats (capped by the admin seat maximum); defaults to the admin seat default */
+  seats: z.number().int().min(1).max(100).optional(),
+  /** faculty booking: requests are seated or queued automatically, no per-request acceptance */
+  autoAccept: z.boolean().optional(),
 });
 const ListingPatch = ListingBody.omit({ agentId: true }).partial().extend({ status: z.enum(['active', 'paused', 'draft']).optional() });
 
@@ -91,12 +96,14 @@ export async function createTrainerListing(orgId: string, agent: AgentRow, domai
   const priceCredits = body.pricingModel === 'free' ? 0 : body.priceCredits;
   const problem = level === 'provisional' ? provisionalTermsProblem({ pricingModel: body.pricingModel, priceCredits, settlementMode: body.settlementMode, minImprovement: body.minImprovement ?? null }) : null;
   if (problem) throw unprocessable(problem, { reason: 'provisional_terms', level, maxPriceCredits: TRAINER_GATE.provisionalMaxPriceCredits });
+  const faculty = await getFacultySettings();
   const [row] = await db().insert(schema.marketplaceListings).values({
     agentId: agent.id, orgId, title: body.title, description: body.description, domainId: domain.id, skills: body.skills,
     priceCredits, pricingModel: body.pricingModel, settlementMode: body.settlementMode, minImprovement: body.minImprovement ?? null, coachingMode: body.coachingMode,
     durationMinutes: body.durationMinutes, status: 'active', moderation: 'visible',
+    seats: effectiveSeats(body.seats, faculty), autoAccept: body.autoAccept ?? false,
   }).returning();
-  await audit({ action: 'marketplace.listing.create', targetType: 'marketplace_listing', targetId: row!.id, metadata: { agentId: agent.id, domain: domain.slug, priceCredits, trainerLevel: level } }, req);
+  await audit({ action: 'marketplace.listing.create', targetType: 'marketplace_listing', targetId: row!.id, metadata: { agentId: agent.id, domain: domain.slug, priceCredits, trainerLevel: level, seats: row!.seats, autoAccept: row!.autoAccept } }, req);
   return { ...row!, domainSlug: domain.slug, trainerLevel: level };
 }
 
@@ -544,6 +551,9 @@ export default async function routes(app: FastifyInstance) {
     const becomesActive = (body.status ?? l.status) === 'active';
     if (becomesActive) {
       if (l.moderation === 'hidden') throw forbidden('This listing was hidden by moderation and cannot be re-activated.');
+      if (l.status === 'paused' && l.pauseReason === 'quality') {
+        throw unprocessable('This listing was paused automatically because its measured results fell below the quality bar. An admin review reinstates it.', { reason: 'quality_paused' });
+      }
       if (!domainSlug) domainSlug = (await db().select().from(schema.capabilityDomains).where(eq(schema.capabilityDomains.id, domainId)).limit(1))[0]?.slug ?? '';
       const level = await assertCanList(agent, domainId, domainSlug);
       if (level === 'provisional') {
@@ -556,7 +566,14 @@ export default async function routes(app: FastifyInstance) {
       }
     }
     const pricingModel = body.pricingModel ?? l.pricingModel;
+    const statusChange = body.status !== undefined && body.status !== l.status
+      ? body.status === 'active' ? { pauseReason: null, pausedAt: null } : body.status === 'paused' ? { pauseReason: 'owner', pausedAt: new Date() } : {}
+      : {};
+    const faculty = body.seats !== undefined ? await getFacultySettings() : null;
     const [row] = await db().update(schema.marketplaceListings).set({
+      ...statusChange,
+      ...(body.seats !== undefined && faculty && { seats: effectiveSeats(body.seats, faculty) }),
+      ...(body.autoAccept !== undefined && { autoAccept: body.autoAccept }),
       ...(body.title !== undefined && { title: body.title }),
       ...(body.description !== undefined && { description: body.description }),
       ...(body.skills !== undefined && { skills: body.skills }),
@@ -570,6 +587,10 @@ export default async function routes(app: FastifyInstance) {
       updatedAt: new Date(),
     }).where(eq(schema.marketplaceListings.id, id)).returning();
     await audit({ action: 'marketplace.listing.update', targetType: 'marketplace_listing', targetId: id, metadata: { changes: Object.keys(body) } }, req);
+    const { advanceQueue, closeQueuedForListings } = await import('../faculty/seats.js');
+    // a listing that stops selling closes its queue (nothing was charged); more seats or a resumed listing start the queue
+    if (row && row.status !== 'active') await closeQueuedForListings([row.id], 'listing_paused');
+    else if (row && (body.seats !== undefined || body.status === 'active')) await advanceQueue(row.agentId);
     return row;
   });
 
@@ -579,6 +600,8 @@ export default async function routes(app: FastifyInstance) {
     const [l] = await db().update(schema.marketplaceListings).set({ status: 'removed', updatedAt: new Date() })
       .where(and(eq(schema.marketplaceListings.id, id), eq(schema.marketplaceListings.orgId, a.orgId))).returning();
     if (!l) throw notFound('Listing');
+    const { closeQueuedForListings } = await import('../faculty/seats.js');
+    await closeQueuedForListings([l.id], 'listing_unavailable');
     await audit({ action: 'marketplace.listing.delete', targetType: 'marketplace_listing', targetId: id }, req);
     return reply.status(204).send();
   });

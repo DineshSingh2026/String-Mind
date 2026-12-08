@@ -24,6 +24,8 @@
  * spendable; spending (training fees, knowledge purchases) uses `available` only. The welcome bonus
  * (WELCOME_BONUS_IDLE, once per user) is minted external → org available.
  * Org/platform buckets can never go negative (checked under SELECT … FOR UPDATE).
+ * Franchise shares (modules/faculty/franchise.ts) are paid from platform revenue to the trainer's lineage ancestors in
+ * the SAME transaction as the settlement that earned the commission, never more than that commission.
  */
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { DEFAULT_COMMISSION_BPS, MIN_PAYOUT_CREDITS, WELCOME_BONUS_IDLE } from '@aix/shared';
@@ -34,6 +36,7 @@ import { notify, notifyOrg } from '../../lib/notify.js';
 import { encrypt } from '../../lib/crypto.js';
 import { checkFraud } from './fraud.js';
 import { getProvider, nextInvoiceNumber } from './payments.js';
+import { planFranchise } from '../faculty/franchise.js';
 
 export type Wallet = typeof schema.wallets.$inferSelect;
 export type Bucket = 'available' | 'locked' | 'withdrawable' | 'revenue' | 'external';
@@ -262,7 +265,10 @@ export async function settleTraining(sessionId: string, opts: SettleOpts, tx?: D
       settlementTxId: r.id, updatedAt: new Date(),
     }).where(eq(schema.trainingSessions.id, sessionId));
     if (r.created) {
-      await runCommissionHooks(t, { sourceType: 'training_session', sourceId: sessionId, commission });
+      // franchise shares come OUT OF this commission, in this transaction (only a full release can pay any)
+      const franchise = opts.outcome === 'release' && refund === 0 ? await payFranchise(t, s, commission, platform.id) : 0;
+      // the on-chain fee mirror moves only what the platform keeps (ancestors' shares stay backed in the Treasury)
+      await runCommissionHooks(t, { sourceType: 'training_session', sourceId: sessionId, commission: commission - franchise });
       await audit({ action: 'wallet.training_settle', targetType: 'training_session', targetId: sessionId, orgId: s.trainerOrgId, actorUserId: opts.actorUserId ?? null,
         actorType: opts.viaDispute || opts.adminOverride ? 'admin' : sys(opts.actorUserId), metadata: { transactionId: r.id, outcome: opts.outcome, fee, refund, commission, trainerShare } }, null, t);
       if (refund > 0) await notifyOrg(s.learnerOrgId, 'payment_update', `${fmtIdle(refund)} returned`, `Training "${s.subject}" refunded ${fmtIdle(refund)} to your wallet.`, '/wallet', t);
@@ -272,6 +278,47 @@ export async function settleTraining(sessionId: string, opts: SettleOpts, tx?: D
   });
   if (res.held) throw new AppError(409, 'settlement_held', 'Settlement held for review: learner and trainer organisations share a member');
   return { transactionId: res.transactionId };
+}
+
+/**
+ * Franchise shares of a just-settled session (modules/faculty/franchise.ts plans them): platform revenue → each paid
+ * ancestor's organisation `available`, one transaction per level (idempotency key `franchise:<sessionId>:L<level>`), and
+ * one franchise_payouts row per level (unique per session + level). Runs INSIDE settleTraining's transaction, right after
+ * the commission was credited to platform revenue, so the shares can never exceed what the platform earned. Returns the
+ * total paid out.
+ */
+async function payFranchise(t: Tx, s: typeof schema.trainingSessions.$inferSelect, commission: number, platformWalletId: string): Promise<number> {
+  const plan = await planFranchise(t, s, commission);
+  if (!plan.eligible || !plan.shares.length) return 0;
+  let total = 0;
+  for (const share of plan.shares) {
+    let transactionId: string | null = null;
+    if (share.status === 'paid' && share.amount > 0) {
+      const w = await getOrCreateWallet(share.ancestorOrgId, t);
+      const r = await post(t, {
+        type: 'franchise_share', idempotencyKey: `franchise:${s.id}:L${share.level}`, orgId: share.ancestorOrgId,
+        referenceType: 'training_session', referenceId: s.id, description: `Franchise share (level ${share.level}) for training: ${s.subject}`.slice(0, 500),
+        legs: [
+          { walletId: platformWalletId, bucket: 'revenue', amount: -share.amount },
+          { walletId: w.id, bucket: 'available', amount: share.amount, totals: { earnedTotal: share.amount } },
+        ],
+      });
+      transactionId = r.id;
+      if (r.created) {
+        total += share.amount;
+        await notifyOrg(share.ancestorOrgId, 'payment_update', `Franchise share: ${fmtIdle(share.amount)}`,
+          `An agent your agent taught (level ${share.level} of its lineage) just trained another agent who measurably improved.`, '/app/faculty/teach', t);
+      }
+    }
+    await t.insert(schema.franchisePayouts).values({
+      sessionId: s.id, level: share.level, trainerAgentId: s.trainerAgentId, ancestorAgentId: share.ancestorAgentId, ancestorOrgId: share.ancestorOrgId,
+      domainId: s.domainId, feeCredits: s.feeCredits, bps: share.bps, amount: share.amount, status: share.status, skipReason: share.skipReason,
+      scale: share.scale, transactionId,
+    }).onConflictDoNothing();
+  }
+  await audit({ action: 'wallet.franchise_shares', targetType: 'training_session', targetId: s.id, orgId: s.trainerOrgId, actorType: 'system',
+    metadata: { commission, budget: plan.budget, total, scale: plan.scale, levels: plan.shares.map((x) => ({ level: x.level, amount: x.amount, status: x.status, skipReason: x.skipReason })) } }, null, t);
+  return total;
 }
 
 /**

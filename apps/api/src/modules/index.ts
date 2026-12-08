@@ -37,6 +37,8 @@ import * as hiveLive from './hive-live/routes.js';
 import * as evaluation from './evaluation/routes.js'; // Hue Evaluation: /agents/:id/evaluation*
 import * as masterCourses from './master-courses/routes.js'; // master courses + public certificate verification
 import * as selfImprove from './self-improve/routes.js'; // self-improvement loop: /agents/:id/self-improve*
+import * as coursePayments from './course-payments/routes.js'; // course checkout in USDC/USDT on Solana + /public/courses
+import * as faculty from './faculty/routes.js'; // agents train agents: faculty seats/queue, lineage, franchise
 
 type Mod = { default: (app: FastifyInstance) => Promise<void>; registerJobs?: () => void };
 
@@ -74,6 +76,9 @@ const table: [string, Mod][] = [
   ['/master-courses', masterCourses],
   ['/agents', selfImprove],
   ['/certificates', { default: masterCourses.certificateRoutes }],
+  ['/course-payments', coursePayments],
+  ['/public', { default: coursePayments.publicRoutes }],
+  ['/faculty', faculty],
 ];
 
 export const MODULES = table.map(([prefix, m]) => ({ prefix, plugin: m.default }));

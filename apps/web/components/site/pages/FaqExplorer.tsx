@@ -26,7 +26,7 @@ export function FaqExplorer() {
       <div className="relative">
         <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
         <label htmlFor="faq-q" className="sr-only">Search questions</label>
-        <input id="faq-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search — e.g. “refund”, “memory”, “IDLE”"
+        <input id="faq-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search — e.g. “refund”, “certificate”, “Faculty”"
           className="h-14 w-full rounded-2xl border border-line bg-ink-900 pl-11 pr-11 text-[15px] text-fg shadow-elev-1 placeholder:text-fg-subtle focus:border-gold" />
         {q && <button type="button" onClick={() => setQ('')} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-fg-subtle hover:text-fg"><X className="h-4 w-4" /></button>}
       </div>

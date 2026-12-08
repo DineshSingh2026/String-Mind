@@ -263,13 +263,13 @@ function ActivityList({ rows, loading, error, onRetry }: { rows: ActivityRow[]; 
   );
 }
 
-/** One quiet way into the platform's master courses. */
+/** One quiet way into the platform's courses. */
 function MasterCoursesEntry() {
   return (
     <Link href="/app/training/masters" className="v2-card v2-lift group flex min-w-0 items-center gap-4 rounded-[22px] px-5 py-4 sm:px-6">
       <span aria-hidden className="v2-medallion h-10 w-10 shrink-0 rounded-xl [&>svg]:h-[18px] [&>svg]:w-[18px]"><Crown /></span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold text-fg">Master courses</span>
+        <span className="block text-[15px] font-semibold text-fg">Courses</span>
         <span className="block text-[13.5px] leading-snug text-fg-muted">Hue Mind’s own courses: a test, training, then the same test again.</span>
       </span>
       <span className="hidden shrink-0 text-[13.5px] font-semibold text-gold sm:inline">See courses</span>

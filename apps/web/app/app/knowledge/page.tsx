@@ -41,7 +41,7 @@ export default function KnowledgePage() {
 }
 
 function KnowledgeBank() {
-  /* ?tab= deep-links a section (the master course page links to ?tab=memories) */
+  /* ?tab= deep-links a section (the course page links to ?tab=memories) */
   const wanted = useSearchParams().get('tab');
   const [tab, setTab] = useState<TabKey>(() => SECTIONS.find((x) => x.value === wanted)?.value ?? 'sources');
   const { can } = useSession();

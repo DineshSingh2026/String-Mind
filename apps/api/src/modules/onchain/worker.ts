@@ -4,7 +4,8 @@
  * tick that dies half-way is simply continued by the next one:
  *
  *   every tick   platform wallets mirrored · agent wallets provisioned · open deposits resumed · fee transfers processed ·
- *                'processing' withdrawals reconciled · automatic withdrawals paid
+ *                'processing' withdrawals reconciled · automatic withdrawals paid · course checkouts looked up on-chain,
+ *                paid courses started, course refunds paid (modules/course-payments)
  *   every 60 s   price samples (deposits are valued conservatively against them)
  *   every scan   deposit scanner over all agent wallets (fallback for owners who never press "verify")
  *   every recon  reconciliation (raises issues; never moves money)
@@ -19,6 +20,7 @@ import { recordPriceSamples } from './price.js';
 import { runReconciliation } from './reconciliation.js';
 import { backfillAgentWallets, ensurePlatformWallets } from './wallets.js';
 import { processAutoWithdrawals, reconcileProcessingWithdrawals } from './withdrawals.js';
+import { processCoursePayments } from '../course-payments/service.js';
 
 export const ONCHAIN_TICK_JOB = 'onchain.tick';
 const last = { price: 0, scan: 0, recon: 0 };
@@ -35,6 +37,7 @@ export async function onchainTick(now = Date.now()): Promise<void> {
   await guarded('fee transfers', () => processOpenSettlements());
   await guarded('withdrawals reconcile', reconcileProcessingWithdrawals);
   await guarded('auto withdrawals', () => processAutoWithdrawals());
+  await guarded('course payments', () => processCoursePayments(now));
   if (now - last.price >= 60_000) { last.price = now; await guarded('price samples', recordPriceSamples); }
   if (now - last.scan >= config.DEPOSIT_SCAN_INTERVAL_SECONDS * 1000) { last.scan = now; await guarded('deposit scan', () => scanAgentWallets()); }
   if (now - last.recon >= config.RECONCILIATION_INTERVAL_SECONDS * 1000) { last.recon = now; await guarded('reconciliation', runReconciliation); }

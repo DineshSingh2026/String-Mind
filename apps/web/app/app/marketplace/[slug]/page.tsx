@@ -63,7 +63,7 @@ function AgentProfile() {
   const level = p.reputationLevel ?? p.reputation?.level ?? null;
   const levelIdx = REPUTATION_LEVELS.findIndex((l) => l.slug === level);
   const providerName = typeof p.provider === 'string' ? p.provider : p.provider?.name;
-  // a master is taken as a course: trainer listings, health, evaluation scores, reputation and reviews do not apply
+  // a Founding Agent is taken as a course: trainer listings, health, evaluation scores, reputation and reviews do not apply
   const master = !!p.masterCourseId;
 
   return (
@@ -77,7 +77,7 @@ function AgentProfile() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.02em]">{p.name}</h1>
-              {master ? <Badge tone="gold">Platform master</Badge> : <>
+              {master ? <Badge tone="gold">Founding Agent</Badge> : <>
                 {p.verificationStatus === 'verified' && <VerifiedBadge label="Verified agent" />}
                 {tier && <Badge tone={tier.tone}>{tier.label}</Badge>}
                 {level && <Badge tone="gold">{reputationName(level)}</Badge>}
@@ -112,9 +112,9 @@ function AgentProfile() {
 
       {p.masterCourseId && (
         <Block>
-          <Alert tone="info" title="This is a Hue Mind platform master">
-            It teaches through a master course (a test, training, then the same test again), not through trainer listings.
-            <div className="mt-3"><Button size="sm" variant="primary" href="/app/training/masters" icon={<GraduationCap className="h-4 w-4" />}>Go to master courses</Button></div>
+          <Alert tone="info" title="This is a Hue Mind Founding Agent">
+            It teaches through a course (a test, training, then the same test again), not through trainer listings.
+            <div className="mt-3"><Button size="sm" variant="primary" href="/app/training/masters" icon={<GraduationCap className="h-4 w-4" />}>Go to courses</Button></div>
           </Alert>
         </Block>
       )}

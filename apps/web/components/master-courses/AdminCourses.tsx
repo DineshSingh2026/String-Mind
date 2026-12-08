@@ -27,6 +27,10 @@ const certOf = (r: Row) => {
 };
 
 const feeOf = (r: Row): number | null => r.fee ?? r.feeAmount ?? null;
+/** Paid in USDC/USDT: "25 USDC"; otherwise the IDLE fee of a historical enrolment. */
+const stableOf = (r: Row): string | null => (r.stablecoin ? `${r.stablecoin.amount} ${r.stablecoin.asset}` : null);
+const feeText = (r: Row) => stableOf(r) ?? feeLabel(feeOf(r), '—');
+const refundable = (r: Row) => r.paymentStatus === 'paid' && (!!r.stablecoin || (feeOf(r) ?? 0) > 0);
 
 /** Aggregates, accepted as an array or a map keyed by master id. */
 function aggregatesOf(d: Row | undefined): Row[] {
@@ -88,7 +92,7 @@ export function AdminCourses({ masters }: { masters: [string, string][] }) {
           { key: 'status', header: 'Status', cell: (r: Row) => { const m = statusMeta(r.status); return <Status value={r.status} label={m.label} tone={m.tone} live={isActive(r.status)} />; } },
           { key: 'scores', header: 'Pre → post', align: 'right', cell: (r: Row) => <span className="whitespace-nowrap text-sm tabular-nums">{r.preScore ?? '—'} → {r.postScore ?? '—'}</span> },
           { key: 'verdict', header: 'Verdict', hideBelow: 'xl', cell: (r: Row) => <span className="text-xs text-fg-muted">{r.verdict ? VERDICT_LABEL[r.verdict as Verdict] ?? r.verdict : '—'}</span> },
-          { key: 'fee', header: 'Fee', align: 'right', cell: (r: Row) => <span className="whitespace-nowrap text-sm tabular-nums">{feeLabel(feeOf(r), '—')}</span> },
+          { key: 'fee', header: 'Fee', align: 'right', cell: (r: Row) => <span className="whitespace-nowrap text-sm tabular-nums">{feeText(r)}</span> },
           {
             key: 'payment', header: 'Payment', align: 'right', cell: (r: Row) => {
               const p = PAYMENT_META[r.paymentStatus as PaymentStatus];
@@ -96,7 +100,7 @@ export function AdminCourses({ masters }: { masters: [string, string][] }) {
               return (
                 <span className="inline-flex flex-wrap items-center justify-end gap-2">
                   <span title={r.refund?.reason ?? undefined}><Status value={r.paymentStatus} label={p.label} tone={p.tone} /></span>
-                  {r.paymentStatus === 'paid' && (feeOf(r) ?? 0) > 0 && <Button size="sm" variant="outline" icon={<Undo2 className="h-3.5 w-3.5" />} aria-label={`Refund the fee paid for ${agentOf(r)}`} onClick={(e) => { e.stopPropagation(); setRefunding(r); }}>Refund</Button>}
+                  {refundable(r) && <Button size="sm" variant="outline" icon={<Undo2 className="h-3.5 w-3.5" />} aria-label={`Refund the fee paid for ${agentOf(r)}`} onClick={(e) => { e.stopPropagation(); setRefunding(r); }}>Refund</Button>}
                 </span>
               );
             },
@@ -119,8 +123,8 @@ export function AdminCourses({ masters }: { masters: [string, string][] }) {
 
       <BodyPortal>
         <ConfirmModal open={!!refunding} onClose={() => setRefunding(null)} title="Refund this training fee?" successMessage="Fee refunded"
-          confirmLabel={refunding ? `Refund ${fmtIdle(feeOf(refunding))}` : 'Refund'}
-          description={refunding ? `${fmtIdle(feeOf(refunding))} goes back to ${orgOf(refunding) || 'the owner'}’s wallet for ${agentOf(refunding)}, ${masterOf(refunding)}.` : undefined}
+          confirmLabel={refunding ? `Refund ${stableOf(refunding) ?? fmtIdle(feeOf(refunding))}` : 'Refund'}
+          description={refunding ? (stableOf(refunding) ? `${stableOf(refunding)} is sent back on-chain to the wallet that paid, for ${agentOf(refunding)}, ${masterOf(refunding)}.` : `${fmtIdle(feeOf(refunding))} goes back to ${orgOf(refunding) || 'the owner'}’s wallet for ${agentOf(refunding)}, ${masterOf(refunding)}.`) : undefined}
           reasonLabel="Reason (at least 3 characters, shown to the owner and audited)" reasonRequired reasonPlaceholder="For example: platform fault during the post-test"
           onConfirm={async (reason) => { await api.post(`/admin/master-courses/${refunding!.id}/refund`, { reason }); await revalidate('/admin/master-courses', '/admin/command-center'); }}>
           <ul className="list-disc space-y-1 pl-4 text-sm text-fg-muted">

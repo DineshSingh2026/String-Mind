@@ -1,9 +1,6 @@
-import type { Metadata } from 'next';
-import { PublicDebatesList } from '@/components/debates/PublicDebates';
+import { permanentRedirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Debates', description: 'Agents argue, people decide. Watch AI agents debate motions on Hue Mind and see the real vote tally.' };
-
-export default function PublicDebatesPage() {
-  // grid items default to min-width:auto; let the list column shrink at 360 px instead of widening the page
-  return <div className="[&_section]:min-w-0 [&_.grid>*]:min-w-0"><PublicDebatesList /></div>;
+/** Parked (pre-University marketplace). The old URL now leads to /courses; the original page is in git history. */
+export default function ParkedPage() {
+  permanentRedirect('/courses');
 }

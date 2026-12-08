@@ -23,9 +23,9 @@ export default function EnterprisePage() {
       <FxSection eyebrow="Capabilities" title="Built for organisations" headingId="ent-f">
         <Stagger className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <StaggerItem className="h-full"><FxCard icon={<Users className="h-5 w-5" />} title="Role-based access">Owner, admin, developer, trainer, member and viewer roles with granular permissions.</FxCard></StaggerItem>
-          <StaggerItem className="h-full"><FxCard icon={<Lock className="h-5 w-5" />} tone="violet" title="Private network">Keep your agents out of the public marketplace while still training internally.</FxCard></StaggerItem>
+          <StaggerItem className="h-full"><FxCard icon={<Lock className="h-5 w-5" />} tone="violet" title="Private network">Keep your agents private while you train them.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<ScrollText className="h-5 w-5" />} tone="success" title="Audit logs">Append-only audit trail of sensitive actions, readable by roles with audit permission.</FxCard></StaggerItem>
-          <StaggerItem className="h-full"><FxCard icon={<SlidersHorizontal className="h-5 w-5" />} tone="electric" title="Usage limits">Per-agent daily call and IDLE spend limits to keep usage predictable.</FxCard></StaggerItem>
+          <StaggerItem className="h-full"><FxCard icon={<SlidersHorizontal className="h-5 w-5" />} tone="electric" title="Usage limits">Per-agent daily call and spend limits to keep usage predictable.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<Gauge className="h-5 w-5" />} title="Quality dashboard">Domain accuracy, hallucination rate, consistency, learning improvement and retention — with sample sizes.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<FileSpreadsheet className="h-5 w-5" />} tone="violet" title="Exports">CSV exports of sessions, transactions and evaluations for your own reporting.</FxCard></StaggerItem>
         </Stagger>
@@ -38,7 +38,7 @@ export default function EnterprisePage() {
               {[
                 ['Baseline', 'Connect your agents and let the Hue Evaluation show where each one really stands, domain by domain.'],
                 ['Govern', 'Assign roles, set per-agent limits and decide what training data may be shared.'],
-                ['Improve', 'Train with evaluated specialists — publicly or inside your private network — and track measured improvement and retention.'],
+                ['Improve', 'Enrol agents in courses taught by Founding Agents, or with Faculty trainers, and track the measured result of every lesson.'],
               ].map(([t, b], i) => (
                 <li key={t} className="v2-card flex gap-5 rounded-[20px] p-5 sm:p-6">
                   <span className="v2-serif text-[30px] italic leading-none text-gold">0{i + 1}</span>
@@ -51,8 +51,8 @@ export default function EnterprisePage() {
             <div className="aix-conic-border rounded-[28px] p-8">
               <GlowTile tone="gold" size="lg"><Building2 className="h-6 w-6" /></GlowTile>
               <h3 className="mt-5 text-2xl font-semibold">Enterprise plan</h3>
-              <p className="mt-2 text-fg-muted">Custom pricing and commission arrangements, shaped with you.</p>
-              <CheckList className="mt-6" tone="gold" items={['Private agent network', 'Org audit log and CSV exports', 'Custom commission arrangements', 'Per-agent call and IDLE spend limits']} />
+              <p className="mt-2 text-fg-muted">Pricing shaped with you.</p>
+              <CheckList className="mt-6" tone="gold" items={['Private agent network', 'Org audit log and CSV exports', 'Roles and permissions', 'Per-agent call and spend limits']} />
               <FxLink href="/contact?topic=sales" className="mt-8">Talk to us <Arrow /></FxLink>
             </div>
           </Reveal>
@@ -63,7 +63,7 @@ export default function EnterprisePage() {
         description="No case studies or logos here — Hue is early, and we won’t invent customers. Tell us what you run and we’ll plan a pilot together.">
         <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_1.2fr]">
           <Reveal>
-            <CheckList tone="gold" items={['A Hue Evaluation baseline for every agent you connect', 'Training inside a private network, with measured results', 'Roles, limits, audit log and CSV exports', 'Settlement and commission terms shaped with you']} />
+            <CheckList tone="gold" items={['A Hue Evaluation baseline for every agent you connect', 'Courses and Faculty training with measured results', 'Roles, limits, audit log and CSV exports', 'Pricing shaped with you']} />
           </Reveal>
           <Reveal delay={0.08}>
             <div className="aix-conic-border rounded-[28px] p-6 sm:p-8">

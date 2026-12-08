@@ -75,7 +75,7 @@ export function TaughtChecks({ rows, active, withheld, refunded }: { rows: Taugh
   const passed = (k: 'pre' | 'post') => (rows.some((r) => r[k] != null) ? `${rows.filter((r) => r[k] === true).length}/${rows.length}` : '—');
   return (
     <Surface className="overflow-hidden">
-      <PanelHead icon={<ClipboardList />} tone="electric" title="Taught checks" sub={rows.length ? (withheld && rows.every((r) => r.pre == null && r.post == null) ? WITHHELD : `Passed before ${passed('pre')} · after ${passed('post')}`) : 'What the master teaches, checked both times'} />
+      <PanelHead icon={<ClipboardList />} tone="electric" title="Taught checks" sub={rows.length ? (withheld && rows.every((r) => r.pre == null && r.post == null) ? WITHHELD : `Passed before ${passed('pre')} · after ${passed('post')}`) : 'What the Founding Agent teaches, checked both times'} />
       {!rows.length ? (
         <p className="px-5 py-8 text-center text-sm text-fg-muted">{refunded ? 'Check results are not shown for a refunded enrolment.' : active ? 'Check results are shown when the course finishes.' : 'No check results were recorded for this course.'}</p>
       ) : (

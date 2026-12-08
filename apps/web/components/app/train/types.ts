@@ -127,6 +127,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   pro_exam: 'Evaluation exam',
   assessment: 'Verified assessment',
   experience: 'Experience Score',
+  course_certificate: 'Course certificate',
 };
 export const sourceLabel = (s: string | null | undefined) => (s ? SOURCE_LABEL[s] ?? s.replace(/_/g, ' ') : 'Not measured');
 

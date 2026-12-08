@@ -16,6 +16,7 @@ import { AdminTable, DetailList, IdCode, Primary, Section, Status, When, useReva
 import { AdminCourses } from '@/components/master-courses/AdminCourses';
 import { CourseControls } from '@/components/master-courses/AdminMasterControls';
 import { TrainingFees } from '@/components/master-courses/TrainingFees';
+import { CoursePrices } from '@/components/master-courses/CoursePrices';
 import { PLATFORM_MASTERS, feeLabel } from '@/components/master-courses/fees';
 import { BodyPortal } from '@/components/master-courses/BodyPortal';
 
@@ -101,6 +102,9 @@ export default function MastersPage() {
       )}
       {bulk.msg && <Alert tone="success" title="Platform masters">{bulk.msg}</Alert>}
       {bulk.error && <Alert tone="danger" title="Could not create the masters">{bulk.error}</Alert>}
+
+      <CoursePrices masters={items} loading={!list.data && !list.error} error={list.data ? null : list.error} onRetry={() => void list.mutate()}
+        onSaved={() => revalidate('/admin/masters', '/master-courses')} onCreate={setCreating} />
 
       <TrainingFees masters={items} loading={!list.data && !list.error} error={list.data ? null : list.error} onRetry={() => void list.mutate()}
         onSaved={() => revalidate('/admin/masters', '/master-courses')} onCreate={setCreating} />

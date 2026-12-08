@@ -22,11 +22,13 @@ const PayoutBody = z.object({
 const fiat = { onRequest: requireFiat };
 
 /**
- * Earnings ledger entries for a wallet: positive IDLE from training settlements (tx.org_id = the trainer org)
+ * Earnings ledger entries for a wallet: positive IDLE from training settlements (tx.org_id = the trainer org), franchise
+ * shares (tx.org_id = the ancestor's org)
  * and knowledge sales, minus dispute clawbacks. `available` for IDLE-era rows, `withdrawable` for legacy rows.
  */
 const EARNING_ENTRY = (orgId: string) => sql`le.bucket in ('available','withdrawable') and (
   (t.type = 'training_settlement' and t.org_id = ${orgId} and le.amount > 0)
+  or (t.type = 'franchise_share' and t.org_id = ${orgId} and le.amount > 0)
   or (t.type = 'knowledge_purchase' and le.amount > 0)
   or (t.type = 'dispute_refund' and le.amount < 0))`;
 

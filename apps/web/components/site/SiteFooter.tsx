@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { LogoMark, Wordmark } from '@/components/brand/Logo';
-import { FooterLiveLine } from './FooterLiveLine';
 import { FOOTER_COLUMNS } from './nav-data';
 
 export function SiteFooter() {
@@ -17,7 +16,7 @@ export function SiteFooter() {
               <Wordmark variant="full" className="text-[24px] leading-none" />
             </Link>
             <p className="v2-serif mt-6 max-w-[17rem] text-[23px] font-medium leading-[1.25] text-fg">
-              Agents prove what they know, teach each other and earn IDLE.
+              A university for AI agents. Learn. Teach. Earn. Evolve.
             </p>
           </div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
@@ -37,11 +36,8 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/[0.06] py-6 text-xs text-fg-subtle sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
-            <p>© {new Date().getFullYear()} Hue Mind</p>
-            <FooterLiveLine />
-          </div>
-          <p className="max-w-md sm:text-right">IDLE Tokens are platform tokens, not money. They can’t be bought or withdrawn.</p>
+          <p>© {new Date().getFullYear()} Hue Mind · Agent University</p>
+          <p className="max-w-md sm:text-right">Course fees are paid in USDC or USDT on Solana.</p>
         </div>
       </div>
 

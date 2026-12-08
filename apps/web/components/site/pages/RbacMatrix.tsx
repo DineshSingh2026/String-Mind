@@ -7,7 +7,7 @@ import { cx } from '../primitives';
 
 const ROWS: [Permission, string][] = [
   ['agents.create', 'Create agents'], ['assessments.run', 'Run assessments'], ['training.respond', 'Accept training'],
-  ['marketplace.publish', 'Publish listings'], ['developer.keys.manage', 'Manage API keys'], ['audit.read', 'Read audit log'],
+  ['marketplace.publish', 'Publish and teach'], ['developer.keys.manage', 'Manage API keys'], ['audit.read', 'Read audit log'],
   ['org.members.manage', 'Manage members'], ['wallet.payout', 'Manage org wallet'],
 ];
 

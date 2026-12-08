@@ -18,7 +18,8 @@ import { and, desc, eq, isNull, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../../db/client.js';
 import { registerJob } from '../../jobs/queue.js';
-import { onTaskAnswered } from '../../lib/agent-inbox.js';
+import { PROMPT_METHOD, buildWakePrompt, isOnline, onTaskAnswered, promptConfig } from '../../lib/agent-inbox.js';
+import { courseTimeline } from './timeline.js';
 import { audit } from '../../lib/audit.js';
 import { requirePerm } from '../../lib/auth.js';
 import { config } from '../../lib/config.js';
@@ -32,6 +33,7 @@ import { renderCertificateHtml, renderReportHtml } from './credentials.js';
 import { JOB_EXPIRE, JOB_INVOKE, JOB_REFUND, JOB_SCORE, cancelCourse, retryRefund, enrolCourse, hasAccess, expireIfDue, invokeStage, isLaunchedFor, masterAvailability, preDeliveredForCancel, retakeBlocks, onCourseTaskAnswered, scoreAndAdvance, sweepExpiredCourses, type Course } from './engine.js';
 import { certificateData, courseView, reportData } from './report-data.js';
 import type { Stage } from './types.js';
+import { priceView, stablecoinRail } from '../course-payments/price.js';
 
 const Id = z.string().uuid();
 /**
@@ -113,8 +115,11 @@ export default async function routes(app: FastifyInstance) {
       if (!av.ok && !(await isLaunchedFor(m.id, a.orgId))) av = { ...av, code: 'not_published', reason: 'This master has not been launched yet.' };
       items.push({
         id: m.id, name: m.name, outputDescription: m.outputDescription, domainSlug: m.domainSlug, scoring: m.scoring,
-        // the price for THIS org (0 for a waived tester org on a draft master); null = price not set / not offered
-        courseFee: av.ok ? av.fee : av.fee ?? null, payment: av.ok ? av.payment : null,
+        // the price for THIS org (0 for a waived tester org on a draft master); null = price not set / not offered.
+        // currency 'stablecoin': `price` is the USD price payable in price.assets (USDC/USDT) through a checkout
+        // stablecoin rail: no IDLE amount is ever returned for a course (the price is `price`, in USD paid as USDC/USDT)
+        courseFee: stablecoinRail() ? null : av.ok ? av.fee : av.fee ?? null, payment: av.ok ? av.payment : null,
+        currency: stablecoinRail() ? 'stablecoin' : 'idle', price: priceView(av.price ?? null),
         available: av.ok, ...(av.ok ? {} : { reason: av.reason, reasonCode: av.code }),
       });
     }
@@ -162,6 +167,31 @@ export default async function routes(app: FastifyInstance) {
     }
     const scorer = await scorerStatus().catch(() => null);
     return { ...view, ...(scorer ? { pdfAvailable: scorer.chromium } : {}) };
+  });
+
+  // the course as a conversation: master questions, agent answers, checker feedback, learning curve, next steps
+  app.get('/:id/timeline', async (req) => {
+    const { course } = await ownedCourse(req, 'agents.read');
+    return courseTimeline(course);
+  });
+
+  // "Go online" prompt + live status for an already-connected agent (shown before paying and while a course runs)
+  app.get('/agent-readiness/:agentId', async (req) => {
+    const a = requirePerm(req, 'agents.read');
+    const { agentId } = parse(z.object({ agentId: Id }), req.params);
+    const { masterId } = parse(z.object({ masterId: z.string().max(60).optional() }), req.query);
+    const agent = await getOwnedAgent(agentId, a.orgId);
+    const [conn] = await db().select().from(schema.agentConnections).where(eq(schema.agentConnections.agentId, agent.id)).limit(1);
+    const viaPrompt = conn?.method === PROMPT_METHOD;
+    const cfg = viaPrompt ? promptConfig(conn) : null;
+    const masterName = masterId ? listMasters().find((m) => m.id === masterId)?.name ?? null : null;
+    return {
+      agentId: agent.id, name: agent.name, viaPrompt, paused: !!agent.pausedAt,
+      verified: viaPrompt ? !!cfg?.verifiedAt : !!conn,
+      online: viaPrompt ? isOnline(cfg!) : !!conn,
+      lastSeenAt: cfg?.lastSeenAt ?? null,
+      wakePrompt: viaPrompt ? buildWakePrompt(agent.name, masterName) : null,
+    };
   });
 
   app.post('/:id/cancel', async (req) => {

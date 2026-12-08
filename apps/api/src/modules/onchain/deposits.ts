@@ -65,7 +65,8 @@ async function withWalletLock<T>(walletId: string, fn: () => Promise<T>): Promis
 
 export interface DepositLeg { asset: sol.Asset; mint: string | null; decimals: number; rawAmount: bigint; tokenAccount: string | null; senders: Set<string>; tokenAccountCount: number }
 
-function accountKeys(tx: any): string[] {
+/** Account keys in balance-array order (lookup-table addresses appended for versioned transactions). */
+export function accountKeys(tx: any): string[] {
   const meta = tx.meta ?? {};
   const keys: string[] = (tx.transaction.message.accountKeys as any[]).map((k) => (typeof k === 'string' ? k : k.pubkey));
   // versioned transactions: lookup-table addresses follow accountKeys (writable first) in balance-array order

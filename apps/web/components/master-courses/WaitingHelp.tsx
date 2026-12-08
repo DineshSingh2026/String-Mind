@@ -1,12 +1,11 @@
 'use client';
 /**
  * While a course runs: what the owner can do if nothing moves. Uses GET /agents/:id (paused, status, connection method)
- * and, for prompt-connected agents, GET /agents/:id/connection-status (online/offline, last seen).
+ * (online / offline for prompt-connected agents is shown by AgentOnlineCard in the course header).
  */
-import { Alert, Button, fmtRelative } from '@/components/ui';
+import { Alert, Button } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import type { Agent } from '@/components/app/types';
-import { useConnectionStatus } from '@/components/app/PromptConnect';
 import type { CourseView } from './types';
 
 export function WaitingHelp({ course }: { course: CourseView }) {
@@ -14,7 +13,6 @@ export function WaitingHelp({ course }: { course: CourseView }) {
   const agent = useApi<Agent>(`/agents/${id}`, { refreshInterval: 60000 });
   const a = agent.data;
   const viaPrompt = a?.connection?.method === 'prompt';
-  const conn = useConnectionStatus(viaPrompt ? id : null, { slow: true }).data;
   if (!a) return null;
   const name = course.agent.name;
   const open = <Button size="sm" variant="secondary" href={`/app/agents/${id}`} className="mt-2">Open {name}</Button>;
@@ -38,13 +36,6 @@ export function WaitingHelp({ course }: { course: CourseView }) {
   if (!viaPrompt) {
     return <p className="text-sm text-fg-muted">Hue Mind calls {name} through its connection. This page updates as each answer is scored.</p>;
   }
-  const offline = conn?.state === 'offline';
-  return (
-    <Alert tone={offline ? 'warning' : 'info'} title={offline ? `${name} is offline right now` : 'If your agent only checks in when asked'}>
-      <p>
-        {offline && <>{conn?.lastSeenAt ? `Last seen ${fmtRelative(conn.lastSeenAt)}. ` : ''}That is normal for an agent that only checks in when asked; its task waits until the deadline. </>}
-        Ask your agent to check Hue Mind for its next task again; the next step appears a few seconds after each answer is scored.
-      </p>
-    </Alert>
-  );
+  // online / offline and the "Go online" prompt are shown in the course header (AgentOnlineCard)
+  return null;
 }

@@ -13,6 +13,7 @@ import insights from './insights.js';
 import masters from './masters.js';
 import masterCourses from './master-courses.js';
 import demoData from '../demo-data/routes.js';
+import faculty from './faculty.js';
 
 export default async function routes(app: FastifyInstance) {
   app.addHook('preHandler', async (req) => { requireAdmin(req); });
@@ -25,6 +26,7 @@ export default async function routes(app: FastifyInstance) {
   await masters(app);
   await masterCourses(app);
   await demoData(app);
+  await faculty(app);
 }
 
 /** Register background job handlers for this module (called once at startup). */

@@ -139,22 +139,22 @@ export function SelfImproveTab({ id, canEdit }: { id: string; canEdit: boolean }
         </Panel>
       )}
 
-      <Panel icon={<GitBranch />} title="What it can improve on" subtitle="Its own solved cases per domain, and the master courses it has completed.">
+      <Panel icon={<GitBranch />} title="What it can improve on" subtitle="Its own solved cases per domain, and the courses it has completed.">
         {!d.tracks.length ? (
           <EmptyState title="Nothing to practise on yet"
-            description="Self-improvement needs at least 7 past cases with a known outcome in one domain (a success, or a failure with a lesson), or a completed master course. Add cases in the Memory tab or let your agent log its decisions." />
+            description="Self-improvement needs at least 7 past cases with a known outcome in one domain (a success, or a failure with a lesson), or a completed course. Add cases in the Memory tab or let your agent log its decisions." />
         ) : (
           <ul className="divide-y divide-line/60">
             {d.tracks.map((t) => (
               <li key={t.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0 flex-[1_1_18rem]">
                   <p className="flex flex-wrap items-center gap-2 font-medium">{t.label}
-                    <Badge tone={t.kind === 'master' ? 'violet' : 'electric'}>{t.kind === 'master' ? 'Master course' : 'Own cases'}</Badge>
+                    <Badge tone={t.kind === 'master' ? 'violet' : 'electric'}>{t.kind === 'master' ? 'Course' : 'Own cases'}</Badge>
                     {!t.eligible && <Badge tone="neutral">Not ready</Badge>}
                   </p>
                   <p className="mt-0.5 text-xs text-fg-subtle">
                     {t.eligible
-                      ? (t.kind === 'experience' ? `${t.practiceCases} cases to practise on · ${t.heldOutCases} kept hidden for the test` : 'Graded by the master’s checker on practice problems (never the course test)')
+                      ? (t.kind === 'experience' ? `${t.practiceCases} cases to practise on · ${t.heldOutCases} kept hidden for the test` : 'Graded by the Founding Agent’s checker on practice problems (never the course test)')
                       : t.reason}
                     {t.lastCycleAt ? ` · last cycle ${fmtDateTime(t.lastCycleAt)}` : ''}
                   </p>

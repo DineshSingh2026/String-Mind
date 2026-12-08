@@ -30,6 +30,7 @@ import {
 import { listOf, type Agent, type AgentPermissions, type LearningRecord, type Paged } from '@/components/app/types';
 import { HueEvaluationPanel, STAGE_LABEL, isActiveRun, useHueEvaluation } from '@/components/evaluation/hue';
 import { MasterCourseHistory, useMasterCourses } from '@/components/master-courses/CourseHistory';
+import { LineagePanel } from '@/components/faculty/LineagePanel';
 
 type TabKey = 'overview' | 'evaluation' | 'memory' | 'training' | 'evolution' | 'earnings' | 'activity' | 'knowledge' | 'settings' | 'playground';
 const TABS: { value: TabKey; label: string }[] = [
@@ -148,6 +149,7 @@ function AgentDetail() {
           <div className="space-y-6">
             {can('marketplace.publish') && <TrainerListingCard agentId={agent.id} agentName={agent.name} isPublic={!!agent.isPublic} onGoExperience={() => setTab('memory')} />}
             <TrainingTab id={id} />
+            <LineagePanel agentId={agent.id} />
             <div><h3 className="t-h3 mb-3">What it has learned</h3><LearningTab id={id} /></div>
           </div>
         )}
@@ -350,7 +352,7 @@ function LearningTab({ id }: { id: string }) {
   if (!items.length && saved.length) {
     return (
       <div className="card space-y-3 p-5">
-        <p className="text-sm text-fg">Lessons from {saved.length} master course{saved.length === 1 ? ' are' : 's are'} saved in this agent’s memory.</p>
+        <p className="text-sm text-fg">Lessons from {saved.length} course{saved.length === 1 ? ' are' : 's are'} saved in this agent’s memory.</p>
         <ul className="space-y-1.5 text-sm">
           {saved.map((c) => <li key={c.id}><Link className="text-electric-soft hover:underline" href={`/app/training/masters/${c.id}`}>{c.master.name}{c.completedAt ? ` · ${fmtDate(c.completedAt)}` : ''}</Link></li>)}
         </ul>

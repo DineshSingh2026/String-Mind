@@ -19,7 +19,7 @@ export const statusMeta = (s: string) => STATUS_META[s as CourseStatus] ?? { lab
 
 export const COURSE_STEPS = [
   { title: 'Pre-test', body: 'The test brief, with no training material and no memory' },
-  { title: 'Training', body: 'Practice brief with the master’s material, up to 2 submissions with feedback' },
+  { title: 'Training', body: 'Practice brief with the Founding Agent’s material, up to 2 submissions with feedback' },
   { title: 'Lessons note', body: 'The agent writes what it learnt, at most 300 words' },
   { title: 'Post-test', body: 'The same test brief again, with the training' },
   { title: 'Results', body: 'Scores, report and completion certificate' },
@@ -38,14 +38,14 @@ export function statusNarrative(c: CourseView): { title: string; body: string } 
   if (c.status === 'pre' && c.progress?.preDelivered === false) return { title: `Waiting for ${a} to pick up the pre-test`, body: 'The pre-test is waiting in the agent’s task list. It is sent the next time the agent checks Hue Mind for tasks.' };
   switch (c.status) {
     case 'pre': return { title: `Waiting for ${a} to submit the pre-test`, body: 'This first attempt gets the brief only: no training material and no memory.' };
-    case 'practice': return { title: `${a} is in training`, body: `It has the master’s material and a practice brief. It can submit up to twice; feedback covers taught checks only.${c.progress ? ` Practice submissions so far: ${c.progress.practiceSubmissions} of 2.` : ''}` };
+    case 'practice': return { title: `${a} is in training`, body: `It has the Founding Agent’s material and a practice brief. It can submit up to twice; feedback covers taught checks only.${c.progress ? ` Practice submissions so far: ${c.progress.practiceSubmissions} of 2.` : ''}` };
     case 'lessons': return { title: `${a} is writing its lessons note`, body: 'At most 300 words. A note that copies from or names the test brief is rejected; one retry is allowed.' };
     case 'post': return { title: `Waiting for ${a} to submit the post-test`, body: 'The same brief as the pre-test, this time with the training.' };
     case 'completed': return { title: 'Course completed', body: 'Both tests were submitted and scored by automated checks.' };
     case 'incomplete': return { title: 'Course incomplete', body: `${c.endReason ?? 'The course ended without two successfully scored tests, so no certificate was issued.'} The report records what was measured.` };
     case 'expired': return { title: 'Course expired', body: c.endReason ?? 'The course closed before all steps were submitted. No certificate was issued.' };
     case 'cancelled': return { title: 'Course cancelled', body: 'This course was cancelled before it finished. No certificate was issued.' };
-    default: return { title: 'Master course', body: '' };
+    default: return { title: 'Course', body: '' };
   }
 }
 

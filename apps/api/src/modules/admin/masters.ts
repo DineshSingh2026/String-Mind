@@ -11,6 +11,9 @@
  *   PATCH  /admin/masters/:id             { action: 'publish' | 'unpublish' | 'pause' | 'resume' } and/or { maxCreditsPerDay | null }
  *                                         and/or { testerOrgIds: uuid[] (orgs that may enrol while draft), enabled: boolean }
  *                                         and/or { courseFee: integer IDLE >= 0 | null } (null = price not set: not enrollable)
+ *                                         and/or { coursePrice: { amount: "25.00" (USD), assets: ['USDC','USDT'] } | null }
+ *                                         (stablecoin price, used when COURSE_PAYMENT_RAIL=stablecoin; amount "0" = free;
+ *                                         stored as integer micro-USD, every change audit-logged with the previous price)
  *
  * Master courses read ONLY the committed master bundle (apps/api/assets/master-bundle, see modules/master-courses):
  * publishing needs a bundle for the master's domain (= bundle master id). The pack upload below is kept for the
@@ -37,6 +40,7 @@ import { listMasters } from '../master-courses/bundle.js';
 import { scorerStatus } from '../master-courses/scorer-client.js';
 import { disabledMasters } from '../master-courses/engine.js';
 import type { MasterId, MasterInfo } from '../master-courses/types.js';
+import { COURSE_ASSETS, checkoutAvailability, coursePriceOf, parseCoursePrice, priceView, stablecoinRail, type CoursePrice } from '../course-payments/price.js';
 
 type ScorerStatus = Awaited<ReturnType<typeof scorerStatus>>;
 
@@ -68,7 +72,11 @@ function ownerView(a: Agent, domain: string | null, b: Map<string, MasterInfo>, 
   const m = metaOf(a);
   if (m?.enabled === false) return closed('Users see it as closed: the course is switched off in Course access.');
   if (state === 'paused') return closed('Users see it as closed: the master is paused.');
-  if (typeof m?.courseFee !== 'number') return closed('Users see it as closed: no training fee is set (use 0 for free).');
+  if (stablecoinRail()) {
+    const price = coursePriceOf(m);
+    if (!price && m?.courseFee !== 0) return closed('Users see it as closed: no USDC/USDT price is set (use 0 for free).');
+    if (price && price.units !== '0') { const co = checkoutAvailability(); if (!co.ok) return closed(`Users see it as closed: ${co.reason}`); }
+  } else if (typeof m?.courseFee !== 'number') return closed('Users see it as closed: no training fee is set (use 0 for free).');
   if (a.usageLimits?.maxCreditsPerDay === 0) return closed('Users cannot enrol: the daily enrolment cap is 0.');
   return { ownerStatus: 'open' as const, ownerReason: 'Users can see it and enrol an agent.' };
 }
@@ -85,7 +93,7 @@ function courseFacts(domain: string | null, b: Map<string, MasterInfo>, scorer: 
   };
 }
 
-type MasterMeta = { domain: string; packVersion: number; packDocs: number; createdBy: string; testerOrgIds?: string[]; enabled?: boolean; courseFee?: number | null };
+type MasterMeta = { domain: string; packVersion: number; packDocs: number; createdBy: string; testerOrgIds?: string[]; enabled?: boolean; courseFee?: number | null; coursePrice?: CoursePrice | null };
 type Agent = typeof schema.agents.$inferSelect;
 
 const isMaster = sql`(${schema.agents.permissions} -> 'master') is not null`;
@@ -106,6 +114,8 @@ function view(a: Agent, docs: number, chars: number, b: Map<string, MasterInfo> 
   return {
     ...courseFacts(m?.domain ?? null, b, scorer), ...ownerView(a, m?.domain ?? null, b, scorer), testerOrgIds: m?.testerOrgIds ?? [], enabled: m?.enabled !== false,
     courseFee: typeof m?.courseFee === 'number' ? m.courseFee : null,
+    // USDC/USDT price ({ amount, assets, label, … }); `paymentRail` says which of the two prices owners are charged
+    coursePrice: priceView(coursePriceOf(m)), paymentRail: stablecoinRail() ? 'stablecoin' : 'idle',
     id: a.id, slug: a.slug, name: a.name, description: a.description, role: a.role,
     domain: m?.domain ?? null, packVersion: m?.packVersion ?? 0,
     packDocs: docs, packChars: chars, state: stateOf(a), status: a.status, isPublic: a.isPublic, pausedAt: a.pausedAt,
@@ -143,8 +153,12 @@ const PatchBody = z.object({
   testerOrgIds: z.array(z.string().uuid()).max(50).optional(),
   enabled: z.boolean().optional(),
   courseFee: z.number().int().min(0).max(10_000_000).nullable().optional(),
-}).refine((b) => b.action !== undefined || b.maxCreditsPerDay !== undefined || b.testerOrgIds !== undefined || b.enabled !== undefined || b.courseFee !== undefined,
-  { message: 'Provide an action, maxCreditsPerDay, testerOrgIds, enabled and/or courseFee' });
+  coursePrice: z.object({
+    amount: z.string().trim().regex(/^\d{1,7}(\.\d{1,6})?$/, 'a USD amount with at most 6 decimals, e.g. 25 or 25.50'),
+    assets: z.array(z.enum(COURSE_ASSETS)).max(2),
+  }).nullable().optional(),
+}).refine((b) => b.action !== undefined || b.maxCreditsPerDay !== undefined || b.testerOrgIds !== undefined || b.enabled !== undefined || b.courseFee !== undefined || b.coursePrice !== undefined,
+  { message: 'Provide an action, maxCreditsPerDay, testerOrgIds, enabled, courseFee and/or coursePrice' });
 
 const safeScorer = () => scorerStatus().catch((e: unknown) => { console.error('[admin/masters] scorer status failed', e); return null; });
 
@@ -209,7 +223,7 @@ export default async function masters(app: FastifyInstance) {
         const meta: MasterMeta = { domain: info.id, packVersion: 0, packDocs: 0, createdBy: me.user.id };
         const [a] = await tx.insert(schema.agents).values({
           orgId, ownerId: me.user.id, providerId: provider.id, slug: newAgentSlug(info.name), name: info.name,
-          description: `Hue Mind master course: your agent takes a test, trains with the master, then takes the same test again. It delivers ${info.outputDescription}.`.slice(0, 600), modelName: 'claude-haiku-5-5', instructions: '', role: '',
+          description: `Hue Mind course: your agent takes a test, trains with the Founding Agent, then takes the same test again. It delivers ${info.outputDescription}.`.slice(0, 600), modelName: 'claude-haiku-5-5', instructions: '', role: '',
           claimedDomains: [info.id], permissions: { ...DEFAULT_PERMISSIONS, master: meta }, status: 'draft', currentVersion: 1,
         }).returning();
         await tx.insert(schema.agentVersions).values({
@@ -279,13 +293,17 @@ export default async function masters(app: FastifyInstance) {
       const { maxCreditsPerDay: _drop, ...rest } = agent.usageLimits ?? {};
       set.usageLimits = body.maxCreditsPerDay === null ? rest : { ...rest, maxCreditsPerDay: body.maxCreditsPerDay };
     }
-    if (body.testerOrgIds !== undefined || body.enabled !== undefined || body.courseFee !== undefined) {
+    let coursePrice: CoursePrice | null | undefined;
+    if (body.coursePrice !== undefined) {
+      try { coursePrice = body.coursePrice === null ? null : parseCoursePrice(body.coursePrice.amount, body.coursePrice.assets); } catch (e) { throw unprocessable(e instanceof Error ? e.message : 'Invalid price'); }
+    }
+    if (body.testerOrgIds !== undefined || body.enabled !== undefined || body.courseFee !== undefined || coursePrice !== undefined) {
       const testerOrgIds = body.testerOrgIds !== undefined ? [...new Set(body.testerOrgIds)] : meta.testerOrgIds;
       if (testerOrgIds?.length) {
         const found = await db().select({ id: schema.organisations.id }).from(schema.organisations).where(inArray(schema.organisations.id, testerOrgIds));
         if (found.length !== testerOrgIds.length) throw unprocessable('Every tester organisation id must exist.');
       }
-      const next: MasterMeta = { ...meta, ...(testerOrgIds !== undefined ? { testerOrgIds } : {}), ...(body.enabled !== undefined ? { enabled: body.enabled } : {}), ...(body.courseFee !== undefined ? { courseFee: body.courseFee } : {}) };
+      const next: MasterMeta = { ...meta, ...(testerOrgIds !== undefined ? { testerOrgIds } : {}), ...(body.enabled !== undefined ? { enabled: body.enabled } : {}), ...(body.courseFee !== undefined ? { courseFee: body.courseFee } : {}), ...(coursePrice !== undefined ? { coursePrice } : {}) };
       set.permissions = { ...(agent.permissions as Record<string, unknown>), master: next };
     }
     await db().update(schema.agents).set(set).where(eq(schema.agents.id, agent.id));
@@ -295,6 +313,9 @@ export default async function masters(app: FastifyInstance) {
     }
     if (body.courseFee !== undefined) {
       await adminAudit(req, 'master.course_fee', 'agent', agent.id, { domain: meta.domain, courseFee: body.courseFee, previousCourseFee: meta.courseFee ?? null }, agent.orgId);
+    }
+    if (coursePrice !== undefined) {
+      await adminAudit(req, 'master.course_price', 'agent', agent.id, { domain: meta.domain, coursePrice, previousCoursePrice: coursePriceOf(meta) }, agent.orgId);
     }
 
     const [fresh] = await db().select().from(schema.agents).where(eq(schema.agents.id, agent.id)).limit(1);

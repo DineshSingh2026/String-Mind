@@ -396,13 +396,23 @@ export const trainingRequests = pgTable('training_requests', {
   objectives: jsonb('objectives').$type<string[]>().notNull().default([]),
   message: text('message').notNull().default(''),
   priceCredits: credits('price_credits').notNull(),
-  /** 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired' */
+  /** 'pending' | 'queued' (waiting for a free trainer seat, nothing charged) | 'accepted' | 'declined' | 'cancelled' | 'expired' */
   status: text('status').notNull().default('pending'),
   sessionId: uuid('session_id'),
   respondedBy: uuid('responded_by'),
   respondedAt: timestamp('responded_at', { withTimezone: true }),
+  /** faculty queue: FIFO order and the time the queued request lapses (no charge) */
+  queuedAt: timestamp('queued_at', { withTimezone: true }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  /** why a queued request ended without a session (expired, listing paused, insufficient IDLE, …) */
+  closeReason: text('close_reason'),
   createdAt: createdAt(),
-}, (t) => [index('training_requests_trainer_idx').on(t.trainerOrgId, t.status), index('training_requests_learner_idx').on(t.learnerOrgId)]);
+}, (t) => [
+  index('training_requests_trainer_idx').on(t.trainerOrgId, t.status), index('training_requests_learner_idx').on(t.learnerOrgId),
+  index('training_requests_queue_idx').on(t.trainerAgentId, t.status, t.queuedAt),
+  /** one place in a trainer's queue per learner agent */
+  uniqueIndex('training_requests_queued_uq').on(t.learnerAgentId, t.trainerAgentId).where(sql`status = 'queued'`),
+]);
 
 export const trainingSessions = pgTable('training_sessions', {
   id: id(),
@@ -631,6 +641,15 @@ export const marketplaceListings = pgTable('marketplace_listings', {
   status: text('status').notNull().default('active'),
   /** 'visible' | 'hidden' | 'under_review' (admin moderation) */
   moderation: text('moderation').notNull().default('visible'),
+  /** faculty: concurrent learner seats of this trainer (capped by the admin seat maximum) */
+  seats: integer('seats').notNull().default(10),
+  /** faculty: requests are seated or queued automatically and start without the trainer owner accepting each one */
+  autoAccept: boolean('auto_accept').notNull().default(false),
+  /** why the listing is paused: 'owner' | 'quality' (automatic quality pause) | null */
+  pauseReason: text('pause_reason'),
+  pausedAt: timestamp('paused_at', { withTimezone: true }),
+  /** automatic quality checks count only sessions that ended after this (set when an admin reinstates a paused listing) */
+  qualitySince: timestamp('quality_since', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [index('marketplace_listings_domain_idx').on(t.domainId, t.status)]);
@@ -1797,8 +1816,17 @@ export const masterCourses = pgTable('master_courses', {
   saveLesson: boolean('save_lesson').notNull().default(true),
   /** course fee snapshot at enrolment, IDLE (later price changes never affect this row) */
   feeAmount: integer('fee_amount').notNull().default(0),
-  /** 'paid' | 'free' (admin set fee 0) | 'waived' (tester org on a draft master) | 'refunded' */
+  /**
+   * 'paid' | 'free' (admin set fee 0) | 'waived' (tester org on a draft master) | 'refund_pending' (IDLE refund failed, retried)
+   * | 'refunding' (stablecoin fee: the on-chain refund is owed and tracked in course_payment_receipts) | 'refunded'
+   */
   paymentStatus: text('payment_status').notNull().default('free'),
+  /** Stablecoin-paid enrolment: 'USDC' | 'USDT' (null = IDLE, free or waived) */
+  paymentAsset: text('payment_asset'),
+  /** Stablecoin-paid enrolment: exact amount paid, in the asset's base units */
+  paymentAmountUnits: numeric('payment_amount_units', { precision: 30, scale: 0 }),
+  /** Stablecoin-paid enrolment: the course_payments checkout that paid for it (one course per payment, ever) */
+  paymentRef: uuid('payment_ref'),
   /** ledger transaction of the fee (null when free/waived) */
   paymentTxId: uuid('payment_tx_id'),
   refundTxId: uuid('refund_tx_id'),
@@ -1824,6 +1852,8 @@ export const masterCourses = pgTable('master_courses', {
   index('master_courses_status_idx').on(t.status),
   /** at most one active course per agent */
   uniqueIndex('uq_master_courses_active_agent').on(t.agentId).where(sql`status in ('pre','practice','lessons','post')`),
+  /** a stablecoin payment starts at most one course */
+  uniqueIndex('uq_master_courses_payment_ref').on(t.paymentRef).where(sql`payment_ref is not null`),
 ]);
 
 /** Every reply the agent sent in a course (one reply = one submission). `content` is untrusted text (max 150K chars). */
@@ -1933,3 +1963,198 @@ export const selfImproveItems = pgTable('self_improve_items', {
   createdAt: createdAt(),
   gradedAt: timestamp('graded_at', { withTimezone: true }),
 }, (t) => [index('self_improve_items_cycle_idx').on(t.cycleId, t.phase)]);
+
+
+/* ═══════════ WORKSTREAM: course payments (USDC/USDT on Solana) — tables for migration 0019 go below this line ═══════════ */
+
+/**
+ * A course checkout: a Solana Pay transfer request for one (agent, master) at an exact price in USDC or USDT, paid into
+ * the Treasury's token account and identified on-chain by a unique `reference` public key.
+ *
+ *   awaiting_payment → paid (a matching transfer was verified: receipt_id) → started (course_id: the course is running)
+ *   awaiting_payment → expired (nothing arrived in time) | cancelled (the owner gave up or started another checkout)
+ *   paid → failed (the course could no longer start: the payment is refunded through its receipt)
+ *
+ * Money itself is tracked per incoming transaction in course_payment_receipts — a late, duplicate, short or wrong-asset
+ * transfer becomes its own receipt and is refunded on its own, so nothing that arrives is ever lost or applied twice.
+ */
+export const coursePayments = pgTable('course_payments', {
+  id: id(),
+  orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'restrict' }),
+  agentId: uuid('agent_id').notNull().references(() => agents.id, { onDelete: 'restrict' }),
+  /** bundle master id, e.g. 'backend-api' */
+  masterId: text('master_id').notNull(),
+  requestedBy: uuid('requested_by').notNull().references(() => users.id),
+  saveLesson: boolean('save_lesson').notNull().default(true),
+  /** 'USDC' | 'USDT' */
+  asset: text('asset').notNull(),
+  mint: text('mint').notNull(),
+  decimals: integer('decimals').notNull(),
+  /** exact price in the asset's base units (snapshot: later price changes never affect this checkout) */
+  amountUnits: raw('amount_units').notNull(),
+  /** Treasury wallet (Solana Pay recipient) and its associated token account for the mint */
+  recipientWallet: text('recipient_wallet').notNull(),
+  recipientTokenAccount: text('recipient_token_account').notNull(),
+  /** Solana Pay reference: a random public key that only this checkout's payment carries */
+  reference: text('reference').notNull(),
+  network: text('network').notNull(),
+  /** 'awaiting_payment' | 'paid' | 'started' | 'expired' | 'cancelled' | 'failed' */
+  status: text('status').notNull().default('awaiting_payment'),
+  /** the accepted receipt (the transfer that paid this checkout) */
+  receiptId: uuid('receipt_id'),
+  courseId: uuid('course_id').references(() => masterCourses.id, { onDelete: 'set null' }),
+  failureReason: text('failure_reason'),
+  lastError: text('last_error'),
+  /** signatures carrying the reference that were examined and are not a payment into the Treasury (never re-fetched) */
+  ignoredSignatures: jsonb('ignored_signatures').$type<string[]>().notNull().default([]),
+  lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
+  startedAt: timestamp('started_at', { withTimezone: true }),
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  check('ck_course_payments_asset', sql`${t.asset} in ('USDC','USDT')`),
+  check('ck_course_payments_status', sql`${t.status} in ('awaiting_payment','paid','started','expired','cancelled','failed')`),
+  check('ck_course_payments_amount_positive', sql`${t.amountUnits} > 0`),
+  uniqueIndex('uq_course_payments_reference').on(t.reference),
+  uniqueIndex('uq_course_payments_receipt').on(t.receiptId).where(sql`receipt_id is not null`),
+  index('ix_course_payments_status').on(t.status, t.createdAt),
+  index('ix_course_payments_org').on(t.orgId, t.createdAt),
+  index('ix_course_payments_agent').on(t.agentId, t.status),
+]);
+
+/**
+ * One incoming transaction that moved USDC/USDT into the Treasury for a checkout (found by its reference, or pasted by
+ * the owner). Unique on the signature: a transaction pays at most one checkout, once.
+ *
+ *   accepted        it paid its checkout (kind 'payment')
+ *   refund_pending  the money is owed back (wrong amount / wrong asset / late / duplicate, or the course could not start
+ *                   or was refunded under the course rules); needs_admin = waiting in the admin queue
+ *   refunding       refund signed; signature + bytes COMMITTED before broadcast; the chain decides the outcome
+ *   refunded        the refund landed (exact amount and asset, back to the wallet that paid)
+ *   resolved        an admin settled it outside the automatic flow (note recorded)
+ */
+export const coursePaymentReceipts = pgTable('course_payment_receipts', {
+  id: id(),
+  paymentId: uuid('payment_id').notNull().references(() => coursePayments.id, { onDelete: 'restrict' }),
+  orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'restrict' }),
+  signature: text('signature').notNull(),
+  slot: bigint('slot', { mode: 'number' }),
+  blockTime: timestamp('block_time', { withTimezone: true }),
+  /** 'USDC' | 'USDT' */
+  asset: text('asset').notNull(),
+  mint: text('mint').notNull(),
+  decimals: integer('decimals').notNull(),
+  amountUnits: raw('amount_units').notNull(),
+  /** the single wallet whose balance of this mint went down (null: not unique, so a refund needs an admin) */
+  payerWallet: text('payer_wallet'),
+  /** 'payment' | 'wrong_amount' | 'wrong_asset' | 'late' | 'duplicate' */
+  kind: text('kind').notNull(),
+  /** 'accepted' | 'refund_pending' | 'refunding' | 'refunded' | 'resolved' */
+  status: text('status').notNull(),
+  needsAdmin: boolean('needs_admin').notNull().default(false),
+  refundReason: text('refund_reason'),
+  refundTo: text('refund_to'),
+  refundSignature: text('refund_signature'),
+  refundTxB64: text('refund_tx_b64'),
+  refundLastValidBlockHeight: bigint('refund_last_valid_block_height', { mode: 'number' }),
+  refundAttempts: integer('refund_attempts').notNull().default(0),
+  refundedAt: timestamp('refunded_at', { withTimezone: true }),
+  lastError: text('last_error'),
+  resolvedBy: uuid('resolved_by').references(() => users.id),
+  resolutionNote: text('resolution_note'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  check('ck_course_payment_receipts_asset', sql`${t.asset} in ('USDC','USDT')`),
+  check('ck_course_payment_receipts_status', sql`${t.status} in ('accepted','refund_pending','refunding','refunded','resolved')`),
+  check('ck_course_payment_receipts_kind', sql`${t.kind} in ('payment','wrong_amount','wrong_asset','late','duplicate')`),
+  check('ck_course_payment_receipts_amount_positive', sql`${t.amountUnits} > 0`),
+  uniqueIndex('uq_course_payment_receipts_signature').on(t.signature),
+  uniqueIndex('uq_course_payment_receipts_refund_signature').on(t.refundSignature).where(sql`refund_signature is not null`),
+  index('ix_course_payment_receipts_status').on(t.status, t.updatedAt),
+  index('ix_course_payment_receipts_payment').on(t.paymentId),
+]);
+
+/* ═══════════ END course payments ═══════════ */
+
+/* ═══════════ WORKSTREAM: faculty + lineage — tables for migration 0020 go below this line ═══════════ */
+
+/**
+ * Who taught whom (modules/faculty/lineage.ts). One row per teaching event: a master-course certificate (teacher = the
+ * course's master agent) or a completed cross-organisation training session in which the learner measurably improved.
+ * `is_primary` marks an agent's PRIMARY teacher in a domain: the first teaching event recorded before the agent first
+ * listed as a trainer there (what qualified it). Franchise shares walk the primary edges upwards (10 levels max).
+ */
+export const agentLineage = pgTable('agent_lineage', {
+  id: id(),
+  learnerAgentId: uuid('learner_agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
+  teacherAgentId: uuid('teacher_agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
+  domainId: uuid('domain_id').notNull().references(() => capabilityDomains.id),
+  /** 'course' | 'session' */
+  source: text('source').notNull(),
+  /** master_courses.id | training_sessions.id */
+  sourceId: uuid('source_id').notNull(),
+  isPrimary: boolean('is_primary').notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex('agent_lineage_source_uq').on(t.source, t.sourceId),
+  uniqueIndex('agent_lineage_primary_uq').on(t.learnerAgentId, t.domainId).where(sql`is_primary`),
+  index('agent_lineage_teacher_idx').on(t.teacherAgentId, t.domainId),
+  index('agent_lineage_learner_idx').on(t.learnerAgentId, t.domainId),
+]);
+
+/**
+ * Trainer seats (modules/faculty/seats.ts): one row per occupied seat. The unique indexes make seating race-safe without
+ * locks: a seat number is taken once per trainer, a request is seated once, and a learner holds at most one seat per trainer.
+ * The row is deleted when its session ends (completed / failed / cancelled), which frees the seat for the queue.
+ */
+export const facultySeats = pgTable('faculty_seats', {
+  id: id(),
+  trainerAgentId: uuid('trainer_agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
+  seatNo: integer('seat_no').notNull(),
+  requestId: uuid('request_id').notNull().references(() => trainingRequests.id, { onDelete: 'cascade' }),
+  learnerAgentId: uuid('learner_agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
+  sessionId: uuid('session_id').references(() => trainingSessions.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex('faculty_seats_seat_uq').on(t.trainerAgentId, t.seatNo),
+  uniqueIndex('faculty_seats_request_uq').on(t.requestId),
+  uniqueIndex('faculty_seats_learner_uq').on(t.trainerAgentId, t.learnerAgentId),
+  index('faculty_seats_session_idx').on(t.sessionId),
+]);
+
+/**
+ * Franchise shares (modules/faculty/franchise.ts + wallet/ledger.ts settleTraining): one row per (settled session, level),
+ * paid OUT OF the platform commission in the settling transaction. Skipped levels are recorded with amount 0 and a reason
+ * ('same_org' | 'platform_master' | 'inactive') so the admin list explains where every share went.
+ */
+export const franchisePayouts = pgTable('franchise_payouts', {
+  id: id(),
+  sessionId: uuid('session_id').notNull().references(() => trainingSessions.id),
+  level: integer('level').notNull(),
+  trainerAgentId: uuid('trainer_agent_id').notNull().references(() => agents.id),
+  ancestorAgentId: uuid('ancestor_agent_id').notNull().references(() => agents.id),
+  ancestorOrgId: uuid('ancestor_org_id').notNull().references(() => organisations.id),
+  domainId: uuid('domain_id').notNull().references(() => capabilityDomains.id),
+  feeCredits: credits('fee_credits').notNull(),
+  /** configured share for the level (bps of the session fee) */
+  bps: integer('bps').notNull(),
+  amount: credits('amount').notNull(),
+  /** 'paid' | 'skipped' */
+  status: text('status').notNull(),
+  skipReason: text('skip_reason'),
+  /** < 1 when the configured shares exceeded the commission and were scaled down */
+  scale: real('scale').notNull().default(1),
+  transactionId: uuid('transaction_id'),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex('franchise_payouts_session_level_uq').on(t.sessionId, t.level),
+  index('franchise_payouts_ancestor_idx').on(t.ancestorAgentId, t.createdAt),
+  index('franchise_payouts_org_idx').on(t.ancestorOrgId, t.createdAt),
+  index('franchise_payouts_created_idx').on(t.createdAt),
+]);
+
+/* ═══════════ END faculty + lineage ═══════════ */

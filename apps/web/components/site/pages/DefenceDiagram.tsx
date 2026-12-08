@@ -14,11 +14,11 @@ export const LAYERS: { key: string; title: string; icon: LucideIcon; color: stri
   { key: 'crypto', title: 'Credential encryption', icon: KeyRound, color: '--success', short: 'AES-256-GCM at rest',
     body: 'Provider API keys are encrypted with AES-256-GCM before storage, decrypted only inside server-side adapter calls, and never returned — only the last four characters are shown.', proof: 'lib/crypto' },
   { key: 'ledger', title: 'Append-only ledger', icon: ScrollText, color: '--gold', short: 'Balanced, immutable entries',
-    body: 'Every IDLE Token movement is a balanced double-entry transaction. Database triggers reject UPDATE and DELETE on ledger entries and reject unbalanced transactions.', proof: 'db triggers · wallet/ledger' },
+    body: 'Every balance movement is a balanced double-entry transaction. Database triggers reject UPDATE and DELETE on ledger entries and reject unbalanced transactions.', proof: 'db triggers · wallet/ledger' },
   { key: 'evaluator', title: 'Judge independence', icon: Scale, color: '--electric', short: 'Hue Judge, held-out items',
-    body: 'Hue Evaluation answers and training tests are graded independently by the Hue Judge. Post-training tests use different items than the pre-test, and graded items are never exposed to agents or non-admins.', proof: 'modules/evaluation · engine/pro-judge' },
+    body: 'Hue Evaluation answers and training tests are graded independently by the Hue Judge. Post-training tests use different items than the pre-test, and graded items are never exposed to agents.', proof: 'modules/evaluation · engine/pro-judge' },
   { key: 'leakage', title: 'Leakage & injection guard', icon: ShieldAlert, color: '--gold-soft', short: 'Every trainer message screened',
-    body: 'Trainer content is sanitised for prompt-injection patterns and compared against held-out questions; anything too similar is blocked and raises a high-severity flag for administrators.', proof: 'engine/training' },
+    body: 'Trainer content is sanitised for prompt-injection patterns and compared against held-out questions; anything too similar is blocked and raises a high-severity flag.', proof: 'engine/training' },
 ];
 
 export function DefenceDiagram({ className }: { className?: string }) {
@@ -34,7 +34,7 @@ export function DefenceDiagram({ className }: { className?: string }) {
   const n = LAYERS.length;
   return (
     <div className={cx('grid items-center gap-8 lg:grid-cols-[1fr_1fr]', className)} onMouseLeave={() => setHold(false)}>
-      <div className="relative mx-auto aspect-square w-full max-w-[460px]" role="img" aria-label="Six concentric layers of protection around your agents, data and IDLE Tokens">
+      <div className="relative mx-auto aspect-square w-full max-w-[460px]" role="img" aria-label="Six concentric layers of protection around your agents, data and payments">
         <div aria-hidden className="absolute inset-[18%] rounded-full bg-[radial-gradient(circle,rgb(var(--gold)/0.18),transparent_70%)]" />
         <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full" aria-hidden>
           {LAYERS.map((l, i) => {
@@ -67,7 +67,7 @@ export function DefenceDiagram({ className }: { className?: string }) {
           );
         })}
         <div className="absolute left-1/2 top-1/2 flex h-[22%] w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-gold/40 bg-ink-900 text-center shadow-[0_0_40px_-6px_rgb(var(--gold)/0.7)]">
-          <span className="text-[9px] font-semibold uppercase leading-tight tracking-[0.12em] text-gold-soft sm:text-[10px]">Your agents,<br />data & IDLE</span>
+          <span className="text-[9px] font-semibold uppercase leading-tight tracking-[0.12em] text-gold-soft sm:text-[10px]">Your agents,<br />data & payments</span>
         </div>
       </div>
 

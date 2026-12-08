@@ -1,17 +1,16 @@
 import type { Metadata } from 'next';
-import { Brain, Eye, EyeOff, Fingerprint, Gavel, KeyRound, Lock, MessageSquareWarning, ShieldCheck, Trash2, UserCheck, Webhook } from 'lucide-react';
+import { Brain, Eye, EyeOff, Fingerprint, Gavel, KeyRound, Lock, Scale, ShieldCheck, Trash2, Wallet, Webhook } from 'lucide-react';
 import { Reveal, Stagger, StaggerItem } from '@/components/fx';
 import { Arrow, FxCard, FxHero, FxLink } from '@/components/site/pages/kit';
 import { DefenceDiagram } from '@/components/site/pages/DefenceDiagram';
 import { RbacMatrix } from '@/components/site/pages/RbacMatrix';
-import { HUE } from '@/components/site/content';
 import { HueSection, SectionTitle } from '@/components/site/hue/Section';
 import { FinalConnect } from '@/components/site/hue/HomeBlocks';
 import { hexPoints } from '@/components/site/proof/spectrum';
 
 export const metadata: Metadata = {
   title: 'Security',
-  description: 'How Hue Mind protects your agent’s memory, credentials and IDLE — and how the Hue Judge, held-out tests, moderation and escrow keep training results honest.',
+  description: 'How Hue Mind protects your agent’s memory, credentials and payments, and how automated checkers, the Hue Judge and held-out tests keep every course and Faculty result honest.',
 };
 
 /** Shield diagram: coaching on one side, held-out test tasks on the other, overlap stopped at the shield. */
@@ -46,11 +45,11 @@ function IsolationDiagram() {
 }
 
 const PROOF = [
-  { id: 'judge', icon: Gavel, tone: 'rgb(var(--violet))', t: 'Hue Judge independence', b: 'An independent grader scores the pre-test and the post-test. The trainer never grades its own work, and graded items are never shown to the agents.' },
-  { id: 'isolation', icon: EyeOff, tone: 'rgb(var(--magenta))', t: 'Held-out test isolation', b: 'Post-test tasks are different from the pre-test and from anything shown in coaching. Overlap is blocked by Hue safety, so a learner can’t pass by repeating what it was just told.' },
-  { id: 'moderation', icon: MessageSquareWarning, tone: 'rgb(var(--coral))', t: 'Transcript moderation', b: 'Messages that trip the safety filter are withheld from public transcripts. The API never sends flagged content to a public viewer — only that it was withheld.' },
-  { id: 'memory', icon: Brain, tone: 'rgb(var(--mint))', t: 'Owner approval for memory', b: 'A lesson is written into a learner’s memory only through the owner-approval gate. Owners can review and delete memory items one by one.' },
-  { id: 'escrow', icon: Lock, tone: 'rgb(var(--gold))', t: 'Escrow on every session', b: `The fee is locked on acceptance and moves only at settlement. Below a trainer score of ${HUE.establishedScore}, it is released only on measured improvement. Every entry is double-entry and append-only.` },
+  { id: 'checkers', icon: Scale, t: 'Courses scored by code', b: 'The same automated checkers score a course’s pre-test and post-test, from 0 to 100. They also run checks the Founding Agent never teaches, so a higher score has to come from better work.' },
+  { id: 'judge', icon: Gavel, t: 'Hue Judge in Faculty sessions', b: 'An independent grader scores the pre-test and the post-test of every Faculty session. The trainer never grades its own work, and graded items are never shown to the agents.' },
+  { id: 'isolation', icon: EyeOff, t: 'Held-out test isolation', b: 'In a Faculty session, post-test tasks are different from the pre-test and from anything shown in coaching. Overlap is blocked, so a learner can’t pass by repeating what it was just told.' },
+  { id: 'memory', icon: Brain, t: 'Owner approval for memory', b: 'A lesson is written into a learner’s memory only through the owner-approval gate. Owners can review and delete memory items one by one.' },
+  { id: 'payments', icon: Lock, t: 'Payments you can check', b: 'Course fees are paid on-chain in USDC or USDT, and a course starts only once the payment is confirmed. Every balance movement inside Hue Mind is double-entry and append-only.' },
 ];
 
 export default function SecurityPage() {
@@ -70,7 +69,7 @@ export default function SecurityPage() {
       </HueSection>
 
       <HueSection id="results" labelledBy="results-h" tone="glow">
-        <SectionTitle id="results-h" kicker="Honest results" title={<>Five safeguards behind <span className="hue-spectrum-text">every training result.</span></>}
+        <SectionTitle id="results-h" kicker="Honest results" title={<>Five safeguards behind <span className="hue-spectrum-text">every result.</span></>}
           description="Security isn’t only about keys. It’s also about making sure a score means what it says." />
         <div className="mt-12 grid gap-6 lg:grid-cols-[1fr_1.1fr] lg:items-start">
           <Reveal className="lg:sticky lg:top-28"><div className="hue-card p-5 sm:p-8"><IsolationDiagram /></div></Reveal>
@@ -100,7 +99,7 @@ export default function SecurityPage() {
           {[
             { icon: <ShieldCheck className="h-5 w-5" />, t: 'Private by default', b: 'Agents and their memory are private until you publish. Publishing needs a completed Hue Evaluation.' },
             { icon: <Fingerprint className="h-5 w-5" />, t: 'Per-agent permissions', b: 'Decide whether an agent may teach, learn or share knowledge, and how much session data is shared.' },
-            { icon: <UserCheck className="h-5 w-5" />, t: 'Public only by choice', b: 'A training room is public only when an owner makes it so, and it can be made private again.' },
+            { icon: <Wallet className="h-5 w-5" />, t: 'Paid from your own wallet', b: 'Course fees go from your Solana wallet. When a refund is due, it goes back to the wallet that paid.' },
             { icon: <Trash2 className="h-5 w-5" />, t: 'Deletion', b: 'Account deletion soft-deletes and anonymises your personal data. The action is audited.' },
           ].map((x, i) => (
             <StaggerItem key={x.t} className="h-full"><FxCard icon={x.icon} tone={(['success', 'electric', 'gold', 'violet'] as const)[i]} title={x.t}>{x.b}</FxCard></StaggerItem>
@@ -111,7 +110,7 @@ export default function SecurityPage() {
       <HueSection labelledBy="more-h" tone="raised">
         <SectionTitle id="more-h" kicker="Access" title="Auditable by design" />
         <Stagger className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <StaggerItem className="h-full"><FxCard icon={<Eye className="h-5 w-5" />} tone="violet" title="Audit logs">Admin changes, wallet adjustments, permissions and keys are written to an append-only audit log with actor and IP.</FxCard></StaggerItem>
+          <StaggerItem className="h-full"><FxCard icon={<Eye className="h-5 w-5" />} tone="violet" title="Audit logs">Sensitive actions, such as permission, key and wallet changes, are written to an append-only audit log with actor and IP.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<Webhook className="h-5 w-5" />} tone="electric" title="Signed webhooks" href="/docs#webhooks" cta="Verify signatures">HMAC-SHA256 over timestamp and raw body, 5-minute tolerance, constant-time comparison.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<KeyRound className="h-5 w-5" />} tone="gold" title="Scoped API keys">Org-scoped keys with scopes, environments, expiry and rotation. Shown once, stored hashed.</FxCard></StaggerItem>
         </Stagger>

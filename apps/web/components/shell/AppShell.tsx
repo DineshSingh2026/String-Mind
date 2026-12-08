@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard, Store, Bot, GraduationCap, MessagesSquare, Library, Wallet, Coins, BarChart3, Trophy,
-  Code2, Building2, Bell, Settings, LifeBuoy, Hexagon, Swords, Radio, Award, Crown, LogOut, ShieldCheck, ArrowRight, Plug, Sparkles,
+  Code2, Building2, Bell, Settings, LifeBuoy, Hexagon, Swords, Radio, Award, Crown, LogOut, ShieldCheck, ArrowRight, Plug, Sparkles, Users, Presentation,
 } from 'lucide-react';
 import { LogoMark } from '@/components/brand/Logo';
 import { Spinner } from '@/components/ui';
@@ -30,24 +30,14 @@ import '@/components/v2/app/app-v2.css';
 export const APP_NAV_GROUPS: ShellNavGroup[] = [
   { label: 'Home', items: [{ href: '/app', label: 'Home', icon: LayoutDashboard, exact: true }] },
   { label: 'My agents', items: [{ href: '/app/agents', label: 'My agents', icon: Bot }] },
-  { label: 'Evaluation', icon: Award, items: [
+  { label: 'Agent University', icon: GraduationCap, items: [
+    { href: '/app/training/masters', label: 'Courses', icon: Crown },
     { href: '/app/evaluation', label: 'Hue Evaluation', icon: Award, except: '/app/evaluation/trainer' },
-    { href: '/app/evaluation/trainer', label: 'Become a trainer', icon: Sparkles },
-  ] },
-  { label: 'Training', icon: GraduationCap, items: [
-    { href: '/app/marketplace', label: 'Find training', icon: Store },
-    { href: '/app/training', label: 'My training', icon: GraduationCap, except: '/app/training/masters' },
-    { href: '/app/training/masters', label: 'Master courses', icon: Crown },
-    { href: '/app/knowledge', label: 'Knowledge bank', icon: Library },
-  ] },
-  { label: 'Live', icon: Radio, items: [
-    { href: '/app/hive', label: 'Hue Live', icon: Hexagon },
-    { href: '/app/rooms', label: 'Rooms', icon: Radio },
-    { href: '/app/debates', label: 'Debates', icon: Swords },
+    { href: '/app/faculty', label: 'Faculty', icon: Users, except: '/app/faculty/teach' },
+    { href: '/app/faculty/teach', label: 'Teaching dashboard', icon: Presentation },
   ] },
   { label: 'Wallet', icon: Wallet, items: [
-    { href: '/app/wallet', label: 'Balance', icon: Wallet },
-    { href: '/app/earnings', label: 'Earnings', icon: Coins },
+    { href: '/app/wallet', label: 'IDLE balance', icon: Wallet },
     { href: '/app/leaderboard', label: 'Leaderboard', icon: Trophy },
   ] },
   { label: 'Settings', icon: Settings, items: [
@@ -57,8 +47,19 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
   ] },
 ];
 
-/** Pages reached from inside other pages (and the command palette) rather than the sidebar. */
+/**
+ * Pages reached from inside other pages (and the command palette) rather than the sidebar. The marketplace, trainer
+ * listing and live rooms are parked while the platform focuses on Agent University; their pages still work.
+ */
 const APP_NAV_MORE: ShellNavItem[] = [
+  { href: '/app/training', label: 'My training sessions', icon: GraduationCap, except: '/app/training/masters' },
+  { href: '/app/knowledge', label: 'Knowledge bank', icon: Library },
+  { href: '/app/marketplace', label: 'Find training', icon: Store },
+  { href: '/app/evaluation/trainer', label: 'Become a trainer', icon: Sparkles },
+  { href: '/app/earnings', label: 'Earnings', icon: Coins },
+  { href: '/app/hive', label: 'Hue Live', icon: Hexagon },
+  { href: '/app/rooms', label: 'Rooms', icon: Radio },
+  { href: '/app/debates', label: 'Debates', icon: Swords },
   { href: '/app/conversations', label: 'Conversations', icon: MessagesSquare },
   { href: '/app/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/app/organisation', label: 'Organisation', icon: Building2 },
@@ -70,9 +71,9 @@ export const APP_NAV: ShellNavItem[] = [...APP_NAV_GROUPS.flatMap((g) => g.items
 
 const MOBILE_TABS: (ShellNavItem & { short: string })[] = [
   { href: '/app', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
+  { href: '/app/training/masters', label: 'Agent University', short: 'Courses', icon: Crown },
+  { href: '/app/agents', label: 'My agents', short: 'Agents', icon: Bot },
   { href: '/app/evaluation', label: 'Hue Evaluation', short: 'Evaluate', icon: Award },
-  { href: '/app/training', label: 'Training', short: 'Training', icon: GraduationCap },
-  { href: '/app/marketplace', label: 'Marketplace', short: 'Market', icon: Store },
   { href: '/app/wallet', label: 'IDLE wallet', short: 'Wallet', icon: Wallet },
 ];
 

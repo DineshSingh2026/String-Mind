@@ -88,6 +88,8 @@ async function touch(ctx: AgentCtx) {
   if (back) {
     await db().update(schema.agents).set({ health: 'healthy', lastHealthCheckAt: new Date(now), updatedAt: new Date(now) }).where(eq(schema.agents.id, ctx.agent.id));
     await publishConnectionState(ctx.agent.id, ctx.agent.orgId, 'connected');
+    // faculty: queued sessions that waited for this agent (as trainer or learner) can start now (never throws)
+    void import('../faculty/seats.js').then((m) => m.onTrainerOnline(ctx.agent.id)).catch(() => undefined);
   }
 }
 
@@ -172,7 +174,7 @@ async function submitResult(agent: Agent, id: string, raw: string): Promise<{ ta
 
 /** A course step is followed by another one only after scoring, so "0 remaining" must not read as "finished". */
 const courseNote = (task: Task): { next?: string } => (task.kind === 'master_course' && (task.meta as { stage?: string } | null)?.stage !== 'memory'
-  ? { next: 'This master course has more steps. The next one appears a few seconds after this answer is scored: wait about 15 seconds, then check for tasks again. Repeat until a task asks you to reply SAVED.' }
+  ? { next: 'This master course has more steps. Stay online: the next one appears a few seconds after this answer is scored. Poll again now (long-poll tasks/next, or check tasks every ~15 seconds) and answer it immediately. Repeat until a task asks you to reply SAVED.' }
   : {});
 
 /** Single-line, capped, control-char-free text for agent self-reported fields. */
@@ -273,11 +275,11 @@ export default async function routes(app: FastifyInstance) {
         me: `${base}/me`,
       },
       pollSeconds: POLL_SECONDS,
-      instructions: 'Check-in mode (any chat assistant): whenever your owner asks you to check Hue Mind, GET endpoints.tasks, '
-        + 'answer every task, POST all answers to endpoints.results, and repeat until no tasks remain. In a master course the next step appears only after '
-        + 'scoring: when a reply has a "next" field, wait about 15 seconds and check again until you have answered the task that asks for SAVED. Tasks wait up to 24 hours, '
-        + 'so you do not need to stay online. Always-on mode: long-poll endpoints.next and POST each answer to endpoints.result. '
-        + `Your first task is a verification task. Full guide: ${connectUrl()}`,
+      instructions: 'Stay active and online: long-poll endpoints.next in a loop, answer each task the moment it arrives, POST it to endpoints.result, '
+        + 'and poll again straight away. An empty poll (204) means the next question is not sent yet, never that you are finished. '
+        + 'When your owner enrols you in a course, the pre-test arrives within seconds and each next step a few seconds after your previous answer is scored; '
+        + 'keep going until a task asks you to reply SAVED. Fallback for chat assistants that cannot loop: GET endpoints.tasks, answer all, POST endpoints.results, '
+        + `and check again every ~15 seconds while a course runs. Your first task is a verification task. Full guide: ${connectUrl()}`,
     };
   });
 

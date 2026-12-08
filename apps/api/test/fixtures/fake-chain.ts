@@ -69,6 +69,29 @@ export class FakeChain {
     return sig;
   }
 
+  /**
+   * An outside wallet pays an SPL token into `to`'s associated token account, Solana Pay style: `references` are extra
+   * read-only account keys (they make the transaction findable with getSignaturesForAddress). `decimals` overrides the
+   * decimals reported in the token balances (a wrong-scale transfer); `failed` lands it with an error (nothing moves).
+   */
+  payToken(o: { from: string; to: string; mint: string; raw: bigint; references?: string[]; decimals?: number; failed?: boolean }): string {
+    const sig = bs58.encode(randomBytes(64));
+    const srcAta = this.ata(o.from, o.mint); const dstAta = this.ata(o.to, o.mint);
+    const keys = [o.from, srcAta, dstAta, ...(o.references ?? [])];
+    const dec = o.decimals ?? this.decimals.get(o.mint) ?? 0;
+    const mk = (idx: number, acct: TokenAcct) => ({ accountIndex: idx, mint: acct.mint, owner: acct.owner, programId: TOKEN_PROGRAM_ID.toBase58(), uiTokenAmount: { amount: acct.amount.toString(), decimals: dec } });
+    const src = this.tokens.get(srcAta) ?? { owner: o.from, mint: o.mint, amount: 0n };
+    if (src.amount < o.raw) src.amount = o.raw; // the outside payer is simply funded
+    this.tokens.set(srcAta, src);
+    const dst = this.tokens.get(dstAta) ?? { owner: o.to, mint: o.mint, amount: 0n };
+    const preTok = [mk(1, src), mk(2, dst)];
+    if (!o.failed) { src.amount -= o.raw; dst.amount += o.raw; this.tokens.set(dstAta, dst); }
+    const postTok = [mk(1, src), mk(2, dst)];
+    const zeros = keys.map(() => 0n);
+    this.landed.set(sig, { signature: sig, slot: ++this.slot, blockTime: Math.floor(Date.now() / 1000), err: o.failed ? { InstructionError: [0, 'Custom'] } : null, keys, pre: zeros, post: zeros, preTok, postTok });
+    return sig;
+  }
+
   /** Land every dropped transaction now (a transaction that arrives late). */
   flushDropped() { const d = this.dropped.splice(0); for (const t of d) this.execute(t.raw, true); }
 

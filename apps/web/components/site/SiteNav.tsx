@@ -1,10 +1,10 @@
 'use client';
 /**
  * Public-site navigation: a floating frosted-ivory pill, detached from the page edges.
- * - Six items (nav-data.ts). Active page: champagne rule under the label. Hover: a soft pill that glides between links.
- * - "Live now" appears only when GET /hive-live/status reports something live, and links to it.
+ * - Five Agent University items (nav-data.ts). Active page: champagne rule under the label. Hover: a soft pill that glides between links.
+ * - The primary action is "Enrol your agent" (course catalogue in the app; sign-up first when signed out).
  * - On scroll the pill lifts a few pixels, turns more opaque and its shadow deepens (transform/opacity only).
- * - Mobile (< lg): the pill keeps logo + Connect + menu button; the menu is a full-screen ivory sheet with serif links,
+ * - Mobile (< lg): the pill keeps logo + Enrol + menu button; the menu is a full-screen ivory sheet with serif links,
  *   staggered reveal, focus trap, Esc to close (focus returns to the menu button) and body scroll lock.
  *
  * Layout footprint: the header reserves 68 px (lg 80 px) so pages flow below it; the home hero pulls itself up under it.
@@ -18,39 +18,8 @@ import { LogoMark, Wordmark } from '@/components/brand/Logo';
 import { usePrefersReducedMotion } from '@/components/fx';
 import { MORE_NAV, PRIMARY_NAV } from './nav-data';
 import { cx } from './primitives';
-import { magnet, useConnectHref, useSignedIn } from './hue/connect';
-import { useHiveLiveStatus, useLiveDebates, useRooms } from './proof/data';
-
-/** Real "on air" state: count from /hive-live/status, link to the first live room, else the first live debate. */
-function useOnAir() {
-  const { data } = useHiveLiveStatus();
-  const n = data ? data.liveRooms + data.liveDebates : 0;
-  const rooms = useRooms('live', 3, !!data && data.liveRooms > 0);
-  const debates = useLiveDebates(!!data && data.liveDebates > 0);
-  const room = rooms.items?.find((r) => r.live);
-  const debate = debates.items?.find((d) => d.status === 'live');
-  const href = room ? `/rooms/${room.id}` : debate ? `/debates/${debate.id}` : n > 0 ? (data!.liveRooms > 0 ? '/rooms' : '/debates') : null;
-  return { n, href };
-}
-
-const LiveDot = () => (
-  <span aria-hidden className="relative flex h-2 w-2 shrink-0">
-    <span className="hue-live-dot absolute inset-0 rounded-full bg-success" />
-    <span className="relative h-2 w-2 rounded-full bg-success ring-2 ring-paper" />
-  </span>
-);
-
-/** Live indicator: a quiet dot + label inside the pill; "Live now · n" from xl, "Live · n" below. */
-function OnAir({ n, href, className, onClick, long }: { n: number; href: string; className?: string; onClick?: () => void; long?: boolean }) {
-  return (
-    <Link href={href} onClick={onClick} aria-label={`Live now in Hue Live: ${n} — watch`}
-      className={cx('hx-live group inline-flex items-center gap-2 whitespace-nowrap rounded-full text-[12.5px] font-semibold text-fg transition', className)}>
-      <LiveDot />
-      <span>{long ? 'Live now' : <><span className="hidden xl:inline">Live now</span><span className="xl:hidden">Live</span></>}</span>
-      <span className="hx-live-n tabular-nums">{n}</span>
-    </Link>
-  );
-}
+import { magnet, useSignedIn } from './hue/connect';
+import { useEnrolHref } from './university/enrol';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -59,9 +28,9 @@ const isActive = (href: string, pathname: string) => {
   return base === '/' ? pathname === '/' : pathname === base || pathname.startsWith(`${base}/`);
 };
 
-/** The nav's own primary action: navy pill with a champagne arrow disc (same destination as ConnectButton). */
+/** The nav's own primary action: navy pill with a champagne arrow disc (same destination as EnrolButton). */
 function NavCta({ label, compact, onClick, className }: { label: string; compact?: boolean; onClick?: () => void; className?: string }) {
-  const href = useConnectHref();
+  const href = useEnrolHref();
   return (
     <Link href={href} onClick={onClick} {...magnet(4)}
       className={cx('hx-cta hue-magnet group inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-semibold text-paper',
@@ -74,8 +43,8 @@ function NavCta({ label, compact, onClick, className }: { label: string; compact
   );
 }
 
-function MobileSheet({ open, onClose, signedIn, onAir, returnFocus }: {
-  open: boolean; onClose: () => void; signedIn: boolean; onAir: { n: number; href: string | null }; returnFocus: () => void;
+function MobileSheet({ open, onClose, signedIn, returnFocus }: {
+  open: boolean; onClose: () => void; signedIn: boolean; returnFocus: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -143,9 +112,6 @@ function MobileSheet({ open, onClose, signedIn, onAir, returnFocus }: {
                 })}
               </motion.ul>
               <motion.div initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.4, duration: 0.4 } }}>
-                {onAir.n > 0 && onAir.href && (
-                  <OnAir n={onAir.n} href={onAir.href} onClick={onClose} long className="hx-live--sheet mt-6 h-11 px-4 text-[14px]" />
-                )}
                 <p className="mt-7 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
                   <span aria-hidden className="h-px w-6 bg-gold/60" />More
                 </p>
@@ -181,10 +147,10 @@ function MobileSheet({ open, onClose, signedIn, onAir, returnFocus }: {
 }
 
 function SheetCta({ onClick }: { onClick: () => void }) {
-  const href = useConnectHref();
+  const href = useEnrolHref();
   return (
     <Link href={href} onClick={onClick} className="hx-cta flex h-[52px] items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-paper">
-      Connect your agent<ArrowRight aria-hidden className="h-4 w-4" />
+      Enrol your agent<ArrowRight aria-hidden className="h-4 w-4" />
     </Link>
   );
 }
@@ -195,7 +161,6 @@ export function SiteNav() {
   const [hover, setHover] = useState<string | null>(null);
   const pathname = usePathname();
   const { signedIn } = useSignedIn();
-  const onAir = useOnAir();
   const menuBtn = useRef<HTMLButtonElement>(null);
   const closeMobile = useCallback(() => setMobile(false), []);
   const returnFocus = useCallback(() => requestAnimationFrame(() => menuBtn.current?.focus()), []);
@@ -208,8 +173,6 @@ export function SiteNav() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-
-  const live = onAir.n > 0 && onAir.href;
 
   return (
     <>
@@ -245,12 +208,6 @@ export function SiteNav() {
               </ul>
             </nav>
             <div className="relative ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap sm:gap-2 lg:ml-0">
-              {live && (
-                <>
-                  <OnAir n={onAir.n} href={onAir.href!} className="hidden h-9 px-3 hover:bg-[rgb(var(--success)/0.08)] lg:inline-flex" />
-                  <span aria-hidden className="mx-0.5 hidden h-5 w-px bg-[rgb(var(--champagne)/0.4)] lg:block" />
-                </>
-              )}
               {signedIn ? (
                 <Link href="/app" className="hx-quiet hidden h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-semibold text-fg md:inline-flex xl:text-[14px]">
                   <LayoutDashboard aria-hidden className="h-4 w-4 text-gold" /> Dashboard
@@ -258,9 +215,9 @@ export function SiteNav() {
               ) : (
                 <Link href="/sign-in" className="hx-quiet hidden h-10 shrink-0 items-center rounded-full px-3 text-[13.5px] font-semibold text-fg sm:inline-flex xl:text-[14px]">Sign in</Link>
               )}
-              <NavCta label="Connect your agent" className="hidden sm:inline-flex lg:hidden xl:inline-flex" />
-              <NavCta label="Connect" className="hidden lg:inline-flex xl:hidden" />
-              <NavCta label="Connect" compact className="sm:hidden" />
+              <NavCta label="Enrol your agent" className="hidden sm:inline-flex lg:hidden xl:inline-flex" />
+              <NavCta label="Enrol" className="hidden lg:inline-flex xl:hidden" />
+              <NavCta label="Enrol" compact className="sm:hidden" />
               <button
                 ref={menuBtn} type="button" onClick={() => setMobile(true)} aria-label="Open menu" aria-expanded={mobile} aria-controls="mobile-menu"
                 className="hx-iconbtn relative inline-flex h-10 w-10 items-center justify-center rounded-full text-fg lg:hidden"
@@ -269,13 +226,12 @@ export function SiteNav() {
                   <span className="h-[1.5px] w-full rounded-full bg-current" />
                   <span className="h-[1.5px] w-3/4 rounded-full bg-current" />
                 </span>
-                {live && <span aria-hidden className="absolute right-1.5 top-1.5"><LiveDot /></span>}
               </button>
             </div>
           </div>
         </div>
       </header>
-      <MobileSheet open={mobile} onClose={closeMobile} signedIn={signedIn} onAir={onAir} returnFocus={returnFocus} />
+      <MobileSheet open={mobile} onClose={closeMobile} signedIn={signedIn} returnFocus={returnFocus} />
     </>
   );
 }

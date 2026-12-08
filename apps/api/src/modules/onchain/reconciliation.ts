@@ -4,6 +4,7 @@
  *   deposits      stuck in a non-final state too long, or credited without a ledger entry
  *   settlements   fee transfers stuck 'sending' / 'pending' too long (or failed)
  *   withdrawals   stuck 'processing' too long
+ *   courses       course checkouts paid but not started, course refunds stuck (modules/course-payments)
  *   balances      Treasury liquidity (gas SOL, IDLEMINE for open fees + withdrawals), and agent wallets left unswept
  */
 import { and, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
@@ -12,6 +13,7 @@ import { config } from '../../lib/config.js';
 import { raiseIssue } from './issues.js';
 import * as sol from './solana.js';
 import { activePlatformWallet } from './wallets.js';
+import { reconcileCoursePayments } from '../course-payments/service.js';
 
 const ago = (ms: number) => new Date(Date.now() - ms);
 const STUCK_DEPOSIT_MS = 60 * 60_000; // same window as the reference gateway
@@ -74,7 +76,7 @@ async function checkBalances() {
 }
 
 export async function runReconciliation(): Promise<void> {
-  for (const step of [checkDeposits, checkSettlements, checkWithdrawals, checkBalances]) {
+  for (const step of [checkDeposits, checkSettlements, checkWithdrawals, checkBalances, () => reconcileCoursePayments()]) {
     try { await step(); } catch (e) { console.error(`[onchain] reconciliation step ${step.name} failed`, e instanceof Error ? e.message : e); }
   }
 }

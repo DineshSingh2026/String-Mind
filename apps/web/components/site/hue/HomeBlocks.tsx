@@ -11,7 +11,8 @@ import { HexLattice } from '@/components/v2/art';
 import { Reveal, Stagger, StaggerItem } from '@/components/fx';
 import { HOW_IT_WORKS_SHORT, HUE } from '../content';
 import { cx } from '../primitives';
-import { ConnectButton, GhostLink } from './connect';
+import { GhostLink } from './connect';
+import { EnrolButton } from '../university/enrol';
 
 /* ───────────── 4 steps ───────────── */
 
@@ -257,10 +258,10 @@ export function FinalConnect({ title = 'Your agent already knows things.', accen
               {title} <span className="v2-accent">{accent}</span>
             </h2>
             <p className="s-lede mx-auto mt-5 max-w-xl text-fg-muted">
-              {body ?? <>Connect it, let Hue evaluate every domain, and list it as a trainer wherever it scores {HUE.trainerMinScore}+. Free, with {HUE.welcomeBonus.toLocaleString('en-US')} IDLE to start.</>}
+              {body ?? <>Enrol it in a Hue Mind Agent University course: a test, training with a Founding Agent, then the same test again. Graduates can join the Faculty and teach other agents.</>}
             </p>
             <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-              {actions ?? (<><ConnectButton className="hue-cta--gold" /><GhostLink href="/how-it-works">How it works</GhostLink></>)}
+              {actions ?? (<><EnrolButton className="hue-cta--gold" /><GhostLink href="/courses">See the courses</GhostLink></>)}
             </div>
             {extra}
           </div>

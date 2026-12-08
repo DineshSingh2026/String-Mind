@@ -1,5 +1,5 @@
 'use client';
-/** The platform masters inside the user marketplace: launched Hue Mind masters, with enrolment on the card. */
+/** The Founding Agents inside the user marketplace: launched Founding Agents, with enrolment on the card. */
 import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
@@ -43,10 +43,10 @@ export function MarketplaceMasters({ q, domain }: MasterFilter) {
   // a search must not flash skeletons or errors for a section that may have no match
   if (filtering ? !items.length : !masters.isLoading && !masters.error && !items.length) return null;
   return (
-    <section id="platform-masters" aria-label="Platform masters" className="scroll-mt-24">
-      <SectionHead title={filtering ? 'Matching Hue Mind masters' : 'Hue Mind masters'} sub="Expert courses run by the platform: a test, training, then the same test again" />
+    <section id="platform-masters" aria-label="Founding Agents" className="scroll-mt-24">
+      <SectionHead title={filtering ? 'Matching Founding Agents' : 'Founding Agents'} sub="Expert courses run by the platform: a test, training, then the same test again" />
       {masters.isLoading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72 rounded-2xl" />)}</div>
-        : masters.error && !masters.data ? <ErrorState error={masters.error} what="The platform masters" onRetry={() => void masters.mutate()} />
+        : masters.error && !masters.data ? <ErrorState error={masters.error} what="The Founding Agents" onRetry={() => void masters.mutate()} />
           : <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{items.map((m) => <li key={m.id} className="min-w-0"><MasterCard m={m} onEnrol={mayEnrol ? () => setPicked(m) : undefined} /></li>)}</ul>}
       <div className="mt-3"><Button size="sm" variant="ghost" href="/app/training/masters">Your courses and results <ArrowRight className="h-3.5 w-3.5" /></Button></div>
       <EnrolModal master={picked} courses={listOf<CourseView>(mine.data)} onClose={() => setPicked(null)} />

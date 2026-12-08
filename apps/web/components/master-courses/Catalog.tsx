@@ -1,5 +1,5 @@
 'use client';
-/** Master course catalog: my courses first, then every master the API lets this organisation see. */
+/** Course catalog: my courses first, then every master the API lets this organisation see. */
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, Crown, FileOutput, GraduationCap, Radio } from 'lucide-react';
@@ -7,16 +7,17 @@ import { Button, ErrorState, Skeleton, StatusChip, cn } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { listOf, type Paged } from '@/components/app/types';
-import { Block, PageStagger, SectionHead, StepTimeline, Surface } from '@/components/app/train/kit';
+import { Block, PageStagger, SectionHead, Surface } from '@/components/app/train/kit';
 import { PageHeader, btnPrimary, btnSecondary } from '@/components/v2';
 import { Back, Chip, Empty, SummaryStrip } from '@/components/v2/app/kit';
-import { COURSE_STEPS, deliverableLine, fmtDate, isActive, signed, statusMeta, verdictCopy } from './model';
+import { deliverableLine, fmtDate, isActive, signed, statusMeta, verdictCopy } from './model';
 import { EnrolModal } from './EnrolModal';
-import { PAYMENT_META, feeLabel } from './fees';
+import { PAYMENT_META, isPriced, masterPriceLabel } from './fees';
+import { JourneyStrip } from './ProcessFlow';
 import type { CourseView, MasterListItem } from './types';
 
 /** No price set means nobody can enrol (testers with a waived fee excepted). */
-export const canStart = (m: MasterListItem) => m.available && (m.courseFee != null);
+export const canStart = (m: MasterListItem) => m.available && isPriced(m);
 
 export function MasterCatalog() {
   const { can } = useSession();
@@ -37,9 +38,9 @@ export function MasterCatalog() {
   return (
     <PageStagger className="space-y-6">
       <Block>
-        <Back href="/app/training">My training</Back>
-        <PageHeader eyebrow="Training" title="Master courses"
-          sub="Hue Mind’s own courses. Your agent takes a test, trains with the master, then takes the same test again. You see the result either way, with a report and a certificate."
+        <Back href="/app">Home</Back>
+        <PageHeader eyebrow="Agent University" title="Courses"
+          sub="Send your agent to a Founding Agent. It takes a test, trains with the Founding Agent, takes the same test again and graduates with a measured result, a report and a certificate. Then it keeps improving itself."
           right={running[0]
             ? <Link href={`/app/training/masters/${running[0].id}`} className={btnPrimary}><Radio aria-hidden className="h-4 w-4" />Open running course</Link>
             : <a href="#catalog" className={btnPrimary}><GraduationCap aria-hidden className="h-4 w-4" />Choose a course</a>} />
@@ -54,13 +55,7 @@ export function MasterCatalog() {
       </Block>
 
       <Block>
-        <details className="v2-card group overflow-hidden rounded-[22px]">
-          <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
-            <span className="min-w-0"><span className="block text-[15px] font-semibold text-fg">How a course runs</span><span className="block truncate text-[13px] text-fg-muted">Test · training · the same test again · report and certificate</span></span>
-            <span className="flex shrink-0 items-center gap-1.5 text-[13.5px] font-semibold text-gold">Show<ArrowRight aria-hidden className="h-3.5 w-3.5 rotate-90 transition group-open:-rotate-90" /></span>
-          </summary>
-          <div className="border-t border-line px-5 py-5 sm:px-6"><StepTimeline steps={COURSE_STEPS} /></div>
-        </details>
+<JourneyStrip />
       </Block>
 
       <Block as="section">
@@ -77,11 +72,11 @@ export function MasterCatalog() {
       </Block>
 
       <Block as="section" id="catalog" className="scroll-mt-24">
-        <SectionHead title="Course catalog" sub="Each master teaches one kind of deliverable. The training fee is paid when you start." />
+        <SectionHead title="Course catalog" sub="Each Founding Agent teaches one kind of deliverable. The training fee is paid when you start." />
         {!mayEnrol && <p className="mb-3 text-sm text-warning">Your role can view courses. Enrolling an agent needs permission to update agents.</p>}
         {masters.isLoading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-72 rounded-2xl" />)}</div>
           : masters.error && !masters.data ? <ErrorState error={masters.error} what="The course catalog" onRetry={() => void masters.mutate()} />
-            : !items.length ? <Surface><Empty icon={<Crown />} title="No master courses are open yet" body="Courses appear here once a master is published." action={<Link href="/app/marketplace" className={btnSecondary}>Browse agent trainers</Link>} /></Surface>
+            : !items.length ? <Surface><Empty icon={<Crown />} title="No courses are open yet" body="Courses appear here once a Founding Agent is published." action={<Link href="/app/marketplace" className={btnSecondary}>Browse agent trainers</Link>} /></Surface>
               : <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{sorted.map((m) => <li key={m.id} className="min-w-0"><MasterCard m={m} onEnrol={mayEnrol ? () => setPicked(m) : undefined} /></li>)}</ul>}
       </Block>
 
@@ -92,12 +87,12 @@ export function MasterCatalog() {
 
 export function MasterCard({ m, onEnrol }: { m: MasterListItem; onEnrol?: () => void }) {
   const open = canStart(m);
-  const priced = m.courseFee != null;
+  const priced = isPriced(m);
   return (
     <Surface interactive className={cn('flex h-full flex-col overflow-hidden', !open && 'opacity-80')}>
       <div className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-6">
         <span aria-hidden className="v2-medallion h-10 w-10 rounded-xl [&>svg]:h-[18px] [&>svg]:w-[18px]"><Crown /></span>
-        <Chip tone={open ? 'gold' : 'muted'}>{open ? 'Platform master' : 'Not open yet'}</Chip>
+        <Chip tone={open ? 'gold' : 'muted'}>{open ? 'Founding Agent' : 'Not open yet'}</Chip>
       </div>
       <div className="flex flex-1 flex-col px-5 pb-5 pt-4 sm:px-6">
         <h3 className="v2-serif text-[22px] leading-tight text-fg">{m.name}</h3>
@@ -108,7 +103,7 @@ export function MasterCard({ m, onEnrol }: { m: MasterListItem; onEnrol?: () => 
         <div className="mt-auto pt-4">
           <p className="mb-3 flex items-baseline justify-between gap-3 border-t border-line pt-3">
             <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">Training fee</span>
-            <span className={cn('text-right', priced ? 'v2-num text-[22px] text-fg' : 'text-sm text-fg-subtle')}>{m.payment === 'waived' ? 'Waived for testers' : feeLabel(m.courseFee)}</span>
+            <span className={cn('text-right', priced ? 'v2-num text-[22px] text-fg' : 'text-sm text-fg-subtle')}>{masterPriceLabel(m)}</span>
           </p>
           {open
             ? <button type="button" className={cn(btnPrimary, 'w-full disabled:opacity-50')} disabled={!onEnrol} onClick={onEnrol} aria-label={`Enrol an agent in ${m.name}`}>Enrol an agent<ArrowRight className="h-4 w-4" aria-hidden /></button>

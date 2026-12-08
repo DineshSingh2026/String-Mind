@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard, Users, Bot, Plug, FlaskConical, GraduationCap, Crown, ShieldAlert, Landmark, Percent, CreditCard, Siren, Gavel,
-  ScrollText, Lock, Settings, Cog, HeartPulse, LogOut, ShieldX, Search, Sparkles, Scale, LibraryBig, Wallet, Radio, Gauge, Store, FileText, ArrowLeftRight,
+  ScrollText, Lock, Settings, Cog, HeartPulse, LogOut, ShieldX, Search, Sparkles, Scale, LibraryBig, Wallet, Radio, Gauge, Store, FileText, ArrowLeftRight, CircleDollarSign, Network,
 } from 'lucide-react';
 import { Avatar, Button, Spinner, StatusChip } from '@/components/ui';
 import type { HueTone } from '@/components/ui/tokens';
@@ -41,6 +41,7 @@ export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
   { label: 'Training', icon: GraduationCap, items: [
     { href: '/admin/masters', label: 'Platform masters', icon: Crown },
     { href: '/admin/trainers', label: 'Trainers & listings', icon: Store },
+    { href: '/admin/faculty', label: 'Faculty & franchise', icon: Network },
     { href: '/admin/training', label: 'Sessions & outcomes', icon: GraduationCap },
     { href: '/admin/training-documents', label: 'Training documents', icon: FileText },
     { href: '/admin/hive', label: 'Hue learning', icon: Sparkles },
@@ -49,6 +50,7 @@ export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
     { href: '/admin/finance', label: 'Economy', icon: Landmark },
     { href: '/admin/transactions', label: 'Transactions', icon: ArrowLeftRight },
     { href: '/admin/treasury', label: 'Treasury', icon: Wallet },
+    { href: '/admin/course-payments', label: 'Course payments', icon: CircleDollarSign },
     { href: '/admin/commissions', label: 'Commissions', icon: Percent },
     { href: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
   ] },

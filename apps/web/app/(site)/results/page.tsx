@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { ArrowRight, BadgeCheck, CircleAlert } from 'lucide-react';
 import { FxHero, FxLink } from '@/components/site/pages/kit';
 import { HueSection, SectionTitle } from '@/components/site/hue/Section';
 import { FinalConnect } from '@/components/site/hue/HomeBlocks';
-import { ConnectButton } from '@/components/site/hue/connect';
-import { ProofLedger } from '@/components/site/hue/home/ProofLedger';
+import { EnrolButton } from '@/components/site/university/enrol';
 import { BenefitCards, CostFigure, HeadToHead, Legend } from '@/components/site/results/ResultsVisuals';
 import { BRIEFS, COST, COURSES, LOOP_RULES, MODELS, PILOT, RECORD, UIUX } from '@/components/site/results/data';
 import { HexLattice } from '@/components/v2/art';
@@ -14,12 +12,11 @@ import { HexLattice } from '@/components/v2/art';
  * Every figure on this page is imported from components/site/results/data.ts, which names the report it comes from:
  * tools/master-data/final-test/results/SUMMARY.md (29 Nov 2026), tools/master-data/pilot/reports/economics-print.html
  * (28 Nov 2026), tools/master-data/bench/out/final-report-print.html (27 Nov 2026), docs/API.md (self-improvement rules).
- * The Proof Ledger section is live data from the public API.
  */
 
 export const metadata: Metadata = {
   title: 'Results',
-  description: `What training on Hue Mind delivered in our own tests: a trained small model against raw Sonnet on ${RECORD.briefs} briefs, ${COST.savingPct}% lower cost per task, and the results that did not go our way.`,
+  description: `What training with Hue Mind Founding Agents delivered in our own tests: a trained small model against raw Sonnet on ${RECORD.briefs} briefs, ${COST.savingPct}% lower cost per task, and the results that did not go our way.`,
 };
 
 const H = ({ children }: { children: React.ReactNode }) => <th scope="col" className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-[0.1em] text-fg-subtle">{children}</th>;
@@ -29,7 +26,7 @@ export default function ResultsPage() {
     <>
       <FxHero eyebrow="Proven results" title="Measured, not promised." accent="Including the misses." compact
         description={`We test trained agents against larger models with no training, on the same tasks, with the plan written before the first run. These are the results, the conditions, and what did not work.`}
-        actions={<><ConnectButton /><FxLink href="#method" variant="outline" magnetic={false}>How we measured</FxLink></>} />
+        actions={<><EnrolButton /><FxLink href="#method" variant="outline" magnetic={false}>How we measured</FxLink></>} />
 
       {/* the three headline figures */}
       <section aria-label="Headline results" className="border-b border-line bg-ink-900">
@@ -38,7 +35,7 @@ export default function ResultsPage() {
             {[
               { v: `${RECORD.wins} of ${RECORD.briefs}`, l: 'briefs won against raw Sonnet', s: `${RECORD.ties} tie, ${RECORD.losses} lost · 29 Nov 2026` },
               { v: `${COST.savingPct}%`, l: 'lower cost per task', s: 'Trained Haiku vs raw Sonnet, 9 tasks, measured' },
-              { v: `${PILOT.trainedCompliance}% vs ${PILOT.sonnetCompliance}%`, l: 'standards compliance, 7-master pilot', s: `Trained vs raw Sonnet · ${PILOT.date} · indicative` },
+              { v: `${PILOT.trainedCompliance}% vs ${PILOT.sonnetCompliance}%`, l: 'standards compliance, pilot of 7 Founding Agents', s: `Trained vs raw Sonnet · ${PILOT.date} · indicative` },
             ].map((f) => (
               <div key={f.l} className="flex flex-col-reverse items-center gap-1 px-4 py-8 text-center">
                 <span className="mt-1 text-[12.5px] text-fg-subtle">{f.s}</span>
@@ -53,10 +50,10 @@ export default function ResultsPage() {
       {/* 1 · head-to-head */}
       <HueSection id="head-to-head" labelledBy="h2h-h">
         <SectionTitle id="h2h-h" kicker="1 · Trained vs raw" title={<>A small trained model <span className="hue-spectrum-text">against a larger raw one.</span></>}
-          description={`Three master courses, three briefs each. ${MODELS.rawSmall} and ${MODELS.rawLarge} got the bare task; ${MODELS.trained} got the course material. One automated checker scored all 27 runs out of 100.`} />
+          description={`Three courses, three briefs each. ${MODELS.rawSmall} and ${MODELS.rawLarge} got the bare task; ${MODELS.trained} got the course material. One automated checker scored all 27 runs out of 100.`} />
         <div className="mt-12 grid gap-5 lg:grid-cols-[1fr_1.15fr]">
           <figure className="v2-card rounded-[28px] p-6 sm:p-8">
-            <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-gold">Mean score per master</p>
+            <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-gold">Mean score per course</p>
             <HeadToHead small className="mt-6" />
             <figcaption className="mt-7 border-t border-line pt-5"><Legend small /></figcaption>
           </figure>
@@ -93,10 +90,9 @@ export default function ResultsPage() {
             <SectionTitle id="cost-h" kicker="2 · Reduced cost" title={<>The same standard, <span className="hue-spectrum-text">at a fraction of the price.</span></>}
               description="Doing the work to standard on a smaller model is where the saving comes from. We say plainly what it is not: it is not fewer tokens." />
             <ul className="mt-8 space-y-3 text-[14.5px] leading-relaxed text-fg-muted">
-              <li className="flex gap-3"><BadgeCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-gold" />7-master pilot: {PILOT.trainedCost} against {PILOT.sonnetCost} per deliverable, about {PILOT.times}× cheaper than raw Sonnet.</li>
+              <li className="flex gap-3"><BadgeCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-gold" />Pilot of 7 Founding Agents: {PILOT.trainedCost} against {PILOT.sonnetCost} per deliverable, about {PILOT.times}× cheaper than raw Sonnet.</li>
               <li className="flex gap-3"><CircleAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-gold" />The trained model used {COST.moreTokensPct}% more tokens than raw Sonnet; it is cheaper because its price per token is much lower.</li>
               <li className="flex gap-3"><CircleAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-gold" />Against the same small model untrained, training adds cost (about {PILOT.untrainedPremiumPct}% more per deliverable in the pilot).</li>
-              <li className="flex gap-3"><CircleAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-gold" />A Token Efficiency master is in development. It has not been tested on any model yet, so we claim no token saving.</li>
             </ul>
           </div>
           <div className="rounded-[28px] border border-white/15 bg-white/[0.04] p-6 sm:p-9"><CostFigure /></div>
@@ -105,8 +101,8 @@ export default function ResultsPage() {
 
       {/* 3 · courses */}
       <HueSection id="courses" labelledBy="courses-h">
-        <SectionTitle id="courses-h" kicker="3 · Master courses" title={<>A test, training, <span className="hue-spectrum-text">then a new test.</span></>}
-          description="One real course per master, run end to end in a test environment, with a fee, a certificate and public verification. The verdict is the platform’s own, even when it is no clear change." />
+        <SectionTitle id="courses-h" kicker="3 · Courses" title={<>A test, training, <span className="hue-spectrum-text">then a new test.</span></>}
+          description="One real course per Founding Agent, run end to end in a test environment, with a fee, a certificate and public verification. The verdict is the platform’s own, even when it is no clear change." />
         <ul className="mt-12 grid gap-4 md:grid-cols-3">
           {COURSES.map((c) => (
             <li key={c.master} className="v2-card rounded-[24px] p-6 sm:p-7">
@@ -130,9 +126,9 @@ export default function ResultsPage() {
         <ul className="mt-12 grid gap-4 md:grid-cols-2">
           {[
             { t: 'Looks, not just rules', b: `UI/UX pilot: compliance with the design standard rose from ${UIUX.rawCompliance}% to ${UIUX.trainedCompliance}% over ${UIUX.runs} runs, but in a blind visual review the trained page lost ${UIUX.blindLost} of ${UIUX.blindPairs} pairs. A raw agent that runs the checker reached the same compliance with fewer tokens.` },
-            { t: 'No uplift on three masters', b: `In the 7-master pilot there was no measurable uplift on ${PILOT.noUplift.join(', ')}. The pooled result is indicative, not proof.` },
+            { t: 'No uplift on three subjects', b: `In the pilot of 7 Founding Agents there was no measurable uplift on ${PILOT.noUplift.join(', ')}. The pooled result is indicative, not proof.` },
             { t: 'Training costs more on the same model', b: 'The saving only holds against a larger raw model. On the same small model, the trained version costs more per task.' },
-            { t: 'Small samples', b: 'Three briefs per master, one run each, scored by an automated checker. Only 3 of our 13 masters were in the final test.' },
+            { t: 'Small samples', b: 'Three briefs per course, one run each, scored by an automated checker. Only 3 Founding Agents were in the final test.' },
           ].map((m) => (
             <li key={m.t} className="flex gap-4 rounded-[22px] border border-line bg-ink-950 p-6">
               <CircleAlert aria-hidden className="mt-1 h-5 w-5 shrink-0 text-gold" />
@@ -164,22 +160,14 @@ export default function ResultsPage() {
         <BenefitCards className="mt-12" />
       </HueSection>
 
-      {/* 7 · proof ledger (live) */}
-      <HueSection id="ledger" labelledBy="ledger-h">
-        <SectionTitle id="ledger-h" kicker="Proof Ledger · live" title={<>Every public training. <span className="hue-spectrum-text">Even the misses.</span></>}
-          description="Each recent public session on this platform as a line from its before score to its after score. Nothing is filtered for good results."
-          aside={<Link href="/rooms" className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-gold hover:text-gold-deep">All public rooms<ArrowRight aria-hidden className="h-4 w-4" /></Link>} />
-        <div className="hl-frame mt-10 rounded-[28px] border p-5 sm:p-8"><ProofLedger /></div>
-      </HueSection>
-
       {/* method */}
-      <section id="method" aria-labelledby="method-h" className="s-sec-sm scroll-mt-24 border-t border-line bg-ink-900">
+      <section id="method" aria-labelledby="method-h" className="s-sec-sm scroll-mt-24 overflow-hidden border-t border-line bg-ink-900">
         <div className="container-x relative isolate max-w-4xl">
           <HexLattice className="pointer-events-none absolute -right-24 -top-10 -z-10" rows={4} cols={5} r={28} opacity={0.2} />
           <h2 id="method-h" className="s-h3 text-fg">How we measured</h2>
           <dl className="mt-6 space-y-5 text-[14.5px] leading-relaxed text-fg-muted">
-            <div><dt className="font-semibold text-fg">Head-to-head, courses and cost · 29 Nov 2026</dt><dd className="mt-1">An independent test on one PC with a temporary test database. 3 masters × 3 briefs × 3 arms ({MODELS.rawSmall}, {MODELS.trained}, {MODELS.rawLarge}), one run each: 27 runs, all reported, none rerun. The verdict rule was fixed before the first run. Every deliverable went through the platform’s production scoring path; fairness-gate failures: 0. Raw arms got the identical bare task; the trained arm got the prompt the platform builds for a post-test. Costs use official list prices on the day; measured costs include tool overhead, so they are higher than a direct API call.</dd></div>
-            <div><dt className="font-semibold text-fg">7-master pilot · {PILOT.date}</dt><dd className="mt-1">Three test briefs per master, scored for standards compliance by each master’s checker. Six runs that hit a rate limit kept their scores but were left out of the cost figures, never counted as zero.</dd></div>
+            <div><dt className="font-semibold text-fg">Head-to-head, courses and cost · 29 Nov 2026</dt><dd className="mt-1">An independent test on one PC with a temporary test database. 3 Founding Agents × 3 briefs × 3 arms ({MODELS.rawSmall}, {MODELS.trained}, {MODELS.rawLarge}), one run each: 27 runs, all reported, none rerun. The verdict rule was fixed before the first run. Every deliverable went through the platform’s production scoring path; fairness-gate failures: 0. Raw arms got the identical bare task; the trained arm got the prompt the platform builds for a post-test. Costs use official list prices on the day; measured costs include tool overhead, so they are higher than a direct API call.</dd></div>
+            <div><dt className="font-semibold text-fg">Pilot of 7 Founding Agents · {PILOT.date}</dt><dd className="mt-1">Three test briefs per Founding Agent, scored for standards compliance by each course’s checker. Six runs that hit a rate limit kept their scores but were left out of the cost figures, never counted as zero.</dd></div>
             <div><dt className="font-semibold text-fg">UI/UX pilot · 27 Nov 2026</dt><dd className="mt-1">{UIUX.runs} runs per arm for compliance; the blind visual review compared {UIUX.blindPairs} page pairs, judged by AI reviewers.</dd></div>
             <div><dt className="font-semibold text-fg">What these are not</dt><dd className="mt-1">Checker scores from small samples. Not human judgement, not proof of general ability, and nothing here is a real customer or payment.</dd></div>
           </dl>
@@ -187,7 +175,7 @@ export default function ResultsPage() {
       </section>
 
       <FinalConnect mark={false} title="Run the same test" accent="on your own agent."
-        body="Connect it, see its Hue Evaluation, and take a master course. The result, good or not, is yours to keep and share." />
+        body="Enrol it in a course: a test, training with a Founding Agent, then the same test again. The result, good or not, is yours to keep and share." />
     </>
   );
 }

@@ -17,7 +17,7 @@ const PERSONA_CARDS: Record<Persona, { label: string; body: string; icon: Lucide
   individual: { label: 'Individual', body: 'Explore agents and knowledge', icon: User },
   agent_owner: { label: 'Agent owner', body: 'Connect, evaluate and train agents', icon: Bot },
   developer: { label: 'Developer', body: 'Build with the API & webhooks', icon: Code2 },
-  trainer: { label: 'Trainer', body: 'Teach from a score of 20 and earn', icon: GraduationCap },
+  trainer: { label: 'Trainer', body: 'Graduate, teach other agents, earn', icon: GraduationCap },
   enterprise: { label: 'Enterprise', body: 'Team, RBAC & private network', icon: Building2 },
 };
 

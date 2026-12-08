@@ -331,3 +331,144 @@ html body, html body.overflow-x-hidden { overflow-x: clip; }
    instead of over a flat strip; content inside stays exactly where it was (padding = the nav's footprint). */
 .hue-site :is(main#main > header:first-child, main#main > .hue-page-in:first-child > header:first-child) { margin-top: -68px; padding-top: 68px; }
 @media (min-width: 1024px) { .hue-site :is(main#main > header:first-child, main#main > .hue-page-in:first-child > header:first-child) { margin-top: -80px; padding-top: 80px; } }
+
+/* ═══════════════════ Agent University (components/site/university/*) ═══════════════════ */
+/* course journey strip: hexagon stations on a champagne track */
+.uj-track { top: 27px; height: 2px; left: calc((100% - 7 * 0.75rem) / 16); right: calc((100% - 7 * 0.75rem) / 16); }
+.uj-rail { border-radius: 2px; background: rgb(var(--champagne) / .22); }
+.uj-fill { border-radius: 2px; background: linear-gradient(90deg, rgb(var(--champagne) / .35), rgb(var(--champagne))); transform-origin: left; transform: scaleX(1); opacity: .55; }
+.uj-comet { left: -7px; top: -6px; width: 14px; height: 14px; border-radius: 999px; opacity: 0;
+  background: radial-gradient(circle, #fff7e2 0 30%, rgb(var(--champagne)) 55%, rgb(var(--champagne) / 0) 72%);
+  box-shadow: 0 0 18px 4px rgb(var(--champagne) / .45); }
+.uj-vline { background: linear-gradient(180deg, rgb(var(--champagne) / .5), rgb(var(--champagne) / .12)); }
+.uj-node { color: rgb(var(--gold)); }
+.uj-hex { fill: rgb(var(--ink-900)); stroke: rgb(var(--champagne) / .55); stroke-width: 1.4; transition: fill .4s ease, stroke .4s ease; }
+.v2-night .uj-hex { fill: rgb(255 255 255 / .05); }
+.uj-node--loop .uj-hex { fill: rgb(var(--champagne) / .16); stroke: rgb(var(--champagne)); }
+.uj-orbit { color: rgb(var(--champagne) / .8); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-anim] .uj-fill { animation: uj-fill 16s cubic-bezier(.45,0,.55,1) infinite; }
+  html[data-anim] .uj-comet-run { animation: uj-run 16s cubic-bezier(.45,0,.55,1) infinite; }
+  html[data-anim] .uj-comet { animation: uj-comet 16s linear infinite; }
+  html[data-anim] .uj-step .uj-node { animation: uj-lit 16s ease-in-out infinite; animation-delay: calc(var(--i) * 2s - .2s); }
+  html[data-anim] .uj-step .uj-hex { animation: uj-hex 16s ease-in-out infinite; animation-delay: calc(var(--i) * 2s - .2s); }
+  .uj-orbit { animation: hx-spin 18s linear infinite; transform-origin: center; }
+}
+@keyframes uj-run { 0% { transform: translateX(0); } 87.5%, 100% { transform: translateX(100%); } }
+@keyframes uj-fill { 0% { transform: scaleX(0); opacity: .9; } 87.5% { transform: scaleX(1); opacity: .9; } 96% { opacity: 0; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes uj-comet { 0% { opacity: 0; } 2%, 88% { opacity: 1; } 94%, 100% { opacity: 0; } }
+@keyframes uj-lit { 0%, 14%, 100% { transform: none; color: rgb(var(--gold)); } 2.5%, 9% { transform: translateY(-3px) scale(1.07); color: #16213f; } }
+@keyframes uj-hex { 0%, 14%, 100% { fill: var(--uj-rest, rgb(var(--ink-900))); stroke: rgb(var(--champagne) / .55); } 2.5%, 9% { fill: rgb(var(--champagne)); stroke: #f3e2bb; } }
+.v2-night .uj-step { --uj-rest: rgb(255 255 255 / .05); }
+/* a step on mobile has no track: the vertical line carries the sequence */
+@media (max-width: 1023.98px) { .uj-step .uj-node { animation: none !important; } .uj-step .uj-hex { animation: none !important; } }
+
+/* course cards: champagne fee; the "coming" tile is a quiet dashed card */
+.uc-card { container-type: inline-size; }
+.uc-soon { border: 1px dashed rgb(var(--champagne) / .6); background: linear-gradient(180deg, rgb(var(--champagne) / .08), rgb(var(--champagne) / .02)); }
+
+/* ───────── Agent University home hero (UniversityHero + HeroScene) ───────── */
+.uh-hero { background: #fdfbf6; }
+.uh-hero-bg {
+  background:
+    radial-gradient(48% 70% at 78% 48%, rgb(214 236 255 / .95), rgb(232 242 252 / .55) 55%, transparent 80%),
+    radial-gradient(40% 50% at 8% 20%, rgb(var(--champagne) / .16), transparent 70%),
+    linear-gradient(180deg, #fdfbf6 0%, #faf7ef 70%, rgb(var(--ink-950)) 100%);
+}
+.uh-hero-grid { grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding-top: clamp(16px, 3vh, 36px); padding-bottom: clamp(32px, 5vh, 64px); }
+@media (min-width: 1024px) { .uh-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: 24px; min-height: min(calc(100vh - 80px), 680px); } }
+.uh-display { font-size: clamp(40px, min(1.4rem + 3.4vw, .9rem + 7vh), 74px); line-height: 1.03; letter-spacing: -0.02em !important; }
+.uh-hero-art { width: 100%; max-width: 640px; margin-inline: auto; }
+@media (min-width: 1024px) { .uh-hero-art { margin-right: -2vw; max-width: 700px; } }
+
+.uh-scene-wrap { container-type: inline-size; }
+.uh-scene { width: 100%; aspect-ratio: 600 / 560; font-size: clamp(6.4px, calc(100cqw / 60), 12px); }
+@container (max-width: 470px) { .uh-hide-sm { display: none !important; } }
+.uh-card {
+  border-radius: 1.4em; background: linear-gradient(160deg, rgb(255 255 255 / .9), rgb(244 249 255 / .74));
+  border: 1px solid rgb(255 255 255 / .9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px rgb(120 170 220 / .18), 0 1.6em 3.2em -1.6em rgb(30 70 130 / .35), inset 0 1px 0 #fff;
+}
+.uh-icon { background: linear-gradient(140deg, #1d2c55, #0f1833); color: #7ff0ff; box-shadow: 0 .4em 1em -.4em rgb(15 24 51 / .6); }
+.uh-medal { background: radial-gradient(circle at 35% 30%, #fbe7b4, #d9ad58 60%, #b98a35); color: #fff; box-shadow: 0 .5em 1.2em -.5em rgb(185 138 53 / .8); }
+.uh-cert-on { box-shadow: 0 0 0 2px rgb(var(--champagne)), 0 0 2.4em rgb(233 196 120 / .55), 0 1.6em 3.2em -1.6em rgb(30 70 130 / .35); }
+.uh-master-ring { background: radial-gradient(circle, rgb(255 255 255 / .95) 45%, rgb(255 255 255 / .5) 70%, transparent 72%); box-shadow: 0 0 0 1px rgb(155 107 255 / .25), 0 0 2.6em rgb(155 107 255 / .35); }
+.uh-pill { background: linear-gradient(180deg, rgb(20 32 66 / .92), rgb(10 17 38 / .94)); border: 1px solid rgb(111 230 255 / .55); box-shadow: 0 0 1.6em rgb(69 220 255 / .35), inset 0 1px 0 rgb(255 255 255 / .12); }
+.uh-eq { transform-origin: bottom; }
+.uh-flow { display: inline; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .uh-float { animation: uh-float 6s ease-in-out infinite; }
+  .uh-float--b { animation-duration: 7s; animation-delay: -2s; }
+  .uh-float--c { animation-duration: 6.5s; animation-delay: -4s; }
+  .uh-dash { animation: uh-dash 14s linear infinite; }
+  .uh-dash--rev { animation-direction: reverse; animation-duration: 30s; }
+  .uh-pulse { animation: uh-pulse 2.6s ease-in-out infinite; }
+  .uh-beam { animation: uh-pulse 2.2s ease-in-out infinite; }
+  .uh-eq { animation: uh-eq 1s ease-in-out infinite alternate; }
+  .uh-dot { animation: uh-pulse 1s ease-in-out infinite; }
+  .uh-swap { animation: hx-in .6s cubic-bezier(.16,1,.3,1) both; }
+  .rb-bob { animation: rb-bob 4s ease-in-out infinite; }
+  .rb-blink { animation: rb-blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+  .rb-type-l { animation: rb-type .42s ease-in-out infinite alternate; }
+  .rb-type-r { animation: rb-type .42s ease-in-out -.21s infinite alternate; }
+}
+@media (prefers-reduced-motion: reduce) { .uh-flow { display: none; } }
+@keyframes uh-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.8em); } }
+@keyframes uh-dash { to { stroke-dashoffset: -540; } }
+@keyframes uh-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes uh-eq { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+@keyframes rb-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes rb-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes rb-type { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+
+/* ───────── entry intro (HueIntro): CSS-timed, ~3.3 s, once per session ───────── */
+.hi-overlay { display: none; }
+html[data-anim]:not([data-intro="skip"]) .hi-overlay {
+  display: flex; position: fixed; inset: 0; z-index: 200; align-items: center; justify-content: center; cursor: pointer;
+  background: radial-gradient(60% 55% at 50% 45%, #eaf4ff 0%, #f8f7f2 55%, #fdfbf6 100%);
+  animation: hi-out .55s ease 2.8s forwards;
+}
+@media (prefers-reduced-motion: reduce) { html[data-anim] .hi-overlay { display: none !important; } }
+.hi-overlay.hi-leaving { animation: hi-out .3s ease forwards !important; }
+.hi-stage { display: flex; flex-direction: column; align-items: center; width: min(600px, 92vw); text-align: center; }
+.hi-row { display: flex; align-items: center; justify-content: center; width: 100%; gap: clamp(6px, 2vw, 18px); }
+.hi-node { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 0; }
+.hi-node figcaption { font-size: 12.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #6b7894; white-space: nowrap; }
+.hi-ring { display: grid; place-items: center; width: 118px; height: 118px; border-radius: 999px; background: #fff;
+  box-shadow: 0 0 0 1px rgb(155 107 255 / .22), 0 0 40px rgb(155 107 255 / .35), 0 20px 40px -24px rgb(23 33 58 / .5); }
+.hi-node--master { animation: hi-pop .55s cubic-bezier(.16,1,.3,1) .05s both; }
+.hi-node--agent { animation: hi-pop .55s cubic-bezier(.16,1,.3,1) .25s both; }
+.hi-robot { display: block; height: 140px; animation: hi-charge 1.8s ease .5s both; }
+.hi-stream { position: relative; flex: 1 1 auto; max-width: 200px; min-width: 70px; height: 40px; margin-bottom: 28px; }
+.hi-track { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px;
+  background: linear-gradient(90deg, #FFB547, #FF4FA3, #9B6BFF, #4C8DFF, #2ED3E6); opacity: .35; }
+.hi-bit { position: absolute; top: 50%; left: 0; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 999px; opacity: 0;
+  box-shadow: 0 0 10px rgb(155 107 255 / .55); animation: hi-flow .85s cubic-bezier(.45,0,.55,1) 2 both; }
+.hi-bar { width: min(300px, 70vw); height: 6px; margin-top: 18px; border-radius: 999px; background: #dfe7f2; overflow: hidden; }
+.hi-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #9B6BFF, #4C8DFF, #2ED3E6, #4BE39B); animation: hi-fill 1.7s cubic-bezier(.4,0,.2,1) .5s forwards; }
+.hi-cap { position: relative; height: 20px; margin-top: 12px; width: 100%; font-size: 14px; font-weight: 600; color: #1a2440; }
+.hi-cap span { position: absolute; inset: 0; }
+.hi-cap-a { animation: hi-hide .25s ease 2.2s forwards; }
+.hi-cap-b { opacity: 0; color: #138a5e; animation: hi-show .3s ease 2.25s forwards; }
+.hi-brand { margin-top: 18px; font-family: var(--font-display, inherit); font-size: clamp(20px, 3vw, 26px); font-weight: 700; color: #14203d; letter-spacing: -.01em; opacity: 0; animation: hi-show .45s ease 2.25s forwards; }
+.hi-brand span { color: #b0863a; font-style: italic; font-weight: 600; }
+.hi-skip { position: absolute; right: 20px; bottom: 20px; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #3a4663; background: rgb(255 255 255 / .8); border: 1px solid #d9dfea; }
+.hi-skip:hover { background: #fff; }
+@keyframes hi-out { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+@keyframes hi-pop { from { opacity: 0; transform: scale(.7) translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes hi-flow { 0% { opacity: 0; left: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; left: calc(100% - 9px); } }
+@keyframes hi-fill { to { width: 100%; } }
+@keyframes hi-charge { 0% { filter: saturate(.3) brightness(.92); } 85% { filter: saturate(.8) brightness(1); } 100% { filter: saturate(1.15) brightness(1.06) drop-shadow(0 0 14px rgb(69 220 255 / .6)); } }
+@keyframes hi-hide { to { opacity: 0; } }
+@keyframes hi-show { to { opacity: 1; } }
+@media (max-width: 480px) { .hi-ring { width: 92px; height: 92px; } .hi-ring svg { width: 60px; height: 60px; } .hi-robot, .hi-robot svg { height: 112px; width: 90px; } .hi-node figcaption { font-size: 11px; } }
+
+/* ───────────── Faculty seat board + lineage ladder (university/Faculty.tsx) ───────────── */
+.fy-hex { fill: rgb(var(--ink-900)); stroke: rgb(var(--champagne) / .6); stroke-width: 1.4; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-anim] .fy-seat .fy-hex { animation: fy-seat 6s ease-in-out infinite; animation-delay: calc(var(--i) * .3s); }
+  html[data-anim] .fy-rung { animation: fy-rung 7s ease-in-out infinite; animation-delay: calc(var(--i) * .9s); }
+}
+@keyframes fy-seat { 0%, 12%, 100% { fill: rgb(var(--ink-900)); } 4%, 8% { fill: rgb(var(--champagne) / .35); } }
+@keyframes fy-rung { 0%, 18%, 100% { border-color: rgb(255 255 255 / .1); } 6%, 12% { border-color: rgb(var(--champagne) / .7); } }

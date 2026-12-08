@@ -1,13 +1,26 @@
-/** Course fee wording. Amounts use the same IDLE formatting as paid trainings (lib/tokens). */
+/** Course price wording: USDC/USDT prices (stablecoin rail), or the IDLE fee on the legacy IDLE rail and in history. */
 import type { HueTone } from '@/components/ui';
 import { fmtIdle } from '@/lib/tokens';
-import type { PaymentStatus } from './types';
+import type { CourseView, MasterListItem, PaymentStatus } from './types';
 
 /** `null` = the admin has not set a price (nobody can enrol); `0` = explicitly free. */
 export function feeLabel(fee: number | null | undefined, unset = 'Not available yet') {
   if (fee == null) return unset;
   return fee === 0 ? 'Free' : fmtIdle(fee);
 }
+
+/** The price shown for a course in the catalogue and the enrol screen (USDC/USDT price, or IDLE fee). */
+export function masterPriceLabel(m: Pick<MasterListItem, 'payment' | 'currency' | 'price' | 'courseFee'>, unset = 'Not available yet'): string {
+  if (m.payment === 'waived') return 'Waived for testers';
+  if (m.currency === 'stablecoin') return m.price ? m.price.label : m.payment === 'free' ? 'Free' : unset;
+  return feeLabel(m.courseFee, unset);
+}
+/** Whether a course has a price an owner could pay (or is free). */
+export const isPriced = (m: Pick<MasterListItem, 'currency' | 'price' | 'courseFee' | 'payment'>) =>
+  m.currency === 'stablecoin' ? !!m.price || m.payment === 'free' || m.payment === 'waived' : m.courseFee != null;
+
+/** What THIS enrolment paid: "25 USDC"; "No fee" when nothing was charged; "50 IDLE" only for a historical IDLE enrolment. */
+export const paidLabel = (c: Pick<CourseView, 'fee' | 'stablecoin'>) => (c.stablecoin ? `${c.stablecoin.amount} ${c.stablecoin.asset}` : c.fee ? fmtIdle(c.fee) : 'No fee');
 
 export const REFUND_RULE = 'The fee is refunded only if the course is cancelled or expires before the pre-test is delivered to your agent, or if a platform fault stops it. It is never refunded because of the score. A refunded enrolment has no report or certificate.';
 
@@ -16,6 +29,8 @@ export const PAYMENT_META: Record<PaymentStatus, { label: string; tone: HueTone 
   free: { label: 'Free', tone: 'neutral' },
   waived: { label: 'Fee waived', tone: 'violet' },
   refunded: { label: 'Refunded', tone: 'warning' },
+  refunding: { label: 'Refund on its way', tone: 'warning' },
+  refund_pending: { label: 'Refund pending', tone: 'warning' },
 };
 
 export const MAX_FEE = 10_000_000;

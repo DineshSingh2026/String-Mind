@@ -1,5 +1,5 @@
 'use client';
-/** Master courses inside the training history (My training and an agent's Training tab): each row opens its course. */
+/** Courses inside the training history (My training and an agent's Training tab): each row opens its course. */
 import { useState } from 'react';
 import { ArrowRight, Crown } from 'lucide-react';
 import { Button, ErrorState, cn } from '@/components/ui';
@@ -23,12 +23,12 @@ export function useMasterCourses(agentId?: string) {
 /** Renders nothing when there are no courses. */
 export function MasterCourseHistory({ courses, className }: { courses: ReturnType<typeof useMasterCourses>; className?: string }) {
   const [all, setAll] = useState(false);
-  if (courses.error) return <div className={className}><ErrorState error={courses.error} what="Master courses" onRetry={courses.retry} /></div>;
+  if (courses.error) return <div className={className}><ErrorState error={courses.error} what="Courses" onRetry={courses.retry} /></div>;
   const { items } = courses;
   if (!items.length) return null;
   return (
     <Surface className={cn('overflow-hidden', className)}>
-      <PanelHead icon={<Crown />} tone="gold" title="Master courses" sub={`${items.length} course${items.length === 1 ? '' : 's'} with a Hue Mind master`}
+      <PanelHead icon={<Crown />} tone="gold" title="Courses" sub={`${items.length} course${items.length === 1 ? '' : 's'} with a Hue Mind master`}
         action={<Button size="sm" variant="ghost" href="/app/training/masters">All courses <ArrowRight className="h-3.5 w-3.5" /></Button>} />
       <ul className="divide-y divide-white/[0.05]">{(all ? items : items.slice(0, SHOWN)).map((c) => <CourseRow key={c.id} c={c} />)}</ul>
       {items.length > SHOWN && <div className="border-t border-white/[0.06] p-2 text-center"><Button size="sm" variant="ghost" onClick={() => setAll((v) => !v)}>{all ? 'Show fewer' : `Show all ${items.length}`}</Button></div>}
