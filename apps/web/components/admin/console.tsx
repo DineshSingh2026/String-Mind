@@ -213,7 +213,7 @@ export function LiveStream({ items, max = 8, empty }: { items: StreamItem[]; max
         {items.slice(0, max).map((it) => {
           const body = (
             <>
-              <span className="v2-medallion h-8 w-8 shrink-0 rounded-[10px] [&>svg]:h-3.5 [&>svg]:w-3.5" aria-hidden>{it.icon ?? <ArrowLeftRight />}</span>
+              <span className="inline-flex h-8 w-5 shrink-0 items-center justify-center text-fg-subtle [&>svg]:h-4 [&>svg]:w-4" aria-hidden>{it.icon ?? <ArrowLeftRight />}</span>
               <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] text-fg">{it.title}</span>{it.sub && <span className="block truncate text-[12px] text-fg-subtle">{it.sub}</span>}</span>
               {it.right && <span className="shrink-0 text-[13px]">{it.right}</span>}
               {it.at && <span className="w-14 shrink-0 text-right font-mono text-[11.5px] text-fg-subtle" suppressHydrationWarning>{fmtAgo(it.at).replace(' ago', '')}</span>}

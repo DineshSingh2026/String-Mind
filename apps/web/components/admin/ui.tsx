@@ -17,7 +17,7 @@ import {
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { errorMessage, useApi } from '@/lib/api';
 import { fmtDateTime, fmtIdle, fmtNumber, fmtRelative } from './format';
-import { PulseDot, SegmentedControl, Select, TeaserState } from './kit';
+import { PulseDot, SegmentedControl, Select } from './kit';
 
 export type Row = Record<string, any>;
 
@@ -131,7 +131,7 @@ export function JsonBlock({ value, maxHeight = 320 }: { value: unknown; maxHeigh
 export function Section({ title, children, actions }: { title: ReactNode; children: ReactNode; actions?: ReactNode }) {
   return (
     <section className="space-y-3">
-      <div className="flex min-h-[36px] items-center justify-between gap-2"><h3 className="v2-serif text-[19px] leading-tight text-fg">{title}</h3>{actions}</div>
+      <div className="flex min-h-[36px] items-center justify-between gap-2"><h3 className="v2-title">{title}</h3>{actions}</div>
       {children}
     </section>
   );
@@ -241,9 +241,9 @@ export function AdminTable<T = Row>({ title, subtitle, icon, iconTone, toolbar, 
   return (
     <section className={cn('v2-card adm-table flex min-w-0 flex-col rounded-xl', className)}>
       {(title || actions) && (
-        <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-[var(--adm-pad)] py-3.5">
+        <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-[var(--adm-pad)] py-3">
           <div className="min-w-0 flex-[1_1_12rem]">
-            {title && <h2 className="v2-serif text-[22px] leading-[1.15] text-fg">{title}</h2>}
+            {title && <h2 className="v2-title">{title}</h2>}
             {sub && <p className="mt-0.5 text-[13px] tabular-nums text-fg-subtle">{sub}</p>}
           </div>
           {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -315,13 +315,17 @@ export function MobileRow({ title, right, meta, badge, leading }: { title: React
   );
 }
 
-/** Premium empty state for admin panels (TeaserState: hex art, title, one line, optional progress + actions). */
+/** Quiet empty state for admin panels: icon, one title line, optional description and actions. No box inside the box. */
 export function AdminEmpty({ title, description, icon, className, actions, children, seed, tone = 'violet' }: {
   title: ReactNode; description?: ReactNode; icon?: ReactNode; className?: string; actions?: ReactNode; children?: ReactNode; seed?: string; tone?: HueTone;
 }) {
   return (
-    <div className={cn('p-[var(--adm-pad)]', className)}>
-      <TeaserState compact title={title} lede={description} icon={icon ?? <Inbox />} actions={actions} seed={seed ?? (typeof title === 'string' ? title : 'empty')} tone={tone}>{children}</TeaserState>
+    <div className={cn('flex flex-col items-center gap-1.5 px-[var(--adm-pad)] py-10 text-center', className)} data-seed={seed} data-tone={tone}>
+      <span className="text-fg-subtle [&>svg]:h-5 [&>svg]:w-5" aria-hidden>{icon ?? <Inbox />}</span>
+      <p className="text-[14.5px] font-semibold text-fg">{title}</p>
+      {description && <p className="max-w-[56ch] text-[13px] leading-relaxed text-fg-subtle">{description}</p>}
+      {children}
+      {actions && <div className="mt-2 flex flex-wrap items-center justify-center gap-2">{actions}</div>}
     </div>
   );
 }

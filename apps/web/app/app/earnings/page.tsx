@@ -127,7 +127,7 @@ export default function EarningsPage() {
 
       {/* ───── chart (8) + by agent (4) ───── */}
       <div key="row" className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
-        <Section className="lg:col-span-8" title="Earned per month" sub={months.length ? `Since ${monthLabel(months[0]!.month)} · training and knowledge` : 'Training and knowledge sales'}
+        <Section className="lg:col-span-8 lg:self-start" title="Earned per month" sub={months.length ? `Since ${monthLabel(months[0]!.month)} · training and knowledge` : 'Training and knowledge sales'}
           action={data && total ? <span className="v2-num text-[22px] leading-none text-fg">{fmtInt(total)}<span className="ml-1 text-[11px] font-semibold tracking-[0.12em] text-gold">USDC</span></span> : undefined}>
           {isLoading ? <span className="v2-skel block h-[240px]" /> : months.length ? (
             <BarChart height={240} tone="gold" data={months.map((m) => ({ label: m.month, value: m.earned }))} labelFormat={monthLabel} valueFormat={(n) => fmtInt(n)} ariaLabel="USDC earned per month" />

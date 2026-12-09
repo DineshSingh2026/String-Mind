@@ -73,7 +73,7 @@ export default function AdminCommandCenter() {
       <section aria-labelledby="sec-detail" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <h2 id="sec-detail" className="v2-title !text-[17px]">Detailed metrics</h2>
-          <p className="text-[13px] text-fg-subtle">Totals use the period chosen on the growth chart ({PERIOD_LABEL[period]}).</p>
+          <p className="text-[13px] text-fg-subtle">Totals cover the {PERIOD_LABEL[period]}, set with the period switch above.</p>
         </div>
         <TabBar idBase="adm-detail" label="Detailed metrics" value={tab} onChange={setTab} tabs={[
           { value: 'totals', label: 'Period totals' },
@@ -161,8 +161,8 @@ function AttentionList({ items, loading }: { items: AttentionItem[]; loading: bo
               <i.icon aria-hidden className={cn('h-4 w-4 shrink-0', i.sev === 'urgent' ? 'text-danger-soft' : 'text-fg-subtle')} />
               <span className="w-8 shrink-0 text-right text-[15px] font-semibold tabular-nums text-fg">{fmtNumber(i.count)}</span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="truncate text-[14px] font-semibold text-fg">{i.label}</span>
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <span className="min-w-0 text-[14px] font-semibold text-fg sm:truncate">{i.label}</span>
                   <span className={cn('adm-status shrink-0', SEV_CHIP[i.sev])}><span className="adm-status__dot" aria-hidden /><span>{SEV_LABEL[i.sev]}</span></span>
                 </span>
                 <span className="min-w-0 truncate text-[13px] text-fg-subtle">{i.hint}</span>

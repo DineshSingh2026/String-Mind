@@ -2,7 +2,7 @@
 /** Hue Judge: the local grader behind every evaluation and training post-test. Honest held-out accuracy, retrain, review queue. */
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { About, Notice } from '@/components/admin/ops/parts';
+import { About, Notice, TabBar, useHashTab } from '@/components/admin/ops/parts';
 import {
   Button, DataTable, Drawer, Skeleton, useToast,
 } from '@/components/ui';
@@ -24,6 +24,7 @@ export default function HueJudgePage() {
   const reviews = useApi<{ reviews: Review[] }>('/hive-judge/reviews?status=open');
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [tab, setTab] = useHashTab(['accuracy', 'reviews', 'calibration'] as const, 'accuracy');
   const m = metrics.data;
   const o = m?.cv.overall;
   const train = async () => {
@@ -68,6 +69,13 @@ export default function HueJudgePage() {
         <AdminKpi label="Red-flag recall" value={o?.redFlagRecall ?? null} unit="%" loading={metrics.isLoading} hint={m?.cv.method ?? m?.cv.note ?? 'Dangerous answers caught'} />
       </AdminKpiGrid>
 
+      <TabBar label="Hue Judge sections" value={tab} onChange={setTab} tabs={[
+        { value: 'accuracy', label: 'Accuracy by group', count: rows.length || undefined },
+        { value: 'reviews', label: 'Expert review queue', count: reviews.data ? reviews.data.reviews.length : undefined },
+        { value: 'calibration', label: 'Calibration data' },
+      ]} />
+
+      {tab === 'accuracy' && (
       <Panel title="Accuracy by group" subtitle="Held-out folds" padded={false}>
         <div className="adm-dt">
           <DataTable<GroupRow> rows={rows} loading={metrics.isLoading} rowKey={(r) => `${r.kind}:${r.group}`} cardsBelow="lg" dense
@@ -84,9 +92,9 @@ export default function HueJudgePage() {
             ]} />
         </div>
       </Panel>
-
-      <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-12">
-        <Panel className="xl:col-span-8" title="Expert review queue" subtitle="Off by default (settings.reviewEnabled); low-confidence grades land here" padded={false}>
+      )}
+      {tab === 'reviews' && (
+        <Panel title="Expert review queue" subtitle="Off by default (settings.reviewEnabled); low-confidence grades land here" padded={false}>
           <div className="adm-dt">
             <DataTable<Review> rows={reviews.data?.reviews} loading={reviews.isLoading} rowKey={(r) => r.id} onRowClick={(r) => setOpen(r.id)} cardsBelow="lg"
               empty={<p className="py-8 text-center text-sm text-fg-subtle">No open reviews.</p>}
@@ -99,10 +107,12 @@ export default function HueJudgePage() {
               ]} />
           </div>
         </Panel>
-        <Panel className="xl:col-span-4" title="Calibration data" subtitle="What the current model was trained on">
-          {!m ? <Skeleton className="h-40" /> : <JsonBlock value={m.data} maxHeight={360} />}
+      )}
+      {tab === 'calibration' && (
+        <Panel title="Calibration data" subtitle="What the current model was trained on">
+          {!m ? <Skeleton className="h-40" /> : <JsonBlock value={m.data} maxHeight={560} />}
         </Panel>
-      </div>
+      )}
 
       <ReviewDrawer id={open} onClose={() => setOpen(null)} />
     </div>

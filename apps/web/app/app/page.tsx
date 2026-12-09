@@ -218,9 +218,9 @@ function AgentTable({ agents, states }: { agents: Agent[]; states: Record<string
                 <HexAvatar seed={a.id} name={a.name} size={32} still />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-semibold text-fg">{a.name}</span>
-                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px]">
+                  <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px]">
                     <span className={cn('v2-chip !h-5 !px-2 !text-[11px]', f.status.cls)}>{f.status.text}</span>
-                    {f.subjects && <span className={cn('truncate', f.canTeach ? 'font-medium text-success' : 'text-fg-subtle')}>{f.subjects}</span>}
+                    {f.subjects && <span className={cn('leading-snug', f.canTeach ? 'font-medium text-success' : 'text-fg-subtle')}>{f.subjects}</span>}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">

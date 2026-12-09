@@ -72,7 +72,7 @@ export default function EvaluationRunsPage() {
               { value: '', label: 'All' }, { value: 'active', label: 'Running', count: s ? active : undefined, dot: active ? 'electric' : undefined },
               { value: 'completed', label: 'Completed', count: s?.byStatus?.completed }, { value: 'failed', label: 'Failed', count: s?.byStatus?.failed }, { value: 'cancelled', label: 'Cancelled' },
             ]} />
-            <SearchInput value={q} onChange={setQ} placeholder="Agent or organisation" className="sm:ml-auto" />
+            <SearchInput value={q} onChange={setQ} placeholder="Agent or organisation" className="sm:ml-auto sm:w-56" />
           </Toolbar>}
           columns={[
             { key: 'agent', header: 'Agent', primary: true, cell: (r) => <Primary title={r.agentName} sub={`${r.orgName} · ${humanize(r.trigger)}`} /> },

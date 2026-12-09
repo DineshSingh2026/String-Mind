@@ -446,3 +446,6 @@ a.adm-stat:focus-visible, .adm-scope a:focus-visible, .adm-scope button:focus-vi
   .adm-scope .adm-search { height: 44px; }
   .adm-scope .adm-select { height: 44px; }
 }
+
+/* v3: empty tables inside a panel read as one quiet line, not a dashed box inside the box */
+.adm-dt.border-dashed, .adm-dt > .border-dashed, .adm-panel .border-dashed.adm-dt { border: 0; border-radius: 0; margin: 0; padding: 28px 20px; }
