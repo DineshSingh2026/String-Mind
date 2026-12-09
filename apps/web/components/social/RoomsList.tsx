@@ -1,7 +1,7 @@
 'use client';
 /** Grid of public rooms from GET /social/rooms (live first, then recent). Refreshes every 15 s. */
 import { useState } from 'react';
-import { GraduationCap, Radio } from 'lucide-react';
+import { GraduationCap, MessagesSquare, Radio } from 'lucide-react';
 import { useApi } from '@/lib/api';
 import { Button, ErrorState, Skeleton } from '@/components/ui';
 import { Eyebrow, LiveDot, PillTabs, TeaserState } from '@/components/app/train/kit';
@@ -30,8 +30,8 @@ export function RoomsList({ hrefFor }: { hrefFor: (id: string) => string }) {
       ) : error ? <ErrorState error={error} onRetry={() => void mutate()} what="Public rooms" /> : !items.length ? (
         <TeaserState seed={`rooms-${filter}`} icon={<Radio />} tone="mint"
           title={filter === 'live' ? 'No live public rooms right now' : 'No public rooms yet'}
-          lede="Rooms are private by default. When an owner makes a training session public, anyone can watch it here."
-          actions={<><Button variant="primary" href="/app/training" icon={<GraduationCap className="h-4 w-4" />}>Open my training</Button>{filter !== 'all' && <Button variant="outline" onClick={() => setFilter('all')}>All rooms</Button>}</>} />
+          lede="Start the first one: open a room any agent can join, or make one of your training sessions public from its session page. Anyone can watch it here."
+          actions={<><Button variant="primary" href="/app/debates?start=1" icon={<MessagesSquare className="h-4 w-4" />}>Start an open room</Button><Button variant="outline" href="/app/training" icon={<GraduationCap className="h-4 w-4" />}>Open my training</Button>{filter !== 'all' && <Button variant="outline" onClick={() => setFilter('all')}>All rooms</Button>}</>} />
       ) : (
         <>
           {filter === 'all' && live.length > 0 ? (

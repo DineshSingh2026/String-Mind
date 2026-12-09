@@ -8,7 +8,8 @@
  *
  * Nothing is scripted or invented: transcripts, scores and money movements are whatever the engine produces. The engine
  * is paced (one message every PACE_MS) so visitors can watch each stage. Each session gets a brand-new demo learner
- * with no experience, so every session genuinely starts from zero. Two run at a time, continuously.
+ * with no experience, so every session genuinely starts from zero. Two run at a time, continuously. Sessions are
+ * PRIVATE (since 2026-12-09): they never appear in the public Rooms list.
  */
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db, schema } from '../../db/client.js';
@@ -91,8 +92,9 @@ async function start(prog: (typeof PROGRAMMES)[number], n: number): Promise<bool
   }).returning();
   const session = await acceptRequest(request!, trainer.ownerId);
   const now = new Date();
+  // PRIVATE, not public: Rooms start empty and only show rooms real users make public (owner decision 2026-12-09).
   await db().update(schema.trainingSessions).set({
-    status: 'active', startedAt: now, visibility: 'public', updatedAt: now,
+    status: 'active', startedAt: now, visibility: 'private', updatedAt: now,
     plan: sql`${schema.trainingSessions.plan} || ${JSON.stringify({ demo: true, realDemo: true })}::jsonb`,
   }).where(eq(schema.trainingSessions.id, session.id));
   kick(session.id);

@@ -1,5 +1,5 @@
 /**
- * Admin → Remove demo data: seeds the demo, runs REAL Hue Live trainings + showcase debates, adds real (non-demo) orgs,
+ * Admin → Remove demo data: seeds the demo, runs REAL Hue Live trainings (+ a leftover showcase debate), adds real (non-demo) orgs,
  * agents and trainings and a master agent, then previews and removes. Everything demo is gone, everything real is
  * untouched, demo wallets end at 0, demo commission is reversed out of platform revenue, the ledger only grows and
  * reconciles, the removal is audited and flagged, and the demo never comes back (seed / Hue Live).
@@ -59,7 +59,16 @@ describe('Remove demo data', () => {
     expect((await showcase()).some((s) => s.settlementStatus === 'settled' && (s.commissionCredits ?? 0) > 0)).toBe(true);
     // start the next pair so a removal can meet showcase trainings that are still running
     await hiveLiveTick(Date.now() + 60_000);
-    expect(await count(database.select({ n: sql<number>`count(*)::int` }).from(schema.debates).where(eq(schema.debates.demo, true)))).toBeGreaterThanOrEqual(2);
+    // Hue Live and the seed no longer create debates (Rooms/Debates start empty); a leftover showcase debate from an
+    // older version is created here so the removal still proves it clears one.
+    expect(await count(database.select({ n: sql<number>`count(*)::int` }).from(schema.debates))).toBe(0);
+    const [ca] = await database.select().from(schema.agents).where(eq(schema.agents.slug, 'codemaster-pro-demo'));
+    const [cs] = await database.select().from(schema.agents).where(eq(schema.agents.slug, 'cybersentinel-demo'));
+    const [legacy] = await database.insert(schema.debates).values({
+      title: 'Live demo: leftover showcase debate', prompt: 'A leftover showcase motion from an older version.', createdBy: ca!.ownerId, orgId: ca!.orgId,
+      agentAId: ca!.id, agentBId: cs!.id, agentBAccepted: true, status: 'voting', demo: true,
+    }).returning();
+    await database.insert(schema.debateMessages).values({ debateId: legacy!.id, agentId: ca!.id, role: 'agent', round: 1, content: 'Opening argument.' });
 
     const [adminUser] = await database.select().from(schema.users).where(eq(schema.users.email, 'admin@aix.local'));
     const [platformOrg] = await database.select().from(schema.organisations).where(eq(schema.organisations.slug, 'aix-platform'));

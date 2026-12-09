@@ -6,7 +6,6 @@
  * agents' scores are produced by REAL assessment runs through the job queue — never inserted.
  */
 import bcrypt from 'bcryptjs';
-import { seedDemoDebates, seedDemoRooms } from './demo-debates.js';
 import { eq, sql } from 'drizzle-orm';
 import { DEFAULT_COMMISSION_BPS, DOMAINS, PROVIDERS, ROLE_PERMISSIONS, domainWeights } from '@aix/shared';
 import { schema, type DB } from './client.js';
@@ -95,9 +94,7 @@ export async function seed(db: DB, opts: { demo: boolean; production?: boolean }
   const removed = await demoRemovedFlag(db);
   if (opts.demo && production) console.log('[seed] production: demo data is never seeded (SEED_DEMO is ignored)');
   else if (opts.demo && removed) console.log(`[seed] demo data was removed on ${removed.at}; SEED_DEMO is ignored`);
-  if (opts.demo && !removed && !production) {
-    await seedDemo(db);
-    await seedDemoDebates(db);
-    await seedDemoRooms(db);
-  }
+  // Rooms and Debates start EMPTY (owner decision 2026-12-09): no demo debates or public demo rooms are seeded; they
+  // exist only when a real user starts a debate or makes a training session public.
+  if (opts.demo && !removed && !production) await seedDemo(db);
 }

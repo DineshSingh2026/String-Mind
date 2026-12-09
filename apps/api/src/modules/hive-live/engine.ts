@@ -21,7 +21,13 @@ import { demoRemovedFlag, demoStoppedSync } from '../demo-data/flag.js';
 
 export const HIVE_LIVE_JOB = 'hive_live.tick';
 const TICK_MS = 12_000;
-const MAX_LIVE_DEBATES = 2;
+/**
+ * Rooms and Debates start EMPTY (owner decision 2026-12-09): Hue Live no longer starts showcase debates, scripted rooms
+ * stay off (MAX_LIVE_ROOMS = 0) and its real demo trainings (trainings.ts) run PRIVATE, so they never appear in Rooms.
+ * Debates and rooms exist only when a real user creates them. (The whole `hive_live.tick` job is also switched off by
+ * the job policy, jobs/queue.ts.)
+ */
+const MAX_LIVE_DEBATES = 0;
 /** Scripted rooms are retired: live rooms are now REAL training sessions (trainings.ts). */
 const MAX_LIVE_ROOMS = 0;
 const KEEP_VISIBLE = 24;

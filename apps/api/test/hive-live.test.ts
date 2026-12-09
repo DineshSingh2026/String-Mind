@@ -1,12 +1,10 @@
-/** Hue Live: showcase debates stream, and REAL training sessions run end to end between demo agents. */
+/** Hue Live: no showcase debates or public rooms any more (Rooms/Debates start empty); REAL demo trainings run privately. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { app, database, setup, teardown } from './helpers.js';
 import { schema } from '../src/db/client.js';
 import { config } from '../src/lib/config.js';
 import { hiveLiveTick } from '../src/modules/hive-live/engine.js';
-import { advanceDebate } from '../src/modules/debates/service.js';
-import { LIVE_DEBATES } from '../src/modules/hive-live/content.js';
 import { reconcile } from '../src/modules/wallet/ledger.js';
 
 const cfg = config as Record<string, unknown>;
@@ -23,21 +21,17 @@ async function waitFor(fn: () => Promise<boolean>, ms = 90_000) {
 }
 
 describe('Hue Live', () => {
-  it('streams showcase debates and rolls on when they finish (the debate engine never drives them)', async () => {
+  it('starts no debates and seeds none: Debates start empty', async () => {
     let now = Date.now();
-    await hiveLiveTick(now);
-    expect(await liveDebates()).toHaveLength(2);
-    const [d0] = await liveDebates();
-    await advanceDebate(d0!.id);
-    expect(await database.select().from(schema.debateMessages).where(and(eq(schema.debateMessages.debateId, d0!.id), eq(schema.debateMessages.role, 'agent')))).toHaveLength(0);
-    for (let i = 0; i < Math.max(...LIVE_DEBATES.map((d) => d.turns.length)) + 3; i++) { now += 40_000; await hiveLiveTick(now); }
-    const first = (await database.select().from(schema.debates).where(eq(schema.debates.id, d0!.id)))[0]!;
-    expect(first.status).toBe('voting');
-    expect(first.votesA + first.votesB).toBe(0);
-    expect(await liveDebates()).toHaveLength(2);
+    for (let i = 0; i < 5; i++) { now += 40_000; await hiveLiveTick(now); }
+    expect(await liveDebates()).toHaveLength(0);
+    expect((await database.select({ n: sql<number>`count(*)::int` }).from(schema.debates))[0]!.n).toBe(0);
+    const r = await app.inject({ method: 'GET', url: '/debates/public' });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().items).toHaveLength(0);
   });
 
-  it('runs two REAL trainings end to end: escrow → pre-test → teaching → exercises → post-test → settlement → public results', async () => {
+  it('runs two REAL trainings end to end, privately: escrow → pre-test → teaching → exercises → post-test → settlement (never a public room)', async () => {
     await waitFor(async () => (await showcaseSessions()).length >= 2);
     const sessions = await showcaseSessions();
     const ids = sessions.map((s) => s.id);
@@ -46,7 +40,7 @@ describe('Hue Live', () => {
     for (const s of done) {
       expect(s.failureReason ?? null).toBeNull();
       expect(s.status).toBe('completed');
-      expect(s.visibility).toBe('public');
+      expect(s.visibility).toBe('private');
       expect((s.plan as { mode?: string }).mode).toBe('experience');
       expect(s.preScore!).toBeLessThan(s.postScore!); // a fresh learner, measured on the trainer's held-back real cases
       expect(s.feeCredits).toBeGreaterThan(0);
@@ -62,10 +56,11 @@ describe('Hue Live', () => {
     // the learner org's books stay balanced after escrow + settlement
     const w = (await database.select().from(schema.wallets).where(eq(schema.wallets.orgId, done[0]!.learnerOrgId)))[0]!;
     expect((await reconcile(w.id)).ok).toBe(true);
-    // public results: scores and settlement visible to anyone
+    // not a public room: Rooms stay empty until a real user makes a session public
     const r = await app.inject({ method: 'GET', url: `/social/rooms/${done[0]!.id}` });
-    expect(r.statusCode).toBe(200);
-    expect(r.json()).toMatchObject({ demo: true, scores: { preScore: done[0]!.preScore, postScore: done[0]!.postScore }, settlement: { status: 'settled', feeIdle: done[0]!.feeCredits } });
+    expect(r.statusCode).toBe(404);
+    const list = await app.inject({ method: 'GET', url: '/social/rooms?status=all' });
+    expect(list.json()).toMatchObject({ items: [], total: 0 });
 
     // next tick starts the next two
     await hiveLiveTick(Date.now());
