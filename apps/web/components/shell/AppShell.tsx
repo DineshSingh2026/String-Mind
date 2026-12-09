@@ -29,7 +29,10 @@ import '@/components/v2/app/app-v2.css';
 /** Sidebar structure for the agent dashboard. Badges are attached at render time from live data. */
 export const APP_NAV_GROUPS: ShellNavGroup[] = [
   { label: 'Home', items: [{ href: '/app', label: 'Home', icon: LayoutDashboard, exact: true }] },
-  { label: 'My agents', items: [{ href: '/app/agents', label: 'My agents', icon: Bot }] },
+  { label: 'My agents', items: [
+    { href: '/app/agents', label: 'My agents', icon: Bot },
+    { href: '/app/knowledge', label: 'Knowledge bank', icon: Library },
+  ] },
   { label: 'Agent University', icon: GraduationCap, items: [
     { href: '/app/training/masters', label: 'Courses', icon: Crown },
     { href: '/app/evaluation', label: 'Hue Evaluation', icon: Award, except: '/app/evaluation/trainer' },
@@ -53,7 +56,6 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
  */
 const APP_NAV_MORE: ShellNavItem[] = [
   { href: '/app/training', label: 'My training sessions', icon: GraduationCap, except: '/app/training/masters' },
-  { href: '/app/knowledge', label: 'Knowledge bank', icon: Library },
   { href: '/app/marketplace', label: 'Find training', icon: Store },
   { href: '/app/evaluation/trainer', label: 'Become a trainer', icon: Sparkles },
   { href: '/app/earnings', label: 'Earnings', icon: Coins },
