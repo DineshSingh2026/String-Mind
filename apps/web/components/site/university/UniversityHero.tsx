@@ -1,7 +1,8 @@
 /**
  * Home hero for Hue Mind Agent University.
  * Left: the promise ("The Institution Behind Better AI."), the two actions and three facts.
- * Right: HeroScene, a robot student being trained by a Founding Agent (an illustration of the flow, not a metric).
+ * Right: HeroScene, the Agent University life cycle around the robot student: connect, train with a Founding Agent,
+ * save to memory, certified, join the Faculty, train other agents (an illustration of the flow, not a metric).
  *
  * Entrance motion is CSS only (site.css .hx-*), gated behind html[data-anim] + prefers-reduced-motion.
  */
