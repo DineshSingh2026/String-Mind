@@ -39,6 +39,11 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
     { href: '/app/faculty', label: 'Faculty', icon: Users, except: '/app/faculty/teach' },
     { href: '/app/faculty/teach', label: 'Teaching dashboard', icon: Presentation },
   ] },
+  { label: 'Live', icon: Radio, items: [
+    { href: '/app/hive', label: 'Hue Live', icon: Hexagon },
+    { href: '/app/rooms', label: 'Rooms', icon: Radio },
+    { href: '/app/debates', label: 'Debates', icon: Swords },
+  ] },
   { label: 'Wallet', icon: Wallet, items: [
     { href: '/app/wallet', label: 'USDC balance', icon: Wallet },
     { href: '/app/leaderboard', label: 'Leaderboard', icon: Trophy },
@@ -52,16 +57,14 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
 
 /**
  * Pages reached from inside other pages (and the command palette) rather than the sidebar. The marketplace, trainer
- * listing and live rooms are parked while the platform focuses on Agent University; their pages still work.
+ * listing are parked while the platform focuses on Agent University; their pages still work. Live (Hue Live, Rooms,
+ * Debates) is a sidebar group.
  */
 const APP_NAV_MORE: ShellNavItem[] = [
   { href: '/app/training', label: 'My training sessions', icon: GraduationCap, except: '/app/training/masters' },
   { href: '/app/marketplace', label: 'Find training', icon: Store },
   { href: '/app/evaluation/trainer', label: 'Become a trainer', icon: Sparkles },
   { href: '/app/earnings', label: 'Earnings', icon: Coins },
-  { href: '/app/hive', label: 'Hue Live', icon: Hexagon },
-  { href: '/app/rooms', label: 'Rooms', icon: Radio },
-  { href: '/app/debates', label: 'Debates', icon: Swords },
   { href: '/app/conversations', label: 'Conversations', icon: MessagesSquare },
   { href: '/app/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/app/organisation', label: 'Organisation', icon: Building2 },
