@@ -4,15 +4,13 @@
  * GET /admin/system-health (every 60 s while open) + GET /admin/providers. The latency series is sampled from this
  * browser and kept for the session (sessionStorage), so returning to the page shows the recent history.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Database, HeartPulse, Plug, ServerCog, Timer } from 'lucide-react';
-import {
-  DataTable, Skeleton, Sparkline, StatusChip, cn,
-} from '@/components/ui';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { Button, DataTable, Skeleton, Sparkline, cn } from '@/components/ui';
 import { AdminPanel as Panel } from '@/components/admin/lux';
 import { fmtNumber } from '@/components/admin/format';
-import { PanelLink, StackMeter } from '@/components/admin/deck';
-import { PulseDot, Stage, StageStat, StageStats } from '@/components/admin/kit';
+import { AdminHeader, AdminKpi, AdminKpiGrid, PanelLink, StackMeter } from '@/components/admin/deck';
+import { PulseDot } from '@/components/admin/kit';
 import { UptimeStrip } from '@/components/admin/console';
 import { useApi } from '@/lib/api';
 import { healthTone } from '@/components/shell/AdminShell';
@@ -81,41 +79,44 @@ export default function HealthPage() {
   const fleet = h?.agentsByHealth ?? {};
   const fleetTotal = Object.values(fleet).reduce((s, v) => s + v, 0);
 
-  return (
-    <div className="adm-stack">
-      <Stage label="System status" tone={tone === 'danger' ? 'coral' : 'mint'}>
-        <div className="grid min-w-0 gap-6 xl:grid-cols-[auto_minmax(0,1fr)] xl:items-center xl:gap-10">
-          <div className="flex items-center gap-5 sm:gap-6">
-            <span className="adm-orb" style={{ ['--tone' as string]: tone === 'danger' ? 'var(--coral)' : tone === 'warning' ? 'var(--gold)' : tone === 'neutral' ? 'var(--fg-subtle)' : 'var(--mint)' }} aria-hidden />
-            <div className="min-w-0">
-              <p className="adm-eyebrow">System health</p>
-              <h1 className="v2-serif adm-h1 mt-2 text-fg">
-                {q.error ? 'API unreachable' : !h ? 'Checking systems…' : tone === 'success' ? 'All systems operational' : `System ${h.status}`}
-              </h1>
-              <p className="adm-head-desc mt-1.5 text-fg-muted">Checked every minute from this browser{h?.time ? <> · last probe <When at={h.time} /></> : null}</p>
-            </div>
-          </div>
-          <StageStats>
-            <StageStat label="Healthy · 1h" value={okShare != null ? okShare.toFixed(okShare === 100 ? 0 : 1) : '—'} unit={okShare != null ? '%' : undefined} sub={sampled ? `${sampled} of 24 windows sampled` : 'No samples yet'} tone="mint" />
-            <StageStat label="DB now" value={h?.db?.latencyMs != null ? h.db.latencyMs.toFixed(1) : '—'} unit="ms" sub={p50 != null ? `p50 ${p50.toFixed(1)} · p95 ${p95!.toFixed(1)}` : 'select 1 round-trip'} live={!!h} />
-            <StageStat label="Jobs running" value={fmtNumber(j?.running ?? null)} sub={j ? `${fmtNumber(j.queued)} queued` : undefined} href="/admin/jobs" />
-            <StageStat label="Agents healthy" value={fmtNumber(fleet.healthy ?? 0)} sub={`of ${fmtNumber(fleetTotal)} connected`} href="/admin/agents" />
-          </StageStats>
-        </div>
-      </Stage>
+  const headline = q.error ? 'API unreachable' : !h ? 'Checking systems…' : tone === 'success' ? 'All systems operational' : `System ${h.status}`;
+  const services: Service[] = [
+    { name: 'API', help: 'Answers the dashboard and every agent call', state: q.error ? 'down' : h ? 'ok' : null, metric: q.error ? 'not responding' : h ? 'responding' : '—', cells: cellsFrom(lat, Infinity) },
+    { name: 'Database', help: 'select 1 round-trip from the API', state: h?.db?.ok === false ? 'down' : h?.db?.latencyMs != null ? (h.db.latencyMs > 250 ? 'warn' : 'ok') : null, metric: h?.db?.latencyMs != null ? `${h.db.latencyMs.toFixed(1)} ms` : '—', cells },
+    { name: 'Job queue', help: 'Durable background jobs, 10 min target', state: !j ? null : (j.failed ?? 0) > 0 || (due ?? 0) >= 600 ? 'warn' : 'ok', metric: due == null ? 'nothing due' : `oldest due ${age(due)}`, href: '/admin/jobs' },
+    { name: 'Providers', help: 'Adapters agents connect through', state: !providers.length ? null : providers.some((p) => p.status === 'disabled') ? 'warn' : 'ok', metric: providers.length ? `${fmtNumber(providers.filter((p) => p.status === 'active').length)} active · ${fmtNumber(providers.filter((p) => p.status === 'beta').length)} beta` : '—', href: '/admin/providers' },
+  ];
 
-      <section aria-label="Services" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <ServiceTile name="API" icon={<HeartPulse />} state={q.error ? 'down' : h ? 'ok' : null} metric={q.error ? 'not responding' : h ? 'responding' : '—'} cells={cellsFrom(lat, Infinity)} last={h?.time} />
-        <ServiceTile name="Database" icon={<Database />} state={h?.db?.ok === false ? 'down' : h?.db?.latencyMs != null ? (h.db.latencyMs > 250 ? 'warn' : 'ok') : null} metric={h?.db?.latencyMs != null ? `${h.db.latencyMs.toFixed(1)} ms` : '—'} cells={cells} last={h?.time} />
-        <ServiceTile name="Job queue" icon={<ServerCog />} state={!j ? null : (j.failed ?? 0) > 0 || (due ?? 0) >= 600 ? 'warn' : 'ok'} metric={due == null ? 'nothing due' : `oldest due ${age(due)}`} last={h?.time} />
-        <ServiceTile name="Providers" icon={<Plug />} state={!providers.length ? null : providers.some((p) => p.status === 'disabled') ? 'warn' : 'ok'} metric={providers.length ? `${fmtNumber(providers.filter((p) => p.status === 'active').length)} active · ${fmtNumber(providers.filter((p) => p.status === 'beta').length)} beta` : '—'} />
-      </section>
+  return (
+    <div className="space-y-6">
+      <AdminHeader eyebrow="System" title="System health"
+        description={<>Checked every minute from this browser{h?.time ? <> · last probe <When at={h.time} /></> : null}</>}
+        actions={<><Button variant="outline" href="/admin/jobs">Jobs</Button><Button variant="outline" href="/admin/providers">Providers</Button></>} />
+
+      <AdminKpiGrid cols={4}>
+        <AdminKpi label="Healthy · last hour" value={okShare != null ? Number(okShare.toFixed(okShare === 100 ? 0 : 1)) : null} unit="%" tone="success" hint={sampled ? `${sampled} of 24 windows sampled` : 'No samples yet'} />
+        <AdminKpi label="Database now" value={h?.db?.latencyMs != null ? Number(h.db.latencyMs.toFixed(1)) : null} unit="ms" live={!!h} hint={p50 != null ? `p50 ${p50.toFixed(1)} · p95 ${p95!.toFixed(1)}` : 'select 1 round-trip'} />
+        <AdminKpi label="Jobs running" value={j?.running ?? null} exact hint={j ? `${fmtNumber(j.queued)} queued` : undefined} href="/admin/jobs" />
+        <AdminKpi label="Agents healthy" value={fleet.healthy ?? 0} exact hint={`of ${fmtNumber(fleetTotal)} connected`} href="/admin/agents" />
+      </AdminKpiGrid>
 
       {q.error && <AdminError error={q.error} onRetry={() => void q.mutate()} />}
 
+      {/* status board: one row per service with a clear state word, the current reading and the last hour */}
+      <Panel padded={false} title={<span className="inline-flex items-center gap-2.5"><PulseDot tone={tone === 'danger' ? 'coral' : tone === 'warning' ? 'gold' : 'mint'} quiet={tone === 'neutral'} />{headline}</span>}
+        subtitle="Each bar is a 2.5 minute window from this browser's probes · grey means no sample">
+        <div role="table" aria-label="Services">
+          <div role="row" className="hidden grid-cols-[minmax(0,1.3fr)_8.5rem_minmax(0,1fr)_minmax(0,1.4fr)] gap-x-5 border-b border-line bg-ink-950 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-muted sm:px-6 md:grid">
+            <span role="columnheader">Service</span><span role="columnheader">Status</span><span role="columnheader">Now</span><span role="columnheader">Last 60 minutes</span>
+          </div>
+          <div className="divide-y divide-line">
+            {services.map((sv) => <ServiceRow key={sv.name} s={sv} last={h?.time} />)}
+          </div>
+        </div>
+      </Panel>
 
-      <div className="adm-grid-gap grid lg:grid-cols-3">
-        <Panel className="lg:col-span-2" title="Database latency" subtitle={lat.length ? `Last ${lat.length > 1 ? `${Math.max(1, Math.round((lat[lat.length - 1]!.t - lat[0]!.t) / 60000))} min` : 'probe'} · sampled from this browser every minute` : 'Sampled every minute'} icon={<Database />} iconTone="success">
+      <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+        <Panel className="lg:col-span-8" title="Database latency" subtitle={lat.length ? `Last ${lat.length > 1 ? `${Math.max(1, Math.round((lat[lat.length - 1]!.t - lat[0]!.t) / 60000))} min` : 'probe'} · sampled from this browser every minute` : 'Sampled every minute'}>
           {!lat.length ? <Skeleton className="h-[150px]" /> : (
             <div>
               <div className="mb-3 flex flex-wrap items-baseline gap-x-5 gap-y-1">
@@ -125,12 +126,12 @@ export default function HealthPage() {
                 ))}
               </div>
               {lat.length > 1 ? <Sparkline values={ms} color="rgb(var(--navy))" kind="area" height={120} ariaLabel={`Database latency, ${lat.length} samples`} />
-                : <div className="flex h-[120px] items-center justify-center rounded-hue-md border border-dashed border-line/60 text-xs text-fg-subtle">First sample taken · the curve draws from the next probe (1 min)</div>}
+                : <div className="flex h-[120px] items-center justify-center rounded-lg border border-dashed border-line text-xs text-fg-subtle">First sample taken · the curve draws from the next probe (1 min)</div>}
             </div>
           )}
         </Panel>
 
-        <Panel title="Job queue" subtitle="Due vs scheduled, with the 10 min target" icon={<ServerCog />} iconTone="gold" actions={<PanelLink href="/admin/jobs">Jobs</PanelLink>}>
+        <Panel className="lg:col-span-4" title="Job queue" subtitle="Due vs scheduled, with the 10 min target" actions={<PanelLink href="/admin/jobs">Jobs</PanelLink>}>
           {!j ? <Skeleton className="h-32" /> : (
             <div className="space-y-4">
               <StackMeter format={(n) => fmtNumber(n)} items={[
@@ -138,7 +139,7 @@ export default function HealthPage() {
                 { key: 'queued', label: due == null ? 'Scheduled for later' : 'Queued (some due)', value: j.queued ?? 0, tone: 'gold' },
                 { key: 'failed', label: 'Failed', value: j.failed ?? 0, tone: 'danger' },
               ]} />
-              <p className={cn('flex items-center gap-2 rounded-hue-md border px-3 py-2 text-xs', sla === 'danger' ? 'border-danger/30 bg-danger/5 text-danger-soft' : sla === 'warning' ? 'border-warning/30 bg-warning/5 text-warning' : 'border-line/60 bg-ink-950/40 text-fg-muted')}>
+              <p className={cn('flex items-center gap-2 rounded-lg border px-3 py-2 text-xs', sla === 'danger' ? 'border-danger/30 bg-danger/5 text-danger-soft' : sla === 'warning' ? 'border-warning/30 bg-warning/5 text-warning' : 'border-line bg-ink-950/40 text-fg-muted')}>
                 <span className={cn('h-1.5 w-1.5 rounded-full', sla === 'danger' ? 'bg-danger' : sla === 'warning' ? 'bg-warning' : 'bg-success')} aria-hidden />
                 {due == null ? 'Nothing is due right now.' : `Oldest due job has waited ${age(due)}.`}
               </p>
@@ -147,10 +148,10 @@ export default function HealthPage() {
         </Panel>
       </div>
 
-      <Panel title="Providers" subtitle={`Adapters agents connect through · ${fmtNumber(fleetTotal)} agents by last health check`} icon={<Plug />} iconTone="violet" padded={false} actions={<PanelLink href="/admin/providers">Manage</PanelLink>}>
-        {prov.error ? <div className="p-4"><AdminError error={prov.error} onRetry={() => void prov.mutate()} /></div> : (
+      <Panel title="Providers" subtitle={`Adapters agents connect through · ${fmtNumber(fleetTotal)} agents by last health check`} padded={false} actions={<PanelLink href="/admin/providers">Manage</PanelLink>}>
+        {prov.error ? <div className="p-5"><AdminError error={prov.error} onRetry={() => void prov.mutate()} /></div> : (
           <div className="adm-dt">
-            <DataTable<Row> rows={providers} loading={prov.isLoading} rowKey={(p) => p.id ?? p.slug} cardsBelow="md" dense
+            <DataTable<Row> rows={providers} loading={prov.isLoading} rowKey={(p) => p.id ?? p.slug} cardsBelow="md"
               renderCard={(p) => <MobileRow title={p.name} right={<Status value={p.status} live={false} />} meta={`${p.adapter} · ${agentsLine(p.agentsByHealth)}`} />}
               columns={[
                 { key: 'p', header: 'Provider', primary: true, cell: (p) => <Primary title={p.name} sub={`${p.slug} · ${p.adapter}`} /> },
@@ -173,18 +174,30 @@ function agentsLine(byHealth: Record<string, number> | undefined) {
   return `${fmtNumber(total)} agent${total === 1 ? '' : 's'}${bad.length ? ` · ${bad.join(', ')}` : ' · all healthy'}`;
 }
 
-function ServiceTile({ name, icon, state, metric, cells, last }: { name: string; icon: ReactNode; state: 'ok' | 'warn' | 'down' | null; metric: string; cells?: ('ok' | 'warn' | 'down' | null)[]; last?: string }) {
-  const tone = state === 'down' ? 'coral' : state === 'warn' ? 'gold' : state === 'ok' ? 'mint' : 'neutral';
+type Cell = 'ok' | 'warn' | 'down' | null;
+interface Service { name: string; help: string; state: Cell; metric: string; cells?: Cell[]; href?: string }
+const STATE_WORD = { ok: 'Operational', warn: 'Degraded', down: 'Down' } as const;
+const STATE_TONE = { ok: 'success', warn: 'warning', down: 'danger' } as const;
+
+function ServiceRow({ s, last }: { s: Service; last?: string }) {
   return (
-    <div className="v2-card flex min-w-0 flex-col rounded-[20px] p-[var(--adm-pad)]" style={{ ['--tone' as string]: tone === 'neutral' ? 'var(--fg-subtle)' : tone === 'mint' ? 'var(--success-soft)' : tone === 'gold' ? '118 68 4' : 'var(--danger-soft)' }}>
-      <div className="flex items-center gap-2.5">
-        <span aria-hidden className="v2-medallion h-8 w-8 shrink-0 rounded-lg">{icon}</span>
-        <p className="min-w-0 flex-1 truncate text-[15px] font-semibold text-fg">{name}</p>
-        <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-semibold" style={{ color: 'rgb(var(--tone))' }}><PulseDot tone={tone === 'neutral' ? 'mint' : tone} quiet={tone === 'neutral'} />{state === 'down' ? 'Down' : state === 'warn' ? 'Degraded' : state === 'ok' ? 'Operational' : 'No data'}</span>
+    <div role="row" className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 px-5 py-3.5 sm:px-6 md:grid-cols-[minmax(0,1.3fr)_8.5rem_minmax(0,1fr)_minmax(0,1.4fr)]">
+      <div role="cell" className="min-w-0">
+        {s.href ? <Link href={s.href} className="text-[14.5px] font-semibold text-fg underline-offset-2 hover:underline">{s.name}</Link> : <p className="text-[14.5px] font-semibold text-fg">{s.name}</p>}
+        <p className="truncate text-[12.5px] text-fg-subtle">{s.help}</p>
       </div>
-      <p className="v2-num mt-4 truncate text-[24px] leading-tight text-fg">{metric}</p>
-      {cells ? <UptimeStrip cells={cells} className="mt-4" /> : <p className="mt-4 flex h-7 items-center text-[12px] text-fg-subtle">Current state only · no history kept</p>}
-      <p className="mt-2 flex justify-between gap-2 text-[12px] text-fg-subtle"><span>{cells ? '60 min ago' : ''}</span><span>{last ? <>checked <When at={last} /></> : 'now'}</span></p>
+      <div role="cell" className="justify-self-end md:justify-self-start">
+        {s.state ? <Status value={s.state} label={STATE_WORD[s.state]} tone={STATE_TONE[s.state]} live={false} /> : <Status value="none" label="No data" tone="neutral" />}
+      </div>
+      <p role="cell" className="truncate text-[14px] font-medium tabular-nums text-fg">{s.metric}</p>
+      <div role="cell" className="col-span-2 min-w-0 md:col-span-1">
+        {s.cells ? (
+          <div className="flex items-center gap-3">
+            <UptimeStrip cells={s.cells} className="!h-6 min-w-0 flex-1" />
+            <span className="shrink-0 text-[12px] text-fg-subtle">{last ? <When at={last} /> : 'now'}</span>
+          </div>
+        ) : <p className="text-[12.5px] text-fg-subtle">Current state only · no history kept{last ? <> · checked <When at={last} /></> : null}</p>}
+      </div>
     </div>
   );
 }

@@ -239,7 +239,7 @@ export function AdminTable<T = Row>({ title, subtitle, icon, iconTone, toolbar, 
   void icon; void iconTone;
   const sub = subtitle ?? (q.data ? `${fmtNumber(q.total)} in total` : undefined);
   return (
-    <section className={cn('v2-card adm-table flex min-w-0 flex-col rounded-[22px]', className)}>
+    <section className={cn('v2-card adm-table flex min-w-0 flex-col rounded-xl', className)}>
       {(title || actions) && (
         <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-[var(--adm-pad)] py-3.5">
           <div className="min-w-0 flex-[1_1_12rem]">

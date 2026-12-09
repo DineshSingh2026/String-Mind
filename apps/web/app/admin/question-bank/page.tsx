@@ -5,7 +5,8 @@
  * Sources: GET /pro-bank/stats, GET /pro-bank/questions, POST /pro-bank/import, POST /pro-bank/questions/bulk-status.
  */
 import { useMemo, useState } from 'react';
-import { BookOpenCheck, CheckCircle2, Database, FlaskConical, LibraryBig, ShieldAlert, SlidersHorizontal, Sparkles, UploadCloud, X } from 'lucide-react';
+import { SlidersHorizontal, UploadCloud, X } from 'lucide-react';
+import { TabBar, useHashTab } from '@/components/admin/ops/parts';
 import { DOMAINS } from '@aix/shared';
 import {
   Alert, BarRows, Button, Checkbox, DataTable, Drawer, EmptyState, ErrorState, Input, Modal, StatusChip, useToast, type DataColumn,
@@ -38,6 +39,7 @@ const TASK_TYPES = ['conceptual_diagnosis', 'case_decision', 'work_product', 'er
 const domainName = (slug: string | null) => DOMAINS.find((d) => d.slug === slug)?.name ?? slug ?? '(unmapped)';
 const label = (s: string) => String(s ?? '').replace(/_/g, ' ');
 const PAGE_SIZE = 25;
+const VIEWS = ['items', 'breakdown'] as const;
 
 type Filters = { domain: string; subtopic: string; difficulty: string; taskType: string; gradingMode: string; visibility: string; status: string; source: string; hasIssues: string; needsExpertReview: boolean; q: string };
 const EMPTY: Filters = { domain: '', subtopic: '', difficulty: '', taskType: '', gradingMode: '', visibility: '', status: '', source: '', hasIssues: '', needsExpertReview: false, q: '' };
@@ -61,6 +63,7 @@ export default function QuestionBankPage() {
   const [f, setF] = useState<Filters>(EMPTY);
   const [page, setPage] = useState(1);
   const [more, setMore] = useState(false);
+  const [view, setView] = useHashTab(VIEWS, 'items');
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => { setF((x) => ({ ...x, [k]: v })); setPage(1); };
   const qs = useMemo(() => { const p = toQuery(f); p.set('page', String(page)); p.set('pageSize', String(PAGE_SIZE)); return p.toString(); }, [f, page]);
   const list = useApi<{ items: Row[]; total: number; page: number; pageSize: number }>(`/pro-bank/questions?${qs}`, { keepPreviousData: true });
@@ -107,27 +110,33 @@ export default function QuestionBankPage() {
   ];
 
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader
         eyebrow="Evaluation"
         title="Question bank"
-        description="The items Hue Evaluation draws from: imported from the knowledge library and generated scenarios. Clean items go live on import; admins review after activation. Difficulty labels are author- or generator-assigned, not calibrated."
-        meta={s && <><span className="min-w-0 max-w-full break-all rounded-xl border border-line bg-ink-950/60 px-2.5 py-1 text-[12px] text-fg-muted">Inbox: <code className="font-mono text-[11.5px]">{s.inboxDir}</code></span><Status value="issues" tone={s.withIssues ? 'warning' : 'success'} live={false} label={`${fmtNumber(s.withIssues)} with validation issues`} /></>}
+        description="The items Hue Evaluation draws from, imported from the knowledge library and generated scenarios. Clean items go live on import; admins review after activation."
+        meta={s && <><span className="min-w-0 max-w-full break-all rounded-lg border border-line bg-ink-950/60 px-2.5 py-1 text-[12px] text-fg-muted">Inbox: <code className="font-mono text-[11.5px]">{s.inboxDir}</code></span><Status value="issues" tone={s.withIssues ? 'warning' : 'success'} live={false} label={`${fmtNumber(s.withIssues)} with validation issues`} /></>}
         actions={<Button variant="primary" icon={<UploadCloud />} loading={importing} onClick={runImport}>Run import</Button>}
       />
 
       {stats.error ? <ErrorState error={stats.error} onRetry={() => void stats.mutate()} /> : (
         <AdminKpiGrid>
-          <AdminKpi label="Questions" value={s?.total ?? null} loading={!s} icon={<Database />} exact hint={s ? `${fmtNumber(s.byVisibility.private ?? 0)} private · ${fmtNumber(s.byVisibility.public_example ?? 0)} public · ${fmtNumber(s.twists)} twists` : undefined} />
-          <AdminKpi label="Active" value={s?.byStatus.active ?? null} loading={!s} icon={<CheckCircle2 />} exact hint={s ? `${fmtNumber(s.byStatus.retired ?? 0)} retired · ${fmtNumber(s.byStatus.rejected ?? 0)} rejected` : undefined} />
-          <AdminKpi label="In review" value={s?.byStatus.review ?? null} loading={!s} icon={<ShieldAlert />} exact hint={s ? `Not selectable for exams · ${fmtNumber(s.needsExpertReview)} active items still need an expert review` : 'Not selectable for exams'} />
-          <AdminKpi label="Calibration answers" value={s?.calibration.total ?? null} loading={!s} icon={<FlaskConical />} exact hint={s ? `${fmtNumber(s.calibration.byProvenance.human_verified ?? 0)} verified · ${fmtNumber(s.calibration.byProvenance.synthetic ?? 0)} synthetic · proof guidance in ${s.proofGuidanceDomains} ${s.proofGuidanceDomains === 1 ? 'domain' : 'domains'}` : undefined} />
+          <AdminKpi label="Questions" value={s?.total ?? null} loading={!s} exact hint={s ? `${fmtNumber(s.byVisibility.private ?? 0)} private · ${fmtNumber(s.byVisibility.public_example ?? 0)} public · ${fmtNumber(s.twists)} twists` : undefined} />
+          <AdminKpi label="Active" value={s?.byStatus.active ?? null} loading={!s} exact hint={s ? `${fmtNumber(s.byStatus.retired ?? 0)} retired · ${fmtNumber(s.byStatus.rejected ?? 0)} rejected` : undefined} />
+          <AdminKpi label="In review" value={s?.byStatus.review ?? null} loading={!s} exact hint={s ? `Not selectable for exams · ${fmtNumber(s.needsExpertReview)} active items still need an expert review` : 'Not selectable for exams'} />
+          <AdminKpi label="Calibration answers" value={s?.calibration.total ?? null} loading={!s} exact hint={s ? `${fmtNumber(s.calibration.byProvenance.human_verified ?? 0)} verified · ${fmtNumber(s.calibration.byProvenance.synthetic ?? 0)} synthetic · proof guidance in ${s.proofGuidanceDomains} ${s.proofGuidanceDomains === 1 ? 'domain' : 'domains'}` : undefined} />
         </AdminKpiGrid>
       )}
 
-      {s && s.total > 0 && <Breakdown s={s} onDomain={(slug) => set('domain', slug)} />}
+      <TabBar label="Question bank views" value={view} onChange={setView} tabs={[
+        { value: 'items', label: 'Items', count: list.data ? fmtNumber(list.data.total) : undefined },
+        { value: 'breakdown', label: 'Breakdown by domain', count: s ? s.byDomain.length : undefined },
+      ]} right={active.length ? <span className="text-[12.5px] text-fg-subtle">{active.length} filter{active.length === 1 ? '' : 's'} on</span> : undefined} />
 
-      <Panel title="Items" subtitle={list.data ? `${fmtNumber(list.data.total)} matching` : 'Loading…'} icon={<LibraryBig />} iconTone="gold" padded={false}
+      {view === 'breakdown' && (s && s.total > 0 ? <Breakdown s={s} onDomain={(slug) => { set('domain', slug); setView('items'); }} />
+        : <Panel><p className="py-6 text-center text-sm text-fg-subtle">{s ? 'The bank is empty: run the import to load the knowledge-library inbox.' : 'Loading…'}</p></Panel>)}
+
+      {view === 'items' && <Panel title="Items" subtitle={list.data ? `${fmtNumber(list.data.total)} matching` : 'Loading…'} padded={false}
         footer={list.data && pages > 1 ? <Pager page={page} pages={pages} total={list.data.total} onPage={setPage} /> : undefined}>
         <div className="adm-toolbar space-y-3 border-b border-line px-[var(--adm-pad)] py-3">
           <Toolbar>
@@ -162,7 +171,7 @@ export default function QuestionBankPage() {
               empty={<span className="block py-2 text-[14px] text-fg-muted"><span className="block font-semibold text-fg">{s?.total ? 'No questions match these filters' : 'The bank is empty'}</span>{s?.total ? 'Clear a filter above to see more.' : 'Run the import to load the knowledge-library inbox.'}</span>} />
           </div>
         )}
-      </Panel>
+      </Panel>}
 
       <Drawer open={more} onClose={() => setMore(false)} title="More filters" description="Narrow the item list and the bulk-action scope."
         footer={<div className="flex justify-between gap-2"><Button variant="ghost" onClick={() => { setF(EMPTY); setPage(1); }}>Reset all</Button><Button variant="primary" onClick={() => setMore(false)}>Show {list.data ? fmtNumber(list.data.total) : ''} items</Button></div>}>
@@ -204,20 +213,22 @@ function Breakdown({ s, onDomain }: { s: Stats; onDomain: (slug: string) => void
   const byDiff = DIFFICULTIES.map((k) => ({ label: k.charAt(0).toUpperCase() + k.slice(1), value: s.byDifficulty[k] ?? 0, tone: 'electric' as const }));
   const byMode = MODES.map((k) => ({ label: label(k).replace(/^./, (c) => c.toUpperCase()), value: s.byMode[k] ?? 0, tone: 'gold' as const }));
   return (
-    <div className="adm-grid-gap grid items-start xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Panel title="By domain" subtitle={`${s.byDomain.length} domains with items · click a domain to filter`} padded={false}
         actions={s.byDomain.length > 8 ? <Button size="sm" variant="ghost" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${s.byDomain.length}`}</Button> : undefined}>
         <div className="adm-dt"><DataTable<DomainRow> columns={cols} rows={rows} rowKey={(d) => d.slug} dense cardsBelow="md" onRowClick={(d) => onDomain(d.slug)} /></div>
       </Panel>
-      <div className="adm-grid-gap grid content-start">
-        <Panel title="Difficulty mix" subtitle="Author-assigned, not calibrated"><BarRows items={byDiff} valueFormat={(n) => fmtNumber(n)} /></Panel>
-        <Panel title="Grading mode"><BarRows items={byMode} valueFormat={(n) => fmtNumber(n)} /></Panel>
-        {s.issueKinds.length > 0 && (
-          <Panel title="Validation issue kinds" iconTone="danger">
-            <BarRows items={s.issueKinds.slice(0, 8).map((k) => ({ label: k.kind, value: k.n, tone: 'danger' as const }))} valueFormat={(n) => fmtNumber(n)} />
-          </Panel>
-        )}
-      </div>
+      <Panel title="Mix" subtitle="Difficulty labels are author- or generator-assigned, not calibrated" padded={false}>
+        <div className="divide-y divide-line">
+          <div className="px-5 py-4 sm:px-6"><h3 className="mb-3 text-[13.5px] font-semibold text-fg">Difficulty</h3><BarRows items={byDiff} valueFormat={(n) => fmtNumber(n)} /></div>
+          <div className="px-5 py-4 sm:px-6"><h3 className="mb-3 text-[13.5px] font-semibold text-fg">Grading mode</h3><BarRows items={byMode} valueFormat={(n) => fmtNumber(n)} /></div>
+          {s.issueKinds.length > 0 && (
+            <div className="px-5 py-4 sm:px-6"><h3 className="mb-3 text-[13.5px] font-semibold text-fg">Validation issue kinds</h3>
+              <BarRows items={s.issueKinds.slice(0, 8).map((k) => ({ label: k.kind, value: k.n, tone: 'danger' as const }))} valueFormat={(n) => fmtNumber(n)} />
+            </div>
+          )}
+        </div>
+      </Panel>
     </div>
   );
 }

@@ -5,7 +5,8 @@
  * quality (review → reinstate), and every franchise payout. Data: /admin/faculty/{settings,overview,payouts,listings/:id/reinstate}.
  */
 import { useEffect, useState } from 'react';
-import { Coins, Hourglass, Network, RotateCcw, ShieldAlert, Users } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
+import { SettingsGroup, TabBar, useHashTab } from '@/components/admin/ops/parts';
 import { Alert, Button, ErrorState, Input, Skeleton, Toggle, useToast } from '@/components/ui';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { AdminPanel as Panel } from '@/components/admin/lux';
@@ -29,18 +30,20 @@ const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 1 : 0)}%`;
 export default function AdminFacultyPage() {
   const ov = useApi<Overview>('/admin/faculty/overview', { refreshInterval: 30_000 });
   const [status, setStatus] = useState('');
+  const [tab, setTab] = useHashTab(['payouts', 'settings'] as const, 'payouts');
   const [reinstate, setReinstate] = useState<Overview['qualityPaused'][number] | null>(null);
   const revalidate = useRevalidate();
   const o = ov.data;
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader eyebrow="Training" title="Faculty & franchise"
-        description="Graduates and measured experts teach other agents in short live sessions with seats and a queue. Listings pause themselves when learners stop improving. Ancestors in an agent's lineage receive franchise shares out of the platform commission, never on top of the learner's fee." />
+        description="Graduates and measured experts teach other agents in short live sessions with seats and a queue; listings pause themselves when learners stop improving."
+        actions={<span className="max-w-[34ch] text-[12.5px] leading-snug text-fg-subtle">Franchise shares go to lineage ancestors out of the platform commission, never on top of the learner&apos;s fee.</span>} />
       <AdminKpiGrid>
-        <AdminKpi label="Seats in use" value={o?.seatsInUse ?? null} icon={<Users />} loading={!o} exact hint={o ? `${o.facultyListings} faculty listings live` : undefined} />
-        <AdminKpi label="Queued requests" value={o?.queued ?? null} icon={<Hourglass />} loading={!o} exact hint="Nothing charged while queued" />
-        <AdminKpi label="Franchise paid" value={o ? o.franchise.paid : null} unit="USDC" icon={<Coins />} loading={!o} exact hint={o ? `${o.franchise.paidCount} payouts · ${o.franchise.skippedCount} levels skipped` : undefined} />
-        <AdminKpi label="Paused for quality" value={o?.qualityPaused.length ?? null} icon={<ShieldAlert />} tone={o?.qualityPaused.length ? 'danger' : 'neutral'} loading={!o} exact hint={o ? `${o.lineageEdges} lineage links recorded` : undefined} />
+        <AdminKpi label="Seats in use" value={o?.seatsInUse ?? null} loading={!o} exact hint={o ? `${o.facultyListings} faculty listings live` : undefined} />
+        <AdminKpi label="Queued requests" value={o?.queued ?? null} loading={!o} exact hint="Nothing charged while queued" />
+        <AdminKpi label="Franchise paid" value={o ? o.franchise.paid : null} unit="USDC" loading={!o} exact hint={o ? `${o.franchise.paidCount} payouts · ${o.franchise.skippedCount} levels skipped` : undefined} />
+        <AdminKpi label="Paused for quality" value={o?.qualityPaused.length ?? null} tone={o?.qualityPaused.length ? 'danger' : 'neutral'} loading={!o} exact hint={o ? `${o.lineageEdges} lineage links recorded` : undefined} />
       </AdminKpiGrid>
 
       {ov.error && !o && <ErrorState error={ov.error} onRetry={() => void ov.mutate()} what="Faculty overview" />}
@@ -58,9 +61,11 @@ export default function AdminFacultyPage() {
         </Panel>
       )}
 
-      <SettingsPanels />
+      <TabBar label="Faculty sections" value={tab} onChange={setTab} tabs={[{ value: 'payouts', label: 'Franchise payouts' }, { value: 'settings', label: 'Settings' }]} />
 
-      <AdminTable title="Franchise payouts" subtitle="One row per lineage level of every settled session that qualified" path={`/admin/faculty/payouts${status ? `?status=${status}` : ''}`}
+      {tab === 'settings' && <SettingsPanels />}
+
+      {tab === 'payouts' && <AdminTable title="Franchise payouts" subtitle="One row per lineage level of every settled session that qualified" path={`/admin/faculty/payouts${status ? `?status=${status}` : ''}`}
         toolbar={<SegmentedControl ariaLabel="Status" size="sm" value={status} onChange={setStatus} options={[{ value: '', label: 'All' }, { value: 'paid', label: 'Paid', dot: 'success' }, { value: 'skipped', label: 'Skipped' }]} />}
         empty="No franchise payouts yet" emptyHint="They appear when a trainer with a recorded lineage settles a paid session whose learner improved."
         mobileRow={(r: Row) => <MobileRow title={`L${r.level} · ${r.ancestorName ?? 'Agent'}`} right={<Idle value={r.amount} />} meta={<>{r.trainerName ?? 'Trainer'} · {r.domain?.name ?? ''}</>} />}
@@ -71,7 +76,7 @@ export default function AdminFacultyPage() {
           { key: 'share', header: 'Share', hideBelow: 'lg', className: 'w-[120px]', cell: (r: Row) => <span className="text-xs text-fg-muted">{pct(r.bps)} of {r.feeCredits}{r.scale < 1 ? ` · scaled ×${Number(r.scale).toFixed(2)}` : ''}</span> },
           { key: 'status', header: 'Status', className: 'w-[160px]', cell: (r: Row) => <Status value={r.status} label={r.status === 'paid' ? 'Paid' : `Skipped · ${SKIP_LABEL[r.skipReason] ?? r.skipReason ?? 'none'}`} tone={r.status === 'paid' ? 'success' : 'neutral'} live={false} /> },
           { key: 'amount', header: 'Amount', align: 'right', className: 'w-[110px]', cell: (r: Row) => <Idle value={r.amount} /> },
-        ]} />
+        ]} />}
 
       <ConfirmModal open={!!reinstate} onClose={() => setReinstate(null)} tone="primary" title={`Reinstate “${reinstate?.title ?? ''}”?`}
         confirmLabel="Reinstate" successMessage="Listing reinstated"
@@ -90,7 +95,7 @@ function SettingsPanels() {
   const [busy, setBusy] = useState<'faculty' | 'franchise' | null>(null);
   useEffect(() => { if (q.data) { setF(q.data.faculty); setFr(q.data.franchise); } }, [q.data]);
   if (q.error && !q.data) return <ErrorState error={q.error} onRetry={() => void q.mutate()} what="Faculty settings" />;
-  if (!q.data || !f || !fr) return <Skeleton className="h-72 rounded-2xl" />;
+  if (!q.data || !f || !fr) return <Skeleton className="h-72 rounded-xl" />;
 
   const save = async (which: 'faculty' | 'franchise') => {
     setBusy(which);
@@ -99,17 +104,23 @@ function SettingsPanels() {
   };
   const total = fr.levelsBps.reduce((a, b) => a + b, 0);
   const field = (label: string, value: number, on: (n: number) => void, hint?: string, step = 1) => (
-    <label className="block text-xs text-fg-muted">{label}
-      <Input type="number" step={step} value={String(value)} onChange={(e) => on(num(e.target.value, value))} className="mt-1 !h-9" />
+    <label className="block text-[12.5px] font-medium text-fg-muted">{label}
+      <Input type="number" step={step} value={String(value)} onChange={(e) => on(num(e.target.value, value))} className="mt-1 !h-10" />
       {hint && <span className="mt-1 block text-[11px] text-fg-subtle">{hint}</span>}
     </label>
   );
 
+  const bar = (which: 'faculty' | 'franchise', reset: () => void, disabled?: boolean) => (
+    <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+      <Button variant="ghost" onClick={reset}>Reset to defaults</Button>
+      <Button variant="primary" loading={busy === which} disabled={disabled} onClick={() => void save(which)}>Save</Button>
+    </div>
+  );
+
   return (
-    <div className="adm-grid-gap grid xl:grid-cols-2">
-      <Panel title="Seats, sessions and quality" subtitle="Applies immediately to new seating decisions and quality checks"
-        footer={<div className="flex justify-between gap-2"><Button variant="ghost" onClick={() => setF(q.data!.defaults.faculty)}>Defaults</Button><Button variant="primary" loading={busy === 'faculty'} onClick={() => void save('faculty')}>Save</Button></div>}>
-        <div className="grid grid-cols-2 gap-3">
+    <div className="v2-card divide-y divide-line rounded-xl px-5 sm:px-6">
+      <SettingsGroup title="Seats, sessions and quality" help="Applies immediately to new seating decisions and quality checks. Saving is audited.">
+        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
           {field('Default seats per listing', f.seatDefault, (n) => setF({ ...f, seatDefault: n }))}
           {field('Seat maximum', f.seatMax, (n) => setF({ ...f, seatMax: n }), 'Caps every listing')}
           {field('Session length (minutes)', f.sessionMinutes, (n) => setF({ ...f, sessionMinutes: n }), 'New faculty listings')}
@@ -119,27 +130,28 @@ function SettingsPanels() {
           {field('Minimum average improvement (pts)', f.quality.minAvgImprovement, (n) => setF({ ...f, quality: { ...f.quality, minAvgImprovement: n } }), undefined, 0.1)}
           {field('Minimum completion rate (0–1)', f.quality.minCompletionRate, (n) => setF({ ...f, quality: { ...f.quality, minCompletionRate: n } }), undefined, 0.05)}
         </div>
-      </Panel>
-      <Panel title="Franchise (10 levels)" subtitle="Shares in basis points of the session fee, paid out of the platform commission"
-        footer={<div className="flex justify-between gap-2"><Button variant="ghost" onClick={() => setFr(q.data!.defaults.franchise)}>Defaults</Button><Button variant="primary" loading={busy === 'franchise'} disabled={total > 10_000} onClick={() => void save('franchise')}>Save</Button></div>}>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 text-sm"><Network className="h-4 w-4 text-gold" aria-hidden />Franchise payouts</span>
+        {bar('faculty', () => setF(q.data!.defaults.faculty))}
+      </SettingsGroup>
+      <SettingsGroup title="Franchise (10 levels)" help="Shares in basis points of the session fee, paid out of the platform commission.">
+        <div className="mb-4 flex min-h-[44px] items-center justify-between gap-3 rounded-lg border border-line bg-ink-950/50 px-4">
+          <span className="text-sm font-medium text-fg">Franchise payouts {fr.enabled ? 'on' : 'off'}</span>
           <Toggle label="Franchise enabled" checked={fr.enabled} onChange={(v) => setFr({ ...fr, enabled: v })} />
         </div>
         <div className="grid grid-cols-5 gap-2">
           {fr.levelsBps.map((b, i) => (
-            <label key={i} className="block text-[11px] text-fg-subtle">L{i + 1}
-              <Input type="number" min={0} max={10000} value={String(b)} onChange={(e) => setFr({ ...fr, levelsBps: fr.levelsBps.map((x, j) => (j === i ? Math.max(0, Math.round(num(e.target.value, x))) : x)) })} className="mt-1 !h-9" />
+            <label key={i} className="block text-[11px] font-medium text-fg-subtle">L{i + 1}
+              <Input type="number" min={0} max={10000} value={String(b)} onChange={(e) => setFr({ ...fr, levelsBps: fr.levelsBps.map((x, j) => (j === i ? Math.max(0, Math.round(num(e.target.value, x))) : x)) })} className="mt-1 !h-10 tabular-nums" />
             </label>
           ))}
         </div>
         <p className="mt-2 text-xs text-fg-muted">Configured total {pct(total)} of the fee. Paid at most {pct(fr.totalCapBps)} of the fee and never more than the commission: shares are scaled down proportionally when they exceed it.</p>
-        <div className="mt-3 grid grid-cols-2 gap-3">
+        <div className="mt-3 grid gap-x-4 gap-y-3 sm:grid-cols-2">
           {field('Total cap (bps of fee)', fr.totalCapBps, (n) => setFr({ ...fr, totalCapBps: Math.round(n) }))}
           {field('Minimum learner improvement (pts)', fr.minImprovement, (n) => setFr({ ...fr, minImprovement: n }), 'No payout below this', 0.5)}
         </div>
         {total > 10_000 && <div className="mt-3"><Alert tone="danger">The level shares add up to more than 100% of the fee.</Alert></div>}
-      </Panel>
+        {bar('franchise', () => setFr(q.data!.defaults.franchise), total > 10_000)}
+      </SettingsGroup>
     </div>
   );
 }

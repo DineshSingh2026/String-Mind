@@ -5,7 +5,8 @@
  * switch (GET /agents/evaluation/admin/summary, PUT /agents/evaluation/admin/switch) and admin re-run (POST /agents/:id/evaluation).
  */
 import { useEffect, useState } from 'react';
-import { Clock, Gauge, Layers, RotateCcw, Sparkles, Target, Users, XCircle } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
+import { About } from '@/components/admin/ops/parts';
 import {
   Alert, BarRows, Button, Drawer, ScoreBar, ScoreRing, Skeleton, Toggle, scoreTone,
 } from '@/components/ui';
@@ -44,23 +45,26 @@ export default function EvaluationRunsPage() {
   const params = new URLSearchParams({ ...(status ? { status } : {}), ...(q ? { q } : {}) });
 
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader eyebrow="Evaluation" title="Hue Evaluation runs"
-        description="One evaluation per agent: it reads the agent's memory, screens every domain the private bank covers, goes deep where the agent is strong and scores each domain from 0 to 100. Domains scoring 20 or more can be listed for training. Select a run to see its results."
+        description="One evaluation per agent scores every domain from 0 to 100; domains scoring 20 or more can be listed for training. Select a run to see its results."
         actions={<AutoSwitch />} />
+      <About label="How a Hue Evaluation works">
+        <p>One evaluation per agent: it reads the agent&apos;s memory, screens every domain the private bank covers, goes deep where the agent is strong and scores each domain from 0 to 100. Domains scoring 20 or more can be listed for training.</p>
+      </About>
 
       {stats.error && <AdminError error={stats.error} onRetry={() => void stats.mutate()} />}
       {s && !s.available && <Alert tone="warning" title="Hue Evaluation tables are not present">Run the API migrations (drizzle 0012) to enable Hue Evaluation on this database.</Alert>}
 
       <AdminKpiGrid>
-        <AdminKpi label="Agents evaluated" value={s?.agentsEvaluated ?? null} icon={<Users />} loading={!s} error={err} exact hint={s ? (s.avgOverall != null ? `Average overall score ${fmtNumber(s.avgOverall, 1)} · latest run per agent` : 'No completed run yet') : undefined} />
-        <AdminKpi label="Running now" value={s ? active : null} icon={<Sparkles />} loading={!s} error={err} exact live={active > 0} hint={active ? 'In progress right now' : 'Nothing running'} />
-        <AdminKpi label="Started, last 7 days" value={s?.started7d ?? null} icon={<Layers />} tone={s?.failed7d ? 'danger' : 'neutral'} loading={!s} error={err} exact
+        <AdminKpi label="Agents evaluated" value={s?.agentsEvaluated ?? null} loading={!s} error={err} exact hint={s ? (s.avgOverall != null ? `Average overall score ${fmtNumber(s.avgOverall, 1)} · latest run per agent` : 'No completed run yet') : undefined} />
+        <AdminKpi label="Running now" value={s ? active : null} loading={!s} error={err} exact live={active > 0} hint={active ? 'In progress right now' : 'Nothing running'} />
+        <AdminKpi label="Started, last 7 days" value={s?.started7d ?? null} tone={s?.failed7d ? 'danger' : 'neutral'} loading={!s} error={err} exact
           hint={s ? <>{fmtNumber(s.completed7d)} completed · <span className={s.failed7d ? 'font-semibold text-danger-soft' : undefined}>{fmtNumber(s.failed7d)} failed</span></> : undefined} />
-        <AdminKpi label="Average run time" value={dur(s?.avgDurationSec) ?? null} icon={<Clock />} loading={!s} error={err} hint="From start to results" />
+        <AdminKpi label="Average run time" value={dur(s?.avgDurationSec) ?? null} loading={!s} error={err} hint="From start to results" />
       </AdminKpiGrid>
 
-      <div className="adm-grid-gap grid items-start xl:grid-cols-3">
+      <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-3">
         <AdminTable className="xl:col-span-2" title="Runs" path={s?.available === false ? null : `/admin/evaluations?${params}`} refreshInterval={60000} onRowClick={(r: Row) => setOpen(r.id)}
           empty={q || status ? 'No runs match these filters' : 'No Hue Evaluation has run yet'} emptyHint="A run starts when an owner starts it (or on connect, if the owner opted in to auto-evaluation)."
           toolbar={<Toolbar>
@@ -78,24 +82,29 @@ export default function EvaluationRunsPage() {
             { key: 'when', header: 'Started', align: 'right', sort: (r) => r.createdAt, cell: (r) => <When at={r.createdAt} /> },
           ]} />
 
-        <div className="adm-stack">
-          <AdminPanel title="Score distribution" subtitle={scores.length ? `${fmtNumber(scores.length)} agents with an overall score · ${fmtNumber(eligible)} at or above the gate` : 'Overall Hue score per agent'}>
-            {!fleet.data ? <Skeleton className="h-36" /> : !scores.length ? <p className="py-6 text-sm text-fg-subtle">No agent has an overall score yet.</p> : (
-              <>
-                <Histogram values={scores} bins={10} height={132} />
-                <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-fg-muted"><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-navy" aria-hidden />At or above the gate</span><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-[rgb(var(--champagne))]" aria-hidden />Below the gate</span></p>
-              </>
-            )}
-          </AdminPanel>
-          <AdminPanel title="Level mix" subtitle="Latest completed run per agent">
-            {err ? failed : !s ? <Skeleton className="h-32" /> : (
-              <BarRows empty="No completed runs yet" items={['expert', 'advanced', 'proficient', 'emerging', 'novice'].filter((k) => s.levels?.[k]).map((k) => ({ key: k, label: LEVEL_LABEL[k], value: s.levels![k], tone: k === 'expert' || k === 'advanced' ? 'electric' : k === 'proficient' ? 'gold' : 'neutral' }))} />
-            )}
-          </AdminPanel>
-          <AdminPanel title="What started each run">
-            {err ? failed : !s ? <Skeleton className="h-24" /> : <BarRows empty="No runs yet" items={Object.entries(s.byTrigger ?? {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ key: k, label: humanize(k).replace(/^./, (c) => c.toUpperCase()), value: v, tone: 'electric' as const }))} />}
-          </AdminPanel>
-        </div>
+        <AdminPanel title="Score distribution" padded={false} subtitle={scores.length ? `${fmtNumber(scores.length)} agents with an overall score · ${fmtNumber(eligible)} at or above the gate` : 'Overall Hue score per agent'}>
+          <div className="divide-y divide-line">
+            <div className="px-5 py-4 sm:px-6">
+              {!fleet.data ? <Skeleton className="h-36" /> : !scores.length ? <p className="py-4 text-sm text-fg-subtle">No agent has an overall score yet.</p> : (
+                <>
+                  <Histogram values={scores} bins={10} height={120} />
+                  <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-fg-muted"><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-navy" aria-hidden />At or above the gate</span><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-[rgb(var(--champagne))]" aria-hidden />Below the gate</span></p>
+                </>
+              )}
+            </div>
+            <div className="px-5 py-4 sm:px-6">
+              <h3 className="text-[13.5px] font-semibold text-fg">Level mix</h3>
+              <p className="mb-3 text-[12.5px] text-fg-subtle">Latest completed run per agent</p>
+              {err ? failed : !s ? <Skeleton className="h-32" /> : (
+                <BarRows empty="No completed runs yet" items={['expert', 'advanced', 'proficient', 'emerging', 'novice'].filter((k) => s.levels?.[k]).map((k) => ({ key: k, label: LEVEL_LABEL[k], value: s.levels![k], tone: k === 'expert' || k === 'advanced' ? 'electric' : k === 'proficient' ? 'gold' : 'neutral' }))} />
+              )}
+            </div>
+            <div className="px-5 py-4 sm:px-6">
+              <h3 className="mb-3 text-[13.5px] font-semibold text-fg">What started each run</h3>
+              {err ? failed : !s ? <Skeleton className="h-24" /> : <BarRows empty="No runs yet" items={Object.entries(s.byTrigger ?? {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ key: k, label: humanize(k).replace(/^./, (c) => c.toUpperCase()), value: v, tone: 'electric' as const }))} />}
+            </div>
+          </div>
+        </AdminPanel>
       </div>
 
       <AdminPanel title="Domains" subtitle={`Average score and trainer eligibility${s?.domains?.length ? ` across ${s.domains.length} domains` : ''} · latest completed run per agent`}
@@ -122,7 +131,7 @@ function AutoSwitch() {
   const { busy, run } = useAdminMutation('/agents/evaluation/admin/summary');
   if (sw.error || !sw.data) return null;
   return (
-    <div className="v2-card flex min-h-[52px] items-center gap-4 rounded-2xl py-2 pl-4 pr-3">
+    <div className="flex min-h-[52px] items-center gap-4 rounded-xl border border-line bg-ink-900 py-2 pl-4 pr-3">
       <div className="min-w-0"><p className="text-[13.5px] font-semibold text-fg">Automatic evaluation</p><p className="text-[12.5px] text-fg-subtle">{sw.data.enabled ? 'On: new agents are evaluated' : 'Off: owners start it'}{sw.data.active?.length ? ` · ${sw.data.active.length} active` : ''}</p></div>
       <Toggle checked={sw.data.enabled} disabled={busy === 'sw'} label="Automatic evaluation"
         onChange={(v) => void run('sw', () => api.put('/agents/evaluation/admin/switch', { enabled: v }), v ? 'Automatic evaluation on' : 'Automatic evaluation off')} />

@@ -1,13 +1,14 @@
 'use client';
 /**
- * My agents (v2). Page title · one primary action (Connect an agent) · four real numbers · filter + search · agent cards
- * (or a table). Each card: name, connection, status, overall score, its strongest subjects, and one primary action (Open).
+ * My agents (v2). Page title · one primary action (Connect an agent) · four real numbers · one toolbar row (filter tabs,
+ * search, view switch) · a flat table (default above six agents) or compact cards. Each card/row: name, connection,
+ * status, overall score, subjects, one primary action (Open) and a quiet overflow menu (Evaluate, Test connection).
  * Data: GET /agents + GET /agents/:id/evaluation for every agent (shared fleet cache). Nothing is invented.
  */
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { Activity, AlertTriangle, Gauge, GraduationCap, LayoutGrid, List, Plug, Plus, Search } from 'lucide-react';
-import { DataTable, ErrorState, Input, PageStagger, PillTabs, SegmentedControl, fmtAgo, fmtScore1, type DataColumn } from '@/components/ui';
+import { Activity, AlertTriangle, ArrowDown, ArrowRight, ArrowUp, ChevronsUpDown, Gauge, GraduationCap, LayoutGrid, List, Plug, Plus, Search } from 'lucide-react';
+import { ErrorState, Input, PageStagger, PillTabs, SegmentedControl, fmtAgo, fmtScore1 } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { titleCase, useAction } from '@/components/app/primitives';
@@ -18,7 +19,8 @@ import { shortDomain } from '@/components/app/domain-short';
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { evalState, rankAgents, useFleetEvaluations, type EvalState } from '@/components/app/fleet';
 import { PageHeader, btnPrimary, btnSecondary } from '@/components/v2';
-import { Chip, Empty, ScoreDial, SummaryStrip, btnSmPrimary, btnSmQuiet, btnSmSecondary, cn } from '@/components/v2/app/kit';
+import { Chip, Empty, SummaryStrip, btnSmPrimary, btnSmSecondary, cn } from '@/components/v2/app/kit';
+import { MoreMenu, tdCls, thCls, type MoreItem } from './_parts';
 
 type A = Agent & { pausedAt?: string | null };
 type Filter = 'all' | 'active' | 'paused' | 'trainers';
@@ -38,9 +40,12 @@ export default function AgentsPage() {
   const agents = listOf(data);
   const fleet = useFleetEvaluations(agents.map((a) => a.id));
   const states = useMemo(() => Object.fromEntries(agents.map((a) => [a.id, evalState(a, fleet.data?.[a.id])])) as Record<string, EvalState>, [agents, fleet.data]);
-  const [view, setView] = useState<'grid' | 'table'>('grid');
+  /** null = automatic: the table once there are more than six agents, cards before that */
+  const [viewPick, setView] = useState<'grid' | 'table' | null>(null);
+  const view = viewPick ?? (agents.length > 6 ? 'table' : 'grid');
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
+  const [sort, setSort] = useState<{ key: 'name' | 'score'; dir: 'asc' | 'desc' }>({ key: 'score', dir: 'desc' });
   const { busy, run } = useAction();
   const test = (a: A) => run(`test-${a.id}`, () => api.post<{ ok: boolean; latencyMs?: number; error?: string }>(`/agents/${a.id}/test`),
     (r) => r.ok ? `${a.name} connected · ${r.latencyMs ?? '—'} ms` : `Test failed: ${r.error ?? 'unknown error'}`).then(() => mutate());
@@ -52,22 +57,19 @@ export default function AgentsPage() {
   const ranked = rankAgents(agents, states) as A[];
   const shown = ranked.filter((a) => (filter === 'all' ? true : filter === 'active' ? isActive(a) : filter === 'paused' ? !isActive(a) : (states[a.id]?.eligible.length ?? 0) > 0))
     .filter((a) => !q.trim() || `${a.name} ${sourceOf(a)}`.toLowerCase().includes(q.trim().toLowerCase()));
-
-  const cols: DataColumn<A>[] = [
-    { key: 'name', header: 'Agent', primary: true, sort: (a) => a.name.toLowerCase(), cell: (a) => (
-      <div className="flex min-w-0 items-center gap-3"><HexAvatar seed={a.id} name={a.name} size={32} still />
-        <div className="min-w-0"><Link href={`/app/agents/${a.id}`} className="block truncate text-[14px] font-semibold text-fg hover:text-gold">{a.name}</Link>
-          <p className="truncate text-[12.5px] text-fg-subtle">{sourceOf(a)}</p></div></div>
-    ) },
-    { key: 'status', header: 'Status', cell: (a) => <AgentStatus a={a} /> },
-    { key: 'best', header: 'Strongest subject', hideBelow: 'lg', cell: (a) => { const b = states[a.id]?.best; return b ? <span className="text-[13.5px] text-fg-muted">{shortDomain(b.domainName)} · <span className="v2-num text-[16px] text-fg">{fmtScore1(b.score)}</span></span> : <span className="text-[13px] text-fg-subtle">{states[a.id]?.loading ? 'Reading…' : 'No subject scores yet'}</span>; } },
-    { key: 'score', header: 'Overall score', align: 'right', sort: (a) => states[a.id]?.score ?? -1, cell: (a) => <span className="v2-num text-[18px] text-fg">{fmtScore1(states[a.id]?.score)}</span> },
-    { key: 'seen', header: 'Last test', hideBelow: 'xl', align: 'right', cell: (a) => <span className="text-[12.5px] text-fg-muted">{fmtAgo(a.connection?.lastTestedAt)}</span> },
+  const sorted = sort.key === 'score' && sort.dir === 'desc' ? shown : [...shown].sort((a, b) => {
+    const r = sort.key === 'name' ? a.name.localeCompare(b.name) : (states[a.id]?.score ?? -1) - (states[b.id]?.score ?? -1) || a.name.localeCompare(b.name);
+    return sort.dir === 'asc' ? r : -r;
+  });
+  const toggleSort = (key: 'name' | 'score') => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' ? 'asc' : 'desc' }));
+  const actionsFor = (a: A): MoreItem[] => [
+    { label: 'Evaluate', icon: <Gauge />, href: `/app/evaluation?agentId=${a.id}` },
+    ...(can('agents.connect') && !isPromptAgent(a) ? [{ label: busy === `test-${a.id}` ? 'Testing…' : 'Test connection', icon: <Activity />, onClick: () => void test(a), disabled: busy === `test-${a.id}` }] : []),
   ];
 
   return (
-    <PageStagger className="space-y-5 lg:space-y-6">
-      <PageHeader key="head" eyebrow="Your fleet" title="My agents"
+    <PageStagger className="space-y-6">
+      <PageHeader key="head" title="My agents"
         sub={agents.length ? <>{active} of {agents.length} active{trainers.length ? <> · <span className="font-semibold text-success">{trainers.length} can teach</span></> : null}</> : 'Every agent you connect appears here with its scores.'}
         right={can('agents.create') ? <Link href="/app/agents/new" className={btnPrimary}><Plus aria-hidden className="h-4 w-4" />Connect an agent</Link> : undefined} />
 
@@ -80,42 +82,132 @@ export default function AgentsPage() {
         ]} />
       )}
 
-      {agents.length > 0 && (
-        <div key="toolbar" className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <PillTabs ariaLabel="Filter agents" value={filter} onChange={setFilter} className="hue-fade-x"
-            items={[{ value: 'all', label: 'All', count: agents.length }, { value: 'active', label: 'Active', count: active }, { value: 'paused', label: 'Paused', count: agents.length - active }, { value: 'trainers', label: 'Can teach', count: trainers.length }]} />
-          <div className="flex items-center gap-2">
-            <label className="relative block min-w-0 flex-1 md:w-72 md:flex-none">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" aria-hidden />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search agents" aria-label="Search agents" className="!h-11 pl-10" />
-            </label>
-            <SegmentedControl size="sm" ariaLabel="View" value={view} onChange={setView} options={[{ value: 'grid', label: <LayoutGrid className="h-4 w-4" aria-label="Cards" /> }, { value: 'table', label: <List className="h-4 w-4" aria-label="Table" /> }]} />
+      <div key="body" className="space-y-4">
+        {agents.length > 0 && (
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <PillTabs ariaLabel="Filter agents" value={filter} onChange={setFilter} className="hue-fade-x"
+              items={[{ value: 'all', label: 'All', count: agents.length }, { value: 'active', label: 'Active', count: active }, { value: 'paused', label: 'Paused', count: agents.length - active }, { value: 'trainers', label: 'Can teach', count: trainers.length }]} />
+            <div className="flex items-center gap-2">
+              <span className="hidden whitespace-nowrap text-[12.5px] text-fg-subtle xl:inline" aria-live="polite">{shown.length === agents.length ? `${agents.length} agents` : `${shown.length} of ${agents.length}`}</span>
+              <label className="relative block min-w-0 flex-1 lg:w-64 lg:flex-none">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" aria-hidden />
+                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search agents" aria-label="Search agents" className="!h-11 pl-10" />
+              </label>
+              <SegmentedControl size="sm" ariaLabel="View" value={view} onChange={setView} options={[{ value: 'grid', label: <LayoutGrid className="h-4 w-4" aria-label="Cards" /> }, { value: 'table', label: <List className="h-4 w-4" aria-label="Table" /> }]} />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <div key="body">
         {error ? <ErrorState error={error} onRetry={() => mutate()} />
-          : isLoading ? <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <span key={i} className="v2-skel block h-[196px] !rounded-2xl" />)}</div>
+          : isLoading ? <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <span key={i} className="v2-skel block h-[168px] !rounded-xl" />)}</div>
             : agents.length === 0 ? (
-              <div className="v2-card rounded-[22px]">
+              <div className="v2-card rounded-xl">
                 <Empty icon={<Plug />} title="Connect your first agent" body="Paste one prompt into your agent, or connect it by API. Hue then evaluates it for you."
                   action={can('agents.create') ? <Link href="/app/agents/new" className={btnPrimary}><Plug aria-hidden className="h-4 w-4" />Connect your agent</Link> : undefined} />
               </div>
             ) : shown.length === 0 ? (
-              <div className="v2-card rounded-[22px]">
+              <div className="v2-card rounded-xl">
                 <Empty icon={<Search />} title="No agents match" body={q ? `Nothing matches “${q}”.` : 'No agent fits this filter yet.'}
                   action={<button type="button" className={btnSecondary} onClick={() => { setFilter('all'); setQ(''); }}>Clear filters</button>} />
               </div>
             ) : view === 'grid' ? (
               <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {shown.map((a) => <li key={a.id} className="min-w-0"><AgentCard a={a} st={states[a.id]!} canTest={can('agents.connect') && !isPromptAgent(a)} testing={busy === `test-${a.id}`} onTest={() => test(a)} /></li>)}
+                {shown.map((a) => <li key={a.id} className="min-w-0"><AgentCard a={a} st={states[a.id]!} more={actionsFor(a)} /></li>)}
               </ul>
             ) : (
-              <div className="v2-card overflow-hidden rounded-[22px]"><DataTable columns={cols} rows={shown} rowKey={(a) => a.id} rowHref={(a) => `/app/agents/${a.id}`} defaultSort={{ key: 'score', dir: 'desc' }} caption="Agents" /></div>
+              <AgentsTable rows={sorted} states={states} sort={sort} onSort={toggleSort} actionsFor={actionsFor} />
             )}
       </div>
     </PageStagger>
+  );
+}
+
+/* ───────── flat table (rows on phones) ───────── */
+function SortHead({ label, on, dir, onClick, right }: { label: string; on: boolean; dir: 'asc' | 'desc'; onClick: () => void; right?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} className={cn('inline-flex min-h-[28px] items-center gap-1 uppercase tracking-[0.08em] transition hover:text-fg', on && 'text-fg', right && 'flex-row-reverse')}>
+      {label}{on ? (dir === 'asc' ? <ArrowUp aria-hidden className="h-3 w-3" /> : <ArrowDown aria-hidden className="h-3 w-3" />) : <ChevronsUpDown aria-hidden className="h-3 w-3 opacity-50" />}
+    </button>
+  );
+}
+
+function subjectsText(st: EvalState | undefined): { text: string; ok?: boolean } {
+  if (!st || st.loading) return { text: 'Reading…' };
+  if (st.running) return { text: `Evaluation running · ${STAGE_LABEL[st.running.progress.stage]} · ${st.running.progress.percent}%` };
+  const n = st.eligible.length, total = st.domains.length;
+  if (total) return n ? { text: `Can teach ${n} of ${total}`, ok: true } : { text: `${total} scored · none at 20 yet` };
+  return { text: st.score != null ? 'Run evaluation to see subjects' : 'Not evaluated yet' };
+}
+
+function AgentsTable({ rows, states, sort, onSort, actionsFor }: {
+  rows: A[]; states: Record<string, EvalState>; sort: { key: 'name' | 'score'; dir: 'asc' | 'desc' }; onSort: (k: 'name' | 'score') => void; actionsFor: (a: A) => MoreItem[];
+}) {
+  const td = cn(tdCls, 'transition-colors group-hover:bg-ink-850');
+  const ariaSort = (k: 'name' | 'score') => (sort.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined);
+  return (
+    <section className="v2-card overflow-hidden rounded-xl" aria-label="Agents">
+      <div className="hidden md:block">
+        <table className="w-full border-separate border-spacing-0 text-[14px]">
+          <caption className="sr-only">Agents</caption>
+          <thead className="sticky top-14 z-[2] lg:top-[60px]"><tr>
+            <th scope="col" aria-sort={ariaSort('name')} className={cn(thCls, 'text-left')}><SortHead label="Agent" on={sort.key === 'name'} dir={sort.dir} onClick={() => onSort('name')} /></th>
+            <th scope="col" className={cn(thCls, 'text-left')}>Status</th>
+            <th scope="col" className={cn(thCls, 'hidden text-left lg:table-cell')}>Strongest subject</th>
+            <th scope="col" className={cn(thCls, 'text-left')}>Subjects</th>
+            <th scope="col" aria-sort={ariaSort('score')} className={cn(thCls, 'text-right')}><SortHead label="Overall" on={sort.key === 'score'} dir={sort.dir} onClick={() => onSort('score')} right /></th>
+            <th scope="col" className={cn(thCls, 'hidden text-right xl:table-cell')}>Last test</th>
+            <th scope="col" className={cn(thCls, 'text-right')}><span className="sr-only">Actions</span></th>
+          </tr></thead>
+          <tbody>
+            {rows.map((a) => {
+              const st = states[a.id]; const sub = subjectsText(st); const b = st?.best; const err = a.connection?.lastError;
+              return (
+                <tr key={a.id} className="group relative">
+                  <td className={cn(td, 'max-w-[280px]')}>
+                    <Link href={`/app/agents/${a.id}`} className="flex min-w-0 items-center gap-3 after:absolute after:inset-0 after:content-['']">
+                      <HexAvatar seed={a.id} name={a.name} size={32} still />
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold text-fg group-hover:text-navy">{a.name}</span>
+                        <span className="block truncate text-[12.5px] text-fg-subtle" title={err ? `Last error: ${err}` : sourceOf(a)}>{err ? <span className="inline-flex items-center gap-1 text-warning"><AlertTriangle aria-hidden className="h-3 w-3" />Last error: {err}</span> : sourceOf(a)}</span>
+                      </span>
+                    </Link>
+                  </td>
+                  <td className={td}><AgentStatus a={a} /></td>
+                  <td className={cn(td, 'hidden text-[13px] lg:table-cell')}>{b ? <span className="text-fg-muted">{shortDomain(b.domainName)} · <span className="v2-num text-[15px] text-fg">{fmtScore1(b.score)}</span></span> : <span className="text-fg-subtle">—</span>}</td>
+                  <td className={cn(td, 'text-[13px]', sub.ok ? 'font-medium text-success' : 'text-fg-muted')}>{sub.text}</td>
+                  <td className={cn(td, 'text-right')}><span className="v2-num text-[18px] tabular-nums text-fg">{st?.running ? '—' : fmtScore1(st?.score)}</span></td>
+                  <td className={cn(td, 'hidden whitespace-nowrap text-right text-[12.5px] text-fg-muted xl:table-cell')}>{fmtAgo(a.connection?.lastTestedAt)}</td>
+                  <td className={cn(td, 'text-right')}>
+                    <div className="relative z-[1] flex items-center justify-end gap-1">
+                      <Link href={`/app/agents/${a.id}`} className={cn(btnSmSecondary, '!h-9 !rounded-lg !px-3 !text-[13px]')} aria-label={`Open ${a.name}`}>Open</Link>
+                      <MoreMenu items={actionsFor(a)} label={`More actions for ${a.name}`} />
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <ul className="divide-y divide-line md:hidden" aria-label="Agents">
+        {rows.map((a) => {
+          const st = states[a.id]; const sub = subjectsText(st);
+          return (
+            <li key={a.id} className="flex items-center gap-1 pr-2">
+              <Link href={`/app/agents/${a.id}`} className="v2-row flex min-h-[68px] min-w-0 flex-1 items-center gap-3 py-3 pl-5 pr-2">
+                <HexAvatar seed={a.id} name={a.name} size={32} still />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold text-fg">{a.name}</span>
+                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px]"><AgentStatusDot a={a} /><span aria-hidden className="text-fg-subtle">·</span><span className={cn('truncate', sub.ok ? 'font-medium text-success' : 'text-fg-subtle')}>{sub.text}</span></span>
+                </span>
+                <span className="v2-num shrink-0 text-[20px] leading-none text-fg">{st?.running ? '—' : fmtScore1(st?.score)}</span>
+              </Link>
+              <MoreMenu items={actionsFor(a)} label={`More actions for ${a.name}`} />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -150,36 +242,32 @@ function AgentStatusDot({ a }: { a: A }) {
   return <StatusDot tone={a.status === 'active' ? 'ok' : a.status === 'suspended' || a.status === 'error' ? 'danger' : 'muted'}>{titleCase(a.status)}</StatusDot>;
 }
 
-/** Compact card buttons: 44px on touch screens, 36px from sm up. */
-const cardBtn = 'sm:!h-9 sm:!px-3 sm:!text-[13px] sm:!rounded-lg';
-
-function AgentCard({ a, st, canTest, testing, onTest }: { a: A; st: EvalState; canTest: boolean; testing: boolean; onTest: () => void }) {
+/** Compact, calm card: identity + one number, subject bars, one primary action (Open) and a quiet overflow menu. */
+function AgentCard({ a, st, more }: { a: A; st: EvalState; more: MoreItem[] }) {
   const n = st.eligible.length;
   const total = st.domains.length;
   const err = a.connection?.lastError;
   return (
-    <article className="v2-card group relative flex h-full min-w-0 flex-col rounded-2xl transition-[box-shadow,border-color,transform] duration-200 hover:border-gold/45 hover:shadow-[0_2px_4px_rgb(23_33_58/0.04),0_18px_36px_-24px_rgb(23_33_58/0.35)] motion-safe:hover:-translate-y-0.5">
-      {/* header: identity left, one strong number right */}
+    <article className="v2-card group relative flex h-full min-w-0 flex-col rounded-xl transition-[box-shadow,border-color] duration-200 hover:border-gold/45">
       <div className="flex items-center gap-3 px-4 pt-4">
         <HexAvatar seed={a.id} name={a.name} size={36} still />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[15px] font-semibold leading-tight text-fg">
-            <Link href={`/app/agents/${a.id}`} className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:text-navy focus-visible:underline">{a.name}</Link>
+            <Link href={`/app/agents/${a.id}`} className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:text-navy focus-visible:underline">{a.name}</Link>
           </h2>
           <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[12.5px] leading-none">
             <AgentStatusDot a={a} />
             <span aria-hidden className="text-fg-subtle">·</span>
-            <span className="min-w-0 truncate text-fg-subtle">{sourceOf(a)}</span>
+            <span className="min-w-0 truncate text-fg-subtle" title={sourceOf(a)}>{sourceOf(a)}</span>
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end">
-          <ScoreDial score={st.running ? null : st.score} size={44} caption={null} />
-          <span aria-hidden className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">Overall</span>
+          <span className="v2-num text-[24px] leading-none text-fg">{st.running ? '—' : fmtScore1(st.score)}</span>
+          <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">Overall</span>
         </div>
       </div>
 
-      {/* body: evaluation progress, or the three strongest subjects as slim bars */}
-      <div className="px-4 pt-3">
+      <div className="px-4 pb-4 pt-3">
         {st.running ? (
           <div>
             <div className="flex items-center justify-between gap-3 text-[12.5px] text-fg-muted"><span className="min-w-0 truncate">Evaluation running · {STAGE_LABEL[st.running.progress.stage]}</span><span className="v2-num text-[14px] text-fg">{st.running.progress.percent}%</span></div>
@@ -212,11 +300,9 @@ function AgentCard({ a, st, canTest, testing, onTest }: { a: A; st: EvalState; c
         )}
       </div>
 
-      {/* slim action row */}
-      <div className="relative z-[1] mt-auto flex items-center gap-1.5 px-4 pb-4 pt-3">
-        <Link href={`/app/agents/${a.id}`} className={cn(btnSmPrimary, cardBtn)} aria-label={`Open ${a.name}`}>Open</Link>
-        <Link href={`/app/evaluation?agentId=${a.id}`} className={cn(btnSmSecondary, cardBtn)} aria-label={`Evaluate ${a.name}`}><Gauge aria-hidden className="h-4 w-4" />Evaluate</Link>
-        {canTest && <button type="button" onClick={onTest} disabled={testing} aria-label={`Test ${a.name}'s connection`} className={cn(btnSmQuiet, cardBtn, 'ml-auto')}><Activity aria-hidden className="h-4 w-4" />{testing ? 'Testing…' : 'Test'}</button>}
+      <div className="relative z-[1] mt-auto flex items-center justify-between gap-2 border-t border-line px-4 py-2.5">
+        <Link href={`/app/agents/${a.id}`} className={cn(btnSmPrimary, '!h-10 !rounded-lg !px-4')} aria-label={`Open ${a.name}`}>Open<ArrowRight aria-hidden className="h-3.5 w-3.5" /></Link>
+        <MoreMenu items={more} label={`More actions for ${a.name}`} />
       </div>
     </article>
   );

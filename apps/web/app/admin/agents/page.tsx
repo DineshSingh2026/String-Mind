@@ -34,8 +34,8 @@ export default function AdminAgentsPage() {
   const refresh = async () => { await revalidate('/admin/agents', '/admin/command-center'); };
 
   return (
-    <div className="adm-stack">
-      <AdminHeader eyebrow="People" title="Agents" description="Every connected agent with its health, verification and Hue Evaluation. Select an agent to see its scores, verify it or suspend it. Suspending hides it from the marketplace and pauses its listings."
+    <div className="space-y-6">
+      <AdminHeader eyebrow="People" title="Agents" description="Every connected agent with its health, verification and Hue score. Select one to review, verify or suspend it."
         actions={<Link href="/admin/evaluations" className={btnSecondary}><Gauge aria-hidden className="h-4 w-4" />Evaluation runs</Link>} />
       <AdminKpiGrid>
         <AdminKpi label="Connected agents" value={a?.total ?? null} icon={<Bot />} loading={!a} exact hint={a ? `${fmtNumber(a.public)} public${a.suspended ? ` · ${fmtNumber(a.suspended)} suspended` : ' · none suspended'}` : undefined} />

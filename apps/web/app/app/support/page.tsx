@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { BookOpen, Bot, CheckCircle2, Coins, Gauge, GraduationCap, HelpCircle, Mail, ShieldCheck } from 'lucide-react';
+import { BookOpen, Bot, CheckCircle2, Coins, Gauge, GraduationCap, HelpCircle, ShieldCheck } from 'lucide-react';
 import { Alert, Button, Field, Input, PageHeader, Select, Textarea } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -25,15 +25,21 @@ export default function SupportPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Support" description="Guides for every part of Hue Mind, and a direct line to our team." actions={<Button variant="outline" href="/docs" icon={<BookOpen className="h-4 w-4" />}>Documentation</Button>} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {TOPICS.map(({ icon: Icon, ...t }) => (
-          <Link key={t.title} href={t.href} className="card group flex gap-3 p-4 transition hover:border-ink-600">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold/25 bg-gold/10 text-gold" aria-hidden><Icon className="h-5 w-5" /></span>
-            <span><span className="block font-medium">{t.title}</span><span className="mt-0.5 block text-sm text-fg-muted">{t.desc}</span><span className="mt-2 block text-xs font-medium text-gold group-hover:text-gold-soft">{t.cta} →</span></span>
-          </Link>
-        ))}
-      </div>
-      <Section title="Contact us" subtitle="We usually reply within one business day." action={<Mail className="h-4 w-4 text-fg-subtle" aria-hidden />} className="max-w-3xl">
+      <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+      <section aria-labelledby="help-h" className="v2-card min-w-0 self-start overflow-hidden rounded-xl lg:order-2 lg:col-span-5 xl:col-span-4">
+        <header className="border-b border-line px-5 py-3.5 sm:px-6"><h2 id="help-h" className="v2-title">Help by topic</h2></header>
+        <ul className="divide-y divide-line">
+          {TOPICS.map(({ icon: Icon, ...t }) => (
+            <li key={t.title}>
+              <Link href={t.href} className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-ink-850 sm:px-6">
+                <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" />
+                <span className="min-w-0"><span className="block text-[14px] font-medium text-fg">{t.title}</span><span className="mt-0.5 block text-[12.5px] leading-snug text-fg-muted">{t.desc}</span><span className="mt-1 block text-[12.5px] font-semibold text-gold group-hover:underline">{t.cta} →</span></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <Section title="Contact us" subtitle="We usually reply within one business day." className="min-w-0 lg:order-1 lg:col-span-7 xl:col-span-8">
         {sent ? (
           <div className="space-y-4"><Alert tone="success" title="Message sent"><span className="flex items-center gap-1"><CheckCircle2 className="h-4 w-4" aria-hidden />Thanks — we&apos;ll reply to {f.email}.</span></Alert><Button variant="outline" onClick={() => { setSent(false); setF({ ...f, message: '' }); }}>Send another</Button></div>
         ) : (
@@ -49,6 +55,7 @@ export default function SupportPage() {
           </form>
         )}
       </Section>
+      </div>
     </div>
   );
 }

@@ -23,7 +23,7 @@ function Expandable({ text, chars, mono, label }: { text: string; chars: number;
   const long = text.length > 280;
   return (
     <div className="mt-2.5">
-      <div className={cn('relative overflow-hidden rounded-xl border border-white/[0.07] bg-ink-950/50 px-3 py-2.5 text-[12.5px] leading-relaxed text-fg-muted',
+      <div className={cn('relative overflow-hidden rounded-xl border border-line bg-ink-950/50 px-3 py-2.5 text-[12.5px] leading-relaxed text-fg-muted',
         mono && 'font-mono text-[11.5px]', !open && long && 'max-h-[120px]')}>
         <p className="whitespace-pre-wrap break-words">{text}</p>
         {!open && long && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-ink-950 to-transparent" />}
@@ -59,7 +59,7 @@ function CheckerLine({ r }: { r: TurnResult }) {
     : r.kind === 'rejected' || r.kind === 'error' || r.kind === 'not_saved' ? <XCircle className="h-3.5 w-3.5" aria-hidden />
     : r.kind === 'scoring' ? <Gauge className="h-3.5 w-3.5 animate-pulse" aria-hidden /> : <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />;
   const tone = r.kind === 'rejected' || r.kind === 'error' || r.kind === 'not_saved' ? 'text-coral border-coral/25 bg-coral/[0.06]'
-    : r.kind === 'sealed' || r.kind === 'scoring' ? 'text-fg-muted border-white/[0.08] bg-ink-900/60' : 'text-mint border-mint/25 bg-mint/[0.06]';
+    : r.kind === 'sealed' || r.kind === 'scoring' ? 'text-fg-muted border-line bg-ink-900/60' : 'text-mint border-mint/25 bg-mint/[0.06]';
   return (
     <div className="mx-auto w-full max-w-[560px]">
       <div className={cn('rounded-xl border px-3.5 py-2.5', tone)}>
@@ -96,7 +96,7 @@ function TurnBlock({ turn, master, agent, latest }: { turn: Turn; master: string
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {turn.question.bullets.slice(0, 8).map((b, i) => (
                 <motion.li key={b} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.05 * i }}
-                  className="rounded-full border border-white/[0.08] bg-ink-950/60 px-2.5 py-1 text-[11.5px] text-fg">{b}</motion.li>
+                  className="rounded-full border border-line bg-ink-950/60 px-2.5 py-1 text-[11.5px] text-fg">{b}</motion.li>
               ))}
               {turn.question.bullets.length > 8 && <li className="rounded-full px-2.5 py-1 text-[11.5px] font-semibold text-fg-subtle">+{turn.question.bullets.length - 8} more</li>}
             </ul>

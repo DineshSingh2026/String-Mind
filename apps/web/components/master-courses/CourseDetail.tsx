@@ -112,7 +112,7 @@ function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown
             {active && can('agents.update') && <StageButton variant="ghost" icon={<Ban />} onClick={() => { refresh(); setCancelling(true); }}>Cancel course</StageButton>}
           </>}
           aside={
-            <div className="h-full space-y-4 rounded-2xl border border-white/[0.07] bg-ink-950/45 p-5 backdrop-blur-sm">
+            <div className="h-full space-y-4 rounded-2xl border border-line bg-ink-950/45 p-5 backdrop-blur-sm">
               <Eyebrow className="block">Student agent</Eyebrow>
               {timeline ? (
                 <AgentOnlineCard name={course.agent.name} online={timeline.agent.online} lastSeenAt={timeline.agent.lastSeenAt}
@@ -158,7 +158,7 @@ function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown
             <PanelHead icon={cert ? <Award /> : <FileText />} tone="gold" title="Report and certificate" sub={cert ? `Certificate issued ${fmtDate(cert.issuedAt)}` : 'Downloads'} />
             <div className="space-y-4 p-5">
               {cert && (
-                <div className="rounded-xl border border-white/[0.08] bg-ink-950/50 p-3.5">
+                <div className="rounded-xl border border-line bg-ink-950/50 p-3.5">
                   <Eyebrow>Certificate code</Eyebrow>
                   <p className="mt-1 break-all font-mono text-lg font-semibold tracking-[0.08em] text-gold-soft">{cert.code}</p>
                   {cert.revoked && <StatusChip tone="danger" dot className="mt-2">Revoked</StatusChip>}

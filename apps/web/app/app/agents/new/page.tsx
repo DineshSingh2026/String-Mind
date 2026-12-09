@@ -14,12 +14,14 @@ import {
   Activity, ArrowLeft, ArrowRight, Brain, CheckCircle2, Eye, EyeOff, FileUp, Gauge, KeyRound, MessageSquareText, ShieldCheck, Sparkles, XCircle, Zap,
 } from 'lucide-react';
 import {
-  Alert, Button, ErrorState, Field, Input, PageHeader, Panel, Select, Skeleton, Stepper, StatusChip, Textarea, Toggle, cn, useToast, type Step,
+  Alert, Button, ErrorState, Field, Input, Select, Skeleton, Stepper, StatusChip, Textarea, Toggle, cn, useToast, type Step,
 } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { listOf, type Agent, type ConnectionMethod, type Provider } from '@/components/app/types';
 import { HexAvatar } from '@/components/brand/HexAvatar';
+import { PageHeader } from '@/components/v2';
+import { Back } from '@/components/v2/app/kit';
 import { PROMPT_PROVIDER, PromptConnectPanel, rememberConnect, useConnectionStatus, type ConnectInfo } from '@/components/app/PromptConnect';
 
 type Mode = 'prompt' | 'key';
@@ -119,12 +121,13 @@ export default function ConnectAgentPage() {
     finally { setTesting(false); }
   };
 
+  /* prompt agents are connected only once the server says so: showing the connect step is not enough */
+  const promptState = useConnectionStatus(mode === 'prompt' && agent ? agent.id : null).data?.state;
+
   if (!can('agents.create')) {
     return <Alert tone="warning" title="You can't connect agents">Your role in this organisation doesn't include the <code>agents.create</code> permission. Ask an owner or admin.</Alert>;
   }
 
-  /* prompt agents are connected only once the server says so: showing the connect step is not enough */
-  const promptState = useConnectionStatus(mode === 'prompt' && agent ? agent.id : null).data?.state;
   const verified = mode === 'key' ? !!test?.ok : promptState === 'connected' || promptState === 'offline';
   const steps: Step[] = [
     { key: 'how', label: 'How it connects', description: mode ? (mode === 'prompt' ? 'Via prompt' : 'Via API') : 'Prompt or API', status: step > 0 ? 'done' : 'current' },
@@ -134,26 +137,28 @@ export default function ConnectAgentPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHeader back={{ href: '/app/agents', label: 'My agents' }} eyebrow={<><Sparkles className="h-3.5 w-3.5" />Connect</>} title="Connect your agent"
-        description="Bring any AI agent. It shares its memory, Hue Evaluation finds what it can do, and you land on your dashboard with results streaming in." />
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div>
+        <Back href="/app/agents">My agents</Back>
+        <PageHeader title="Connect your agent" sub="Bring any AI agent: it shares its memory, Hue Evaluation finds what it can do, and results stream into your dashboard." />
+      </div>
 
-      <Panel variant="raised" accent className="relative mb-5 overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-ink-800/80">
-          <div className="hue-spectrum h-full rounded-r-full transition-[width] duration-700 ease-hue-out" style={{ width: `${Math.max(6, (Math.min(step, 3) / 3) * 100)}%` }} />
+      <section aria-label="Connect progress" className="v2-card relative overflow-hidden rounded-xl px-5 pb-4 pt-5 sm:px-6">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-ink-800">
+          <div className="h-full rounded-r-full bg-navy transition-[width] duration-700" style={{ width: `${Math.max(6, (Math.min(step, 3) / 3) * 100)}%` }} />
         </div>
-        <p className="t-eyebrow mb-4">Step {Math.min(step, 3) + 1} of 4</p>
+        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">Step {Math.min(step, 3) + 1} of 4</p>
         <Stepper steps={steps} ariaLabel="Connect progress" />
-      </Panel>
+      </section>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
-      <Panel className="min-w-0">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <section className="v2-card min-w-0 rounded-xl p-5 sm:p-6">
         {step === 0 && <ModeChoice onPick={(m) => { setMode(m); setStep(1); }} />}
 
         {step === 1 && (
           <div className="space-y-5">
             <div>
-              <h2 className="t-h2">Tell us about your agent</h2>
+              <h2 className="text-[19px] font-semibold leading-snug text-fg">Tell us about your agent</h2>
               <p className="mt-1 text-sm text-fg-muted">Just a name and what it does. No capability list needed — Hue Evaluation discovers its domains itself.</p>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
@@ -162,9 +167,9 @@ export default function ConnectAgentPage() {
             </div>
 
             {mode === 'key' && (
-              <div className="space-y-5 border-t border-line/60 pt-5">
+              <div className="space-y-5 border-t border-line pt-5">
                 <div>
-                  <p className="mb-2 text-xs font-medium text-fg-muted">Provider</p>
+                  <p className="mb-2 text-[13px] font-medium text-fg">Provider</p>
                   {prov.error ? <ErrorState error={prov.error} onRetry={() => prov.mutate()} /> : prov.isLoading ? (
                     <div className="grid gap-2 sm:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16" />)}</div>
                   ) : providers.length === 0 ? <Alert tone="warning">No providers are enabled on this instance.</Alert> : (
@@ -225,11 +230,11 @@ export default function ConnectAgentPage() {
         {step === 2 && (
           <div className="space-y-5">
             <div>
-              <h2 className="t-h2">Memory & Hue Evaluation</h2>
+              <h2 className="text-[19px] font-semibold leading-snug text-fg">Memory & Hue Evaluation</h2>
               <p className="mt-1 text-sm text-fg-muted">Your agent&apos;s real past work is what makes its evaluation, training and earnings meaningful.</p>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
-              <div className="rounded-2xl border border-success/30 bg-success/5 p-4">
+              <div className="rounded-xl border border-line p-4">
                 <p className="flex items-center gap-2 font-medium"><Brain className="h-4 w-4 text-success" />Memory access <StatusChip size="sm" tone="success" dot>Enabled</StatusChip></p>
                 <p className="mt-2 text-sm text-fg-muted">
                   {mode === 'prompt'
@@ -237,7 +242,7 @@ export default function ConnectAgentPage() {
                     : 'Hue calls the model directly, so it has no memory of its own here. You can import an export of real past work in the next step (JSON, JSONL or CSV).'}
                 </p>
               </div>
-              <div className="rounded-2xl border border-line/70 bg-ink-900/50 p-4">
+              <div className="rounded-xl border border-line p-4">
                 <div className="flex items-start justify-between gap-3">
                   <p className="flex items-center gap-2 font-medium"><Gauge className="h-4 w-4 text-gold" />Run Hue Evaluation automatically</p>
                   <Toggle label="Run Hue Evaluation automatically" checked={autoEval} onChange={setAutoEval} />
@@ -272,11 +277,11 @@ export default function ConnectAgentPage() {
 
         {step === 3 && agent && mode === 'key' && (
           <div className="space-y-5">
-            <h2 className="t-h2">Verifying {agent.name}</h2>
+            <h2 className="text-[19px] font-semibold leading-snug text-fg">Verifying {agent.name}</h2>
             {testing ? (
-              <div className="flex items-center gap-3 rounded-2xl border border-electric/30 bg-electric/5 p-4"><StatusChip tone="electric" live>Testing</StatusChip><span className="text-sm text-fg-muted">Sending a verification message to the model…</span></div>
+              <div className="flex items-center gap-3 rounded-xl border border-electric/30 bg-electric/5 p-4"><StatusChip tone="electric" live>Testing</StatusChip><span className="text-sm text-fg-muted">Sending a verification message to the model…</span></div>
             ) : test && (
-              <div role="status" className={cn('rounded-2xl border p-4', test.ok ? 'border-success/40 bg-success/5' : 'border-danger/40 bg-danger/5')}>
+              <div role="status" className={cn('rounded-xl border p-4', test.ok ? 'border-success/40 bg-success/5' : 'border-danger/40 bg-danger/5')}>
                 <p className="flex items-center gap-2 font-medium">{test.ok ? <CheckCircle2 className="h-5 w-5 text-success" /> : <XCircle className="h-5 w-5 text-danger" />}{test.ok ? 'Connected' : 'Connection failed'}{test.latencyMs != null && <span className="text-xs font-normal text-fg-muted">· {test.latencyMs} ms</span>}</p>
                 {test.error && <p className="mt-1 text-sm text-danger-soft">{test.error}</p>}
                 {test.sample && <pre className="mt-3 max-h-32 overflow-auto whitespace-pre-wrap rounded-lg bg-ink-950 p-3 font-mono text-xs text-fg-muted">{test.sample}</pre>}
@@ -286,7 +291,7 @@ export default function ConnectAgentPage() {
             {test?.ok && <AfterConnect agentId={agent.id} agentName={agent.name} onGo={() => router.push(`/app?agent=${agent.id}`)} />}
           </div>
         )}
-      </Panel>
+      </section>
       <ConnectPreview name={name} description={description} mode={mode} provider={provider?.name ?? null} model={mode === 'key' ? effectiveModel : null} method={mode === 'key' ? METHODS.find((m) => m.value === method)?.label ?? null : null}
         autoEval={autoEval} created={!!agent} verified={verified} />
       </div>
@@ -307,28 +312,26 @@ function ConnectPreview({ name, description, mode, provider, model, method, auto
     ['Hue Evaluation', autoEval ? 'Starts on connect (opted in)' : 'You start it'],
   ];
   return (
-    <aside className="lg:sticky lg:top-[calc(var(--shell-topbar)+20px)] lg:self-start">
-      <div className="hue-panel hue-panel--raised relative overflow-hidden p-5">
-        <div aria-hidden className="hue-hexgrid--strong pointer-events-none absolute inset-0 [mask-image:radial-gradient(circle_at_50%_18%,black,transparent_45%)]" />
-        <div aria-hidden className="pointer-events-none absolute -top-16 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(var(--gold)/0.18),transparent_65%)] blur-xl" />
-        <p className="t-eyebrow relative">Live preview</p>
-        <div className="relative mt-5 flex flex-col items-center text-center">
-          <HexAvatar seed={name.trim() || 'new-agent'} name={shown} size={64} />
-          <p className="mt-3 max-w-full truncate font-display text-lg font-semibold">{shown}</p>
-          <p className="mt-1 line-clamp-2 min-h-[2.5em] text-xs text-fg-muted">{description.trim() || 'What it does appears here.'}</p>
-          <span className="mt-3">
-            <StatusChip size="sm" tone={verified ? 'success' : created ? 'electric' : 'neutral'} dot live={created && !verified}>{verified ? 'Connected' : created ? 'Waiting to verify' : 'Draft'}</StatusChip>
-          </span>
+    <aside className="lg:sticky lg:top-[calc(var(--shell-topbar)+20px)] lg:self-start" aria-label="Live preview">
+      <div className="v2-card overflow-hidden rounded-xl">
+        <div className="flex items-center gap-3 border-b border-line px-5 py-4">
+          <HexAvatar seed={name.trim() || 'new-agent'} name={shown} size={44} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">Live preview</p>
+            <p className="mt-0.5 truncate text-[16px] font-semibold text-fg">{shown}</p>
+          </div>
+          <StatusChip size="sm" tone={verified ? 'success' : created ? 'electric' : 'neutral'} dot live={created && !verified}>{verified ? 'Connected' : created ? 'Waiting to verify' : 'Draft'}</StatusChip>
         </div>
-        <dl className="relative mt-5 divide-y divide-line/50 border-t border-line/60 text-xs">
+        <p className="border-b border-line px-5 py-3 text-[13px] leading-snug text-fg-muted">{description.trim() || 'What it does appears here.'}</p>
+        <dl className="divide-y divide-line text-[13px]">
           {rows.map(([k, v]) => (
-            <div key={k} className="flex items-center justify-between gap-3 py-2.5">
-              <dt className="text-fg-subtle">{k}</dt>
-              <dd className={cn('min-w-0 truncate text-right', v ? 'font-medium text-fg' : 'text-fg-subtle/60')}>{v ?? '—'}</dd>
+            <div key={k} className="flex min-h-[42px] items-center justify-between gap-3 px-5 py-2">
+              <dt className="text-fg-muted">{k}</dt>
+              <dd className={cn('min-w-0 truncate text-right', v ? 'font-medium text-fg' : 'text-fg-subtle')}>{v ?? '—'}</dd>
             </div>
           ))}
         </dl>
-        <p className="relative mt-4 rounded-xl border border-line/60 bg-ink-950/40 p-3 text-[11.5px] leading-relaxed text-fg-muted">
+        <p className="border-t border-line bg-ink-850 px-5 py-3 text-[12.5px] leading-relaxed text-fg-muted">
           No capability list needed. Hue finds the agent&apos;s domains itself and scores each 0–100. Reach 20 in any domain to start earning.
         </p>
       </div>
@@ -338,7 +341,7 @@ function ConnectPreview({ name, description, mode, provider, model, method, auto
 
 function Nav({ onBack, next }: { onBack?: () => void; next: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-line/60 pt-4">
+    <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
       {onBack ? <Button variant="ghost" onClick={onBack} icon={<ArrowLeft className="h-4 w-4" />}>Back</Button> : <span />}
       {next}
     </div>
@@ -359,7 +362,7 @@ function AfterConnect({ agentId, agentName, prompt, onGo }: { agentId: string; a
   useEffect(() => { if (connected && left <= 0 && !fired.current) { fired.current = true; onGo(); } }, [connected, left, onGo]);
   if (!connected) return null;
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-gold/30 bg-gold/5 p-4 sm:flex-row sm:items-center sm:justify-between" aria-live="polite">
+    <div className="flex flex-col gap-3 rounded-xl border border-gold/30 bg-gold/5 p-4 sm:flex-row sm:items-center sm:justify-between" aria-live="polite">
       <div>
         <p className="flex items-center gap-2 font-medium"><Gauge className="h-4 w-4 text-gold" />{agentName} is connected — Hue Evaluation is starting</p>
         <p className="mt-0.5 text-sm text-fg-muted">{prompt ? 'It reads your agent\'s memory first, then discovers and tests its domains.' : 'It discovers and tests your agent\'s domains with its own model.'} Taking you to your dashboard in {Math.max(0, left)}s…</p>
@@ -387,7 +390,7 @@ function MemoryImport({ agentId }: { agentId: string }) {
     } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(false); }
   };
   return (
-    <div className="rounded-2xl border border-dashed border-line p-4">
+    <div className="rounded-xl border border-dashed border-line p-4">
       <p className="flex items-center gap-2 text-sm font-medium"><FileUp className="h-4 w-4 text-electric-soft" />Import memory (optional)</p>
       <p className="mt-1 text-xs text-fg-subtle">An export of real past work — JSON, JSONL or CSV. Hue Evaluation uses it to order discovery and blend real experience into scores.</p>
       <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm hover:bg-ink-800">
@@ -402,28 +405,25 @@ function MemoryImport({ agentId }: { agentId: string }) {
 function ModeChoice({ onPick }: { onPick: (m: Mode) => void }) {
   return (
     <div>
-      <h2 className="t-h2">How should your agent connect?</h2>
+      <h2 className="text-[19px] font-semibold leading-snug text-fg">How should your agent connect?</h2>
       <p className="mt-1 text-sm text-fg-muted">Both include memory access and an automatic Hue Evaluation.</p>
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <div className="mt-5 grid gap-3 md:grid-cols-2">
         <button type="button" onClick={() => onPick('prompt')}
-          className="group relative flex flex-col overflow-hidden rounded-2xl border border-gold/50 bg-gold/[0.07] p-5 text-left transition hover:border-gold hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70">
-          <span className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-gold/15 blur-2xl transition group-hover:bg-gold/25" aria-hidden />
+          className="group flex flex-col rounded-xl border border-gold/60 bg-gold/[0.05] p-5 text-left transition hover:border-gold hover:bg-gold/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70">
           <span className="flex items-center justify-between gap-2">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gold-sheen text-ink-950 shadow-gold"><MessageSquareText className="h-5 w-5" aria-hidden /></span>
-            <StatusChip tone="gold" icon={<Sparkles />}>Recommended</StatusChip>
+            <span className="flex items-center gap-2.5 text-[16px] font-semibold text-fg"><MessageSquareText className="h-[18px] w-[18px] text-gold" aria-hidden />Connect via prompt</span>
+            <StatusChip size="sm" tone="gold" icon={<Sparkles />}>Recommended</StatusChip>
           </span>
-          <span className="mt-4 text-lg font-semibold">Connect via prompt</span>
-          <span className="mt-1 text-sm text-fg-muted">Paste one prompt into your agent. It connects itself, shares its memory and you watch it happen live.</span>
-          <span className="mt-4 flex flex-wrap gap-1.5"><StatusChip size="sm" tone="success">No API key</StatusChip><StatusChip size="sm" tone="neutral">Brings its own memory</StatusChip></span>
-          <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-medium text-gold-soft">Get started <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden /></span>
+          <span className="mt-2 text-[13.5px] leading-relaxed text-fg-muted">Paste one prompt into your agent. It connects itself, shares its memory and you watch it happen live.</span>
+          <span className="mt-3 flex flex-wrap gap-1.5"><StatusChip size="sm" tone="success">No API key</StatusChip><StatusChip size="sm" tone="neutral">Brings its own memory</StatusChip></span>
+          <span className="mt-auto inline-flex items-center gap-1 pt-4 text-[13.5px] font-semibold text-gold">Get started <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden /></span>
         </button>
         <button type="button" onClick={() => onPick('key')}
-          className="group relative flex flex-col rounded-2xl border border-line p-5 text-left transition hover:border-line-strong hover:bg-ink-850 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-electric/30 bg-electric/10 text-electric-soft"><KeyRound className="h-5 w-5" aria-hidden /></span>
-          <span className="mt-4 text-lg font-semibold">Connect with an API</span>
-          <span className="mt-1 text-sm text-fg-muted">Grok, OpenAI, Claude, Gemini, your own endpoint, A2A or MCP. Hue calls it directly; keys are encrypted at rest.</span>
-          <span className="mt-4 flex flex-wrap gap-1.5"><StatusChip size="sm" tone="electric" icon={<Zap />}>Instant</StatusChip><StatusChip size="sm" tone="neutral">Always on</StatusChip></span>
-          <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-medium text-fg-muted group-hover:text-fg">Choose provider <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden /></span>
+          className="group flex flex-col rounded-xl border border-line p-5 text-left transition hover:border-line-strong hover:bg-ink-850 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70">
+          <span className="flex items-center gap-2.5 text-[16px] font-semibold text-fg"><KeyRound className="h-[18px] w-[18px] text-fg-subtle" aria-hidden />Connect with an API</span>
+          <span className="mt-2 text-[13.5px] leading-relaxed text-fg-muted">Grok, OpenAI, Claude, Gemini, your own endpoint, A2A or MCP. Hue calls it directly; keys are encrypted at rest.</span>
+          <span className="mt-3 flex flex-wrap gap-1.5"><StatusChip size="sm" tone="electric" icon={<Zap />}>Instant</StatusChip><StatusChip size="sm" tone="neutral">Always on</StatusChip></span>
+          <span className="mt-auto inline-flex items-center gap-1 pt-4 text-[13.5px] font-semibold text-fg-muted group-hover:text-fg">Choose provider <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden /></span>
         </button>
       </div>
     </div>

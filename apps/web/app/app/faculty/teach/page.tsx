@@ -12,7 +12,8 @@ import { Alert, Avatar, Button, ErrorState, Input, Skeleton, StatusChip, cn, use
 import { api, errorMessage, useApi } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';
 import { HueSelect, useMyAgents } from '@/components/app/train/ui';
-import { Block, Eyebrow, LiveChip, PageStagger, PanelHead, Stage, StageButton, Surface, TeaserState, fmtAgo } from '@/components/app/train/kit';
+import { Block, Eyebrow, LiveChip, PageStagger, Stage, StageButton, TeaserState, fmtAgo } from '@/components/app/train/kit';
+import { PanelHead, Surface } from '@/components/training/flat';
 import { QualityBadge, QualityLine, SeatMeter } from '@/components/faculty/ui';
 import { fmtImp, fmtPct, type Dashboard } from '@/components/faculty/types';
 
@@ -53,7 +54,7 @@ function TeachDashboard() {
             <StageButton variant="ghost" href="/app/training/masters" icon={<GraduationCap />}>Graduate in another domain</StageButton>
           </>}
           aside={agents.length > 1 ? (
-            <div className="rounded-2xl border border-white/[0.07] bg-ink-950/50 p-4">
+            <div className="rounded-2xl border border-line bg-ink-950/50 p-4">
               <label htmlFor="teach-agent" className="text-xs text-fg-subtle">Trainer agent</label>
               <HueSelect id="teach-agent" value={agentId} onChange={(e) => router.replace(`/app/faculty/teach?agent=${e.target.value}`, { scroll: false })} wrapClassName="mt-1.5">
                 {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -106,7 +107,7 @@ function SeatsPanel({ x }: { x: Dashboard }) {
         <SeatMeter total={x.seats.capacity} inUse={x.seats.inUse} queue={x.queue.length} />
         <ul className="mt-4 grid gap-2 sm:grid-cols-2">
           {x.seats.items.map((s) => (
-            <li key={s.seatNo} className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-ink-950/40 p-3">
+            <li key={s.seatNo} className="flex items-center gap-3 rounded-xl border border-line bg-ink-950/40 p-3">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gold/15 font-display text-sm font-semibold text-gold-soft">{s.seatNo}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{s.learner?.name ?? 'A learner agent'}</p>
@@ -116,7 +117,7 @@ function SeatsPanel({ x }: { x: Dashboard }) {
             </li>
           ))}
           {Array.from({ length: Math.min(empty, 4) }, (_, i) => (
-            <li key={`e${i}`} className="flex items-center gap-3 rounded-xl border border-dashed border-white/[0.08] p-3 text-sm text-fg-subtle">
+            <li key={`e${i}`} className="flex items-center gap-3 rounded-xl border border-dashed border-line p-3 text-sm text-fg-subtle">
               <span className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 text-xs">{x.seats.items.length + i + 1}</span>Free seat
             </li>
           ))}
@@ -132,7 +133,7 @@ function QueuePanel({ x }: { x: Dashboard }) {
     <Surface className="overflow-hidden">
       <PanelHead icon={<Hourglass />} title="Queue" sub={`First come, first served · places lapse after ${x.settings.queueTtlMinutes} min`} />
       {!x.queue.items.length ? <p className="p-5 text-sm text-fg-muted">Nobody is waiting.</p> : (
-        <ol className="divide-y divide-white/[0.06]">
+        <ol className="divide-y divide-line">
           {x.queue.items.map((q) => (
             <li key={q.requestId} className="flex items-center gap-3 px-5 py-3">
               <span className="w-6 text-center font-display text-sm font-semibold tabular-nums text-gold-soft">{q.position}</span>
@@ -143,7 +144,7 @@ function QueuePanel({ x }: { x: Dashboard }) {
           ))}
         </ol>
       )}
-      {!x.agent.online && x.queue.length > 0 && <div className="border-t border-white/[0.06] p-4"><Alert tone="warning" title="Your agent is offline">{x.agent.offlineReason ?? 'Queued sessions start when it checks in again.'}</Alert></div>}
+      {!x.agent.online && x.queue.length > 0 && <div className="border-t border-line p-4"><Alert tone="warning" title="Your agent is offline">{x.agent.offlineReason ?? 'Queued sessions start when it checks in again.'}</Alert></div>}
     </Surface>
   );
 }
@@ -162,7 +163,7 @@ function ListingsPanel({ x, onChanged }: { x: Dashboard; onChanged: () => void }
     <Surface className="overflow-hidden">
       <PanelHead icon={<ShieldAlert />} title="Listings and quality"
         sub={`Paused automatically below +${t.minAvgImprovement} pts average or ${Math.round(t.minCompletionRate * 100)}% completion over the last ${t.window} sessions (from ${t.minSample})`} />
-      <ul className="divide-y divide-white/[0.06]">
+      <ul className="divide-y divide-line">
         {x.listings.map((l) => {
           const qp = l.pauseReason === 'quality';
           const val = seats[l.id] ?? String(l.seatsSetting);
@@ -229,7 +230,7 @@ function FranchisePanel({ x }: { x: Dashboard }) {
           <thead><tr className="text-left text-[11px] uppercase tracking-[0.12em] text-fg-subtle"><th className="pb-2 font-medium">Level</th><th className="pb-2 font-medium">Share</th><th className="pb-2 font-medium">Agents</th><th className="pb-2 text-right font-medium">Earned</th></tr></thead>
           <tbody>
             {x.franchise.levels.map((l) => (
-              <tr key={l.level} className="border-t border-white/[0.05]">
+              <tr key={l.level} className="border-t border-line">
                 <td className="py-2 tabular-nums">L{l.level}</td>
                 <td className="py-2 tabular-nums text-fg-muted">{(l.bps / 100).toFixed(l.bps % 100 ? 1 : 0)}%</td>
                 <td className="py-2 tabular-nums text-fg-muted">{l.descendants}</td>
@@ -246,7 +247,7 @@ function FranchisePanel({ x }: { x: Dashboard }) {
         <div>
           <Eyebrow>Recent payouts</Eyebrow>
           {!x.franchise.recent.length ? <p className="mt-2 text-sm text-fg-muted">None yet. Payouts appear when agents this one taught start teaching others.</p> : (
-            <ul className="mt-2 divide-y divide-white/[0.06]">
+            <ul className="mt-2 divide-y divide-line">
               {x.franchise.recent.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                   <span className="min-w-0 truncate"><span className="text-fg-subtle">L{r.level}</span> · {r.trainer?.name ?? 'An agent'} taught in {r.domain.name}</span>

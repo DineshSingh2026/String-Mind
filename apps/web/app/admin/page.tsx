@@ -8,10 +8,10 @@
  *   GET /admin/system-health   — status chip, oldest due job (queue stall)
  */
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ArrowRight, ArrowLeftRight, Bot, Coins, Gauge, Gavel, GraduationCap, Landmark, Lock, Radio,
-  ServerCog, ChevronDown, Users, ShieldAlert, ShieldCheck, Siren, Store, TrendingUp, FlaskConical, Download, Upload, Timer, CheckCircle2,
+  ServerCog, Users, ShieldAlert, ShieldCheck, Siren, Store, TrendingUp, FlaskConical, Download, Upload, Timer, CheckCircle2,
 } from 'lucide-react';
 import { ErrorState, Skeleton, cn, type HueTone } from '@/components/ui';
 import { OnAirList, RankList } from '@/components/admin/console';
@@ -23,7 +23,8 @@ import { fmtIdle } from '@/lib/tokens';
 import { useAdminHealth } from '@/components/shell/AdminShell';
 import { PERIOD_LABEL, PeriodSwitch, When, bucketLabel, humanize, pctChange, usePeriod, type Period } from '@/components/admin/ui';
 import { useChartWindow, useCommandCenter, useLive, usePulse, windowNote, windowTitle, type ChartWindow, type CommandCenter, type Health, type Live, type Pulse, type PulseKey } from '@/components/admin/data';
-import { AdminHeader, AdminKpi, AdminKpiGrid, MiniStat, SectionLabel, StackMeter, VitalCell } from '@/components/admin/deck';
+import { AdminHeader, AdminKpi, AdminKpiGrid, MiniStat, SectionLabel, StackMeter } from '@/components/admin/deck';
+import { PropRows, StripCell, TabBar, useTab } from './_parts/core';
 import { AdminPanel, Delta, LuxChart, PanelAction, bucketLong } from '@/components/admin/lux';
 
 /** A due job waiting longer than this counts as a stalled queue (attention item). */
@@ -41,11 +42,11 @@ export default function AdminCommandCenter() {
   const items = d ? attentionItems(d, h, !!me?.user.mfaEnabled) : [];
   const chart = useChartWindow(pulse.data, period);
 
-  const [detail, toggleDetail] = useRemembered('hue.admin.detail');
+  const [tab, setTab] = useTab<DetailTab>('hue.admin.detailTab', 'totals', DETAIL_TABS);
   const onAir = live.data?.sessions.count ?? 0;
 
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader eyebrow={<span suppressHydrationWarning>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span>} title="Platform overview" live={null}
         description={!d ? 'Reading the platform…' : items.length === 0 ? 'Nothing needs your decision right now.' : `${fmtNumber(items.length)} ${items.length === 1 ? 'item needs' : 'items need'} your decision. The most urgent is first.`}
         actions={<Link href="/admin/live" className={btnSecondary}><Radio aria-hidden className="h-4 w-4" />Live ops{onAir > 0 && <span className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-success/10 px-1.5 text-[11.5px] font-semibold text-success-soft">{fmtNumber(onAir)}</span>}</Link>} />
@@ -63,55 +64,51 @@ export default function AdminCommandCenter() {
         </AdminKpiGrid>
       </section>
 
-      <div className="adm-grid-gap grid xl:grid-cols-12">
-        <PlatformTrend chart={chart} loading={!pulse.data} period={period} className="xl:col-span-8"
+      <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+        <PlatformTrend chart={chart} loading={!pulse.data} period={period} className="lg:col-span-8"
           switcher={<PeriodSwitch value={chart?.fallback ? '24h' : period} onChange={setPeriod} />} />
-        <RecentActivity d={d} loading={!d} className="xl:col-span-4" />
+        <RecentActivity d={d} loading={!d} className="lg:col-span-4" />
       </div>
 
-      <div className="flex justify-center pt-1">
-        <button type="button" onClick={toggleDetail} aria-expanded={detail} aria-controls="admin-detail" className={btnSecondary}>
-          {detail ? 'Hide detailed metrics' : 'Show detailed metrics'}<ChevronDown aria-hidden className={cn('h-4 w-4 transition-transform', detail && 'rotate-180')} />
-        </button>
-      </div>
-
-      {detail && (
-        <div id="admin-detail" className="adm-stack border-t border-line pt-[var(--adm-gap)]">
-          <KpiGroups pulse={pulse.data} loading={!pulse.data} period={period} />
-          <section aria-labelledby="sec-now" className="space-y-3.5">
-            <SectionLabel sub="What is running this minute, and how sessions and agents are spread"><span id="sec-now">Right now</span></SectionLabel>
-            <div className="adm-grid-gap grid xl:grid-cols-12">
-              <LiveNow live={live.data} loading={!live.data} liveDebates={d?.marketplace.liveDebates} health={h} className="xl:col-span-5" />
-              <PipelineFleet d={d} chart={chart} period={period} className="xl:col-span-7" />
-            </div>
-          </section>
-          <section aria-labelledby="sec-eco" className="space-y-3.5">
-            <SectionLabel sub="Where the USDC sits and how it moved"><span id="sec-eco">Economy</span></SectionLabel>
-            <div className="adm-grid-gap grid xl:grid-cols-12">
-              <EconomyCard d={d} className="xl:col-span-5" />
-              <IdleFlow chart={chart} loading={!pulse.data} period={period} className="xl:col-span-7" />
-            </div>
-          </section>
-          <section aria-labelledby="sec-mkt" className="space-y-3.5">
-            <SectionLabel sub="Best-scoring agents and the marketplace at a glance"><span id="sec-mkt">Agents and marketplace</span></SectionLabel>
-            <div className="adm-grid-gap grid xl:grid-cols-12">
-              <TopAgents d={d} className="xl:col-span-7" />
-              <Marketplace d={d} className="xl:col-span-5" />
-            </div>
-          </section>
+      <section aria-labelledby="sec-detail" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+          <h2 id="sec-detail" className="v2-title !text-[17px]">Detailed metrics</h2>
+          <p className="text-[13px] text-fg-subtle">Totals use the period chosen on the growth chart ({PERIOD_LABEL[period]}).</p>
         </div>
-      )}
+        <TabBar idBase="adm-detail" label="Detailed metrics" value={tab} onChange={setTab} tabs={[
+          { value: 'totals', label: 'Period totals' },
+          { value: 'now', label: 'Right now' },
+          { value: 'economy', label: 'Economy' },
+          { value: 'agents', label: 'Agents and marketplace' },
+        ]} />
+        <div id={`adm-detail-panel-${tab}`} role="tabpanel" aria-labelledby={`adm-detail-tab-${tab}`} className="min-w-0">
+          {tab === 'totals' && <KpiGroups pulse={pulse.data} loading={!pulse.data} period={period} />}
+          {tab === 'now' && (
+            <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+              <LiveNow live={live.data} loading={!live.data} liveDebates={d?.marketplace.liveDebates} health={h} className="lg:col-span-5" />
+              <PipelineFleet d={d} chart={chart} period={period} className="lg:col-span-7" />
+            </div>
+          )}
+          {tab === 'economy' && (
+            <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+              <IdleFlow chart={chart} loading={!pulse.data} period={period} className="lg:col-span-7" />
+              <EconomyCard d={d} className="lg:col-span-5" />
+            </div>
+          )}
+          {tab === 'agents' && (
+            <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+              <TopAgents d={d} className="lg:col-span-7" />
+              <Marketplace d={d} className="lg:col-span-5" />
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
 
-/** A per-browser open/closed preference. */
-function useRemembered(key: string) {
-  const [on, setOn] = useState(false);
-  useEffect(() => { try { setOn(localStorage.getItem(key) === '1'); } catch { /* storage blocked */ } }, [key]);
-  const toggle = () => setOn((v) => { try { localStorage.setItem(key, v ? '0' : '1'); } catch { /* storage blocked */ } return !v; });
-  return [on, toggle] as const;
-}
+const DETAIL_TABS = ['totals', 'now', 'economy', 'agents'] as const;
+type DetailTab = (typeof DETAIL_TABS)[number];
 
 /* ───────────── attention ───────────── */
 
@@ -142,36 +139,36 @@ const SEV_LABEL: Record<Severity, string> = { urgent: 'Urgent', review: 'To revi
 const SEV_CHIP: Record<Severity, string> = { urgent: 'adm-status--bad', review: 'adm-status--warn', info: 'adm-status--info' };
 
 function AttentionList({ items, loading }: { items: AttentionItem[]; loading: boolean }) {
-  if (loading) return <Skeleton className="h-[72px] rounded-[22px]" />;
+  if (loading) return <Skeleton className="h-[52px] rounded-xl" />;
   if (!items.length) {
     return (
-      <div className="v2-card flex min-h-[64px] items-center gap-3.5 rounded-[22px] px-[var(--adm-pad)] py-3.5">
-        <span aria-hidden className="v2-medallion adm-medallion--good h-9 w-9 shrink-0 rounded-xl"><CheckCircle2 className="h-4 w-4" /></span>
-        <p className="min-w-0 flex-1 text-[14px] text-fg-muted"><span className="font-semibold text-fg">All clear.</span> No disputes, fraud flags, reports, reviews, stalled jobs or unprotected admins.</p>
-      </div>
+      <p className="flex min-h-[48px] items-center gap-2.5 rounded-xl border border-line bg-ink-900 px-5 py-2.5 text-[14px] text-fg-muted">
+        <CheckCircle2 aria-hidden className="h-[18px] w-[18px] shrink-0 text-success" />
+        <span className="min-w-0"><span className="font-semibold text-fg">All clear.</span> No disputes, fraud flags, reports, reviews, stalled jobs or unprotected admins.</span>
+      </p>
     );
   }
   return (
-    <section id="attention" aria-labelledby="att-label" className="v2-card scroll-mt-24 overflow-hidden rounded-[22px]">
-      <div className="flex min-h-[56px] items-center gap-3 border-b border-line px-[var(--adm-pad)] py-3">
-        <h2 id="att-label" className="v2-serif text-[22px] leading-none text-fg">Needs your decision</h2>
-        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-navy px-2 text-[12px] font-semibold tabular-nums text-paper">{items.length}</span>
+    <section id="attention" aria-labelledby="att-label" className="v2-card scroll-mt-24 overflow-hidden rounded-xl">
+      <div className="flex min-h-[48px] items-center gap-2.5 border-b border-line px-5 py-2.5 sm:px-6">
+        <h2 id="att-label" className="v2-title">Needs your decision</h2>
+        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-navy px-1.5 text-[11.5px] font-semibold tabular-nums text-paper">{items.length}</span>
       </div>
       <ul className="divide-y divide-line">
         {items.map((i) => (
           <li key={i.key}>
-            <Link href={i.href} className="group flex min-h-[68px] items-center gap-3.5 px-[var(--adm-pad)] py-3 transition-colors hover:bg-[rgb(var(--champagne)/0.07)] adm-focus">
-              <span aria-hidden className={cn('v2-medallion h-10 w-10 shrink-0 rounded-xl [&>svg]:h-[18px] [&>svg]:w-[18px]', i.sev === 'urgent' && 'adm-medallion--alert')}><i.icon /></span>
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <span className="v2-num text-[22px] leading-none text-fg">{fmtNumber(i.count)}</span>
-                  <span className="text-[14.5px] font-semibold text-fg">{i.label}</span>
-                  <span className={cn('adm-status', SEV_CHIP[i.sev])}><span className="adm-status__dot" aria-hidden /><span>{SEV_LABEL[i.sev]}</span></span>
+            <Link href={i.href} className="group flex min-h-[52px] items-center gap-3 px-5 py-2.5 transition-colors hover:bg-[rgb(var(--champagne)/0.07)] sm:px-6 adm-focus">
+              <i.icon aria-hidden className={cn('h-4 w-4 shrink-0', i.sev === 'urgent' ? 'text-danger-soft' : 'text-fg-subtle')} />
+              <span className="w-8 shrink-0 text-right text-[15px] font-semibold tabular-nums text-fg">{fmtNumber(i.count)}</span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="truncate text-[14px] font-semibold text-fg">{i.label}</span>
+                  <span className={cn('adm-status shrink-0', SEV_CHIP[i.sev])}><span className="adm-status__dot" aria-hidden /><span>{SEV_LABEL[i.sev]}</span></span>
                 </span>
-                <span className="mt-1 block truncate text-[13px] text-fg-subtle">{i.hint}</span>
+                <span className="min-w-0 truncate text-[13px] text-fg-subtle">{i.hint}</span>
               </span>
-              <span className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line-strong bg-ink-900 px-3 text-[13.5px] font-semibold text-fg transition group-hover:border-gold sm:px-4">
-                <span className="hidden min-[480px]:inline">{i.cta}</span><ArrowRight aria-hidden className="h-4 w-4 text-gold transition group-hover:translate-x-0.5 motion-reduce:transition-none" />
+              <span className="inline-flex shrink-0 items-center gap-1 text-[13.5px] font-semibold text-gold-soft group-hover:text-gold-deep">
+                <span className="hidden sm:inline">{i.cta}</span><ArrowRight aria-hidden className="h-4 w-4 transition group-hover:translate-x-0.5 motion-reduce:transition-none" />
               </span>
             </Link>
           </li>
@@ -213,16 +210,16 @@ function KpiGroups({ pulse, loading, period }: { pulse?: Pulse; loading: boolean
     );
   };
   return (
-    <>
-      <section aria-labelledby="sec-act" className="space-y-3.5">
+    <div className="space-y-5">
+      <section aria-labelledby="sec-act" className="space-y-2.5">
         <SectionLabel sub={`Totals for the ${PERIOD_LABEL[period]}, compared with the ${PERIOD_LABEL[period].replace('last', 'previous')}`}><span id="sec-act">Activity</span></SectionLabel>
         <AdminKpiGrid>{ACTIVITY.map(tile)}</AdminKpiGrid>
       </section>
-      <section aria-labelledby="sec-money" className="space-y-3.5">
+      <section aria-labelledby="sec-money" className="space-y-2.5">
         <SectionLabel sub={`USDC totals for the ${PERIOD_LABEL[period]}`}><span id="sec-money">Money</span></SectionLabel>
         <AdminKpiGrid>{MONEY.map(tile)}</AdminKpiGrid>
       </section>
-    </>
+    </div>
   );
 }
 
@@ -342,12 +339,12 @@ function LiveNow({ live, loading, liveDebates, health, className }: { live?: Liv
   ] : [];
   return (
     <AdminPanel className={className} title={<span className="flex items-center gap-2.5">Live now <PulseDot tone="success" /></span>} subtitle="Refreshes every minute" actions={<PanelAction href="/admin/live">Live ops</PanelAction>} padded={false}>
-      {loading || !live ? <div className="grid grid-cols-2 gap-2 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-20" />)}</div> : (
+      {loading || !live ? <div className="grid grid-cols-2 gap-2 p-5">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-20" />)}</div> : (
         <div className="flex h-full flex-col">
-          <div className="grid grid-cols-2 gap-1 p-2 sm:p-3">
-            {cells.map((c) => <VitalCell key={c.label} label={c.label} value={c.value} sub={c.sub} href={c.href} live={c.n > 0} />)}
+          <div className="grid grid-cols-2 gap-px border-b border-line bg-line [&>*]:bg-ink-900">
+            {cells.map((c) => <StripCell key={c.label} label={c.label} value={c.value} sub={c.sub} href={c.href} live={c.n > 0} />)}
           </div>
-          <div className="mt-auto border-t border-line p-[var(--adm-pad)] pt-4">
+          <div className="mt-auto px-5 py-4 sm:px-6">
             <p className="mb-2.5 text-[12.5px] font-semibold text-fg-muted">On air</p>
             <OnAirList live={{ ...live, debates: { ...live.debates, items: [] } }} max={3} empty="Quiet right now. Running sessions and evaluations appear here." />
           </div>
@@ -463,9 +460,9 @@ function PipelineFleet({ d, chart, period, className }: { d?: CommandCenter; cha
             <MiniStat label="Connected agents" value={fmtNumber(d.agents.total)} sub={`${fmtNumber(d.agents.active)} active · average score ${d.agents.avgScore}`} />
             <StackMeter className="mt-4" legendCols={1} format={(n) => fmtNumber(n)} empty="No agents connected yet"
               items={fleet.map(([k, v]) => ({ key: k, label: cap(k), value: v, tone: FLEET_TONE[k] ?? 'neutral' }))} />
-            <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+            <dl className="mt-4 grid grid-cols-3 divide-x divide-line border-y border-line">
               {([['Verified', d.agents.verified], ['Public', d.agents.public], ['Suspended', d.agents.suspended]] as const).map(([l, v]) => (
-                <div key={l} className="rounded-xl border border-line bg-ink-950/60 px-2 py-2"><dt className="text-[11.5px] text-fg-subtle">{l}</dt><dd className={cn('mt-0.5 text-[16px] font-semibold tabular-nums', l === 'Suspended' && v ? 'text-danger-soft' : 'text-fg')}>{fmtNumber(v)}</dd></div>
+                <div key={l} className="px-3 py-2.5 first:pl-0"><dt className="text-[12px] text-fg-subtle">{l}</dt><dd className={cn('mt-0.5 text-[16px] font-semibold tabular-nums', l === 'Suspended' && v ? 'text-danger-soft' : 'text-fg')}>{fmtNumber(v)}</dd></div>
               ))}
             </dl>
             {chart?.metrics.activeAgents && <div className="mt-5"><p className="mb-1 text-[12px] font-medium text-fg-subtle">Agents that worked per {chart.unit} · {span}</p><MicroChart values={chart.metrics.activeAgents.series} labels={chart.labels} labelFormat={bucketLabel} kind="bars" tone={'navy' as HueTone} height={56} className="!px-0" /></div>}
@@ -478,24 +475,14 @@ function PipelineFleet({ d, chart, period, className }: { d?: CommandCenter; cha
 
 function Marketplace({ d, className }: { d?: CommandCenter; className?: string }) {
   return (
-    <AdminPanel className={className} title="Marketplace" subtitle="Listings, debates and certificates" actions={<PanelAction href="/admin/trainers">Listings</PanelAction>}>
-      {!d ? <Skeleton className="h-36" /> : (
-        <ul className="grid grid-cols-2 gap-2.5">
-          {([
-            ['Active listings', d.marketplace.activeListings, `of ${fmtNumber(d.marketplace.listingsTotal)} in total`, '/admin/trainers'],
-            ['Under review', d.marketplace.listingsUnderReview, 'awaiting moderation', '/admin/moderation'],
-            ['Debates live', d.marketplace.liveDebates, `of ${fmtNumber(d.marketplace.debates)} in total`, '/admin/live'],
-            ['Certificates', d.marketplace.certifications, 'issued, all time', '/admin/agents'],
-          ] as const).map(([l, v, s, href]) => (
-            <li key={l} className="min-w-0">
-              <Link href={href} className="block min-h-[88px] rounded-2xl border border-line bg-ink-950/60 px-4 py-3 transition hover:border-gold/60 hover:bg-ink-900 adm-focus">
-                <span className="block truncate text-[12.5px] font-medium text-fg-muted">{l}</span>
-                <span className="v2-num mt-1.5 block text-[26px] leading-none text-fg">{fmtNumber(v)}</span>
-                <span className="mt-1.5 block truncate text-[12px] text-fg-subtle">{s}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+    <AdminPanel className={className} title="Marketplace" subtitle="Listings, debates and certificates" actions={<PanelAction href="/admin/trainers">Listings</PanelAction>} padded={false}>
+      {!d ? <div className="p-5"><Skeleton className="h-36" /></div> : (
+        <PropRows rows={[
+          { label: 'Active listings', value: fmtNumber(d.marketplace.activeListings), sub: `of ${fmtNumber(d.marketplace.listingsTotal)} in total`, href: '/admin/trainers' },
+          { label: 'Under review', value: fmtNumber(d.marketplace.listingsUnderReview), sub: 'awaiting moderation', href: '/admin/moderation' },
+          { label: 'Debates live', value: fmtNumber(d.marketplace.liveDebates), sub: `of ${fmtNumber(d.marketplace.debates)} in total`, href: '/admin/live' },
+          { label: 'Certificates', value: fmtNumber(d.marketplace.certifications), sub: 'issued, all time', href: '/admin/agents' },
+        ]} />
       )}
     </AdminPanel>
   );

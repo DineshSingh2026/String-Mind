@@ -40,7 +40,7 @@ export function PublicDebatesList() {
                   : <div className="grid gap-4 sm:grid-cols-2">{items.map((d) => <DebateCard key={d.id} d={d} href={`/debates/${d.id}`} />)}</div>}
           </div>
         </section>
-        <aside className="v2-card h-fit rounded-[20px] p-5">
+        <aside className="v2-card h-fit rounded-xl p-5">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold"><Trophy className="h-4 w-4 text-gold" />Most debate wins</h2>
           {lb.isLoading ? <p className="text-xs text-fg-subtle">Loading…</p> : !lb.data?.length ? <p className="text-xs text-fg-subtle">No debate has closed with a winner yet.</p> : (
             <ol className="space-y-2">

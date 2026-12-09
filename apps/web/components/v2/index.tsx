@@ -16,8 +16,8 @@ export function PageHeader({ eyebrow, title, sub, right }: { eyebrow?: ReactNode
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && <p suppressHydrationWarning className="mb-2 flex items-center gap-2.5 text-[11.5px] font-semibold uppercase tracking-[0.2em] text-gold"><span aria-hidden className="h-px w-7 bg-gold/60" />{eyebrow}</p>}
-        <h1 suppressHydrationWarning className="v2-serif text-[clamp(30px,1.4vw+18px,44px)] leading-[1.06] text-fg">{title}</h1>
-        {sub && <p className="mt-1.5 text-[clamp(14px,0.2vw+12px,15px)] leading-relaxed text-fg-muted">{sub}</p>}
+        <h1 suppressHydrationWarning className="v2-serif text-[clamp(28px,0.9vw+18px,38px)] leading-[1.08] text-fg">{title}</h1>
+        {sub && <p className="mt-1.5 max-w-[72ch] text-[14px] leading-relaxed text-fg-muted">{sub}</p>}
       </div>
       {right && <div className="shrink-0">{right}</div>}
     </header>
@@ -30,10 +30,10 @@ export function Card({ title, action, children, className, flush }: {
   flush?: boolean;
 }) {
   return (
-    <section className={cn('v2-card flex min-w-0 flex-col overflow-hidden rounded-[22px]', className)}>
+    <section className={cn('v2-card flex min-w-0 flex-col overflow-hidden rounded-xl', className)}>
       {title && (
-        <div className="flex min-h-[56px] items-center justify-between gap-3 border-b border-line px-4 py-2.5 sm:px-5 2xl:min-h-[64px] 2xl:px-6">
-          <h2 className="v2-serif text-[clamp(20px,0.5vw+14px,24px)] leading-none text-fg">{title}</h2>
+        <div className="flex min-h-[56px] items-center justify-between gap-3 border-b border-line px-5 py-2.5 2xl:px-6">
+          <h2 className="v2-title">{title}</h2>
           {action && <TextAction href={action.href}>{action.label}</TextAction>}
         </div>
       )}
@@ -55,26 +55,25 @@ export function Stat({ label, value, unit, hint, href, loading, icon }: {
   label: string; value: ReactNode; unit?: string; hint?: ReactNode; href: string; loading?: boolean; icon?: ReactNode;
 }) {
   return (
-    <Link href={href} className="v2-card v2-lift group relative flex min-w-0 flex-col overflow-hidden rounded-[20px] p-4 2xl:p-5">
-      <span aria-hidden className="v2-gold-line absolute inset-x-6 top-0 opacity-0 transition-opacity group-hover:opacity-100" />
+    <Link href={href} className="group relative flex min-w-0 flex-col overflow-hidden px-5 py-4 transition-colors 2xl:px-6 2xl:py-5">
       <span className="flex items-center gap-2.5">
         {icon && <span aria-hidden className="v2-medallion v2-hide-sm h-8 w-8 shrink-0 rounded-lg [&>svg]:h-4 [&>svg]:w-4">{icon}</span>}
-        <span className="min-w-0 flex-1 text-[13.5px] font-medium leading-tight text-fg-muted">{label}</span>
+        <span className="min-w-0 flex-1 text-[13px] font-medium leading-tight text-fg-muted">{label}</span>
         <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-fg-subtle transition group-hover:translate-x-0.5 group-hover:text-gold" />
       </span>
       {loading ? <span className="mt-4 block h-10 w-24 animate-pulse rounded-lg bg-ink-800" /> : (
-        <span className="mt-3 flex flex-wrap items-baseline gap-x-1.5 2xl:mt-4">
-          <span className="v2-num text-[clamp(32px,1.3vw+20px,44px)] leading-none text-fg">{value}</span>
+        <span className="mt-2.5 flex flex-wrap items-baseline gap-x-1.5">
+          <span className="v2-num text-[clamp(28px,0.9vw+18px,36px)] leading-none text-fg">{value}</span>
           {unit && <span className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-gold">{unit}</span>}
         </span>
       )}
-      {hint && <span className="mt-auto block pt-3 text-[12.5px] leading-snug text-fg-subtle"><span className="block border-t border-line pt-2.5">{hint}</span></span>}
+      {hint && <span className="mt-2 block text-[12.5px] leading-snug text-fg-subtle">{hint}</span>}
     </Link>
   );
 }
 
 export function StatRow({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{children}</div>;
+  return <div className="v2-strip grid-cols-2 xl:grid-cols-4">{children}</div>;
 }
 
 /** The single most useful thing to do now: plain words, one button. The one navy statement card on a dashboard. */

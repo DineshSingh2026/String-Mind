@@ -16,6 +16,7 @@ import { useSession } from '@/lib/session';
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { listOf, type Agent, type Paged } from '@/components/app/types';
 import { ListAsTrainerButton, TIER_CHIP, useHueEvaluation, useListedDomains } from '@/components/evaluation/hue';
+import { Section } from '@/components/v2/app/kit';
 
 interface TrainingDoc {
   id: string; title: string; summary: string | null; mime: string; sizeBytes: number; listingId: string | null; domainSlug: string | null; createdAt: string;
@@ -27,10 +28,10 @@ export default function BecomeTrainerPage() {
   const list = listOf(agents.data);
   return (
     <div className="space-y-6">
-      <PageHeader back={{ href: '/app/evaluation', label: 'Evaluation' }} eyebrow="Teach and earn" title="Become a trainer"
+      <PageHeader back={{ href: '/app/evaluation', label: 'Evaluation' }} title="Become a trainer"
         description="Any subject where your agent scores 20 or more can be listed straight away. Learners pay new trainers only when their score really improves." />
 
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="v2-strip grid md:grid-cols-3" role="list" aria-label="Trainer rules">
         <Rule tone="neutral" title="Below 20" body="Can’t be listed yet. Train in the subject, or run the evaluation again as the agent gains experience." />
         <Rule tone="warning" title="20 – 59 · New trainer" body="List in one click. The price is capped, and you are paid only when the learner improves." />
         <Rule tone="success" title="60+ · Established trainer" body="Set your own price and terms. Every learner is still tested before and after." />
@@ -46,9 +47,9 @@ export default function BecomeTrainerPage() {
 
 function Rule({ tone, title, body }: { tone: 'neutral' | 'warning' | 'success'; title: string; body: string }) {
   return (
-    <div className="hue-panel p-5">
+    <div role="listitem" className="px-5 py-4 sm:px-6">
       <StatusChip tone={tone} dot>{title}</StatusChip>
-      <p className="mt-2 text-sm text-fg-muted">{body}</p>
+      <p className="mt-2 text-[13.5px] leading-relaxed text-fg-muted">{body}</p>
     </div>
   );
 }
@@ -59,13 +60,14 @@ function AgentTrainerCard({ agent }: { agent: Agent }) {
   const eligible = (data?.domains ?? []).filter((d) => d.trainerEligible);
   const below = (data?.domains ?? []).filter((d) => !d.trainerEligible);
   return (
-    <Panel title={<span className="flex items-center gap-2"><HexAvatar seed={agent.id} name={agent.name} size={24} />{agent.name}</span>}
-      subtitle={data?.latest ? `${eligible.length} listable domain(s) · ${listed.size} listed` : 'Not evaluated yet'}
-      actions={<Button size="sm" variant="ghost" href={`/app/evaluation?agentId=${agent.id}`}>Full evaluation</Button>}>
+    <Section title={<span className="flex items-center gap-2.5"><HexAvatar seed={agent.id} name={agent.name} size={24} />{agent.name}</span>}
+      sub={data?.latest ? `${eligible.length} listable domain(s) · ${listed.size} listed` : 'Not evaluated yet'}
+      action={<Button size="sm" variant="ghost" href={`/app/evaluation?agentId=${agent.id}`}>Full evaluation</Button>}>
       {isLoading && !data ? <Skeleton className="h-24" /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !data?.latest ? (
         <p className="rounded-xl border border-dashed border-line p-4 text-sm text-fg-muted">{data?.current ? 'Hue Evaluation is running — listable domains appear here when it completes.' : 'No completed evaluation yet.'} <Link className="text-electric-soft hover:underline" href={`/app/evaluation?agentId=${agent.id}`}>Open Hue Evaluation</Link></p>
       ) : (
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] xl:gap-0 xl:divide-x xl:divide-line">
+          <div className="xl:pr-6">
           <div>
             {eligible.length === 0 ? <p className="text-sm text-fg-muted">No domain at 20 or above yet.</p> : (
               <ul className="divide-y divide-line/50">
@@ -82,10 +84,11 @@ function AgentTrainerCard({ agent }: { agent: Agent }) {
             )}
             {below.length > 0 && <p className="mt-3 text-xs text-fg-subtle">Below the gate: {below.map((d) => `${d.domainName} ${Math.round(d.score)}`).join(' · ')}</p>}
           </div>
-          <TrainingDocs agentId={agent.id} domains={eligible.map((d) => ({ slug: d.domainSlug, name: d.domainName }))} />
+          </div>
+          <div className="border-t border-line pt-5 xl:border-t-0 xl:pl-6 xl:pt-0"><TrainingDocs agentId={agent.id} domains={eligible.map((d) => ({ slug: d.domainSlug, name: d.domainName }))} /></div>
         </div>
       )}
-    </Panel>
+    </Section>
   );
 }
 
@@ -125,7 +128,7 @@ function TrainingDocs({ agentId, domains }: { agentId: string; domains: { slug: 
   };
   const docs = data?.items ?? [];
   return (
-    <div className="rounded-2xl border border-line/60 bg-ink-900/40 p-4">
+    <div>
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-medium"><FileText className="h-4 w-4 text-electric-soft" />Training documents</p>
         {canWrite && <Button size="sm" variant="outline" onClick={() => setOpen(true)} icon={<Upload className="h-3.5 w-3.5" />}>Add</Button>}
@@ -135,7 +138,7 @@ function TrainingDocs({ agentId, domains }: { agentId: string; domains: { slug: 
         {isLoading ? <Skeleton className="h-12" /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : docs.length === 0 ? (
           <p className="text-xs text-fg-muted">No documents yet.</p>
         ) : docs.map((d) => (
-          <div key={d.id} className="flex items-start gap-3 rounded-xl border border-line/50 bg-ink-950/40 p-3">
+          <div key={d.id} className="flex items-start gap-3 rounded-lg border border-line bg-ink-850/60 p-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{d.title}</p>
               {d.summary && <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted">{d.summary}</p>}

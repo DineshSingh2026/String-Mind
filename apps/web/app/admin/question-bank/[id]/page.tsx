@@ -5,7 +5,7 @@
  */
 import { useParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { AlertTriangle, BookOpenCheck, ClipboardCheck, Eye, EyeOff, FileText, ListChecks, ScrollText, ShieldCheck, Target } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { DOMAINS } from '@aix/shared';
 import {
   Alert, Button, ErrorState, Input, ScoreBar, Skeleton, StatusChip, Textarea, cn, useToast,
@@ -45,7 +45,7 @@ export default function QuestionDetailPage() {
   };
 
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader
         back={{ href: '/admin/question-bank', label: 'Question bank' }}
         eyebrow={<code className="font-mono normal-case tracking-normal">{q.source} · {q.externalId}</code>}
@@ -67,17 +67,17 @@ export default function QuestionDetailPage() {
         </Alert>
       )}
 
-      <div className="adm-grid-gap grid xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="grid gap-4 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0 space-y-4">
-          {q.caseMaterial && <Panel title="Case material" subtitle="Shown to the agent" icon={<FileText />} iconTone="cyan"><Pre>{q.caseMaterial}</Pre></Panel>}
-          <Panel title="Task" subtitle="Shown to the agent" icon={<Target />} iconTone="cyan"><Pre>{q.task}</Pre></Panel>
+          {q.caseMaterial && <Panel title="Case material" subtitle="Shown to the agent"><Pre>{q.caseMaterial}</Pre></Panel>}
+          <Panel title="Task" subtitle="Shown to the agent"><Pre>{q.task}</Pre></Panel>
 
-          <Panel title="Rubric" subtitle="Private: never sent to the agent. must_find items are highlighted." icon={<ListChecks />} iconTone="gold"
+          <Panel title="Rubric" subtitle="Private: never sent to the agent. must_find items are highlighted."
             actions={rubric.length ? <StatusChip tone="gold" size="sm">{fmtNumber(rubricTotal, 2)} pts</StatusChip> : undefined}>
             {rubric.length ? (
               <ol className="space-y-2">
                 {rubric.map((r, i) => (
-                  <li key={r.id ?? i} className={cn('rounded-hue-md border p-3', r.type === 'must_find' ? 'border-gold/40 bg-gold/5' : r.type === 'safety' ? 'border-danger/30 bg-danger/5' : 'border-line/60 bg-ink-950/30')}>
+                  <li key={r.id ?? i} className={cn('rounded-lg border p-3', r.type === 'must_find' ? 'border-gold/40 bg-gold/5' : r.type === 'safety' ? 'border-danger/30 bg-danger/5' : 'border-line/60 bg-ink-950/30')}>
                     <div className="flex flex-wrap items-center gap-2">
                       <code className="font-mono text-[11px] text-fg-subtle">{r.id}</code>
                       <StatusChip tone={r.type === 'must_find' ? 'gold' : r.type === 'safety' ? 'danger' : 'neutral'} size="sm">{label(r.type ?? 'quality')}</StatusChip>
@@ -93,16 +93,16 @@ export default function QuestionDetailPage() {
           </Panel>
 
           {traps.length > 0 && (
-            <Panel title="Hidden traps" subtitle="What an expert should notice" icon={<AlertTriangle />} iconTone="coral">
+            <Panel title="Hidden traps" subtitle="What an expert should notice">
               <ul className="space-y-2 text-sm">{traps.map((t, i) => <li key={t.id ?? i} className="flex gap-2"><code className="shrink-0 font-mono text-[11px] text-fg-subtle">{t.id}</code><span>{t.description}</span></li>)}</ul>
             </Panel>
           )}
 
-          <Panel title="Reference solution" subtitle="Private" icon={<BookOpenCheck />} iconTone="violet">
+          <Panel title="Reference solution" subtitle="Private">
             {q.referenceSolution ? <Pre>{q.referenceSolution}</Pre> : <p className="text-sm text-fg-muted">None (template item: graded against the rubric only).</p>}
           </Panel>
 
-          {q.redFlags?.length > 0 && <Panel title="Red flags" iconTone="danger"><ul className="list-disc space-y-1 pl-5 text-sm">{q.redFlags.map((r: string, i: number) => <li key={i}>{r}</li>)}</ul></Panel>}
+          {q.redFlags?.length > 0 && <Panel title="Red flags"><ul className="list-disc space-y-1 pl-5 text-sm">{q.redFlags.map((r: string, i: number) => <li key={i}>{r}</li>)}</ul></Panel>}
           {q.deterministicChecks?.length > 0 && <Panel title="Deterministic checks"><JsonBlock value={q.deterministicChecks} /></Panel>}
           {q.variations?.length > 0 && (
             <Panel title={`Variations (${q.variations.length})`}>
@@ -110,14 +110,14 @@ export default function QuestionDetailPage() {
             </Panel>
           )}
 
-          <Panel title={`Calibration answers (${data.calibrations.length})`} subtitle="Synthetic answers are AI-written and unverified until an admin verifies them." icon={<ClipboardCheck />} iconTone="mint">
+          <Panel title={`Calibration answers (${data.calibrations.length})`} subtitle="Synthetic answers are AI-written and unverified until an admin verifies them.">
             {data.calibrations.length ? <div className="space-y-3">{data.calibrations.map((c) => <Calibration key={c.id} c={c} rubric={rubric} onDone={() => mutate()} />)}</div>
               : <p className="text-sm text-fg-muted">No calibration answers for this question.</p>}
           </Panel>
         </div>
 
         <aside className="min-w-0 space-y-4 xl:sticky xl:top-[calc(var(--shell-topbar)+1rem)] xl:self-start">
-          <Panel title="Review" subtitle="Approve records you as reviewer. Re-imports never override a reviewed item's status." icon={<ShieldCheck />} iconTone="success" variant="raised" accent>
+          <Panel title="Review" subtitle="Approve records you as reviewer. Re-imports never override a reviewed item's status." variant="raised" accent>
             <div className="space-y-3">
               <Textarea rows={3} placeholder="Review note (optional)" aria-label="Review note" value={reviewNote} onChange={(e) => setNote(e.target.value)} />
               <div className="grid grid-cols-2 gap-2">
@@ -136,7 +136,7 @@ export default function QuestionDetailPage() {
             </div>
           </Panel>
 
-          <Panel title="Details" icon={<ScrollText />}>
+          <Panel title="Details">
             <DetailList cols={1} items={[
               ['Question ID', <IdCode key="id" id={q.id} chars={13} />],
               ['Source domain', q.domainName ?? '—'],

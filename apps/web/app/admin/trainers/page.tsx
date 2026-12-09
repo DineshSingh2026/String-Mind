@@ -6,7 +6,7 @@
  */
 import Link from 'next/link';
 import { useState } from 'react';
-import { Award, Eye, EyeOff, FileText, GraduationCap, ShieldQuestion, Store, TrendingUp } from 'lucide-react';
+import { Eye, EyeOff, FileText } from 'lucide-react';
 import {
   Alert, Button, Drawer, ScoreBar,
 } from '@/components/ui';
@@ -15,7 +15,7 @@ import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { api } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
-import { AdminTable, DetailList, FilterSelect, Idle, IdCode, Metric, MobileRow, Primary, ScoreCell, SearchInput, Section, Status, Toolbar, When, usePaged, useRevalidate, type Row } from '@/components/admin/ui';
+import { AdminTable, DetailList, FilterSelect, Idle, IdCode, MobileRow, Primary, ScoreCell, SearchInput, Section, Status, Toolbar, When, usePaged, useRevalidate, type Row } from '@/components/admin/ui';
 import { TRAINER_MARKERS } from '@/components/admin/data';
 
 // Listing needs 20+ since the gate shipped; a live listing under 20 predates it, so it is legacy, not a failure.
@@ -42,16 +42,16 @@ export default function TrainersPage() {
   const params = new URLSearchParams({ ...(tier ? { tier } : {}), ...(mod ? { moderation: mod } : {}), ...(q ? { q } : {}) });
 
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader eyebrow="Training" title="Trainers & listings"
-        description="Any domain scoring 20 or more in Hue Evaluation can be listed in one click. Below 60 a trainer is provisional: the price is capped and they are paid only when the learner measurably improves. Select a listing to review or hide it." />
+        description="Domains scoring 20+ in Hue Evaluation can be listed; below 60 a trainer is provisional (capped price, paid only when the learner measurably improves). Select a listing to review or hide it." />
       {stats.raw && stats.raw.hueAvailable === false && <Alert tone="warning" title="Hue Evaluation tables not present">Scores and tiers appear once the Hue Evaluation migration has run.</Alert>}
       <AdminKpiGrid>
-        <AdminKpi label="Live listings" value={st?.active ?? null} icon={<Store />} loading={!st} exact
+        <AdminKpi label="Live listings" value={st?.active ?? null} loading={!st} exact
           hint={stats.data ? `${fmtNumber(stats.total)} in total${t ? ` · ${fmtNumber((t.below_gate ?? 0) + (t.unmeasured ?? 0))} below the gate or unscored` : ''}` : undefined} />
-        <AdminKpi label="Established trainers" value={t ? t.established ?? 0 : null} icon={<Award />} loading={!t} exact hint="Hue score of 60 or more" />
-        <AdminKpi label="Provisional trainers" value={t ? t.provisional ?? 0 : null} icon={<GraduationCap />} loading={!t} exact hint="Score 20–59 · paid on improvement" />
-        <AdminKpi label="Under review" value={st?.underReview ?? null} icon={<Eye />} tone={st?.underReview ? 'danger' : 'neutral'} loading={!st} exact hint={st ? `${fmtNumber(st.hidden)} hidden` : undefined} />
+        <AdminKpi label="Established trainers" value={t ? t.established ?? 0 : null} loading={!t} exact hint="Hue score of 60 or more" />
+        <AdminKpi label="Provisional trainers" value={t ? t.provisional ?? 0 : null} loading={!t} exact hint="Score 20–59 · paid on improvement" />
+        <AdminKpi label="Under review" value={st?.underReview ?? null} tone={st?.underReview ? 'danger' : 'neutral'} loading={!st} exact hint={st ? `${fmtNumber(st.hidden)} hidden` : undefined} />
       </AdminKpiGrid>
 
       <AdminTable title="Listings" path={`/admin/trainers?${params}`} onRowClick={setOpen}
@@ -87,11 +87,11 @@ export default function TrainersPage() {
           <div className="space-y-6">
             <ScoreBar score={open.score} label={`Hue Evaluation · ${open.domainName}`} markers={TRAINER_MARKERS}
               level={TIER_LABEL[open.tier]} hint={open.tier === 'unmeasured' ? 'No Hue Evaluation result in this domain yet: the gate used the best legacy measured score.' : open.tier === 'provisional' ? 'Provisional: capped price, paid only when the learner improves.' : undefined} />
-            <div className="grid grid-cols-3 gap-3">
-              <Metric label="Completed" value={fmtNumber(open.completed)} />
-              <Metric label="Average gain" value={<><TrendingUp className="mr-1 inline h-4 w-4 text-success" aria-hidden />{open.avgImprovement ?? '—'}</>} hint="points" />
-              <Metric label="Earned" value={<Idle value={open.earned} />} />
-            </div>
+            <dl className="v2-strip grid grid-cols-3">
+              {([['Completed', fmtNumber(open.completed), 'sessions'], ['Average gain', open.avgImprovement ?? '—', 'points'], ['Earned', <Idle key="e" value={open.earned} />, null]] as const).map(([l, v, h]) => (
+                <div key={l} className="min-w-0 px-4 py-3"><dt className="truncate text-[12.5px] font-medium text-fg-muted">{l}</dt><dd className="mt-1 truncate text-[20px] font-semibold tabular-nums text-fg">{v}</dd>{h && <dd className="text-[11.5px] text-fg-subtle">{h}</dd>}</div>
+              ))}
+            </dl>
             <DetailList items={[
               ['Price', <Idle key="p" value={open.pricingModel === 'free' ? 0 : open.priceCredits} />], ['Settlement', open.settlementMode === 'on_improvement' ? `Only if the learner improves ≥ ${open.minImprovement ?? 0} pts` : 'On completion'],
               ['Status', <Status key="s" value={open.status} live={false} />], ['Moderation', <Status key="m" value={open.moderation} />],

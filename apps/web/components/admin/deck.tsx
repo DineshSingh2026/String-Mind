@@ -10,7 +10,7 @@
  * All values come from props (API data). Nothing here invents numbers; null renders "—".
  */
 import Link from 'next/link';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { Children, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cn, type HueTone } from '@/components/ui';
@@ -47,7 +47,7 @@ export function AdminKpi({ label, value, unit, icon, tone = 'neutral', delta, de
       <span aria-hidden className="v2-gold-line absolute inset-x-6 top-0 opacity-0 transition-opacity group-hover:opacity-100" />
       <span className="flex min-w-0 items-center gap-2.5">
         {icon && <span aria-hidden className={cn('v2-medallion v2-hide-sm h-8 w-8 shrink-0 rounded-lg [&>svg]:h-4 [&>svg]:w-4', alert && 'adm-medallion--alert', good && 'adm-medallion--good')}>{icon}</span>}
-        <span className="min-w-0 flex-1 text-[13.5px] font-medium leading-tight text-fg-muted">{label}</span>
+        <span className="min-w-0 flex-1 text-[13px] font-medium leading-tight text-fg-muted">{label}</span>
         {live && <PulseDot tone={alert ? 'danger' : 'success'} />}
         {href && <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-fg-subtle transition group-hover:translate-x-0.5 group-hover:text-gold" />}
       </span>
@@ -55,7 +55,7 @@ export function AdminKpi({ label, value, unit, icon, tone = 'neutral', delta, de
         <span className="mt-3.5 block space-y-2"><span className="block h-9 w-24 animate-pulse rounded-lg bg-ink-800" /><span className="block h-3 w-32 animate-pulse rounded bg-ink-800" /></span>
       ) : (
         <>
-          <span className="mt-3 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1">
+          <span className="mt-2.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1">
             <span className={cn('v2-num adm-stat-num truncate', shown == null ? 'text-fg-subtle' : 'text-fg')}>
               {shown == null ? '—' : <NumberTween value={shown} format={typeof shown === 'number' ? (n) => fmtInt(n, Number.isInteger(shown) ? 0 : 1) : undefined} />}
               {unit === '%' && shown != null && <span className="ml-0.5 text-[0.62em]">%</span>}
@@ -65,9 +65,7 @@ export function AdminKpi({ label, value, unit, icon, tone = 'neutral', delta, de
               : deltaLabel ? <span className="adm-delta adm-delta--flat ml-1 self-center">{deltaLabel}</span> : null)}
           </span>
           {(error || hint) && (
-            <span className="mt-auto block pt-3 text-[12.5px] leading-snug text-fg-subtle">
-              <span className={cn('block border-t border-line pt-2.5', error && 'text-danger-soft')}>{error ? 'Could not load this number' : hint}</span>
-            </span>
+            <span className={cn('mt-2 block text-[12.5px] leading-snug text-fg-subtle', error && 'text-danger-soft')}>{error ? 'Could not load this number' : hint}</span>
           )}
         </>
       )}
@@ -78,14 +76,19 @@ export function AdminKpi({ label, value, unit, icon, tone = 'neutral', delta, de
       )}
     </>
   );
-  const cls = cn('v2-card adm-stat group relative flex min-w-0 flex-col overflow-hidden rounded-[20px]', size === 'sm' && 'adm-stat--sm', href && 'v2-lift', className);
+  const cls = cn('v2-card adm-stat group relative flex min-w-0 flex-col overflow-hidden rounded-xl', size === 'sm' && 'adm-stat--sm', href && 'v2-lift', className);
   return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
-/** Headline grid: 2 columns on phones, 4 at most from large screens (v2 rule: at most four headline numbers). */
-export function AdminKpiGrid({ children, cols = 4, className }: { children: ReactNode; cols?: 2 | 3 | 4 | 5 | 6; className?: string }) {
-  const wide = { 2: 'sm:grid-cols-2', 3: 'md:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-4', 6: 'lg:grid-cols-4' }[cols];
-  return <div className={cn('adm-kpi-grid adm-grid-gap grid grid-cols-2', wide, className)}>{children}</div>;
+/**
+ * Headline numbers as ONE metric strip (one surface split by hairlines, no boxed tiles): 2 columns on phones,
+ * one row from large screens. The column count follows the number of tiles actually rendered.
+ */
+export function AdminKpiGrid({ children, cols, className }: { children: ReactNode; cols?: 2 | 3 | 4 | 5 | 6; className?: string }) {
+  void cols; // kept for call-site compatibility; the strip sizes itself from what it renders
+  const n = Children.toArray(children).filter(Boolean).length || 4;
+  const wide = { 1: 'grid-cols-1', 2: 'sm:grid-cols-2', 3: 'md:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-3 2xl:grid-cols-6' }[Math.min(6, n) as 1 | 2 | 3 | 4 | 5 | 6];
+  return <div className={cn('adm-kpi-grid v2-strip', n > 1 && 'grid-cols-2', wide, className)}>{children}</div>;
 }
 
 /* ───────── header ───────── */
@@ -107,9 +110,10 @@ export function AdminHeader({ eyebrow, title, description, meta, actions, back, 
       {back && <Link href={back.href} className="-ml-1 mb-2 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-1 text-[13px] font-medium text-fg-muted transition hover:text-fg"><ArrowLeft aria-hidden className="h-4 w-4" />{back.label}</Link>}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">
         <div className="min-w-0">
-          {(eyebrow || live || auto) && (
+          {/* the topbar breadcrumb already names the section, so the eyebrow is only kept for screen readers */}
+          {eyebrow && <p className="sr-only">{eyebrow}</p>}
+          {(live || auto) && (
             <div className="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-              {eyebrow && <p className="adm-eyebrow">{eyebrow}</p>}
               {live && <span className={cn('adm-livepill', live.quiet && 'adm-livepill--quiet')}><PulseDot tone="success" quiet={live.quiet} />{live.label}</span>}
               {auto && <Link href="/admin/live" className="adm-livepill adm-focus"><PulseDot tone="success" />{auto}</Link>}
             </div>
@@ -136,7 +140,7 @@ export function SectionLabel({ children, right, className, sub }: { children: Re
   return (
     <div className={cn('flex min-w-0 flex-wrap items-end gap-x-4 gap-y-2', className)}>
       <div className="min-w-0">
-        <h2 className="v2-serif text-[clamp(22px,0.5vw+18px,27px)] leading-tight text-fg">{children}</h2>
+        <h2 className="v2-title !text-[17px]">{children}</h2>
         {sub && <p className="mt-0.5 text-[13px] text-fg-subtle">{sub}</p>}
       </div>
       <span className="mb-2 hidden h-px min-w-8 flex-1 bg-gradient-to-r from-line-strong to-transparent sm:block" aria-hidden />

@@ -32,8 +32,8 @@ export default function CommissionsPage() {
   const domainName = (id: string) => (Array.isArray(domains.data) ? domains.data.find((d) => d.id === id)?.name : undefined);
 
   return (
-    <div className="adm-stack">
-      <AdminHeader eyebrow="Money" title="Commissions" description="The platform's cut of each settled training. The most specific active rule wins: organisation, then domain, then global. A session keeps the rate it was accepted at."
+    <div className="space-y-6">
+      <AdminHeader eyebrow="Money" title="Commissions" description="The platform's cut of each settled training. A session keeps the rate it was accepted at."
         actions={<><PeriodSwitch value={period} onChange={setPeriod} /><Button variant="primary" icon={<Plus />} onClick={() => setCreate(true)}>Add rule</Button></>} />
 
       <AdminKpiGrid>
@@ -44,8 +44,8 @@ export default function CommissionsPage() {
           delta={pctChange(rev?.value, rev?.previous)} deltaLabel={deltaLabel(rev?.value, rev?.previous)} spark={rev?.series.map((v) => v ?? 0)} sparkKind="bars" />
       </AdminKpiGrid>
 
-      <div className="adm-grid-gap grid items-start xl:grid-cols-5">
-        <Panel className="xl:col-span-3" title="Active rules" subtitle="The most specific rule wins" padded={false}>
+      <div className="grid items-start gap-4 lg:grid-cols-12 lg:gap-5">
+        <Panel className="lg:col-span-7" title="Active rules" subtitle="The most specific active rule wins: organisation, then domain, then global" padded={false}>
           <div className="adm-dt">
             <DataTable<Row> rows={list} rowKey={(r) => r.id} loading={rules.isLoading} cardsBelow="md"
               empty={<p className="py-8 text-center text-sm text-fg-subtle">No rules: the default {fmtPct(DEFAULT_COMMISSION_BPS / 100, 0)} applies.</p>}
@@ -58,7 +58,7 @@ export default function CommissionsPage() {
               ]} />
           </div>
         </Panel>
-        <ChartCard className="xl:col-span-2" title="Commission earned" subtitle={`Settled training commission over the ${PERIOD_LABEL[period]}`} icon={<Landmark />} iconTone="success">
+        <ChartCard className="lg:col-span-5" title="Commission earned" subtitle={`Settled training commission over the ${PERIOD_LABEL[period]}`}>
           {!pulse || !rev ? <Skeleton className="h-[200px]" /> : <TrendChart height={200} labels={pulse.labels} labelFormat={bucketLabel} valueFormat={(n) => fmtCompact(n)} series={[{ key: 'rev', label: 'Commission', tone: 'gold', values: rev.series }]} empty="No commission settled in this period" />}
         </ChartCard>
       </div>

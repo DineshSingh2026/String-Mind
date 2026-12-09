@@ -6,7 +6,7 @@
  * POST /admin/master-courses/:id/revoke.
  */
 import { useState } from 'react';
-import { Cpu, Crown, Layers, Pause, Play, Plus, Power } from 'lucide-react';
+import { Layers, Pause, Play, Plus, Power } from 'lucide-react';
 import { Alert, Button, Drawer, Field, Input, Modal, Textarea } from '@/components/ui';
 import { fmtNumber } from '@/components/admin/format';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
@@ -19,6 +19,7 @@ import { TrainingFees } from '@/components/master-courses/TrainingFees';
 import { CoursePrices } from '@/components/master-courses/CoursePrices';
 import { PLATFORM_MASTERS, feeLabel } from '@/components/master-courses/fees';
 import { BodyPortal } from '@/components/master-courses/BodyPortal';
+import { Notice, TabBar, useHashTab } from '@/components/admin/ops/parts';
 
 const SCORING_LABEL: Record<string, string> = { server: 'API sandbox', worker: 'Isolated scorer' };
 const SCORER_MODE: Record<string, string> = { remote: 'Remote scorer service', local: 'Local scoring (development)', 'server-only': 'No scorer service: browser and QA masters cannot be scored' };
@@ -31,6 +32,20 @@ function OwnerView({ m }: { m: Row }) {
   if (!m.ownerStatus) return <span className="text-xs text-fg-subtle">—</span>;
   return <span title={m.ownerReason}><Status value={OWNER_LABEL[m.ownerStatus] ?? m.ownerStatus} tone={m.ownerStatus === 'open' ? 'success' : m.ownerStatus === 'closed' ? 'warning' : 'neutral'} /></span>;
 }
+/** The USDC / USDT course price in the masters table ("Not set" means the course cannot be bought). */
+function PriceCell({ m }: { m: Row }) {
+  const p = m.coursePrice as { label?: string; free?: boolean } | null | undefined;
+  if (!p) return <span className="text-xs font-medium text-warning">Not set</span>;
+  if (p.free) return <span className="text-xs font-semibold text-fg">Free</span>;
+  return <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-fg">{p.label}</span>;
+}
+const TABS = ['masters', 'prices', 'fees', 'courses'] as const;
+const TAB_HELP: Record<(typeof TABS)[number], string> = {
+  masters: 'Every master, its price, availability and state',
+  prices: 'USDC / USDT price owners pay per course',
+  fees: 'Wallet-balance fee per enrolment, in USDC',
+  courses: 'Enrolments, scores, refunds and certificates',
+};
 const TONE = { live: 'success', paused: 'warning', draft: 'neutral' } as const;
 type Action = 'publish' | 'unpublish' | 'pause' | 'resume';
 const ACTION_COPY: Record<Action, { title: string; confirm: string; tone: 'primary' | 'danger' }> = {
@@ -43,6 +58,7 @@ const ACTION_COPY: Record<Action, { title: string; confirm: string; tone: 'prima
 export default function MastersPage() {
   const list = useApi<{ items: Row[]; total: number; scorer?: { mode?: string; chromium?: boolean } }>('/admin/masters');
   const revalidate = useRevalidate();
+  const [tab, setTab] = useHashTab(TABS, 'masters');
   const [open, setOpen] = useState<Row | null>(null);
   const [act, setAct] = useState<{ r: Row; action: Action } | null>(null);
   const [creating, setCreating] = useState<{ id: string; name: string } | null>(null);
@@ -76,54 +92,82 @@ export default function MastersPage() {
     await revalidate('/admin/masters', '/admin/agents', '/admin/command-center');
   }
 
+  const priced = items.filter((m) => m.coursePrice).length;
+  const tabs = [
+    { value: 'masters' as const, label: 'Masters', count: list.data ? items.length : undefined },
+    { value: 'prices' as const, label: 'Course prices', count: list.data ? `${priced}/${Math.max(items.length, PLATFORM_MASTERS.length)}` : undefined },
+    { value: 'fees' as const, label: 'Training fees' },
+    { value: 'courses' as const, label: 'Course results' },
+  ];
+  const scorerBad = scorer && (scorer.mode === 'server-only' || scorer.chromium === false);
+
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader eyebrow="Training" title="Platform masters"
-        description="The expert trainers Hue Mind launches itself. Set fees, open or pause masters and review course results. Select a master to publish, pause or change its cap. Admins never enrol or take part in a course." />
-      <AdminKpiGrid cols={3}>
-        <AdminKpi label="Masters" value={list.data ? items.length : null} icon={<Crown />} loading={!list.data} exact hint={list.data ? `${missing} of ${PLATFORM_MASTERS.length} platform masters not created yet` : undefined} />
-        <AdminKpi label="Live" value={list.data ? live : null} icon={<Play />} tone="success" loading={!list.data} exact hint="Published and not paused" />
-        <AdminKpi label="Open to users" value={list.data ? openToUsers : null} icon={<Cpu />} tone="violet" loading={!list.data} exact hint="Users can enrol an agent now" />
+        description="The expert trainers Hue Mind launches itself: set their prices, publish or pause them, and review course results. Admins never enrol or take part in a course."
+        actions={<>
+          <Button variant="outline" icon={<Plus className="h-4 w-4" />} onClick={() => setCreating({ id: '', name: '' })}>New master</Button>
+          {list.data && missing > 0 && (
+            <Button variant="primary" icon={<Layers />} loading={bulk.busy} onClick={() => void createAll()} title="Creates every missing platform master as a draft with no price set. Existing masters are not changed.">
+              {missing === PLATFORM_MASTERS.length ? `Create all ${missing} masters` : `Create the ${missing} missing master${missing === 1 ? '' : 's'}`}
+            </Button>
+          )}
+        </>} />
+
+      <AdminKpiGrid cols={4}>
+        <AdminKpi label="Masters" value={list.data ? items.length : null} loading={!list.data} exact hint={list.data ? `${missing} of ${PLATFORM_MASTERS.length} platform masters not created yet` : undefined} />
+        <AdminKpi label="Live" value={list.data ? live : null} tone="success" loading={!list.data} exact hint="Published and not paused" />
+        <AdminKpi label="Open to users" value={list.data ? openToUsers : null} tone="violet" loading={!list.data} exact hint="Users can enrol an agent now" />
+        <AdminKpi label="Priced courses" value={list.data ? priced : null} loading={!list.data} exact hint="Have a USDC / USDT course price" />
       </AdminKpiGrid>
 
-      {scorer && (
-        <Alert tone={scorer.mode === 'server-only' || scorer.chromium === false ? 'warning' : 'info'} title="Scoring service">
-          {SCORER_MODE[scorer.mode ?? ''] ?? scorer.mode ?? 'Status unknown'}{scorer.chromium === false ? ' · Chromium not available' : ''}
-        </Alert>
-      )}
-
-      {list.data && missing > 0 && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" icon={<Layers />} loading={bulk.busy} onClick={() => void createAll()}>
-            {missing === PLATFORM_MASTERS.length ? `Create all ${missing} masters` : `Create the ${missing} missing master${missing === 1 ? '' : 's'}`}
-          </Button>
-          <span className="text-xs text-fg-muted">Creates every missing platform master as a draft with no price set. Existing masters are not changed.</span>
+      {(scorer || (list.data && missing > 0) || bulk.msg || bulk.error) && (
+        <div className="space-y-2">
+          {scorer && (
+            <Notice tone={scorerBad ? 'warning' : 'success'} title="Scoring service">
+              {SCORER_MODE[scorer.mode ?? ''] ?? scorer.mode ?? 'Status unknown'}{scorer.chromium === false ? ' · Chromium not available' : ''}
+            </Notice>
+          )}
+          {list.data && missing > 0 && !bulk.msg && (
+            <Notice tone="neutral" title={`${missing} platform master${missing === 1 ? ' is' : 's are'} not created yet.`}>
+              The create button adds every missing master as a draft with no price set. Existing masters are not changed.
+            </Notice>
+          )}
+          {bulk.msg && <Notice tone="success" title="Platform masters">{bulk.msg}</Notice>}
+          {bulk.error && <Notice tone="danger" title="Could not create the masters">{bulk.error}</Notice>}
         </div>
       )}
-      {bulk.msg && <Alert tone="success" title="Platform masters">{bulk.msg}</Alert>}
-      {bulk.error && <Alert tone="danger" title="Could not create the masters">{bulk.error}</Alert>}
 
-      <CoursePrices masters={items} loading={!list.data && !list.error} error={list.data ? null : list.error} onRetry={() => void list.mutate()}
-        onSaved={() => revalidate('/admin/masters', '/master-courses')} onCreate={setCreating} />
+      <TabBar label="Master sections" tabs={tabs} value={tab} onChange={setTab}
+        right={<span className="text-[13px] text-fg-subtle">{TAB_HELP[tab]}</span>} />
 
-      <TrainingFees masters={items} loading={!list.data && !list.error} error={list.data ? null : list.error} onRetry={() => void list.mutate()}
-        onSaved={() => revalidate('/admin/masters', '/master-courses')} onCreate={setCreating} />
+      {tab === 'masters' && (
+        <AdminTable title="Masters" subtitle="Select a master to publish, pause, change its cap or tester organisations." path="/admin/masters" onRowClick={(r: Row) => setOpen(r)}
+          empty="No master has been created yet" emptyHint="Create one for a domain that has a course bundle, then publish it."
+          columns={[
+            { key: 'name', header: 'Master', primary: true, cell: (r) => <div className="max-w-[16rem] xl:max-w-[22rem]" title={r.description || undefined}><Primary title={r.name} sub={r.description || r.domain} /></div> },
+            { key: 'domain', header: 'Domain', hideBelow: 'lg', cell: (r) => <span className="text-xs text-fg-muted">{r.domain}</span> },
+            { key: 'price', header: 'Course price', align: 'right', cell: (r) => <PriceCell m={r} /> },
+            { key: 'bundle', header: 'Bundle', hideBelow: 'lg', cell: (r) => (r.bundleVersion ? <span className="font-mono text-xs text-fg-muted">{r.bundleVersion}</span> : <span className="text-xs text-warning">No bundle</span>) },
+            { key: 'scoring', header: 'Scoring', hideBelow: 'xl', cell: (r) => <span className="text-xs text-fg-muted">{SCORING_LABEL[r.scoring] ?? r.scoring ?? '—'}</span> },
+            { key: 'available', header: 'Availability', cell: (r) => <Availability m={r} /> },
+            { key: 'cap', header: 'Daily cap', align: 'right', hideBelow: 'xl', cell: (r) => <span className="text-xs tabular-nums text-fg-muted">{r.maxCreditsPerDay == null ? 'Default (50)' : fmtNumber(r.maxCreditsPerDay)}</span> },
+            { key: 'owners', header: 'Users see', cell: (r) => <OwnerView m={r} /> },
+            { key: 'state', header: 'State', align: 'right', cell: (r) => <Status value={r.state} tone={TONE[r.state as keyof typeof TONE]} live={r.state === 'live'} /> },
+          ]} />
+      )}
 
-      <AdminTable title="Masters" path="/admin/masters" onRowClick={(r: Row) => setOpen(r)}
-        empty="No master has been created yet" emptyHint="Create one for a domain that has a course bundle, then publish it."
-        actions={<Button variant="outline" icon={<Plus className="h-4 w-4" />} onClick={() => setCreating({ id: '', name: '' })}>New master</Button>}
-        columns={[
-          { key: 'name', header: 'Master', primary: true, cell: (r) => <div className="max-w-[16rem] xl:max-w-[22rem]" title={r.description || undefined}><Primary title={r.name} sub={r.description || r.domain} /></div> },
-          { key: 'domain', header: 'Domain', hideBelow: 'lg', cell: (r) => <span className="text-xs text-fg-muted">{r.domain}</span> },
-          { key: 'bundle', header: 'Bundle', cell: (r) => (r.bundleVersion ? <span className="font-mono text-xs text-fg-muted">{r.bundleVersion}</span> : <span className="text-xs text-warning">No bundle</span>) },
-          { key: 'scoring', header: 'Scoring', hideBelow: 'xl', cell: (r) => <span className="text-xs text-fg-muted">{SCORING_LABEL[r.scoring] ?? r.scoring ?? '—'}</span> },
-          { key: 'available', header: 'Availability', cell: (r) => <Availability m={r} /> },
-          { key: 'cap', header: 'Daily cap', align: 'right', hideBelow: 'xl', cell: (r) => <span className="text-xs text-fg-muted">{r.maxCreditsPerDay == null ? 'Default (50)' : fmtNumber(r.maxCreditsPerDay)}</span> },
-          { key: 'owners', header: 'Users see', cell: (r) => <OwnerView m={r} /> },
-          { key: 'state', header: 'State', align: 'right', cell: (r) => <Status value={r.state} tone={TONE[r.state as keyof typeof TONE]} live={r.state === 'live'} /> },
-        ]} />
+      {tab === 'prices' && (
+        <CoursePrices masters={items} loading={!list.data && !list.error} error={list.data ? null : list.error} onRetry={() => void list.mutate()}
+          onSaved={() => revalidate('/admin/masters', '/master-courses')} onCreate={setCreating} />
+      )}
 
-      <AdminCourses masters={courseMasters} />
+      {tab === 'fees' && (
+        <TrainingFees masters={items} loading={!list.data && !list.error} error={list.data ? null : list.error} onRetry={() => void list.mutate()}
+          onSaved={() => revalidate('/admin/masters', '/master-courses')} onCreate={setCreating} />
+      )}
+
+      {tab === 'courses' && <AdminCourses masters={courseMasters} />}
 
       <Drawer open={!!open} onClose={() => setOpen(null)} width="lg" title={current?.name} description={current?.domain ?? undefined}
         footer={current ? <div className="flex flex-wrap justify-end gap-2">
@@ -137,6 +181,7 @@ export default function MastersPage() {
             <DetailList items={[
               ['State', <Status key="s" value={current.state} tone={TONE[current.state as keyof typeof TONE]} live={current.state === 'live'} />],
               ['Domain', current.domain], ['Role', current.role || '—'], ['Model', current.modelName],
+              ['Course price (USDC / USDT)', <PriceCell key="cp" m={current} />],
               ['Training fee', feeLabel(current.courseFee, 'Price not set (agents cannot enrol)')],
               ['Course bundle version', current.bundleVersion ? <span key="b" className="font-mono">{current.bundleVersion}</span> : 'No bundle'],
               ['Scoring', SCORING_LABEL[current.scoring] ?? current.scoring ?? '—'],

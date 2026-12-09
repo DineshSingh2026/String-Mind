@@ -1,7 +1,7 @@
 'use client';
 /** Users: member accounts. Suspend / reactivate; super admins can change platform roles. Every change is audited. */
 import { useState, useEffect } from 'react';
-import { KeyRound, Settings2, ShieldCheck, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
+import { ArrowRight, KeyRound, ShieldCheck, UserCheck, UserPlus, Users } from 'lucide-react';
 import {
   Avatar, Button, Drawer, Select,
 } from '@/components/ui';
@@ -28,8 +28,8 @@ export default function AdminUsersPage() {
   const mfaGap = !!cc.data && cc.data.ops.adminMfa.enabled < cc.data.ops.adminMfa.total;
 
   return (
-    <div className="adm-stack">
-      <AdminHeader eyebrow="People" title="Users" description="Member accounts across every organisation. Select a person to manage them. Suspending signs them out everywhere at once; only super admins can change platform roles." />
+    <div className="space-y-6">
+      <AdminHeader eyebrow="People" title="Users" description="Member accounts across every organisation. Select a person to manage them." />
       <AdminKpiGrid>
         <AdminKpi label="Members" value={m?.total ?? null} icon={<Users />} loading={!m} exact hint={m ? `Staff not counted · ${fmtNumber(m.orgs)} organisations${m.suspended ? ` · ${fmtNumber(m.suspended)} suspended` : ''}` : undefined} />
         <AdminKpi label="New in the last 7 days" value={m?.new7 ?? null} icon={<UserPlus />} loading={!m} exact delta={m ? pctChange(m.new7, m.prev7) : null} hint={m ? `Previous 7 days: ${fmtNumber(m.prev7)}` : undefined}
@@ -55,7 +55,7 @@ export default function AdminUsersPage() {
           { key: 'last', header: 'Last sign-in', sort: (u) => u.lastLoginAt ?? '', cell: (u) => <When at={u.lastLoginAt} /> },
           { key: 'joined', header: 'Joined', align: 'right', hideBelow: 'xl', sort: (u) => u.createdAt, cell: (u) => <When at={u.createdAt} /> },
           { key: 'act', header: <span className="sr-only">Actions</span>, align: 'right', className: 'w-24', cell: (u) => (
-            <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line-strong bg-ink-900 px-3 text-[13px] font-semibold text-fg transition group-hover:border-gold"><Settings2 className="h-3.5 w-3.5 text-gold" aria-hidden />Manage</span>) },
+            <span className="inline-flex h-9 items-center gap-1 text-[13.5px] font-semibold text-gold-soft transition group-hover:text-gold-deep">Manage<ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden /></span>) },
         ]} />
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open?.name} description={open?.email}
@@ -73,6 +73,7 @@ export default function AdminUsersPage() {
               ['Two-factor', open.mfaEnabled ? 'Enabled' : 'Not enabled'], ['Default organisation', <IdCode key="o" id={open.defaultOrgId} />],
               ['Last sign-in', <When key="l" at={open.lastLoginAt} relative={false} />], ['Joined', <When key="j" at={open.createdAt} relative={false} />],
             ]} />
+            <p className="border-t border-line pt-4 text-[12.5px] text-fg-subtle">Suspending signs the person out everywhere at once. Only super admins can change platform roles. Every change is audited.</p>
             {superAdmin && open.id !== me?.user.id && (
               <div className="hue-panel--inset rounded-hue-md border border-line/60 p-4">
                 <p className="mb-2 flex items-center gap-2 text-sm font-medium"><KeyRound className="h-4 w-4 text-gold" aria-hidden />Platform role</p>

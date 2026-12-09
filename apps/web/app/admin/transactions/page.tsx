@@ -1,15 +1,15 @@
 'use client';
 /** Transactions: the append-only USDC ledger (GET /admin/transactions, /admin/transactions/types). Read-only. */
 import { useState } from 'react';
-import { ArrowLeftRight, Hash, Layers } from 'lucide-react';
 import {
-  BarRows, Drawer, Skeleton, cn,
+  Drawer, Skeleton, cn,
 } from '@/components/ui';
 import { AdminPanel as Panel } from '@/components/admin/lux';
 import { SegmentedControl } from '@/components/admin/kit';
-import { AdminHeader, AdminKpi } from '@/components/admin/deck';
+import { AdminHeader } from '@/components/admin/deck';
+import { fmtNumber } from '@/components/admin/format';
+import { About, StripCell, Usdc } from '../_parts/core';
 import { useApi } from '@/lib/api';
-import { fmtIdle } from '@/lib/tokens';
 import { AdminTable, DetailList, FilterSelect, IdCode, MobileRow, Primary, SearchInput, Status, Toolbar, When, humanize, type Row } from '@/components/admin/ui';
 
 type TypeRow = { type: string; count: number; total: number };
@@ -25,11 +25,7 @@ const detail = (t: Row) => String(t.description ?? '').replace(/^[^:]{0,40}:\s*/
 
 function Amount({ t, className }: { t: Row; className?: string }) {
   const dir = DIR[t.type] ?? 0;
-  return (
-    <span className={cn('whitespace-nowrap font-medium tabular-nums', dir > 0 ? 'text-success-soft' : dir < 0 ? 'text-fg' : 'text-fg-muted', className)}>
-      {dir > 0 ? '+' : dir < 0 ? '−' : ''}{fmtIdle(Math.abs(Number(t.amount) || 0))}
-    </span>
-  );
+  return <Usdc value={Math.abs(Number(t.amount) || 0)} sign={dir} muted={dir === 0} className={cn('font-medium', dir > 0 && '!text-success-soft', className)} />;
 }
 
 export default function TransactionsPage() {
@@ -44,15 +40,39 @@ export default function TransactionsPage() {
   const params = new URLSearchParams({ ...(type ? { type } : {}), ...(status ? { status } : {}), ...(q ? { q } : {}) });
 
   return (
-    <div className="adm-stack">
-      <AdminHeader eyebrow="Money" title="Transactions" description="Every posted movement of USDC. The ledger is append-only: corrections are reversals, never edits. Select a row for its references." />
-      <div className="adm-grid-gap grid items-stretch lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        <div className="adm-grid-gap grid grid-cols-2 lg:grid-cols-1">
-          <AdminKpi label="Transactions posted" value={total ?? null} icon={<Hash />} loading={!types} exact hint="All time" />
-          <AdminKpi label="USDC moved" value={volume != null ? volume : null} exact unit="USDC" icon={<ArrowLeftRight />} loading={!types} hint="All time · test credit not counted" />
+    <div className="space-y-6">
+      <AdminHeader eyebrow="Money" title="Transactions" description="Every posted movement of USDC. Select a row for its references.">
+        <About className="mt-2"><p>The ledger is append-only: corrections are reversals, never edits. Each transaction's ledger entries sum to zero across buckets.</p></About>
+      </AdminHeader>
+
+      <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+        <div className="v2-strip grid grid-cols-2 content-stretch lg:col-span-4 lg:grid-cols-1">
+          <StripCell label="Transactions posted" value={total != null ? fmtNumber(total) : '—'} sub="All time" loading={!types} />
+          <StripCell label="USDC moved" value={volume != null ? fmtNumber(volume) : '—'} unit="USDC" sub="All time · test credit not counted" loading={!types} />
         </div>
-        <Panel title="By type" subtitle="The five most common types · count, with the USDC they moved">
-          {!types ? <Skeleton className="h-28" /> : <BarRows empty="No transactions yet" items={top.map((t) => ({ key: t.type, label: cap(t.type), value: t.count, hint: fmtIdle(t.total), tone: 'electric' as const }))} />}
+        <Panel className="lg:col-span-8" title="By type" subtitle="The five most common types" padded={false}>
+          {!types ? <div className="p-5"><Skeleton className="h-28" /></div> : !top.length ? <p className="px-5 py-6 text-center text-sm text-fg-subtle">No transactions yet</p> : (
+            <table className="w-full text-[14px]">
+              <thead>
+                <tr className="border-b border-line text-[11.5px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">
+                  <th scope="col" className="px-5 py-2.5 text-left font-semibold sm:px-6">Type</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-semibold">Count</th>
+                  <th scope="col" className="px-5 py-2.5 text-right font-semibold sm:px-6">USDC moved</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {top.map((t) => (
+                  <tr key={t.type}>
+                    <td className="px-5 py-2.5 sm:px-6">
+                      <button type="button" onClick={() => setType(t.type)} className="min-h-[32px] text-left font-medium text-fg hover:text-gold-deep" title="Filter the ledger by this type">{cap(t.type)}</button>
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-fg-muted">{fmtNumber(t.count)}</td>
+                    <td className="px-5 py-2.5 text-right sm:px-6"><Usdc value={t.total} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </Panel>
       </div>
 

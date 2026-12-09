@@ -7,9 +7,9 @@ import { Button, ErrorState, Skeleton, StatusChip, cn } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { listOf, type Paged } from '@/components/app/types';
-import { Block, PageStagger, SectionHead, Surface } from '@/components/app/train/kit';
+import { Block, PageStagger } from '@/components/app/train/kit';
 import { PageHeader, btnPrimary, btnSecondary } from '@/components/v2';
-import { Back, Chip, Empty, SummaryStrip, btnSmPrimary } from '@/components/v2/app/kit';
+import { Chip, Empty, Section, SummaryStrip, btnSmPrimary } from '@/components/v2/app/kit';
 import { deliverableLine, fmtDate, isActive, signed, statusMeta, verdictCopy } from './model';
 import { EnrolModal } from './EnrolModal';
 import { PAYMENT_META, isPriced, masterPriceLabel } from './fees';
@@ -38,9 +38,8 @@ export function MasterCatalog() {
   return (
     <PageStagger className="space-y-6">
       <Block>
-        <Back href="/app">Home</Back>
-        <PageHeader eyebrow="Agent University" title="Courses"
-          sub="Send your agent to a Founding Agent. It takes a test, trains with the Founding Agent, takes the same test again and graduates with a measured result, a report and a certificate. Then it keeps improving itself."
+        <PageHeader title="Courses"
+          sub="Send your agent to a Founding Agent: it takes a test, trains, takes the same test again and graduates with a measured result, a report and a certificate."
           right={running[0]
             ? <Link href={`/app/training/masters/${running[0].id}`} className={btnPrimary}><Radio aria-hidden className="h-4 w-4" />Open running course</Link>
             : <a href="#catalog" className={btnPrimary}><GraduationCap aria-hidden className="h-4 w-4" />Choose a course</a>} />
@@ -55,29 +54,37 @@ export function MasterCatalog() {
       </Block>
 
       <Block>
-<JourneyStrip />
-      </Block>
-
-      <Block as="section">
-        <SectionHead title="Your courses" sub="Scores are shown when a course finishes" />
-        {mine.isLoading ? <Skeleton className="h-28 w-full rounded-2xl" />
-          : mine.error && !mine.data ? <ErrorState error={mine.error} what="Your courses" onRetry={() => void mine.mutate()} />
-            : !courses.length ? <Surface className="p-5 sm:p-6"><p className="text-[14px] text-fg-muted">No courses yet. Pick a course below to enrol your first agent.</p></Surface>
-              : (
-                <Surface className="overflow-hidden">
-                  <ul className="divide-y divide-white/[0.05]">{(showAll ? courses : courses.slice(0, 6)).map((c) => <CourseRow key={c.id} c={c} />)}</ul>
-                  {courses.length > 6 && <div className="border-t border-white/[0.06] p-2 text-center"><Button size="sm" variant="ghost" onClick={() => setShowAll((s) => !s)}>{showAll ? 'Show fewer' : `Show all ${courses.length}`}</Button></div>}
-                </Surface>
-              )}
+        <Section title="Your courses" sub={courses.length ? `${courses.length} course${courses.length === 1 ? '' : 's'} · scores are shown when a course finishes` : 'Scores are shown when a course finishes'} flush>
+          {mine.isLoading ? <div className="p-5"><Skeleton className="h-16 w-full rounded-lg" /></div>
+            : mine.error && !mine.data ? <div className="p-5"><ErrorState error={mine.error} what="Your courses" onRetry={() => void mine.mutate()} /></div>
+              : !courses.length ? <p className="px-5 py-4 text-[14px] text-fg-muted sm:px-6">No courses yet. Pick a course below to enrol your first agent.</p>
+                : (
+                  <>
+                    <ul className="divide-y divide-line">{(showAll ? courses : courses.slice(0, 6)).map((c) => <CourseRow key={c.id} c={c} />)}</ul>
+                    {courses.length > 6 && <div className="border-t border-line p-2 text-center"><Button size="sm" variant="ghost" onClick={() => setShowAll((s) => !s)}>{showAll ? 'Show fewer' : `Show all ${courses.length}`}</Button></div>}
+                  </>
+                )}
+        </Section>
       </Block>
 
       <Block as="section" id="catalog" className="scroll-mt-24">
-        <SectionHead title="Course catalog" sub="Each Founding Agent teaches one kind of deliverable. The training fee is paid when you start." />
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+          <div className="min-w-0">
+            <h2 className="v2-title">Course catalog</h2>
+            <p className="mt-0.5 text-[13px] text-fg-muted">Each Founding Agent teaches one kind of deliverable. The training fee is paid when you start.</p>
+          </div>
+          {masters.data && items.length > 0 && <p className="text-[12.5px] tabular-nums text-fg-subtle">{items.filter(canStart).length} open · {items.length} total</p>}
+        </div>
         {!mayEnrol && <p className="mb-3 text-sm text-warning">Your role can view courses. Enrolling an agent needs permission to update agents.</p>}
-        {masters.isLoading ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-44 rounded-2xl" />)}</div>
+        {masters.isLoading ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-40 rounded-xl" />)}</div>
           : masters.error && !masters.data ? <ErrorState error={masters.error} what="The course catalog" onRetry={() => void masters.mutate()} />
-            : !items.length ? <Surface><Empty icon={<Crown />} title="No courses are open yet" body="Courses appear here once a Founding Agent is published." action={<Link href="/app/marketplace" className={btnSecondary}>Browse agent trainers</Link>} /></Surface>
+            : !items.length ? <div className="v2-card rounded-xl"><Empty icon={<Crown />} title="No courses are open yet" body="Courses appear here once a Founding Agent is published." action={<Link href="/app/marketplace" className={btnSecondary}>Browse agent trainers</Link>} className="!py-8" /></div>
               : <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{sorted.map((m) => <li key={m.id} className="min-w-0"><MasterCard m={m} onEnrol={mayEnrol ? () => setPicked(m) : undefined} /></li>)}</ul>}
+      </Block>
+
+      <Block as="section">
+        <h2 className="v2-title mb-3">How a course works</h2>
+        <JourneyStrip />
       </Block>
 
       <EnrolModal master={picked} courses={courses} onClose={() => setPicked(null)} />
@@ -104,7 +111,7 @@ export function MasterCard({ m, onEnrol }: { m: MasterListItem; onEnrol?: () => 
   const title = shortMasterName(m.name);
   return (
     <article aria-label={m.name}
-      className={cn('v2-card group flex h-full min-w-0 flex-col rounded-2xl p-4 transition-[box-shadow,border-color,transform] duration-200',
+      className={cn('v2-card group flex h-full min-w-0 flex-col rounded-xl p-4 transition-[box-shadow,border-color,transform] duration-200',
         open ? 'hover:border-gold/45 hover:shadow-[0_2px_4px_rgb(23_33_58/0.04),0_18px_36px_-24px_rgb(23_33_58/0.35)] motion-safe:hover:-translate-y-0.5' : 'bg-ink-950/60')}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="v2-serif min-w-0 text-[18px] leading-snug text-fg [text-wrap:balance]">{title}</h3>
@@ -144,14 +151,14 @@ export function CourseRow({ c }: { c: CourseView }) {
   const v = c.status === 'completed' && !refunded ? verdictCopy(c.preScore, c.postScore, c.verdict) : null;
   return (
     <li>
-      <Link href={`/app/training/masters/${c.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors hover:bg-white/[0.025] sm:px-5 md:flex-nowrap">
+      <Link href={`/app/training/masters/${c.id}`} className="flex min-h-[56px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-ink-850 sm:px-6 md:flex-nowrap">
         <span className="min-w-0 flex-[1_1_100%] md:flex-1">
-          <span className="block truncate text-sm font-medium">{c.master.name}</span>
-          <span className="block truncate text-xs text-fg-subtle">{c.agent.name}{c.completedAt ? ` · ${fmtDate(c.completedAt)}` : ''}</span>
+          <span className="block truncate text-[14px] font-medium text-fg">{c.master.name}</span>
+          <span className="block truncate text-[12.5px] text-fg-subtle">{c.agent.name}{c.completedAt ? ` · ${fmtDate(c.completedAt)}` : ''}</span>
         </span>
         <StatusChip tone={meta.tone} size="sm" dot live={isActive(c.status)}>{meta.label}</StatusChip>
         {!refunded && (
-          <span className="font-display text-sm tabular-nums">
+          <span className="text-[13.5px] tabular-nums">
             <span className="sr-only">Score before and after: </span><span className="text-fg-muted">{c.preScore ?? '—'}</span><span className="px-1.5 text-fg-subtle">→</span><span className="font-semibold">{c.postScore ?? '—'}</span>
           </span>
         )}

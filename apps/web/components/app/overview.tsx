@@ -77,7 +77,7 @@ export function SpotlightAgent({ agent, state, gate, kicker = 'Strongest agent',
   const n = state.domains.length;
   const atGate = state.eligible.length;
   return (
-    <Link href={`/app/evaluation?agentId=${agent.id}`} className={cn('signature group relative isolate grid min-w-0 overflow-hidden rounded-[22px] border border-white/[0.09] bg-ink-950 transition-[border-color] duration-200 hover:border-white/[0.18] md:grid-cols-[minmax(0,1fr)_minmax(0,47%)]', className)}>
+    <Link href={`/app/evaluation?agentId=${agent.id}`} className={cn('signature group relative isolate grid min-w-0 overflow-hidden rounded-xl border border-white/[0.09] bg-ink-950 transition-[border-color] duration-200 hover:border-white/[0.18] md:grid-cols-[minmax(0,1fr)_minmax(0,47%)]', className)}>
       <div className="relative h-[150px] md:order-2 md:h-full md:min-h-[250px]">
         <HoneyComb scores={combOf(state, gate)} gate={gate} cell={12} focus={[0.55, 0.5]} sweep fade="none" className="absolute inset-0"
           label={`${agent.name}: ${n} domains scored, strongest at the centre`} />
@@ -106,7 +106,7 @@ export function SpotlightAgent({ agent, state, gate, kicker = 'Strongest agent',
 /** Skeleton with the spotlight's final geometry (hex-art field, 3 domain bars, ring outline). */
 export function SpotlightSkeleton({ className }: { className?: string }) {
   return (
-    <div aria-busy="true" aria-label="Loading your strongest agent" className={cn('relative isolate grid min-w-0 overflow-hidden rounded-[22px] border border-white/[0.07] bg-ink-950 md:grid-cols-[minmax(0,1fr)_minmax(0,47%)]', className)}>
+    <div aria-busy="true" aria-label="Loading your strongest agent" className={cn('relative isolate grid min-w-0 overflow-hidden rounded-xl border border-white/[0.07] bg-ink-950 md:grid-cols-[minmax(0,1fr)_minmax(0,47%)]', className)}>
       <HoneyComb scores={[]} loading wash={false} cell={8} fade="none" className="h-[150px] md:order-2 md:h-full md:min-h-[250px]" />
       <div className="flex min-w-0 flex-col p-5 sm:p-6 md:order-1">
         <div className="flex items-start justify-between"><span className="ax-shimmer h-7 w-40 rounded-full bg-ink-800/80" /><span className="h-16 w-16 rounded-full border-[5px] border-ink-800" /></div>

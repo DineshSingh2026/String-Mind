@@ -5,8 +5,11 @@
  * API: PATCH /admin/masters/:id { courseFee: number | null }.
  */
 import { useEffect, useState, type FormEvent } from 'react';
-import { Coins, Plus } from 'lucide-react';
-import { Button, ErrorState, Input, Panel, Skeleton, StatusChip, cn } from '@/components/ui';
+import { Plus } from 'lucide-react';
+import { Button, ErrorState, Input, Skeleton, cn } from '@/components/ui';
+import { AdminPanel } from '@/components/admin/lux';
+import { Status } from '@/components/admin/ui';
+import { ListHead } from '@/components/admin/ops/parts';
 import { api } from '@/lib/api';
 import { fmtIdle, TOKEN_SYMBOL } from '@/lib/tokens';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
@@ -46,14 +49,15 @@ export function TrainingFees({ masters, loading, error, onRetry, onSaved, onCrea
   }
 
   return (
-    <Panel id="training-fees" title="Training fees" icon={<Coins />} iconTone="gold" padded={false} accent
+    <AdminPanel id="training-fees" title="Training fees" padded={false}
       subtitle={loading || error ? `Set the ${TOKEN_SYMBOL} fee for each master` : `${priced} of ${rows.length} priced. Changes apply to new enrolments only.`}>
-      {loading ? <div className="space-y-2 p-4">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14" />)}</div>
-        : error ? <div className="p-4"><ErrorState error={error} what="Training fees" onRetry={onRetry} /></div>
+      {loading ? <div className="space-y-2 p-5">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14" />)}</div>
+        : error ? <div className="p-5"><ErrorState error={error} what="Training fees" onRetry={onRetry} /></div>
           : (
             <>
-              <p className="border-b border-line/50 px-4 py-2.5 text-xs text-fg-muted sm:px-5">Enter a whole number of {TOKEN_SYMBOL} (0 makes a course free). Courses already started keep the fee recorded when the agent enrolled.</p>
-              <ul className="divide-y divide-line/50">
+              <p className="border-b border-line px-5 py-3 text-[12.5px] text-fg-subtle sm:px-6">Enter a whole number of {TOKEN_SYMBOL} (0 makes a course free). Courses already started keep the fee recorded when the agent enrolled.</p>
+              <ListHead className="grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,17rem)] gap-x-4"><span>Course</span><span>Current fee</span><span>Set fee</span></ListHead>
+              <ul className="divide-y divide-line">
                 {rows.map((r) => (
                   <FeeRow key={r.key} name={r.name} domain={r.preset.id} master={r.master}
                     saved={!!r.master && savedId === r.master.id}
@@ -87,7 +91,7 @@ export function TrainingFees({ masters, loading, error, onRetry, onSaved, onCrea
           )}
         </ConfirmModal>
       </BodyPortal>
-    </Panel>
+    </AdminPanel>
   );
 }
 
@@ -102,15 +106,15 @@ function FeeRow({ name, domain, master, saved, error, onSubmit, onCreate }: {
   const submit = (e: FormEvent) => { e.preventDefault(); if (master && value != null && value !== fee) onSubmit(value); };
   const inputId = `fee-${domain}`;
   return (
-    <li className="grid items-center gap-x-4 gap-y-2.5 px-4 py-3 sm:px-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,17rem)]">
+    <li className="grid min-h-[60px] items-center gap-x-4 gap-y-2.5 px-5 py-3 sm:px-6 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,17rem)]">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-fg">{name}</p>
         <p className="truncate text-xs text-fg-subtle">{domain}{master ? ` · ${master.state}` : ' · not created yet'}</p>
       </div>
       <div className="min-w-0">
-        {fee == null ? <span className="inline-block rounded-lg border border-warning/30 bg-warning/[0.07] px-2.5 py-1 text-xs font-medium leading-snug text-warning">{UNSET}</span>
-          : fee === 0 ? <StatusChip tone="electric">Free</StatusChip>
-            : <span className="font-display text-[15px] font-semibold tabular-nums text-gold-soft">{fmtIdle(fee)}</span>}
+        {fee == null ? <Status value="not_set" label={UNSET} tone="warning" />
+          : fee === 0 ? <Status value="free" label="Free" tone="electric" />
+            : <span className="text-[15px] font-semibold tabular-nums text-fg">{fmtIdle(fee)}</span>}
         {saved && <span role="status" className="ml-2 text-xs text-mint">Saved</span>}
       </div>
       {master ? (

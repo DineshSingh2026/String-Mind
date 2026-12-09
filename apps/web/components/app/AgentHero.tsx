@@ -1,7 +1,7 @@
 'use client';
 /**
- * Agent detail header (v2): avatar, serif name, status chips, connection line, the page's actions, and four real numbers
- * (Overall score · Experience · Training sessions · Subjects it can teach). The live activity list is `AgentPulse`, shown
+ * Agent detail header (v3): a flat header row (avatar, serif name, status chips, connection line, the page's actions) and
+ * one metric strip with four real numbers (Overall score · Experience · Training sessions · Subjects it can teach). The live activity list is `AgentPulse`, shown
  * on the Overview tab. Every value is real API data; a value with no data shows "—".
  */
 import type { ReactNode } from 'react';
@@ -44,31 +44,30 @@ export function AgentHero({ agent, badges, subtitle, actions, overallScore }: {
   ];
 
   return (
-    <section className="v2-card v2-gold-edge relative overflow-hidden rounded-[24px]">
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_90%_at_100%_0%,rgb(var(--champagne)/0.12),transparent_62%)]" />
-      <div className="relative flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between lg:p-7">
-        <div className="flex min-w-0 items-center gap-4 sm:gap-5">
-          <span className="grid shrink-0 place-items-center rounded-[22px] bg-ink-850 p-2 shadow-[inset_0_0_0_1px_rgb(var(--champagne)/0.35)]"><HexAvatar seed={agent.id} name={agent.name} size={64} still /></span>
+    <div className="space-y-5">
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
+          <span className="grid shrink-0 place-items-center rounded-xl border border-line bg-ink-900 p-1.5"><HexAvatar seed={agent.id} name={agent.name} size={52} still /></span>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <h1 className="v2-serif truncate text-[clamp(26px,0.9vw+18px,34px)] leading-[1.08] text-fg">{agent.name}</h1>
+            <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
               {live > 0 && <Chip tone="ok" dot>{live} live session{live > 1 ? 's' : ''}</Chip>}
               {badges}
+              <span className="min-w-0 truncate text-[13.5px] text-fg-muted">{subtitle}</span>
             </div>
-            <h1 className="v2-serif mt-2 truncate text-[clamp(28px,1.3rem+1.3vw,40px)] leading-[1.05] text-fg">{agent.name}</h1>
-            <p className="mt-1 truncate text-[13.5px] text-fg-muted">{subtitle}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end">{actions}</div>
-      </div>
-      <dl className="relative grid grid-cols-2 border-t border-line lg:grid-cols-4">
-        {stats.map((s, i) => (
-          <div key={s.label} className={['min-w-0 px-5 py-4 sm:px-6', i % 2 === 1 ? 'border-l border-line' : '', i >= 2 ? 'max-lg:border-t max-lg:border-line' : '', i === 2 ? 'lg:border-l lg:border-line' : ''].join(' ')}>
+      </header>
+      <dl className="v2-strip grid-cols-2 lg:grid-cols-4" aria-label="Key numbers">
+        {stats.map((s) => (
+          <div key={s.label} className="min-w-0 px-5 py-4 sm:px-6">
             <dt className="text-[12.5px] font-medium text-fg-muted">{s.label}</dt>
             <dd className="mt-1.5 flex flex-wrap items-baseline gap-x-2"><span className="v2-num text-[clamp(24px,1rem+0.9vw,30px)] leading-none text-fg">{s.value}</span>{s.hint && <span className="text-[12.5px] text-fg-subtle">{s.hint}</span>}</dd>
           </div>
         ))}
       </dl>
-    </section>
+    </div>
   );
 }
 

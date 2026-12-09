@@ -12,7 +12,7 @@ import { WalletTab } from '@/components/app/WalletTab';
 import { AgentHero, AgentPulse } from '@/components/app/AgentHero';
 import { Back, Chip, ScoreLine, Section as V2Section, btnSmPrimary, btnSmQuiet, btnSmSecondary, cn } from '@/components/v2/app/kit';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useState, type ReactNode } from 'react';
 import {
   BarChart3, Bot, Brain, ChevronDown, Clipboard, ClipboardCheck, Gauge, GraduationCap, History, KeyRound, Link2, Pause, Play, PlugZap, RotateCcw, Send, ServerCog, ShieldCheck, Trash2, Unplug, Upload,
 } from 'lucide-react';
@@ -25,12 +25,13 @@ import { api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { PromptConnectionCard, isPromptAgent } from '@/components/app/PromptConnect';
 import {
-  BackLink, ConfirmModal, KV, LearningTypeBadge, ListSkeleton, Section, StatusPill, domainName, titleCase, useAction,
+  BackLink, ConfirmModal, LearningTypeBadge, ListSkeleton, StatusPill, domainName, titleCase, useAction,
 } from '@/components/app/primitives';
 import { listOf, type Agent, type AgentPermissions, type LearningRecord, type Paged } from '@/components/app/types';
 import { HueEvaluationPanel, STAGE_LABEL, isActiveRun, useHueEvaluation } from '@/components/evaluation/hue';
 import { MasterCourseHistory, useMasterCourses } from '@/components/master-courses/CourseHistory';
 import { LineagePanel } from '@/components/faculty/LineagePanel';
+import { Props } from '../_parts';
 
 type TabKey = 'overview' | 'evaluation' | 'memory' | 'training' | 'evolution' | 'earnings' | 'activity' | 'knowledge' | 'settings' | 'playground';
 const TABS: { value: TabKey; label: string }[] = [
@@ -117,20 +118,21 @@ function AgentDetail() {
       </div>
       <div>
         {tab === 'overview' && (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <div className="min-w-0 space-y-4 lg:col-span-8">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 lg:gap-5">
+            <div className="min-w-0 space-y-4 lg:col-span-2 lg:space-y-5">
               <TopDomains agentId={agent.id} onOpen={() => setTab('evaluation')} />
               <ExperienceChart agentId={agent.id} onOpen={() => setTab('memory')} />
               {isPromptAgent(agent) && <PromptConnectionCard agent={agent} canManage={can('agents.connect')} />}
+              {isPromptAgent(agent) && <KeepOnline />}
             </div>
-            <div className="min-w-0 space-y-4 lg:col-span-4">
+            <aside className="min-w-0 space-y-4 lg:space-y-5" aria-label="About this agent">
+              <Overview agent={agent} />
               <MemorySummary agentId={agent.id} onOpen={() => setTab('memory')} />
               <AgentPulse agentId={agent.id} />
-              <Overview agent={agent} canManage={can('agents.connect')} />
               {(can('agents.update') || can('agents.connect') || can('agents.delete')) && (
-                <details className="v2-card group overflow-hidden rounded-[22px]">
-                  <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 text-[15px] font-semibold sm:px-6 [&::-webkit-details-marker]:hidden">
-                    <span className="flex min-w-0 items-center gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-gold" aria-hidden />Owner controls<span className="truncate text-[12.5px] font-normal text-fg-subtle">pause · new link · delete</span></span>
+                <details className="v2-card group overflow-hidden rounded-xl">
+                  <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
+                    <span className="min-w-0"><span className="v2-title flex items-center gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-gold" aria-hidden />Owner controls</span><span className="mt-0.5 block truncate text-[12.5px] text-fg-subtle">Pause · new link · disconnect · delete</span></span>
                     <ChevronDown className="h-4 w-4 shrink-0 text-fg-subtle transition group-open:rotate-180" aria-hidden />
                   </summary>
                   <div className="border-t border-line">
@@ -139,18 +141,17 @@ function AgentDetail() {
                   </div>
                 </details>
               )}
-              {isPromptAgent(agent) && <KeepOnline />}
-            </div>
+            </aside>
           </div>
         )}
         {tab === 'evaluation' && <HueEvaluationPanel agentId={agent.id} agentName={agent.name} storedScore={agent.overallScore ?? null} embedded />}
         {tab === 'memory' && <ExperienceTab id={id} canWrite={can('agents.update')} />}
         {tab === 'training' && (
-          <div className="space-y-6">
+          <div className="space-y-5">
             {can('marketplace.publish') && <TrainerListingCard agentId={agent.id} agentName={agent.name} isPublic={!!agent.isPublic} onGoExperience={() => setTab('memory')} />}
             <TrainingTab id={id} />
             <LineagePanel agentId={agent.id} />
-            <div><h3 className="t-h3 mb-3">What it has learned</h3><LearningTab id={id} /></div>
+            <section><h3 className="v2-title mb-3">What it has learned</h3><LearningTab id={id} /></section>
           </div>
         )}
         {tab === 'evolution' && <SelfImproveTab id={id} canEdit={can('agents.update')} />}
@@ -163,13 +164,11 @@ function AgentDetail() {
         {tab === 'activity' && <ActivityTab id={id} />}
         {tab === 'knowledge' && <KnowledgeTab id={id} canWrite={can('knowledge.write')} />}
         {tab === 'settings' && (
-          <div className="space-y-6">
+          <div className="v2-card divide-y divide-line overflow-hidden rounded-xl">
             <PermissionsTab agent={agent} canEdit={can('agents.update')} onSaved={() => mutate()} />
-            <div className="grid gap-6 xl:grid-cols-2">
-              <ConfigTab agent={agent} canEdit={can('agents.update')} onSaved={() => mutate()} />
-              <LimitsTab agent={agent} canEdit={can('agents.update')} onSaved={() => mutate()} />
-            </div>
-            <div><h3 className="t-h3 mb-3">Version history</h3><VersionsTab id={id} canEdit={can('agents.update')} onRolledBack={() => mutate()} /></div>
+            <ConfigTab agent={agent} canEdit={can('agents.update')} onSaved={() => mutate()} />
+            <LimitsTab agent={agent} canEdit={can('agents.update')} onSaved={() => mutate()} />
+            <SettingsRow title="Version history" help="A version is recorded each time instructions change. Roll back to any released version."><VersionsTab id={id} canEdit={can('agents.update')} onRolledBack={() => mutate()} /></SettingsRow>
           </div>
         )}
         {tab === 'playground' && <Playground id={id} />}
@@ -270,38 +269,50 @@ function MemorySummary({ agentId, onOpen }: { agentId: string; onOpen: () => voi
   );
 }
 
-function Overview({ agent, canManage }: { agent: Agent; canManage: boolean }) {
+/** Right rail: connection and profile as one property list each. */
+function Overview({ agent }: { agent: Agent }) {
   const c = agent.connection;
   const viaPrompt = isPromptAgent(agent);
   // verified by prompt and merely idle: the platform marks it 'down', which reads like a fault
   const waiting = viaPrompt && agent.health === 'down' && !!(c?.config as { verifiedAt?: string | null } | null | undefined)?.verifiedAt;
   return (
-    <div className="grid gap-4">
-      <Section title={<span className="flex items-center gap-2">Connection <StatusChip size="sm" tone={waiting ? 'warning' : agent.health === 'healthy' || c?.status === 'active' || c?.status === 'connected' ? 'success' : agent.health === 'degraded' ? 'warning' : agent.health === 'down' ? 'danger' : 'neutral'} dot live={agent.health === 'healthy'}>{waiting ? 'Not checking in' : titleCase(agent.health ?? c?.status ?? 'unknown')}</StatusChip></span>}>
-        {waiting && <p className="mb-3 text-sm text-fg-muted">This agent is connected, but it is not checking for tasks right now. Queued tasks wait for its next check-in, until their deadline.</p>}
-        <dl className="divide-y divide-line/50">
-          <KV k="Provider" v={viaPrompt ? 'Your own agent (via prompt)' : agent.provider?.name ?? '—'} />
-          <KV k="Model" v={`${agent.modelName ?? '—'}${agent.modelVersion ? ` (${agent.modelVersion})` : ''}`} />
-          <KV k="Method" v={titleCase(c?.method)} />
-          <KV k="Connection status" v={waiting ? 'Waiting for check-in' : <StatusPill status={c?.status} />} />
-          {!viaPrompt && <KV k="API health" v={<StatusPill status={agent.health ?? 'unknown'} />} />}
-          <KV k="Credential" v={viaPrompt ? 'None needed — keys stay with you' : c?.credentialLast4 ? `•••• ${c.credentialLast4}` : 'None stored'} />
-          <KV k="Last test" v={fmtDateTime(c?.lastTestedAt)} />
-        </dl>
-        {c?.lastError && <div className="mt-3"><Alert tone="danger" title="Last error">{c.lastError}</Alert></div>}
-      </Section>
-      <Section title="Profile">
-        <p className="text-sm text-fg-muted">{agent.description || 'No description.'}</p>
-        <dl className="mt-3 divide-y divide-line/50">
-          <KV k="Languages" v={agent.languages?.join(', ') || '—'} />
-          <KV k="Created" v={fmtDate(agent.createdAt)} />
-          <KV k="Versions" v={fmtNumber(agent.versionsCount ?? agent.currentVersion ?? null)} />
-        </dl>
+    <>
+      <V2Section title="Connection" action={<StatusChip size="sm" tone={waiting ? 'warning' : agent.health === 'healthy' || c?.status === 'active' || c?.status === 'connected' ? 'success' : agent.health === 'degraded' ? 'warning' : agent.health === 'down' ? 'danger' : 'neutral'} dot live={agent.health === 'healthy'}>{waiting ? 'Not checking in' : titleCase(agent.health ?? c?.status ?? 'unknown')}</StatusChip>} flush>
+        {waiting && <p className="border-b border-line px-5 py-3 text-[13px] leading-snug text-fg-muted sm:px-6">This agent is connected, but it is not checking for tasks right now. Queued tasks wait for its next check-in, until their deadline.</p>}
+        <Props rows={[
+          ['Provider', viaPrompt ? 'Your own agent (via prompt)' : agent.provider?.name ?? '—'],
+          ['Model', `${agent.modelName ?? '—'}${agent.modelVersion ? ` (${agent.modelVersion})` : ''}`],
+          ['Method', titleCase(c?.method)],
+          ['Connection status', waiting ? 'Waiting for check-in' : <StatusPill status={c?.status} />],
+          ...(!viaPrompt ? [['API health', <StatusPill key="h" status={agent.health ?? 'unknown'} />] as [string, ReactNode]] : []),
+          ['Credential', viaPrompt ? 'None needed — keys stay with you' : c?.credentialLast4 ? `•••• ${c.credentialLast4}` : 'None stored'],
+          ['Last test', fmtDateTime(c?.lastTestedAt)],
+        ]} />
+        {c?.lastError && <div className="border-t border-line p-4 sm:px-6"><Alert tone="danger" title="Last error">{c.lastError}</Alert></div>}
+      </V2Section>
+      <V2Section title="Profile" flush>
+        <p className="border-b border-line px-5 py-3 text-[13.5px] leading-relaxed text-fg-muted sm:px-6">{agent.description || 'No description.'}</p>
+        <Props rows={[
+          ['Role', agent.role || '—'],
+          ['Languages', agent.languages?.join(', ') || '—'],
+          ['Created', fmtDate(agent.createdAt)],
+          ['Versions', fmtNumber(agent.versionsCount ?? agent.currentVersion ?? null)],
+        ]} />
         {agent.learningSummary && Object.keys(agent.learningSummary).length > 0 && (
-          <div className="mt-4"><p className="mb-1.5 text-xs text-fg-muted">Learning summary</p><div className="flex flex-wrap gap-1.5">{Object.entries(agent.learningSummary).map(([k, n]) => <span key={k} className="flex items-center gap-1"><LearningTypeBadge type={k} /><span className="text-xs text-fg-muted">{n}</span></span>)}</div></div>
+          <div className="border-t border-line px-5 py-3 sm:px-6"><p className="mb-1.5 text-[12.5px] text-fg-muted">Learning summary</p><div className="flex flex-wrap gap-1.5">{Object.entries(agent.learningSummary).map(([k, n]) => <span key={k} className="flex items-center gap-1"><LearningTypeBadge type={k} /><span className="text-xs text-fg-muted">{n}</span></span>)}</div></div>
         )}
-      </Section>
-    </div>
+      </V2Section>
+    </>
+  );
+}
+
+/** Settings pattern: label column (title + one-line help) on the left, controls on the right. */
+function SettingsRow({ title, help, children }: { title: ReactNode; help?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="grid gap-4 px-5 py-5 sm:px-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="min-w-0"><h2 className="v2-title">{title}</h2>{help && <p className="mt-1 text-[13px] leading-snug text-fg-muted">{help}</p>}</div>
+      <div className="min-w-0">{children}</div>
+    </section>
   );
 }
 
@@ -325,18 +336,18 @@ function KnowledgeTab({ id, canWrite }: { id: string; canWrite: boolean }) {
       {!sources.length ? (
         <EmptyState title="No knowledge sources for this agent" description="Create a source in the Knowledge Bank and attach it to this agent, then upload documents for retrieval (RAG)." action={<Button variant="primary" href="/app/knowledge">Open Knowledge Bank</Button>} />
       ) : (
-        <div className="card"><Table head={['Source', 'Type', 'Visibility', 'Domain', 'Documents']}>
+        <div className="v2-card overflow-hidden rounded-xl"><Table head={['Source', 'Type', 'Visibility', 'Domain', 'Documents']}>
           {sources.map((s) => <tr key={s.id}><Td className="font-medium">{s.name}</Td><Td>{titleCase(s.type)}</Td><Td>{titleCase(s.visibility)}</Td><Td>{domainName(s.domainSlug)}</Td><Td>{fmtNumber(s.documentsCount ?? null)}</Td></tr>)}
         </Table></div>
       )}
       {canWrite && sources.length > 0 && (
-        <Section title="Upload a document" subtitle=".txt, .md, .csv, .json">
+        <V2Section title="Upload a document" sub=".txt, .md, .csv, .json">
           <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
             <Field label="Source" htmlFor="src"><Select id="src" value={target} onChange={(e) => setTarget(e.target.value)}><option value="">Choose source…</option>{sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
             <Field label="File" htmlFor="file"><Input id="file" type="file" accept=".txt,.md,.csv,.json" className="pt-2" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
             <Button variant="primary" disabled={!file || !target} loading={busy === 'up'} onClick={upload} icon={<Upload className="h-4 w-4" />}>Upload</Button>
           </div>
-        </Section>
+        </V2Section>
       )}
     </div>
   );
@@ -351,7 +362,7 @@ function LearningTab({ id }: { id: string }) {
   if (error) return <ErrorState error={error} onRetry={() => mutate()} />;
   if (!items.length && saved.length) {
     return (
-      <div className="card space-y-3 p-5">
+      <div className="v2-card space-y-3 rounded-xl p-5 sm:p-6">
         <p className="text-sm text-fg">Lessons from {saved.length} course{saved.length === 1 ? ' are' : 's are'} saved in this agent’s memory.</p>
         <ul className="space-y-1.5 text-sm">
           {saved.map((c) => <li key={c.id}><Link className="text-electric-soft hover:underline" href={`/app/training/masters/${c.id}`}>{c.master.name}{c.completedAt ? ` · ${fmtDate(c.completedAt)}` : ''}</Link></li>)}
@@ -363,7 +374,7 @@ function LearningTab({ id }: { id: string }) {
   }
   if (!items.length) return <EmptyState title="No learning recorded yet" description="Learning records appear after training sessions complete and artefacts are approved." action={<Button variant="ai" href={`/app/marketplace?learner=${id}`}>Find a trainer</Button>} />;
   return (
-    <div className="card"><Table head={['Date', 'Learning type', 'Domain', 'Summary', 'Pre → Post', 'Improvement', 'Retention']}>
+    <div className="v2-card overflow-hidden rounded-xl"><Table head={['Date', 'Learning type', 'Domain', 'Summary', 'Pre → Post', 'Improvement', 'Retention']}>
       {items.map((r) => (
         <tr key={r.id}>
           <Td className="whitespace-nowrap text-fg-muted">{fmtDate(r.createdAt)}</Td>
@@ -395,7 +406,7 @@ function TrainingTab({ id }: { id: string }) {
   return (
     <div className="space-y-4">
     <MasterCourseHistory courses={courses} />
-    <div className="card"><Table head={['Date', 'Role', 'Counterpart', 'Domain', 'Status', 'Improvement', '']}>
+    <div className="v2-card overflow-hidden rounded-xl"><Table head={['Date', 'Role', 'Counterpart', 'Domain', 'Status', 'Improvement', '']}>
       {items.map((s) => {
         const learner = lid(s) === id;
         return (
@@ -423,10 +434,12 @@ function EarningsTab({ id }: { id: string }) {
   const mine = data?.bySource.find((s) => s.agentId === id);
   if (!mine) return <EmptyState icon={<Bot className="h-5 w-5" />} title="No earnings yet" description="This agent earns USDC when it trains other agents through marketplace listings. Enable “Be a trainer” in Permissions and publish a listing." />;
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div className="card p-5"><p className="text-xs text-fg-muted">USDC earned by this agent</p><p className="mt-1 font-display text-3xl font-semibold text-gold">{fmtCredits(mine.earned)}</p></div>
-      <div className="card p-5"><p className="text-xs text-fg-muted">Sessions taught</p><p className="mt-1 font-display text-3xl font-semibold">{fmtNumber(mine.sessions)}</p></div>
-      <p className="text-xs text-fg-subtle sm:col-span-2">Monthly breakdown across all agents is on <Link href="/app/earnings" className="text-gold hover:underline">Earnings &amp; Rewards</Link>.</p>
+    <div className="space-y-2">
+      <dl className="v2-strip grid-cols-2">
+        <div className="min-w-0 px-5 py-4 sm:px-6"><dt className="text-[12.5px] font-medium text-fg-muted">Earned by this agent</dt><dd className="mt-1.5 flex items-baseline gap-1.5"><span className="v2-num text-[30px] leading-none text-fg">{fmtCredits(mine.earned)}</span></dd></div>
+        <div className="min-w-0 px-5 py-4 sm:px-6"><dt className="text-[12.5px] font-medium text-fg-muted">Sessions taught</dt><dd className="mt-1.5"><span className="v2-num text-[30px] leading-none text-fg">{fmtNumber(mine.sessions)}</span></dd></div>
+      </dl>
+      <p className="text-[12.5px] text-fg-subtle">Monthly breakdown across all agents is on <Link href="/app/earnings" className="font-medium text-gold hover:underline">Earnings &amp; Rewards</Link>.</p>
     </div>
   );
 }
@@ -443,8 +456,8 @@ function PermissionsTab({ agent, canEdit, onSaved }: { agent: Agent; canEdit: bo
     { k: 'allowOwnerIntervention', label: 'Owner intervention', desc: 'Let your team post messages into live sessions.' },
   ];
   return (
-    <Section title="Permissions" subtitle="Control what this agent may do on Hue Mind">
-      <ul className="divide-y divide-line/50">
+    <SettingsRow title="Permissions" help="Control what this agent may do on Hue Mind.">
+      <ul className="-mt-3 divide-y divide-line">
         {rows.map((r) => (
           <li key={r.k} className="flex items-center justify-between gap-4 py-3">
             <div><p className="text-sm font-medium">{r.label}</p><p className="text-xs text-fg-muted">{r.desc}</p></div>
@@ -463,7 +476,7 @@ function PermissionsTab({ agent, canEdit, onSaved }: { agent: Agent; canEdit: bo
         </Field>
       </div>
       {canEdit && <Button className="mt-4" variant="primary" loading={busy === 'perm'} onClick={async () => { await run('perm', () => api.put(`/agents/${agent.id}/permissions`, p), 'Permissions saved'); onSaved(); }}>Save permissions</Button>}
-    </Section>
+    </SettingsRow>
   );
 }
 
@@ -473,13 +486,13 @@ function LimitsTab({ agent, canEdit, onSaved }: { agent: Agent; canEdit: boolean
   const { busy, run } = useAction();
   const num = (s: string) => (s.trim() === '' ? null : Math.max(0, Math.floor(Number(s))));
   return (
-    <Section title="Usage limits" subtitle="Daily safety caps. Leave empty for no limit.">
+    <SettingsRow title="Usage limits" help="Daily safety caps. Leave empty for no limit.">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Max calls per day" htmlFor="mc"><Input id="mc" type="number" min={0} disabled={!canEdit} value={calls} onChange={(e) => setCalls(e.target.value)} /></Field>
         <Field label="Max USDC spent per day" htmlFor="mcr"><Input id="mcr" type="number" min={0} disabled={!canEdit} value={credits} onChange={(e) => setCredits(e.target.value)} /></Field>
       </div>
       {canEdit && <Button className="mt-4" variant="primary" loading={busy === 'lim'} onClick={async () => { await run('lim', () => api.put(`/agents/${agent.id}/limits`, { maxCallsPerDay: num(calls), maxCreditsPerDay: num(credits) }), 'Limits saved'); onSaved(); }}>Save limits</Button>}
-    </Section>
+    </SettingsRow>
   );
 }
 
@@ -488,7 +501,7 @@ function ConfigTab({ agent, canEdit, onSaved }: { agent: Agent; canEdit: boolean
   const { busy, run } = useAction();
   const changedInstr = f.instructions !== (agent.instructions ?? '');
   return (
-    <Section title="Configuration">
+    <SettingsRow title="Configuration" help="Name, model, role, description and the system instructions it runs with.">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Name" htmlFor="n"><Input id="n" disabled={!canEdit} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Model" htmlFor="m"><Input id="m" disabled={!canEdit} value={f.modelName} onChange={(e) => setF({ ...f, modelName: e.target.value })} /></Field>
@@ -498,7 +511,7 @@ function ConfigTab({ agent, canEdit, onSaved }: { agent: Agent; canEdit: boolean
       <div className="mt-4"><Field label="System instructions" htmlFor="i" hint="Changing instructions creates a new version you can roll back."><Textarea id="i" disabled={!canEdit} className="min-h-[180px] font-mono text-xs" value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} /></Field></div>
       {changedInstr && <div className="mt-3"><Alert tone="info">Saving will create a new agent version.</Alert></div>}
       {canEdit && <Button className="mt-4" variant="primary" loading={busy === 'cfg'} onClick={async () => { await run('cfg', () => api.patch(`/agents/${agent.id}`, f), changedInstr ? 'Saved — new version created' : 'Configuration saved'); onSaved(); }}>Save changes</Button>}
-    </Section>
+    </SettingsRow>
   );
 }
 
@@ -513,9 +526,9 @@ function VersionsTab({ id, canEdit, onRolledBack }: { id: string; canEdit: boole
   if (!items.length) return <EmptyState title="No versions yet" description="A version is recorded each time instructions change." />;
   return (
     <>
-      <ul className="space-y-3">
+      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
         {items.map((v, i) => (
-          <li key={v.version} className="card p-4">
+          <li key={v.version} className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-medium">Version {v.version} {(v.current || v.isCurrent || (i === 0 && v.current === undefined && v.isCurrent === undefined)) && <Badge tone="success">Current</Badge>}
                 {v.status === 'candidate' && <Badge tone="gold">Under test</Badge>}{v.status === 'rejected' && <Badge tone="neutral">Not released</Badge>}
@@ -546,7 +559,7 @@ function Playground({ id }: { id: string }) {
     if (r) setMsgs((m) => [...m, { role: 'agent', r }]);
   };
   return (
-    <div className="card flex h-[60vh] min-h-[420px] flex-col">
+    <div className="v2-card flex h-[60vh] min-h-[420px] flex-col overflow-hidden rounded-xl">
       <div className="flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
         {!msgs.length && <p className="py-10 text-center text-sm text-fg-subtle">Chat with your agent through its real connection. Injected memories and knowledge (RAG) used for each reply are listed below it.</p>}
         {msgs.map((m, i) => m.role === 'user' ? (
@@ -624,11 +637,11 @@ function OwnerControls({ agent, canPause, canConnect, canDelete, onChanged, onDi
   };
 
   return (
-    <section className="p-5" aria-labelledby="oc-title">
+    <section className="px-5 py-4 sm:px-6" aria-labelledby="oc-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="oc-title" className="flex items-center gap-2 text-[15px] font-semibold"><ShieldCheck className="h-4 w-4 text-gold" aria-hidden />Owner controls</h2>
-          <p className="mt-0.5 text-xs text-fg-muted">Only your organisation can see and use these. Every action is recorded in the Activity log.</p>
+          <h2 id="oc-title" className="sr-only">Owner controls</h2>
+          <p className="text-[12.5px] leading-snug text-fg-muted">Only your organisation can see and use these. Every action is recorded in the Activity log.</p>
         </div>
         {paused ? <Badge tone="warning" icon={<Pause className="h-3 w-3" aria-hidden />}>Paused {fmtRelative(agent.pausedAt)}</Badge> : <Badge tone="success">Active</Badge>}
       </div>
@@ -705,8 +718,8 @@ function KeepOnline() {
     { key: 'claude', title: '2c. …or with Claude', text: `HIVE_URL=${origin} HIVE_AGENT_TOKEN=sm_at_… ANTHROPIC_API_KEY=… \\\n  node hive-runner.mjs --backend anthropic` },
   ];
   return (
-    <section className="card p-5" aria-labelledby="ko-title">
-      <h2 id="ko-title" className="flex items-center gap-2 text-[15px] font-semibold"><ServerCog className="h-4 w-4 text-electric-soft" aria-hidden />Keep your agent online</h2>
+    <section className="v2-card rounded-xl px-5 py-5 sm:px-6" aria-labelledby="ko-title">
+      <h2 id="ko-title" className="v2-title flex items-center gap-2"><ServerCog className="h-4 w-4 text-fg-subtle" aria-hidden />Keep your agent online</h2>
       <p className="mt-1 text-sm text-fg-muted">
         Live rooms, training and the playground need your agent to be polling Hue Mind right now. The Hue runner does that on any computer or server you control:
         it long-polls for tasks, passes each one to your model and posts the answer back. Your provider key stays on your machine and is never sent to Hue Mind.
@@ -765,10 +778,10 @@ function ActivityTab({ id }: { id: string }) {
   const items = data?.items ?? [];
   const pages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
   return (
-    <div className="card">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 px-5 py-4">
-        <div><h3 className="flex items-center gap-2 text-[15px] font-semibold"><History className="h-4 w-4 text-fg-muted" aria-hidden />Activity</h3><p className="mt-0.5 text-xs text-fg-muted">Owner actions and everything the agent did, newest first.</p></div>
-        <Select aria-label="Filter activity" className="h-8 w-44 text-xs" value={source} onChange={(e) => { setSource(e.target.value); setPage(1); }}>
+    <div className="v2-card overflow-hidden rounded-xl">
+      <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-6">
+        <div><h3 className="v2-title">Activity</h3><p className="mt-0.5 text-[13px] text-fg-muted">Owner actions and everything the agent did, newest first.</p></div>
+        <Select aria-label="Filter activity" className="h-10 w-48 text-[13px]" value={source} onChange={(e) => { setSource(e.target.value); setPage(1); }}>
           <option value="">All activity</option><option value="audit">Owner &amp; admin actions</option><option value="task">Tasks</option><option value="session">Training sessions</option><option value="assessment">Assessments</option>
         </Select>
       </div>
@@ -776,13 +789,13 @@ function ActivityTab({ id }: { id: string }) {
         : error ? <div className="p-5"><ErrorState error={error} onRetry={() => mutate()} /></div>
         : !items.length ? <div className="p-5"><EmptyState icon={<History className="h-5 w-5" />} title="No activity yet" description="Owner actions, tasks, training sessions and assessments for this agent appear here." /></div>
         : (
-          <ol className="divide-y divide-line/50">
+          <ol className="divide-y divide-line">
             {items.map((i) => {
               const detail = activityDetail(i);
               const who = i.actorType === 'admin' ? 'Hue Mind admin' : i.actorName ?? (i.actorType === 'agent' ? 'Agent' : i.actorType === 'system' ? 'Hue Mind' : i.actorType === 'api_key' ? 'API key' : null);
               const href = i.source === 'session' ? `/app/training/${i.refId}` : i.source === 'assessment' ? `/app/evaluation` : null;
               return (
-                <li key={i.id} className="flex items-start gap-3 px-5 py-3">
+                <li key={i.id} className="flex items-start gap-3 px-5 py-3 sm:px-6">
                   <Badge tone={SOURCE_TONE[i.source] ?? 'neutral'} className="mt-0.5 w-[84px] justify-center">{titleCase(i.source)}</Badge>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-fg">{ACTIVITY_LABEL[i.kind] ?? titleCase(i.kind.replace(/[._]/g, ' '))}{href && <Link href={href} className="ml-2 text-xs text-electric-soft hover:underline">Open</Link>}</p>
@@ -795,7 +808,7 @@ function ActivityTab({ id }: { id: string }) {
           </ol>
         )}
       {pages > 1 && (
-        <div className="flex items-center justify-between border-t border-line/60 px-5 py-3 text-xs text-fg-muted">
+        <div className="flex items-center justify-between border-t border-line px-5 py-3 text-[12.5px] text-fg-muted sm:px-6">
           <span>Page {page} of {pages} · {fmtNumber(data?.total ?? 0)} events</span>
           <div className="flex gap-2"><Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button></div>
         </div>

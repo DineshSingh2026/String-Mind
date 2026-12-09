@@ -53,7 +53,7 @@ function Line({ who, text, right }: { who: Who | null; text: string; right?: boo
     <motion.div layout initial={{ opacity: 0, y: 18, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn('flex items-end gap-3', right && 'flex-row-reverse')}>
       <Avatar name={who.name} seed={who.id} src={who.avatar} size={26} />
-      <div className={cn('lux-line max-w-[86%] rounded-[20px] px-4 py-3', right ? 'rounded-br-md' : 'rounded-bl-md')} style={{ ['--agent' as string]: c.solid }}>
+      <div className={cn('lux-line max-w-[86%] rounded-xl px-4 py-3', right ? 'rounded-br-md' : 'rounded-bl-md')} style={{ ['--agent' as string]: c.solid }}>
         <p className="text-[13.5px] leading-relaxed text-fg/90">{text}</p>
       </div>
     </motion.div>

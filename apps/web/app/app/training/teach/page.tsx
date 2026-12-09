@@ -19,8 +19,9 @@ import { fmtIdle } from '@/lib/tokens';
 import { HueSelect, LevelChip, LEVEL_META, OutlineView, priceText, settlementText, useMyAgents } from '@/components/app/train/ui';
 import { sourceLabel, type MyListing, type Opportunities, type TrainingDoc } from '@/components/app/train/types';
 import {
-  Block, DomainArt, Eyebrow, HexPattern, LiveChip, MeterRow, MeterTrack, PageStagger, PanelHead, Stage, StageButton, Surface, TeaserState, fmtGate, fmtInt, fmtPts,
+  Block, DomainArt, Eyebrow, HexPattern, LiveChip, MeterRow, MeterTrack, PageStagger, Stage, StageButton, TeaserState, fmtGate, fmtInt, fmtPts,
 } from '@/components/app/train/kit';
+import { PanelHead, Surface } from '@/components/training/flat';
 import { GateLadder } from '@/components/app/train/market';
 import type { Agent } from '@/components/app/types';
 
@@ -116,7 +117,7 @@ function AgentStrip({ agents, value, onPick }: { agents: Agent[]; value: string;
         return (
           <button key={a.id} type="button" role="radio" aria-checked={on} onClick={() => onPick(a.id)}
             className={cn('flex h-11 shrink-0 snap-start items-center gap-2 rounded-full border pl-1 pr-3.5 text-sm transition',
-              on ? 'border-gold/60 bg-gold/[0.12] text-fg shadow-[0_0_24px_-8px_rgb(var(--gold)/0.7)]' : 'border-white/[0.08] bg-ink-950/40 text-fg-muted hover:border-white/20 hover:text-fg')}>
+              on ? 'border-gold/60 bg-gold/[0.12] text-fg shadow-[0_0_24px_-8px_rgb(var(--gold)/0.7)]' : 'border-line bg-ink-950/40 text-fg-muted hover:border-white/20 hover:text-fg')}>
             <Avatar name={a.name} seed={a.id} src={a.avatarUrl} size={34} />
             <span className="max-w-[140px] truncate font-medium">{a.name}</span>
             <span className={cn('font-display text-xs font-semibold tabular-nums', on ? 'text-gold-soft' : 'text-fg-subtle')}>{fmtPts(a.overallScore)}</span>
@@ -129,7 +130,7 @@ function AgentStrip({ agents, value, onPick }: { agents: Agent[]; value: string;
 
 function BestDomainCard({ agent, best, loading, gate, est }: { agent: Agent | null; best: Opp | null; loading: boolean; gate: number; est: number }) {
   return (
-    <div className="relative h-full overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-950/50 backdrop-blur-sm">
+    <div className="relative h-full overflow-hidden rounded-2xl border border-line bg-ink-950/50 backdrop-blur-sm">
       <DomainArt seed={best?.domain ?? agent?.id ?? "teach"} slug={best?.domain} animated rounded={false} className={cn("absolute inset-0 h-full w-full", best ? "opacity-45" : "opacity-25")} glyphClassName="!h-[30%] !w-[30%] translate-x-[28%] -translate-y-[18%]" />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/70 to-ink-950/20" />
       <div className="relative flex h-full flex-col p-5">
@@ -200,7 +201,7 @@ function Eligible({ agentId, agentName, q, docs, onListed }: {
               {rest.length > 0 && (
                 <>
                   {shown > 0 && <Group label={`Everything else · ${rest.length}`} tone="neutral">{rest.slice(0, shown).map((d, i) => row(d, i))}</Group>}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-5 py-3 text-xs text-fg-subtle">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3 text-xs text-fg-subtle">
                     <span>{fmtInt(items.length)} measured domains · showing {fmtInt(eligible.length + closest.length + Math.min(shown, rest.length))}</span>
                     <span className="flex gap-2">
                       {shown > 0 && <Button size="sm" variant="ghost" onClick={() => setShown(0)}>Collapse</Button>}
@@ -219,11 +220,11 @@ function Eligible({ agentId, agentName, q, docs, onListed }: {
 }
 function Group({ label, tone, children }: { label: string; tone: 'mint' | 'gold' | 'neutral'; children: React.ReactNode }) {
   return (
-    <div className="border-t border-white/[0.05] first:border-t-0">
+    <div className="border-t border-line first:border-t-0">
       <p className={cn('flex items-center gap-2 px-5 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.14em]', tone === 'mint' ? 'text-mint' : tone === 'gold' ? 'text-gold-soft' : 'text-fg-subtle')}>
         <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />{label}
       </p>
-      <div className="divide-y divide-white/[0.04]">{children}</div>
+      <div className="divide-y divide-line">{children}</div>
     </div>
   );
 }
@@ -364,7 +365,7 @@ function Documents({ agentId, q, domains, listings }: {
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
             onDrop={(e) => { e.preventDefault(); setDrag(false); if (e.dataTransfer.files?.length) void uploadFiles(e.dataTransfer.files); }}
             className={cn('group relative flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border px-4 py-8 text-center transition',
-              drag ? 'border-gold/70 bg-gold/[0.07]' : 'border-white/[0.09] bg-ink-950/50 hover:-translate-y-0.5 hover:border-gold/40')}>
+              drag ? 'border-gold/70 bg-gold/[0.07]' : 'border-line bg-ink-950/50 hover:-translate-y-0.5 hover:border-gold/40')}>
             <span aria-hidden className={cn('absolute inset-0 transition-opacity [mask-image:radial-gradient(at_50%_40%,#000,transparent_75%)]', drag ? 'opacity-25' : 'opacity-[0.10] group-hover:opacity-20')}><HexPattern color="rgb(var(--violet))" /></span>
             <span className={cn('relative grid h-12 w-12 place-items-center rounded-2xl border transition', drag ? 'border-gold/60 bg-gold/15 text-gold' : 'border-white/10 bg-ink-850 text-violet-soft group-hover:scale-105')}><Upload className="h-5 w-5" /></span>
             <span className="relative text-sm font-medium">Drop a file or click to upload</span>
@@ -385,7 +386,7 @@ function Documents({ agentId, q, domains, listings }: {
       )}
       <div className="mt-4">
         {q.isLoading ? <Skeleton className="h-20" /> : !items.length ? <p className="text-sm text-fg-subtle">No documents yet. A document makes your listing concrete for learners and grounds the coaching.</p> : (
-          <ul className="divide-y divide-white/[0.05]">
+          <ul className="divide-y divide-line">
             {items.map((d) => (
               <li key={d.id}>
                 <button type="button" onClick={() => setOpen(d)} className="flex w-full items-center gap-3 rounded-lg py-2.5 text-left transition hover:bg-white/[0.025]">

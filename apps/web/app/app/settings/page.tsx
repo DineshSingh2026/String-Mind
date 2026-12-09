@@ -1,31 +1,48 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
-import { Bell, Building2, KeyRound, LogOut, Monitor, ShieldCheck, ShieldOff, Trash2, User } from 'lucide-react';
-import { Alert, Avatar, Badge, Button, ErrorState, Field, Input, Modal, PageHeader, StatusChip, Tabs, fmtDateTime } from '@/components/ui';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Bell, Building2, LogOut, Monitor, ShieldCheck, ShieldOff, Trash2 } from 'lucide-react';
+import { Alert, Avatar, Badge, Button, ErrorState, Field, Input, Modal, PageHeader, StatusChip, cn, fmtDateTime } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { encodeQr, qrToSvgPath } from '@/components/app/qr';
-import { ListSkeleton, Section, useAction } from '@/components/app/primitives';
+import { ListSkeleton, useAction } from '@/components/app/primitives';
 import { listOf, type Paged } from '@/components/app/types';
 
 interface SessionRow { id: string; userAgent?: string | null; ip?: string | null; createdAt: string; lastSeenAt?: string | null; expiresAt?: string | null; current?: boolean }
-type TabKey = 'profile' | 'security' | 'sessions' | 'danger';
+
+const NAV = [{ id: 'profile', label: 'Profile' }, { id: 'password', label: 'Password' }, { id: 'mfa', label: 'Two-factor' }, { id: 'sessions', label: 'Sessions' }, { id: 'delete', label: 'Delete account' }];
 
 export default function SettingsPage() {
-  const [tab, setTab] = useState<TabKey>('profile');
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={<><User className="h-3.5 w-3.5" />Account</>} title="Settings" description="Your profile, password, two-factor authentication and sessions."
+      <PageHeader title="Settings" description="Your profile, password, two-factor authentication and sessions."
         actions={<><Button variant="ghost" href="/app/notifications" icon={<Bell className="h-4 w-4" />}>Notifications</Button><Button variant="outline" href="/app/organisation" icon={<Building2 className="h-4 w-4" />}>Organisation &amp; team</Button></>} />
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'profile', label: 'Profile' }, { value: 'security', label: 'Password & MFA' }, { value: 'sessions', label: 'Active sessions' }, { value: 'danger', label: 'Delete account' }]} />
-      <div className="max-w-3xl space-y-6">
-        {tab === 'profile' && <Profile />}
-        {tab === 'security' && <><Password /><Mfa /></>}
-        {tab === 'sessions' && <Sessions />}
-        {tab === 'danger' && <DeleteAccount />}
+      <nav aria-label="Settings sections" className="flex flex-wrap gap-x-1 gap-y-1 border-b border-line">
+        {NAV.map((n) => <a key={n.id} href={`#${n.id}`} className="inline-flex h-10 items-center rounded-t-lg px-3 text-[13.5px] font-medium text-fg-muted transition-colors hover:bg-ink-850 hover:text-fg">{n.label}</a>)}
+      </nav>
+      <div className="v2-card max-w-5xl divide-y divide-line overflow-hidden rounded-xl">
+        <Profile />
+        <Password />
+        <Mfa />
+        <Sessions />
+        <DeleteAccount />
       </div>
     </div>
+  );
+}
+
+/** Settings row: label column (title + one-line help) on the left, controls on the right; rows split by hairlines. */
+function Row({ id, title, help, aside, children, danger }: { id: string; title: string; help?: ReactNode; aside?: ReactNode; children: ReactNode; danger?: boolean }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`} className="grid scroll-mt-24 gap-4 px-5 py-6 sm:px-6 md:grid-cols-[minmax(0,240px)_minmax(0,1fr)] md:gap-8 lg:py-7">
+      <div className="min-w-0">
+        <h2 id={`${id}-h`} className={cn('v2-title', danger && '!text-danger')}>{title}</h2>
+        {help && <p className="mt-1 text-[13px] leading-relaxed text-fg-muted">{help}</p>}
+        {aside && <div className="mt-2.5">{aside}</div>}
+      </div>
+      <div className="min-w-0 max-w-2xl">{children}</div>
+    </section>
   );
 }
 
@@ -35,15 +52,14 @@ function Profile() {
   const [avatarUrl, setAvatarUrl] = useState('');
   const { busy, run } = useAction();
   return (
-    <Section title="Profile" action={<User className="h-4 w-4 text-fg-subtle" aria-hidden />}>
-      <div className="relative mb-6 flex items-center gap-4 overflow-hidden rounded-2xl border border-line/60 bg-ink-950/40 p-4">
-        <div aria-hidden className="hue-hexgrid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_right,black,transparent_70%)]" />
-        <span className="relative rounded-full bg-gradient-to-br from-gold/70 via-magenta/40 to-cyan/60 p-[2px]"><Avatar name={me?.user.name ?? 'You'} size={52} className="rounded-full" /></span>
-        <div className="relative min-w-0 flex-1">
-          <p className="truncate font-display text-lg font-semibold">{me?.user.name}</p>
-          <p className="truncate text-sm text-fg-muted">{me?.user.email}</p>
+    <Row id="profile" title="Profile" help="Your name and picture as other members see them.">
+      <div className="mb-5 flex items-center gap-4">
+        <Avatar name={me?.user.name ?? 'You'} size={48} className="rounded-full" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-semibold text-fg">{me?.user.name}</p>
+          <p className="truncate text-[13px] text-fg-muted">{me?.user.email}</p>
         </div>
-        <div className="relative hidden flex-col items-end gap-1.5 sm:flex">
+        <div className="flex flex-col items-end gap-1.5">
           {me?.org && <StatusChip size="sm" tone="gold">{me.org.plan} plan</StatusChip>}
           <StatusChip size="sm" tone={me?.user.mfaEnabled ? 'success' : 'neutral'} dot>{me?.user.mfaEnabled ? 'MFA on' : 'MFA off'}</StatusChip>
         </div>
@@ -54,7 +70,7 @@ function Profile() {
         <Field label="Avatar URL (optional)" htmlFor="av"><Input id="av" type="url" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://…" /></Field>
         <Button type="submit" variant="primary" loading={busy === 'p'} disabled={name.trim().length < 2}>Save profile</Button>
       </form>
-    </Section>
+    </Row>
   );
 }
 
@@ -67,14 +83,14 @@ function Password() {
   const mismatch = !!f.confirm && f.confirm !== f.next;
   const valid = f.current && f.next && !issues.length && f.confirm === f.next;
   return (
-    <Section title="Change password" action={<KeyRound className="h-4 w-4 text-fg-subtle" aria-hidden />}>
+    <Row id="password" title="Change password" help="At least 10 characters, with a lowercase letter, an uppercase letter and a number.">
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={async (e) => { e.preventDefault(); if (!valid) return; const r = await run('pw', () => api.post('/auth/password', { currentPassword: f.current, newPassword: f.next }), 'Password changed'); if (r !== undefined) setF({ current: '', next: '', confirm: '' }); }}>
         <div className="sm:col-span-2"><Field label="Current password" htmlFor="cp"><Input id="cp" type="password" autoComplete="current-password" value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} /></Field></div>
         <Field label="New password" htmlFor="np" error={issues.length ? `Needs ${issues.join(', ')}` : undefined}><Input id="np" type="password" autoComplete="new-password" value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} /></Field>
         <Field label="Confirm new password" htmlFor="cf" error={mismatch ? 'Passwords do not match' : undefined}><Input id="cf" type="password" autoComplete="new-password" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} /></Field>
         <div className="sm:col-span-2"><Button type="submit" variant="primary" loading={busy === 'pw'} disabled={!valid}>Update password</Button></div>
       </form>
-    </Section>
+    </Row>
   );
 }
 
@@ -97,7 +113,8 @@ function Mfa() {
   const { busy, run } = useAction();
   const codeOk = /^\d{6}$/.test(code);
   return (
-    <Section title="Two-factor authentication" action={enabled ? <Badge tone="success" icon={<ShieldCheck className="h-3 w-3" />}>Enabled</Badge> : <Badge tone="warning">Off</Badge>}>
+    <Row id="mfa" title="Two-factor authentication" help="A 6-digit code from an authenticator app at every sign-in."
+      aside={enabled ? <Badge tone="success" icon={<ShieldCheck className="h-3 w-3" />}>Enabled</Badge> : <Badge tone="warning">Off</Badge>}>
       {enabled ? (
         <div className="space-y-3">
           <p className="text-sm text-fg-muted">Sign-ins require a 6-digit code from your authenticator app.</p>
@@ -126,7 +143,7 @@ function Mfa() {
         footer={<><Button variant="ghost" onClick={() => setDisableOpen(false)}>Cancel</Button><Button variant="danger" disabled={!codeOk} loading={busy === 'dis'} onClick={async () => { const r = await run('dis', () => api.post('/auth/mfa/disable', { code }), 'MFA disabled'); if (r !== undefined) { setDisableOpen(false); refresh(); } }}>Disable</Button></>}>
         <Field label="Current 6-digit code" htmlFor="dcode"><Input id="dcode" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} className="font-mono tracking-widest" /></Field>
       </Modal>
-    </Section>
+    </Row>
   );
 }
 
@@ -134,14 +151,12 @@ function Sessions() {
   const { data, error, isLoading, mutate } = useApi<Paged<SessionRow> | SessionRow[]>('/auth/sessions');
   const items = listOf(data);
   const { busy, run } = useAction();
-  if (isLoading) return <ListSkeleton />;
-  if (error) return <ErrorState error={error} onRetry={() => mutate()} />;
   return (
-    <Section title="Active sessions" subtitle="Revoke any session you don't recognise.">
-      {!items.length ? <p className="text-sm text-fg-subtle">No active sessions.</p> : (
-        <ul className="divide-y divide-line/50">
+    <Row id="sessions" title="Active sessions" help="Revoke any session you don't recognise.">
+      {isLoading ? <ListSkeleton /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !items.length ? <p className="text-sm text-fg-subtle">No active sessions.</p> : (
+        <ul className="divide-y divide-line rounded-lg border border-line">
           {items.map((s) => (
-            <li key={s.id} className="flex items-center gap-3 py-3">
+            <li key={s.id} className="flex min-h-[56px] items-center gap-3 px-4 py-3">
               <Monitor className="h-5 w-5 shrink-0 text-fg-subtle" aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm">{s.userAgent ?? 'Unknown device'} {s.current && <Badge tone="success">This device</Badge>}</p>
@@ -152,7 +167,7 @@ function Sessions() {
           ))}
         </ul>
       )}
-    </Section>
+    </Row>
   );
 }
 
@@ -163,7 +178,7 @@ function DeleteAccount() {
   const [confirm, setConfirm] = useState('');
   const { busy, run } = useAction();
   return (
-    <Section title="Delete account">
+    <Row id="delete" title="Delete account" help="Permanently remove your account and personal data." danger>
       <Alert tone="danger" title="This is permanent">Your account is scheduled for deletion and personal data is anonymised. Organisations you solely own, their agents and wallet balances may become inaccessible. Unspent USDC in wallets you solely own is forfeited.</Alert>
       <Button className="mt-4" variant="danger" icon={<Trash2 className="h-4 w-4" />} onClick={() => setOpen(true)}>Delete my account</Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Delete your Hue Mind account?" size="sm"
@@ -174,6 +189,6 @@ function DeleteAccount() {
           <Field label='Type "DELETE" to confirm' htmlFor="dconf"><Input id="dconf" value={confirm} onChange={(e) => setConfirm(e.target.value)} /></Field>
         </div>
       </Modal>
-    </Section>
+    </Row>
   );
 }

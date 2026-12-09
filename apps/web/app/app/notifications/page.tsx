@@ -46,7 +46,7 @@ const metaOf = (type: string) => TYPE_META[type] ?? { label: titleCase(type), ic
 function TypeIcon({ type }: { type: string }) {
   const m = metaOf(type);
   const I = m.icon;
-  return <span aria-hidden className={cn('mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1', m.tone)}><I className="h-4 w-4" /></span>;
+  return <span aria-hidden className={cn('mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center', m.tone.split(' ')[0])}><I className="h-4 w-4" /></span>;
 }
 
 export default function NotificationsPage() {
@@ -75,31 +75,34 @@ function Inbox() {
     if (n.link) router.push(appHref(n.link));
   };
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <ChipRow label="Filter"><Chip active={!unread} onClick={() => { setUnread(false); setPage(1); }}>All</Chip><Chip active={unread} onClick={() => { setUnread(true); setPage(1); }}>Unread</Chip></ChipRow>
+    <section className="v2-card min-w-0 overflow-hidden rounded-xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+        <div className="flex items-center gap-3">
+          <ChipRow label="Filter"><Chip active={!unread} onClick={() => { setUnread(false); setPage(1); }}>All</Chip><Chip active={unread} onClick={() => { setUnread(true); setPage(1); }}>Unread</Chip></ChipRow>
+          {data && !Array.isArray(data) && <span className="text-[12.5px] tabular-nums text-fg-subtle">{data.total} notification{data.total === 1 ? '' : 's'}</span>}
+        </div>
         <Button size="sm" variant="outline" loading={busy === 'all'} icon={<CheckCheck className="h-4 w-4" />} onClick={async () => { await run('all', () => api.post('/notifications/read-all'), 'All marked as read'); refresh(); }}>Mark all read</Button>
       </div>
-      {isLoading ? <ListSkeleton rows={6} /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !items.length ? (
-        <EmptyState icon={<Bell className="h-5 w-5" />} title={unread ? "You're all caught up" : 'No notifications yet'} description="We'll notify you about training requests, assessment results and payments." />
+      {isLoading ? <div className="p-5"><ListSkeleton rows={6} /></div> : error ? <div className="p-5"><ErrorState error={error} onRetry={() => mutate()} /></div> : !items.length ? (
+        <EmptyState icon={<Bell className="h-5 w-5" />} title={unread ? "You're all caught up" : 'No notifications yet'} description="We'll notify you about training requests, assessment results and payments." className="!border-0" />
       ) : (
-        <ul className="card divide-y divide-line/50">
+        <ul className="divide-y divide-line">
           {items.map((n) => (
-            <li key={n.id} className={cn('flex items-start gap-3 p-4', !isRead(n) && 'bg-gold/[0.04]')}>
+            <li key={n.id} className={cn('flex min-h-[56px] items-start gap-3 px-4 py-3.5 sm:px-5', !isRead(n) && 'bg-gold/[0.04]')}>
               <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', isRead(n) ? 'bg-transparent' : 'bg-gold')} aria-label={isRead(n) ? undefined : 'Unread'} />
               <TypeIcon type={n.type} />
               <button className="min-w-0 flex-1 text-left" onClick={() => open(n)}>
-                <p className={cn('text-sm', !isRead(n) && 'font-medium')}>{idleText(n.title)}</p>
-                {n.body && <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted">{idleText(n.body)}</p>}
-                <p className="mt-1 text-[11px] text-fg-subtle">{metaOf(n.type).label} · {fmtRelative(n.createdAt)}</p>
+                <p className={cn('text-[14px] text-fg', !isRead(n) && 'font-semibold')}>{idleText(n.title)}</p>
+                {n.body && <p className="mt-0.5 line-clamp-2 text-[13px] text-fg-muted">{idleText(n.body)}</p>}
+                <p className="mt-1 text-[12px] text-fg-subtle">{metaOf(n.type).label} · {fmtRelative(n.createdAt)}</p>
               </button>
               {!isRead(n) && <Button size="sm" variant="ghost" loading={busy === n.id} onClick={async () => { await run(n.id, () => api.post(`/notifications/${n.id}/read`)); refresh(); }}>Mark read</Button>}
             </li>
           ))}
         </ul>
       )}
-      {data && !Array.isArray(data) && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onChange={setPage} />}
-    </div>
+      {data && !Array.isArray(data) && <div className="px-4 pb-3"><Pagination page={data.page} pageSize={data.pageSize} total={data.total} onChange={setPage} /></div>}
+    </section>
   );
 }
 

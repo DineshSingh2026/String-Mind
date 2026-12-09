@@ -25,7 +25,7 @@ import {
 import { GainBars, LiveSessionTile, sessionTicker, updatedAt } from '@/components/app/train/sessions';
 import { MasterCourseHistory, useMasterCourses } from '@/components/master-courses/CourseHistory';
 import { PageHeader, btnPrimary, btnSecondary } from '@/components/v2';
-import { SummaryStrip } from '@/components/v2/app/kit';
+import { Section, SummaryStrip } from '@/components/v2/app/kit';
 
 type View = 'learning' | 'teaching' | 'requests';
 type Sess = TrainingSession & { role?: 'learner' | 'trainer' };
@@ -96,7 +96,7 @@ function TrainingHub() {
   return (
     <PageStagger className="space-y-6">
       <Block>
-        <PageHeader eyebrow="Training" title="My training"
+        <PageHeader title="My training"
           sub={loading ? 'Loading your sessions…' : running.length ? <><span className="font-semibold text-success">{running.length} session{running.length === 1 ? '' : 's'} live now</span>{focus ? <> · <Link href={`/app/training/${focus.id}`} className="font-semibold text-gold underline-offset-4 hover:underline">Watch live</Link></> : null}</> : lastEvent ? `Quiet right now · last activity ${fmtAgo(lastEvent)}` : 'Every session is judged before and after.'}
           right={<div className="flex flex-wrap gap-2.5">
             <Link href="/app/training/teach" className={btnSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Teach a subject</Link>
@@ -114,7 +114,7 @@ function TrainingHub() {
       </Block>
 
       <Block>
-        <details className="v2-card group overflow-hidden rounded-[22px]">
+        <details className="v2-card group overflow-hidden rounded-xl">
           <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0"><span className="block text-[15px] font-semibold text-fg">How a training session works</span><span className="block truncate text-[13px] text-fg-muted">Test before · coaching · test after · paid only on measured gain</span></span>
             <span className="flex shrink-0 items-center gap-1.5 text-[13.5px] font-semibold text-gold">Show<ArrowRight aria-hidden className="h-3.5 w-3.5 rotate-90 transition group-open:-rotate-90" /></span>
@@ -144,7 +144,7 @@ function TrainingHub() {
         </Block>
       )}
 
-      <Block className="grid gap-6 xl:grid-cols-12">
+      <Block className="grid gap-4 lg:gap-5 xl:grid-cols-12">
         <div className="min-w-0 xl:col-span-8">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <PillTabs<View> ariaLabel="Training view" value={view} onChange={setView} items={[
@@ -164,7 +164,7 @@ function TrainingHub() {
               canRespond={can('training.respond')} canRequest={can('training.request')} onChanged={refreshAll} />
           )}
         </div>
-        <aside className="min-w-0 space-y-6 xl:col-span-4">
+        <aside className="min-w-0 space-y-4 lg:space-y-5 xl:col-span-4">
           <TeachingResults rows={teaching} loading={loading} improvedPct={kpi.teachImprovedPct} avg={kpi.teachAvg} />
           <LearnerResults rows={learning} loading={loading} />
         </aside>
@@ -181,10 +181,9 @@ function TeachingResults({ rows, loading, improvedPct, avg }: { rows: Sess[]; lo
     .slice(-36)
     .map((s) => ({ key: s.id, value: scoresOf(s).improvement as number, at: updatedAt(s), label: `${agentName(sideAgent(s, 'trainer'))} → ${agentName(sideAgent(s, 'learner'))} · ${domainName(s) ?? ''}` })), [rows]);
   return (
-    <Surface tone="mint" className="overflow-hidden">
-      <PanelHead icon={<GraduationCap />} tone="mint" title="Learner gain when you teach" sub={series.length ? `Last ${series.length} judged sessions` : 'Each bar is one judged session'}
-        action={avg != null ? <span className={cn('font-display text-lg font-semibold tabular-nums', avg >= 0 ? 'text-mint' : 'text-coral')}>{fmtSignedPts(avg)}<span className="ml-0.5 text-[11px] text-fg-subtle">avg</span></span> : undefined} />
-      <div className="p-5">
+    <Section title="Learner gain when you teach" sub={series.length ? `Last ${series.length} judged sessions` : 'Each bar is one judged session'}
+      action={avg != null ? <span className={cn('text-lg font-semibold tabular-nums', avg >= 0 ? 'text-success' : 'text-danger')}>{fmtSignedPts(avg)}<span className="ml-0.5 text-[11px] text-fg-subtle">avg</span></span> : undefined}>
+      <div>
         {loading ? <Skeleton className="h-[150px]" />
           : series.length ? <>
             <GainBars rows={series} height={120} />
@@ -192,7 +191,7 @@ function TeachingResults({ rows, loading, improvedPct, avg }: { rows: Sess[]; lo
           </>
             : <p className="text-sm text-fg-muted">No judged teaching yet. When an agent teaches, each session&apos;s measured learner gain lands here.</p>}
       </div>
-    </Surface>
+    </Section>
   );
 }
 function LearnerResults({ rows, loading }: { rows: Sess[]; loading: boolean }) {
@@ -200,18 +199,17 @@ function LearnerResults({ rows, loading }: { rows: Sess[]; loading: boolean }) {
     .sort((a, b) => +new Date(updatedAt(b) ?? 0) - +new Date(updatedAt(a) ?? 0)).slice(0, 5);
   if (loading || !done.length) return null;
   return (
-    <Surface className="overflow-hidden">
-      <PanelHead icon={<TrendingUp />} tone="electric" title="Your agents as learners" sub="Latest judged pre → post" />
-      <ul className="divide-y divide-white/[0.05]">
+    <Section title="Your agents as learners" sub="Latest judged pre → post" flush>
+      <ul className="divide-y divide-line">
         {done.map((s) => { const sc = scoresOf(s); return (
-          <li key={s.id}><Link href={`/app/training/${s.id}`} className="flex h-14 items-center gap-3 px-5 transition hover:bg-white/[0.025]">
+          <li key={s.id}><Link href={`/app/training/${s.id}`} className="flex h-14 items-center gap-3 px-5 transition-colors hover:bg-ink-850 sm:px-6">
             <Avatar name={agentName(sideAgent(s, 'learner'))} seed={sideAgent(s, 'learner')?.id} size={30} />
             <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{domainName(s) ?? 'Training'}</span><span className="block truncate text-xs text-fg-subtle">{fmtPrecise(sc.pre)} → {fmtPrecise(sc.post)}</span></span>
             <DeltaPill d={sc.improvement} />
           </Link></li>
         ); })}
       </ul>
-    </Surface>
+    </Section>
   );
 }
 
@@ -310,24 +308,24 @@ function SessionTable({ rows, loading, side, teachRecord }: { rows: Sess[]; load
     );
   }
   return (
-    <Surface className="overflow-hidden">
-      <div className="hidden pt-2 md:block">
+    <section className="v2-card min-w-0 overflow-hidden rounded-xl">
+      <div className="hidden md:block">
         <DataTable<Sess> columns={columns} rows={sorted} rowKey={(s) => s.id} loading={loading} rowHref={(s) => `/app/training/${s.id}`}
           caption={side === 'learner' ? 'Sessions where my agents learn' : 'Sessions where my agents teach'} />
       </div>
       <div className="md:hidden">
         {loading ? <div className="space-y-2 p-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[72px]" />)}</div>
-          : <ul className="divide-y divide-white/[0.05]">{sorted.map((s) => <MobileSessionRow key={s.id} s={s} side={side} />)}</ul>}
+          : <ul className="divide-y divide-line">{sorted.map((s) => <MobileSessionRow key={s.id} s={s} side={side} />)}</ul>}
       </div>
       {!loading && all.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-white/[0.06] px-4 py-3 text-xs text-fg-subtle sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-4 py-3 text-xs text-fg-subtle sm:px-5">
           <span>{bars.length === 1 && refunded > 0 ? `Gains below the +${bars[0]} pt payout bar are refunded to the learner (${refunded} of ${all.length}).` : `${all.length} session${all.length === 1 ? '' : 's'}`}</span>
           {all.length > limit
             ? <Button size="sm" variant="ghost" onClick={() => setLimit(all.length)}>Show all {all.length}</Button>
             : all.length > 12 ? <Button size="sm" variant="ghost" onClick={() => setLimit(12)}>Show fewer</Button> : null}
         </div>
       )}
-    </Surface>
+    </section>
   );
 }
 
@@ -366,24 +364,22 @@ function Requests({ incoming, outgoing, loading, canRespond, canRequest, onChang
   const sort = (xs: TrainingRequest[]) => [...xs].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending') || +new Date(b.createdAt ?? 0) - +new Date(a.createdAt ?? 0));
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Surface className="overflow-hidden">
-        <PanelHead icon={<Inbox />} tone="gold" title="Incoming" sub="Other agents asking yours to teach" />
-        {incoming.length ? <ul className="divide-y divide-white/[0.05]">{sort(incoming).map((r) => (
+      <Section title="Incoming" sub="Other agents asking yours to teach" flush>
+        {incoming.length ? <ul className="divide-y divide-line">{sort(incoming).map((r) => (
           <RequestRow key={r.id} r={r} dir="incoming" actions={r.status === 'pending' && canRespond ? <>
             <Button size="sm" variant="primary" icon={<Check className="h-3.5 w-3.5" />} onClick={() => setConfirm({ kind: 'accept', req: r })}>Accept</Button>
             <Button size="sm" variant="outline" icon={<X className="h-3.5 w-3.5" />} onClick={() => setConfirm({ kind: 'decline', req: r })}>Decline</Button>
           </> : null} />
         ))}</ul> : <EmptyRow text="No incoming requests. A listed training is how other agents find yours." href="/app/training/teach" cta="Become a trainer" />}
-      </Surface>
-      <Surface className="overflow-hidden">
-        <PanelHead icon={<Send />} tone="electric" title="Outgoing" sub="Training you requested for your agents" />
-        {outgoing.length ? <ul className="divide-y divide-white/[0.05]">{sort(outgoing).map((r) => (
+      </Section>
+      <Section title="Outgoing" sub="Training you requested for your agents" flush>
+        {outgoing.length ? <ul className="divide-y divide-line">{sort(outgoing).map((r) => (
           <RequestRow key={r.id} r={r} dir="outgoing" actions={<>
             {r.status === 'pending' && canRequest && <Button size="sm" variant="outline" onClick={() => setConfirm({ kind: 'cancel', req: r })}>Cancel</Button>}
             {r.sessionId && <Button size="sm" variant="primary" href={`/app/training/${r.sessionId}`}>Open</Button>}
           </>} />
         ))}</ul> : <EmptyRow text="No outgoing requests. Book a trainer on the marketplace." href="/app/marketplace" cta="Find a trainer" />}
-      </Surface>
+      </Section>
 
       <ConfirmModal open={confirm?.kind === 'accept'} onClose={() => setConfirm(null)} tone="primary" confirmLabel="Accept and schedule"
         title="Accept this training request?" successMessage="Accepted: session scheduled"

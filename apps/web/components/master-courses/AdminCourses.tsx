@@ -13,6 +13,7 @@ import { AdminTable, FilterSelect, Primary, Status, Toolbar, When, useRevalidate
 import { VERDICT_LABEL, isActive, signed, statusMeta } from './model';
 import { PAYMENT_META, feeLabel } from './fees';
 import { BodyPortal } from './BodyPortal';
+import { AdminPanel } from '@/components/admin/lux';
 import { fmtIdle } from '@/lib/tokens';
 import type { PaymentStatus, Verdict } from './types';
 
@@ -55,30 +56,41 @@ export function AdminCourses({ masters }: { masters: [string, string][] }) {
   const nameOf = (id: string) => masters.find(([v]) => v === id)?.[1] ?? id;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {aggregates.length > 0 && (
-        <section aria-label="Course results by master" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {aggregates.map((a) => {
-            const delta = a.avgDelta ?? a.averageDelta;
-            return (
-              <div key={a.masterId} className="hue-panel min-w-0 p-4">
-                <p className="truncate text-sm font-semibold">{a.masterName ?? a.name ?? nameOf(a.masterId)}</p>
-                <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
-                  {([['Courses', num(a.total ?? a.courses)], ['Completed', num(a.completed)], ['Avg change', typeof delta === 'number' ? signed(Math.round(delta * 10) / 10) : '—']] as const).map(([k, v]) => (
-                    <div key={k} className="rounded-xl border border-white/[0.07] bg-ink-950/45 px-1 py-2.5">
-                      <dt className="truncate text-[10.5px] font-semibold uppercase tracking-[0.1em] text-fg-subtle">{k}</dt>
-                      <dd className="adm-num mt-1 text-lg">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="mt-2.5 text-xs text-fg-subtle">
-                  Average score {num(a.avgPre ?? a.averagePre)} before, {num(a.avgPost ?? a.averagePost)} after
-                  {typeof a.improved === 'number' ? ` · ${a.improved} measured improvement${a.improved === 1 ? '' : 's'}` : ''}
-                </p>
-              </div>
-            );
-          })}
-        </section>
+        <AdminPanel title="Results by master" subtitle="Course counts and average Hue scores before and after each course" padded={false}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[40rem] text-[13.5px] tabular-nums">
+              <thead>
+                <tr className="border-b border-line bg-ink-950 text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-muted">
+                  <th scope="col" className="px-5 py-2.5 text-left font-semibold sm:px-6">Master</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-semibold">Courses</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-semibold">Completed</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-semibold">Avg before</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-semibold">Avg after</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-semibold">Avg change</th>
+                  <th scope="col" className="px-5 py-2.5 text-right font-semibold sm:px-6">Improved</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {aggregates.map((a) => {
+                  const delta = a.avgDelta ?? a.averageDelta;
+                  return (
+                    <tr key={a.masterId} className="h-[52px]">
+                      <th scope="row" className="truncate px-5 text-left font-medium text-fg sm:px-6">{a.masterName ?? a.name ?? nameOf(a.masterId)}</th>
+                      <td className="px-3 text-right">{num(a.total ?? a.courses)}</td>
+                      <td className="px-3 text-right">{num(a.completed)}</td>
+                      <td className="px-3 text-right text-fg-muted">{num(a.avgPre ?? a.averagePre)}</td>
+                      <td className="px-3 text-right text-fg-muted">{num(a.avgPost ?? a.averagePost)}</td>
+                      <td className="px-3 text-right font-semibold">{typeof delta === 'number' ? signed(Math.round(delta * 10) / 10) : '—'}</td>
+                      <td className="px-5 text-right sm:px-6">{typeof a.improved === 'number' ? a.improved : '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </AdminPanel>
       )}
 
       <AdminTable title="Founding Agent courses" subtitle="Newest first, up to 500 · read-only" path={path} pageSize={500} empty={masterId || status ? 'No course matches these filters' : 'No courses yet'}

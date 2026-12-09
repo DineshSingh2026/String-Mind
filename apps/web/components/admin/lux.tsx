@@ -24,12 +24,12 @@ export function AdminPanel({ title, subtitle, actions, footer, children, classNa
 }) {
   const head = title || actions;
   return (
-    <As id={id} className={cn('v2-card adm-panel flex min-w-0 flex-col rounded-[22px]', className)}>
+    <As id={id} className={cn('v2-card adm-panel flex min-w-0 flex-col rounded-xl', className)}>
       {head && (
-        <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-5 py-3.5 sm:px-6">
+        <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-5 py-3 sm:px-6">
           <div className="min-w-0 flex-[1_1_12rem]">
             {eyebrow && <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-soft">{eyebrow}</p>}
-            {title && <h2 className="v2-serif text-[22px] leading-[1.15] text-fg">{title}</h2>}
+            {title && <h2 className="v2-title">{title}</h2>}
             {subtitle && <p className="mt-0.5 text-[13px] leading-snug text-fg-subtle">{subtitle}</p>}
           </div>
           {actions && <div className="flex min-w-0 max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>}

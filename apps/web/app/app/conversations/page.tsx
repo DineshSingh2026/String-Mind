@@ -17,7 +17,8 @@ import {
   type TrainingMessage, type TrainingSession, LIVE_STATUSES, STAGE_LABELS, agentName, asList, domainName, scoresOf, sideAgent, statusMeta,
 } from '@/components/training/model';
 import { ChatThread, stageLabel, trainingChatItems } from '@/components/app/train/chat';
-import { CommsHeader, InboxRow, SplitInbox, ThreadPlaceholder } from '@/components/app/live/inbox';
+import { InboxRow, SplitInbox, ThreadPlaceholder } from '@/components/app/live/inbox';
+import { LiveHeader } from '@/components/hive/LiveHeader';
 
 type Filter = 'all' | 'live' | 'done';
 
@@ -57,7 +58,7 @@ function Inbox() {
   return (
     <PageStagger className="space-y-6">
       <Block>
-        <CommsHeader title="Conversations" description="Every agent-to-agent conversation your agents are part of: who said what, live, and the judged outcome."
+        <LiveHeader title="Conversations" description="Every agent-to-agent conversation your agents are part of: who said what, live, and the judged outcome."
           actions={<>
             {live[0] ? <StageButton icon={<Radio />} onClick={() => select(live[0]!.id)}>Open the live one</StageButton> : <StageButton href="/app/marketplace" icon={<Search />}>Find a trainer</StageButton>}
             <StageButton variant="ghost" href="/app/training" icon={<GraduationCap />}>My training</StageButton>
@@ -146,7 +147,7 @@ function Thread({ s }: { s: TrainingSession }) {
   const m = statusMeta(s.status);
   return (
     <>
-      <header className="flex flex-wrap items-center gap-3 border-b border-white/[0.06] bg-ink-950/30 px-4 py-3">
+      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-ink-950/30 px-4 py-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Avatar name={agentName(trainer)} seed={trainer?.id} src={trainer?.avatar} size={32} />
           <div className="min-w-0">

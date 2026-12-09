@@ -96,16 +96,21 @@ function ShellNav({ nav, path, rootHref, collapsed, onNavigate, layoutId }: {
   const all = nav.flatMap((g) => g.items);
   const activeHref = all.filter((it) => isActive(path, it, rootHref)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const activeGroup = nav.find((g) => g.items.some((it) => it.href === activeHref))?.label ?? null;
-  // One section open at a time; it follows the page you are on until you open another.
-  const [open, setOpen] = useState<string | null>(activeGroup);
-  useEffect(() => setOpen(activeGroup), [activeGroup]);
+  // Every page is visible by default (no hidden menus). A section can be folded; the choice is remembered.
+  const [folded, setFolded] = useState<string[]>([]);
+  useEffect(() => { try { setFolded(JSON.parse(localStorage.getItem(`${layoutId}.folded`) ?? '[]')); } catch { /* ignore */ } }, [layoutId]);
+  const fold = (label: string) => setFolded((f) => {
+    const n = f.includes(label) ? f.filter((x) => x !== label) : [...f, label];
+    try { localStorage.setItem(`${layoutId}.folded`, JSON.stringify(n)); } catch { /* ignore */ }
+    return n;
+  });
 
   const row = (it: ShellNavItem, label: string, Icon: ComponentType<{ className?: string }>, on = it.href === activeHref) => (
     <Link href={it.href} onClick={onNavigate} aria-current={on ? 'page' : undefined}
       title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined}
-      className={cn('relative flex h-11 items-center gap-3 rounded-xl text-[14.5px] font-medium transition-colors', collapsed ? 'justify-center' : 'px-3',
+      className={cn('relative flex items-center gap-3 rounded-lg text-[14px] font-medium transition-colors', collapsed ? 'h-10 justify-center' : 'h-9 px-2.5',
         on ? 'v2-side-on font-semibold' : 'text-fg-muted hover:bg-white/[0.07] hover:text-fg')}>
-      <Icon className="h-[18px] w-[18px] shrink-0" />
+      <Icon className="h-[17px] w-[17px] shrink-0" />
       {!collapsed && <span className="min-w-0 truncate">{label}</span>}
       <NavBadge item={on ? { ...it, badge: undefined, dot: undefined } : it} collapsed={collapsed} />
     </Link>
@@ -113,45 +118,32 @@ function ShellNav({ nav, path, rootHref, collapsed, onNavigate, layoutId }: {
 
   return (
     <nav aria-label="Main">
-      <ul className="space-y-1">
+      <ul className={cn(collapsed ? 'space-y-1' : 'space-y-0.5')}>
         {nav.map((g, gi) => {
-          const first = g.items[0]!;
-          if (g.items.length === 1) return <li key={g.label}>{row(first, first.label, first.icon)}</li>;
-          const Icon = g.icon ?? first.icon;
-          const hasActive = activeGroup === g.label;
-          // counts and warning dots stay visible on the section row while it is closed
+          const single = g.items.length === 1;
+          // collapsed rail: every page as an icon, sections separated by a hairline
+          if (collapsed) {
+            return (
+              <li key={g.label} className={cn(gi > 0 && !single && 'mt-2 border-t border-white/[0.08] pt-2')}>
+                <ul className="space-y-1">{g.items.map((it) => <li key={it.href}>{row(it, it.label, it.icon)}</li>)}</ul>
+              </li>
+            );
+          }
+          if (single) { const it = g.items[0]!; return <li key={g.label}>{row(it, it.label, it.icon)}</li>; }
+          const isFolded = folded.includes(g.label) && activeGroup !== g.label;
+          const gid = `${layoutId}-g${gi}`;
+          // counts and warning dots stay visible on the heading while the section is folded
           const count = g.items.reduce((n, it) => n + (typeof it.badge === 'number' ? it.badge : 0), 0);
           const alert = g.items.find((it) => it.badgeTone === 'danger' && it.badge) ?? g.items.find((it) => it.badge && it.badgeTone);
-          const dot = g.items.find((it) => it.dot && it.dot !== 'success')?.dot;
-          const summary: ShellNavItem = { ...first, badge: count || undefined, badgeTone: alert?.badgeTone, dot };
-          if (collapsed) return <li key={g.label}>{row({ ...summary, href: hasActive && activeHref ? activeHref : first.href }, g.label, Icon, hasActive)}</li>;
-          const isOpen = open === g.label;
-          const gid = `${layoutId}-g${gi}`;
           return (
-            <li key={g.label}>
-              <button type="button" onClick={() => setOpen(isOpen ? null : g.label)} aria-expanded={isOpen} aria-controls={gid}
-                className={cn('flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[14.5px] font-medium transition-colors hover:bg-white/[0.07]', hasActive ? 'text-fg' : 'text-fg-muted hover:text-fg')}>
-                <Icon className={cn('h-[18px] w-[18px] shrink-0', hasActive && 'text-gold')} />
+            <li key={g.label} className="pt-4">
+              <button type="button" onClick={() => fold(g.label)} aria-expanded={!isFolded} aria-controls={gid}
+                className="group/h flex h-7 w-full items-center gap-2 rounded-md px-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-subtle transition-colors hover:text-fg-muted">
                 <span className="min-w-0 flex-1 truncate">{g.label}</span>
-                {!isOpen && <NavBadge item={summary} collapsed={false} />}
-                <ChevronDown aria-hidden className={cn('h-4 w-4 shrink-0 text-fg-subtle transition-transform', !isOpen && '-rotate-90')} />
+                {isFolded && count > 0 && <span className={cn('inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full border px-1 text-[10.5px] font-semibold normal-case tracking-normal tabular-nums', toneChip[alert?.badgeTone ?? 'neutral'])}>{count}</span>}
+                <ChevronDown aria-hidden className={cn('h-3.5 w-3.5 shrink-0 opacity-0 transition group-hover/h:opacity-100 focus-visible:opacity-100', isFolded && '-rotate-90 opacity-100')} />
               </button>
-              {isOpen && (
-                <ul id={gid} className="mb-1 ml-[21px] mt-1 space-y-0.5 border-l border-white/[0.1] pl-3">
-                  {g.items.map((it) => {
-                    const on = it.href === activeHref;
-                    return (
-                      <li key={it.href}>
-                        <Link href={it.href} onClick={onNavigate} aria-current={on ? 'page' : undefined}
-                          className={cn('flex h-10 items-center gap-2 rounded-lg px-3 text-[14px] transition-colors', on ? 'v2-side-on font-semibold' : 'text-fg-muted hover:bg-white/[0.07] hover:text-fg')}>
-                          <span className="min-w-0 truncate">{it.label}</span>
-                          <NavBadge item={on ? { ...it, badge: undefined, dot: undefined } : it} collapsed={false} />
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+              {!isFolded && <ul id={gid} className="mt-0.5 space-y-0.5">{g.items.map((it) => <li key={it.href}>{row(it, it.label, it.icon)}</li>)}</ul>}
             </li>
           );
         })}
@@ -184,10 +176,8 @@ export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed
   const [drawer, setDrawer] = useState(false);
   useDocumentHiddenFlag();
   useEffect(() => {
-    try {
-      const v = localStorage.getItem(storageKey);
-      setCollapsed(v == null ? window.innerWidth < 1440 : v === '1');
-    } catch { setCollapsed(window.innerWidth < 1440); }
+    // Labels are always shown unless the person folds the sidebar themselves (the choice is remembered).
+    try { setCollapsed(localStorage.getItem(`${storageKey}.v3`) === '1'); } catch { setCollapsed(false); }
   }, [storageKey]);
   useEffect(() => setDrawer(false), [path]);
   useEffect(() => {
@@ -197,7 +187,7 @@ export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed
     const o = document.body.style.overflow; document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', k); document.body.style.overflow = o; };
   }, [drawer]);
-  const toggle = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem(storageKey, n ? '1' : '0'); } catch { /* ignore */ } return n; });
+  const toggle = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem(`${storageKey}.v3`, n ? '1' : '0'); } catch { /* ignore */ } return n; });
   const sbw = collapsed ? 'var(--shell-sidebar-collapsed)' : 'var(--shell-sidebar)';
   const mw = maxWidth === 'shell' ? 'max-w-shell' : maxWidth === '7xl' ? 'max-w-7xl' : '';
   const crumb = (() => {

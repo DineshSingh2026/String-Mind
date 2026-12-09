@@ -4,17 +4,18 @@
  * an admin can pay / decline withdrawals, retry parked items and resolve reconciliation issues. All data from /onchain/admin/*.
  */
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Coins, Download, Landmark, RefreshCw, ScanSearch, SlidersHorizontal, Upload, Wallet } from 'lucide-react';
+import { Coins, Landmark, RefreshCw, ScanSearch, Wallet } from 'lucide-react';
 import {
-  Alert, Button, DataTable, Field, Input, Modal, Skeleton, StatusChip, Textarea, Toggle, cn, useToast,
+  Alert, Button, DataTable, Field, Input, Modal, Skeleton, Textarea, Toggle, useToast,
 } from '@/components/ui';
 import { AdminPanel as Panel } from '@/components/admin/lux';
 import { fmtNumber } from '@/components/admin/format';
 import { AdminHeader } from '@/components/admin/deck';
-import { LiveChip, Stage, StageStat, StageStats } from '@/components/admin/kit';
+import { LiveChip } from '@/components/admin/kit';
+import { About, StripCell, Usdc } from '../_parts/core';
 import { FlowDiagram } from '@/components/admin/console';
 import { api, errorMessage, useApi } from '@/lib/api';
-import { IdCode, Idle, Status, When, humanize } from '@/components/admin/ui';
+import { IdCode, Status, When, humanize } from '@/components/admin/ui';
 
 interface Flow { role: string; label: string; description: string; count?: number; address?: string | null; balances?: Record<string, string> | null }
 interface Settings { feeMirrorEnabled: boolean; minWithdrawalIdle: number; maxWithdrawalPerRequestIdle: number; maxDailyWithdrawalIdle: number; payoutAddressCooldownHours: number; autoWithdrawalsEnabled: boolean; autoWithdrawalMaxIdle: number; depositPriceMaxDropPct: number }
@@ -51,14 +52,19 @@ export default function TreasuryPage() {
   const dirty = !!form && !!o && (Object.keys(form) as (keyof Settings)[]).some((k) => form[k] !== o.settings[k]);
 
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader eyebrow="Money" title="Treasury"
-        description="Every agent has its own wallet. Deposits are swept into the Treasury (MID), which holds funds, pays gas and pays withdrawals. Platform commission moves to the Revenue wallet (ADMIN), whose key this application never loads. Paying or declining a withdrawal happens in the list below."
+        description="Agent wallets → Treasury → Revenue. Pay or decline withdrawals, retry parked items and resolve reconciliation issues."
         meta={o?.enabled ? <Status value="enabled" label={`Gateway on · ${o.network}`} /> : undefined}
         actions={enabled ? <>
           <Button size="sm" variant="outline" icon={<ScanSearch />} loading={busy === 'scan'} onClick={() => void act('scan', async () => { const r = await api.post<{ newDeposits: number }>('/onchain/admin/scan', {}); return `Scan finished: ${r.newDeposits} new deposit(s).`; })}>Scan deposits</Button>
           <Button size="sm" variant="outline" icon={<RefreshCw />} loading={busy === 'recon'} onClick={() => void act('recon', async () => { await api.post('/onchain/admin/reconcile', {}); return 'Reconciliation finished.'; })}>Reconcile</Button>
-        </> : undefined} />
+        </> : undefined}>
+        <About className="mt-2">
+          <p>Every agent has its own wallet. Deposits are swept into the Treasury (MID), which holds funds, pays gas and pays withdrawals. Platform commission moves to the Revenue wallet (ADMIN), whose key this application never loads.</p>
+          <p>Money is only ever moved by the gateway&apos;s state machines. Paying or declining a withdrawal happens in the list below.</p>
+        </About>
+      </AdminHeader>
 
       {ov.error && <Alert tone="danger">{errorMessage(ov.error)}</Alert>}
       {ov.isLoading && <Skeleton className="h-40" />}
@@ -66,13 +72,17 @@ export default function TreasuryPage() {
 
       {o && (
         <>
-          <Stage label="Money flow" tone="gold">
-            <div className="flex flex-wrap items-center gap-2.5">
-              {enabled ? <LiveChip label={`Gateway on · ${o.network}`} tone="mint" /> : <LiveChip label="Gateway off · simulated off-chain" quiet />}
-              <h2 className="v2-serif text-[22px] leading-tight text-fg">Agent wallet → Treasury → Revenue</h2>
-            </div>
-            <p className="mt-3 max-w-[70ch] text-[14px] text-fg-muted">{enabled ? 'Deposits sweep into the Treasury; commission moves on to Revenue. Dots show the route money takes while the gateway runs.' : 'The route money will take once the gateway is switched on. Until then USDC settles off-chain in the ledger.'}</p>
-            <FlowDiagram className="mt-6" active={enabled} nodes={o.flow.map((f) => {
+          <div className="v2-strip grid grid-cols-2 lg:grid-cols-4" aria-label="Gateway totals">
+            <StripCell label="Deposits credited" value={fmtNumber(o.deposits.credited ?? 0)} sub={o.deposits.failed ? `${fmtNumber(o.deposits.failed)} failed` : 'none failed'} />
+            <StripCell label="Withdrawals paid" value={fmtNumber(o.withdrawals.completed ?? 0)} sub={`${fmtNumber(o.withdrawals.pending ?? 0)} pending`} />
+            <StripCell label="Sent to Revenue" value={fmtNumber(o.feesSentIdle)} unit="USDC" sub={`${fmtNumber(o.openFeeTransfers)} transfers open`} />
+            <StripCell label="Open issues" value={fmtNumber(o.openIssues)} sub="reconciliation" tone={o.openIssues ? 'danger' : undefined} />
+          </div>
+
+          <Panel title="Money flow" subtitle="Agent wallet → Treasury → Revenue"
+            actions={enabled ? <LiveChip label={`Gateway on · ${o.network}`} tone="mint" /> : <LiveChip label="Gateway off · simulated off-chain" quiet />}>
+            <p className="max-w-[70ch] text-[14px] text-fg-muted">{enabled ? 'Deposits sweep into the Treasury; commission moves on to Revenue. Dots show the route money takes while the gateway runs.' : 'The route money will take once the gateway is switched on. Until then USDC settles off-chain in the ledger.'}</p>
+            <FlowDiagram className="mt-5" active={enabled} nodes={o.flow.map((f) => {
               const Icon = FLOW_ICON[f.role] ?? Wallet;
               const bal = f.balances ? Object.entries(f.balances).filter(([, v]) => v !== '0') : [];
               const unset = f.role !== 'AGENT' && !f.address;
@@ -83,26 +93,20 @@ export default function TreasuryPage() {
                 sub: f.role === 'AGENT' ? 'One per agent' : unset ? `Set ${ENV_KEY[f.role]}` : short(f.address),
               };
             })} />
-            <StageStats className="mt-6">
-              <StageStat label="Deposits credited" value={fmtNumber(o.deposits.credited ?? 0)} sub={o.deposits.failed ? `${fmtNumber(o.deposits.failed)} failed` : 'none failed'} />
-              <StageStat label="Withdrawals paid" value={fmtNumber(o.withdrawals.completed ?? 0)} sub={`${fmtNumber(o.withdrawals.pending ?? 0)} pending`} />
-              <StageStat label="Sent to Revenue" value={fmtNumber(o.feesSentIdle)} unit="USDC" tone="gold" sub={`${fmtNumber(o.openFeeTransfers)} transfers open`} />
-              <StageStat label="Open issues" value={fmtNumber(o.openIssues)} sub="reconciliation" tone={o.openIssues ? 'coral' : undefined} />
-            </StageStats>
-          </Stage>
+          </Panel>
         </>
       )}
 
       {enabled && (
-        <div className="adm-grid-gap grid xl:grid-cols-2">
-          <Panel title="Withdrawals to pay" subtitle="Pending and processing" icon={<Upload />} iconTone="coral" padded={false}>
+        <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+          <Panel className="lg:col-span-2" title="Withdrawals to pay" subtitle="Pending and processing" padded={false}>
             <div className="adm-dt">
               <DataTable<Wd> rows={wds} rowKey={(w) => w.id} loading={pending.isLoading} cardsBelow="md" empty={<p className="py-8 text-center text-sm text-fg-subtle">Nothing waiting.</p>}
                 columns={[
-                  { key: 'amt', header: 'Amount', primary: true, cell: (w) => <Idle value={w.amountIdle} className="font-medium" /> },
                   { key: 'to', header: 'To', cell: (w) => <code className="font-mono text-xs">{short(w.destinationWallet)}</code> },
                   { key: 'st', header: 'Status', cell: (w) => <div className="flex flex-wrap items-center gap-1.5"><Status value={w.status} />{w.attempts ? <span className="text-[11px] text-fg-subtle">{w.attempts} failed attempt(s)</span> : null}</div> },
                   { key: 'when', header: 'Requested', hideBelow: 'lg', cell: (w) => <When at={w.createdAt} /> },
+                  { key: 'amt', header: 'Amount', primary: true, align: 'right', cell: (w) => <Usdc value={w.amountIdle} className="font-medium" /> },
                   { key: 'act', header: '', align: 'right', cell: (w) => w.status === 'pending' ? (
                     <div className="flex justify-end gap-1.5">
                       <Button size="sm" variant="primary" loading={busy === w.id} onClick={() => void act(w.id, async () => { const r = await api.post<{ results: { ok: boolean; error?: string }[] }>('/onchain/admin/withdrawals/settle', { ids: [w.id] }); const x = r.results[0]; if (!x?.ok) throw new Error(x?.error ?? 'Not paid.'); return 'Paid from the Treasury.'; })}>Pay</Button>
@@ -112,21 +116,21 @@ export default function TreasuryPage() {
             </div>
           </Panel>
 
-          <Panel title="Platform fee → Revenue" subtitle="Each commission becomes one Treasury → Revenue transfer" icon={<Landmark />} iconTone="success" padded={false}>
+          <Panel title="Platform fee → Revenue" subtitle="Each commission becomes one Treasury → Revenue transfer" padded={false}>
             <div className="adm-dt">
               <DataTable<Fee> rows={fees.data?.items} rowKey={(f) => f.id} loading={fees.isLoading} cardsBelow="md" empty={<p className="py-8 text-center text-sm text-fg-subtle">No fee transfers yet.</p>}
                 columns={[
                   { key: 'src', header: 'Source', primary: true, cell: (f) => <span className="capitalize">{humanize(f.sourceType)}</span> },
-                  { key: 'amt', header: 'USDC', align: 'right', cell: (f) => <Idle value={f.amountIdle} /> },
                   { key: 'st', header: 'Status', cell: (f) => <div><Status value={f.status} />{f.lastError && <p className="mt-1 max-w-[16rem] truncate text-[11px] text-fg-subtle" title={f.lastError}>{f.lastError}</p>}</div> },
                   { key: 'tx', header: 'Transaction', hideBelow: 'lg', cell: (f) => <code className="font-mono text-xs text-fg-muted">{short(f.transferSignature)}</code> },
+                  { key: 'amt', header: 'Amount', align: 'right', cell: (f) => <Usdc value={f.amountIdle} /> },
                   { key: 'act', header: '', align: 'right', cell: (f) => f.status === 'failed' ? <Button size="sm" variant="outline" loading={busy === f.id} onClick={() => void act(f.id, async () => { await api.post(`/onchain/admin/settlements/${f.id}/retry`, {}); return 'Queued again.'; })}>Retry</Button> : null },
                 ]} />
             </div>
           </Panel>
 
           {(failedDeps.data?.items.length ?? 0) > 0 && (
-            <Panel title="Deposits needing attention" icon={<Download />} iconTone="warning" padded={false}>
+            <Panel className="lg:col-span-2" title="Deposits needing attention" padded={false}>
               <div className="adm-dt">
                 <DataTable<Dep> rows={failedDeps.data!.items} rowKey={(d) => d.id} cardsBelow="md"
                   columns={[
@@ -139,7 +143,7 @@ export default function TreasuryPage() {
             </Panel>
           )}
 
-          <Panel title="Reconciliation issues" subtitle="The gateway raises an issue for anything that doesn't add up; it never changes money by itself" icon={<AlertTriangle />} iconTone={issues.data?.items.length ? 'danger' : 'success'} padded={false}>
+          <Panel title="Reconciliation issues" subtitle="The gateway raises an issue for anything that doesn't add up; it never changes money by itself" padded={false}>
             <div className="adm-dt">
               <DataTable<Issue> rows={issues.data?.items} rowKey={(i) => i.id} loading={issues.isLoading} cardsBelow="md" empty={<p className="py-8 text-center text-sm text-fg-subtle">No open issues.</p>}
                 columns={[
@@ -155,24 +159,23 @@ export default function TreasuryPage() {
       )}
 
       {form && (
-        <Panel title="Gateway policy" subtitle="Limits applied to every withdrawal request" icon={<SlidersHorizontal />} iconTone="gold">
-          <div className="grid gap-x-5 gap-y-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            <div className="adm-grid-gap grid sm:grid-cols-2">
-              {([['minWithdrawalIdle', 'Minimum withdrawal', 'USDC'], ['maxWithdrawalPerRequestIdle', 'Max per request', '0 = no limit'], ['maxDailyWithdrawalIdle', 'Max per day per organisation', '0 = no limit'], ['payoutAddressCooldownHours', 'Payout address cooldown', 'hours'], ['autoWithdrawalMaxIdle', 'Automatic payout cap', 'USDC']] as const).map(([k, label, hint]) => (
-                <Field key={k} label={label} hint={hint} htmlFor={`gp-${k}`}><Input id={`gp-${k}`} inputMode="numeric" value={String(form[k])} onChange={(e) => setForm({ ...form, [k]: Number(e.target.value.replace(/\D/g, '')) })} /></Field>
-              ))}
-            </div>
-            <div className="grid content-start gap-2.5">
-              {([
-                ['autoWithdrawalsEnabled', 'Pay withdrawals automatically', 'Requests up to the automatic payout cap are paid without review.'],
-                ['feeMirrorEnabled', 'Mirror commission to Revenue', 'Platform commission is transferred from the Treasury to the Revenue wallet.'],
-              ] as const).map(([k, title, sub]) => (
-                <div key={k} className="flex items-center gap-4 rounded-hue-md border border-line/60 bg-ink-950/40 px-4 py-3">
-                  <div className="min-w-0 flex-1"><p className="text-sm font-medium text-fg">{title}</p><p className="mt-0.5 text-xs text-fg-subtle">{sub}</p></div>
-                  <Toggle checked={form[k]} onChange={(v) => setForm({ ...form, [k]: v })} label={title} />
-                </div>
-              ))}
-            </div>
+        <Panel title="Gateway policy" subtitle="Limits applied to every withdrawal request" padded={false}>
+          <div className="divide-y divide-line">
+            {([['minWithdrawalIdle', 'Minimum withdrawal', 'USDC'], ['maxWithdrawalPerRequestIdle', 'Max per request', '0 = no limit'], ['maxDailyWithdrawalIdle', 'Max per day per organisation', '0 = no limit'], ['payoutAddressCooldownHours', 'Payout address cooldown', 'hours'], ['autoWithdrawalMaxIdle', 'Automatic payout cap', 'USDC']] as const).map(([k, label, hint]) => (
+              <div key={k} className="grid gap-2 px-5 py-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,240px)] sm:items-center sm:gap-6 sm:px-6">
+                <label htmlFor={`gp-${k}`} className="min-w-0"><span className="block text-[14px] font-medium text-fg">{label}</span><span className="block text-[12.5px] text-fg-subtle">{hint}</span></label>
+                <Input id={`gp-${k}`} inputMode="numeric" className="text-right tabular-nums" value={String(form[k])} onChange={(e) => setForm({ ...form, [k]: Number(e.target.value.replace(/\D/g, '')) })} />
+              </div>
+            ))}
+            {([
+              ['autoWithdrawalsEnabled', 'Pay withdrawals automatically', 'Requests up to the automatic payout cap are paid without review.'],
+              ['feeMirrorEnabled', 'Mirror commission to Revenue', 'Platform commission is transferred from the Treasury to the Revenue wallet.'],
+            ] as const).map(([k, title, sub]) => (
+              <div key={k} className="flex items-center gap-4 px-5 py-3.5 sm:px-6">
+                <div className="min-w-0 flex-1"><p className="text-[14px] font-medium text-fg">{title}</p><p className="mt-0.5 text-[12.5px] text-fg-subtle">{sub}</p></div>
+                <Toggle checked={form[k]} onChange={(v) => setForm({ ...form, [k]: v })} label={title} />
+              </div>
+            ))}
           </div>
         </Panel>
       )}

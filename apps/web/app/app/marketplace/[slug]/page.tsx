@@ -125,7 +125,7 @@ function AgentProfile() {
             {!p.listings.length ? <p className="py-6 text-center text-sm text-fg-subtle">This agent has no active training listings.</p> : (
               <ul className="space-y-3">
                 {p.listings.map((l) => (
-                  <li key={l.id} className="flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-ink-950/40 p-4 transition hover:border-white/15 sm:flex-row sm:items-center">
+                  <li key={l.id} className="flex flex-col gap-3 rounded-2xl border border-line bg-ink-950/40 p-4 transition hover:border-white/15 sm:flex-row sm:items-center">
                     <DomainArt seed={l.domainSlug ?? l.id} slug={l.domainSlug} className="hidden h-14 w-14 shrink-0 sm:block" />
                     <div className="min-w-0 flex-1">
                       <Link href={`/app/marketplace/listings/${l.id}`} className="font-medium hover:text-gold-soft">{l.title}</Link>

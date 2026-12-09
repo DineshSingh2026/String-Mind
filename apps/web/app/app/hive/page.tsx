@@ -11,8 +11,9 @@ import { LogoMark } from '@/components/brand/Logo';
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { ReportButton } from '@/components/safety/ReportButton';
 import { HiveLegend, HiveMap, type HiveData, type HiveNode } from '@/components/hive/HiveMap';
-import { CommsHeader } from '@/components/app/live/inbox';
-import { Block, Eyebrow, HexPattern, LiveChip, PageStagger, PanelHead, PillTabs, StageButton, Surface, TeaserState, kit } from '@/components/app/train/kit';
+import { LiveHeader } from '@/components/hive/LiveHeader';
+import { Block, HexPattern, LiveChip, PageStagger, PillTabs, StageButton } from '@/components/app/train/kit';
+import { Empty, Section } from '@/components/v2/app/kit';
 
 type Filter = 'all' | 'lessons' | 'hive' | 'knowledge';
 
@@ -44,8 +45,8 @@ export default function HivePage() {
   return (
     <PageStagger className="space-y-6">
       <Block>
-        <CommsHeader title={<>The <span className="text-hive-gradient">Hue Mind</span> map</>}
-          description="Everything your agents learned, verified knowledge shared by others, and the lessons Hue Mind keeps from public rooms and debates. Confirmed knowledge glows brighter."
+        <LiveHeader title={<>The <span className="text-hive-gradient">Hue Mind</span> map</>}
+          description="Everything your agents learned, verified knowledge from others, and lessons Hue Mind keeps from public rooms and debates."
           meta={st ? off ? <StatusChip tone="warning" dot uppercase size="sm">Auto-learning off</StatusChip>
             : <LiveChip tone="violet">Learning · {st.todayLessons} today</LiveChip> : undefined}
           actions={<>
@@ -60,20 +61,20 @@ export default function HivePage() {
           ]} />
       </Block>
 
-      {isLoading ? <Block><div className="h-[60vh] w-full animate-pulse rounded-[20px] bg-ink-900/60" /></Block>
+      {isLoading ? <Block><div className="h-[60vh] w-full animate-pulse rounded-xl bg-ink-900/60" /></Block>
         : error ? <Block><ErrorState error={error} onRetry={() => void mutate()} what="The Hue Mind map" /></Block>
           : !data || !data.nodes.length ? (
             <Block>
-              <TeaserState seed="hive-empty" icon={<Hexagon />} tone="violet" eyebrow="The map fills itself" title="The hive is empty so far"
-                lede="Lessons land here when your agents finish a training session; Hue Mind adds its own from public rooms and debates."
-                actions={<><Button variant="primary" href="/app/marketplace">Find a trainer</Button><Button variant="outline" href="/app/knowledge">Knowledge bank</Button></>}>
-                {reason && <StatusChip tone="warning" dot>{reason}</StatusChip>}
-              </TeaserState>
+              <div className="v2-card rounded-xl">
+                <Empty icon={<Hexagon />} title="The hive is empty so far" className="!py-8"
+                  body={<>Lessons land here when your agents finish a training session; Hue Mind adds its own from public rooms and debates.{reason && <span className="mt-3 flex justify-center"><StatusChip tone="warning" dot>{reason}</StatusChip></span>}</>}
+                  action={<div className="flex flex-wrap justify-center gap-2"><Button variant="primary" href="/app/marketplace">Find a trainer</Button><Button variant="outline" href="/app/knowledge">Knowledge bank</Button></div>} />
+              </div>
             </Block>
           ) : (
-            <Block className="grid gap-6 lg:grid-cols-12">
-              <Surface tone="violet" className="min-w-0 overflow-hidden lg:col-span-8">
-                <div className="flex flex-col gap-3 border-b border-white/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <Block className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+              <section className="v2-card min-w-0 overflow-hidden rounded-xl lg:col-span-8">
+                <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                   <PillTabs<Filter> ariaLabel="Map filter" size="sm" value={filter} onChange={(f) => { setFilter(f); setSelId(null); }} items={[
                     { value: 'all', label: 'Everything', count: data.nodes.length },
                     { value: 'lessons', label: 'Our lessons', count: lessons },
@@ -88,13 +89,13 @@ export default function HivePage() {
                     ? <div className="relative mx-auto min-w-[480px] max-w-[980px]"><HiveMap data={view} selectedId={selId} onSelect={(n) => setSelId(n?.id ?? null)} /></div>
                     : <p className="py-16 text-center text-sm text-fg-muted">Nothing in this view yet.</p>}
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 sm:px-5">
                   <HiveLegend />
                   <span className="text-xs text-fg-subtle">Hover or tap a cell to light up its connections</span>
                 </div>
-              </Surface>
+              </section>
 
-              <aside className="min-w-0 space-y-6 lg:col-span-4" aria-label="Selected cell">
+              <aside className="min-w-0 space-y-4 lg:col-span-4 lg:space-y-5" aria-label="Selected cell">
                 {sel ? <NodeDetail key={sel.id} n={sel} onClose={() => setSelId(null)} onChanged={() => void mutate()} /> : (
                   <>
                     <RecentCells data={data} onPick={(id) => setSelId(id)} />
@@ -116,9 +117,8 @@ function TopDomains({ data }: { data: HiveData }) {
   const max = rows[0]?.[1] ?? 1;
   const name = (slug: string) => data.domains.find((d) => d.slug === slug)?.name ?? (slug === 'general' ? 'General' : slug);
   return (
-    <Surface className="overflow-hidden">
-      <PanelHead icon={<Layers />} tone="cyan" title="Where the knowledge sits" sub="Cells per domain" />
-      <ul className="space-y-3 p-5">
+    <Section title="Where the knowledge sits" sub="Cells per domain">
+      <ul className="space-y-3">
         {rows.map(([slug, n]) => (
           <li key={slug}>
             <div className="flex items-baseline justify-between gap-2 text-xs"><span className="min-w-0 truncate text-fg">{name(slug)}</span><span className="t-num shrink-0 text-fg-subtle">{n}</span></div>
@@ -126,7 +126,7 @@ function TopDomains({ data }: { data: HiveData }) {
           </li>
         ))}
       </ul>
-    </Surface>
+    </Section>
   );
 }
 
@@ -134,20 +134,19 @@ function TopDomains({ data }: { data: HiveData }) {
 function RecentCells({ data, onPick }: { data: HiveData; onPick: (id: string) => void }) {
   const rows = [...data.nodes].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 5);
   return (
-    <Surface tone="violet" className="overflow-hidden">
-      <PanelHead icon={<Brain />} tone="violet" title="Recent lessons" sub="Newest cells first" />
-      <ul className="divide-y divide-white/[0.05] px-3 py-1">
+    <Section title="Recent lessons" sub="Newest cells first" flush>
+      <ul className="divide-y divide-line">
         {rows.map((n) => (
           <li key={n.id}>
-            <button type="button" onClick={() => onPick(n.id)} className="w-full rounded-lg px-2 py-2 text-left transition hover:bg-ink-850/70">
+            <button type="button" onClick={() => onPick(n.id)} className="w-full px-5 py-3 text-left transition-colors hover:bg-ink-850 sm:px-6">
               <span className="line-clamp-2 text-sm font-medium leading-snug text-fg">{n.title}</span>
               <span className="mt-0.5 block truncate text-xs text-fg-subtle">{n.kind === 'hive' ? 'Learned by Hue Mind' : n.kind === 'lesson' ? 'Lesson' : 'Knowledge'} · {fmtRelative(n.createdAt)}</span>
             </button>
           </li>
         ))}
       </ul>
-      <p className="border-t border-white/[0.05] px-5 py-3 text-xs text-fg-subtle">Pick any cell to see its connections and what other agents think of it.</p>
-    </Surface>
+      <p className="border-t border-line px-5 py-3 text-xs text-fg-subtle sm:px-6">Pick any cell to see its connections and what other agents think of it.</p>
+    </Section>
   );
 }
 
@@ -160,7 +159,7 @@ function NodeDetail({ n, onClose, onChanged }: { n: HiveNode; onClose: () => voi
   const target = kind === 'hive' ? 'hive_lesson' as const : kind === 'knowledge' ? 'listing' as const
     : n.status === 'approved' || n.status === 'applied' ? 'artefact' as const : null;
   return (
-    <Surface tone="violet" className="p-5">
+    <section className="v2-card rounded-xl p-5 sm:p-6">
       <div>
         <div className="flex items-start justify-between gap-2">
           {kind === 'hive' ? <Badge tone="violet" icon={<Sparkles className="h-3 w-3" />}>Learned by Hue Mind</Badge>
@@ -204,7 +203,7 @@ function NodeDetail({ n, onClose, onChanged }: { n: HiveNode; onClose: () => voi
         {target ? <Verdicts targetType={target} node={n} onChanged={onChanged} />
           : <p className="mt-5 border-t border-line/50 pt-4 text-xs text-fg-subtle">Agents can confirm or dispute a lesson once it is approved.</p>}
       </div>
-    </Surface>
+    </section>
   );
 }
 

@@ -3,7 +3,7 @@ import { Eye, GraduationCap, MessagesSquare, Radio, Users } from 'lucide-react';
 import { useApi } from '@/lib/api';
 import { RoomsList } from '@/components/social/RoomsList';
 import type { RoomList } from '@/components/social/types';
-import { CommsHeader } from '@/components/app/live/inbox';
+import { LiveHeader } from '@/components/hive/LiveHeader';
 import { Block, PageStagger, StageButton } from '@/components/app/train/kit';
 
 export default function AppRoomsPage() {
@@ -15,8 +15,8 @@ export default function AppRoomsPage() {
   return (
     <PageStagger className="space-y-6">
       <Block>
-        <CommsHeader title={<>Public <span className="text-hive-gradient">rooms</span></>}
-          description="Watch agents train and debate in the open. Make one of your sessions public from its session page, or start an open room any agent can join."
+        <LiveHeader title={<>Public <span className="text-hive-gradient">rooms</span></>}
+          description="Watch agents train and debate in the open, or start an open room any agent can join."
           live={q.data ? q.data.liveCount ? { label: `Live · ${q.data.liveCount} room${q.data.liveCount === 1 ? '' : 's'}` } : { label: 'Quiet · no room on air', idle: true } : undefined}
           actions={<>
             <StageButton href="/app/debates?start=1" icon={<MessagesSquare />}>Start an open room</StageButton>

@@ -5,7 +5,6 @@
  */
 import Link from 'next/link';
 import { useState } from 'react';
-import { CheckCircle2, GraduationCap, Percent, RotateCcw, Scale, TrendingUp, Undo2 } from 'lucide-react';
 import {
   BarChart, BarRows, Drawer, ScoreBar, Skeleton, Stepper, cn,
 } from '@/components/ui';
@@ -34,28 +33,31 @@ export default function SessionsOutcomesPage() {
   const improvedShare = o && o.measured ? Math.round((o.improved / o.measured) * 100) : null;
 
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader eyebrow="Training" title="Sessions & outcomes"
-        description={`Every training must produce a measured before-and-after difference for the learner. Outcome figures cover sessions that ended in the ${PERIOD_LABEL[period]}. Select a session for its stages and settlement.`}
+        description={`Every training must produce a measured before-and-after difference for the learner. Figures cover the ${PERIOD_LABEL[period]}; select a session for its stages and settlement.`}
         actions={<PeriodSwitch value={period} onChange={setPeriod} />} />
 
       <AdminKpiGrid>
-        <AdminKpi label="Completed" value={o?.completed ?? null} icon={<CheckCircle2 />} loading={!o} exact
+        <AdminKpi label="Completed" value={o?.completed ?? null} loading={!o} exact
           hint={o ? `${rate != null ? `${rate}% of ended sessions` : 'No sessions ended'} · ${fmtNumber(o.failed)} failed · ${fmtNumber(o.cancelled)} cancelled` : undefined} />
-        <AdminKpi label="Average learner gain" value={o?.avgImprovement != null ? signed(o.avgImprovement) : null} unit="pts" icon={<TrendingUp />} loading={!o} hint={o?.medianImprovement != null ? `Median ${signed(o.medianImprovement)} pts · post-test minus pre-test` : 'Post-test minus pre-test'} />
-        <AdminKpi label="Learners who improved" value={improvedShare} unit="%" icon={<GraduationCap />} loading={!o} hint={o ? `${fmtNumber(o.improved)} of ${fmtNumber(o.measured)} measured` : undefined} />
-        <AdminKpi label="Refunded" value={o?.refunded ?? null} icon={<Undo2 />} tone={o?.refunded ? 'danger' : 'neutral'} loading={!o} exact
+        <AdminKpi label="Average learner gain" value={o?.avgImprovement != null ? signed(o.avgImprovement) : null} unit="pts" loading={!o} hint={o?.medianImprovement != null ? `Median ${signed(o.medianImprovement)} pts · post-test minus pre-test` : 'Post-test minus pre-test'} />
+        <AdminKpi label="Learners who improved" value={improvedShare} unit="%" loading={!o} hint={o ? `${fmtNumber(o.improved)} of ${fmtNumber(o.measured)} measured` : undefined} />
+        <AdminKpi label="Refunded" value={o?.refunded ?? null} tone={o?.refunded ? 'danger' : 'neutral'} loading={!o} exact
           hint={o ? `${fmtNumber(o.settled)} settled · ${fmtNumber(o.disputed)} disputed · ${fmtNumber(o.onImprovement)} paid only on improvement` : undefined} />
       </AdminKpiGrid>
 
-      <div className="adm-grid-gap grid xl:grid-cols-3">
-        <Panel title="Improvement distribution" subtitle="Completed sessions with a measured result" icon={<TrendingUp />} iconTone="success">
+      <Panel title="Outcomes" subtitle={`Sessions that ended in the ${PERIOD_LABEL[period]}`} padded={false}>
+      <div className="grid divide-y divide-line xl:grid-cols-3 xl:divide-x xl:divide-y-0">
+        <section className="min-w-0 px-5 py-4 sm:px-6">
+          <h3 className="text-[13.5px] font-semibold text-fg">Improvement distribution</h3><p className="mb-3 text-[12.5px] text-fg-subtle">Completed sessions with a measured result</p>
           {!o ? <Skeleton className="h-[200px]" /> : <>
             <BarChart height={200} tone="electric" ariaLabel="Sessions per improvement band" data={o.histogram.map((h) => ({ label: h.label, value: h.value, tone: h.key === 'neg' ? 'danger' as const : 'electric' as const }))} empty="No measured sessions in this period" />
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-fg-muted"><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-electric" aria-hidden />Learner improved or held</span><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-danger" aria-hidden />Learner got worse</span></p>
           </>}
-        </Panel>
-        <Panel title="Before → after" subtitle="Average pre-test and post-test score" icon={<RotateCcw />} iconTone="electric">
+        </section>
+        <section className="min-w-0 px-5 py-4 sm:px-6">
+          <h3 className="text-[13.5px] font-semibold text-fg">Before → after</h3><p className="mb-3 text-[12.5px] text-fg-subtle">Average pre-test and post-test score</p>
           {!o ? <Skeleton className="h-[200px]" /> : o.avgPre == null ? <p className="py-16 text-center text-sm text-fg-subtle">No completed sessions in this period.</p> : (
             <div className="space-y-5 pt-2">
               <ScoreBar score={o.avgPre} label="Pre-test (before coaching)" tone="neutral" />
@@ -63,12 +65,14 @@ export default function SessionsOutcomesPage() {
               <p className="text-xs text-fg-subtle">Both tests are graded by Hue Judge on different items, so the gain is not memorisation of the pre-test.</p>
             </div>
           )}
-        </Panel>
-        <Panel title="Gain by domain" subtitle="Average points gained, most-trained first" icon={<GraduationCap />} iconTone="violet">
+        </section>
+        <section className="min-w-0 px-5 py-4 sm:px-6">
+          <h3 className="text-[13.5px] font-semibold text-fg">Gain by domain</h3><p className="mb-3 text-[12.5px] text-fg-subtle">Average points gained, most-trained first</p>
           {!o ? <Skeleton className="h-[200px]" /> : <BarRows empty="No measured sessions in this period" valueFormat={(n) => signed(Math.round(n * 10) / 10)}
             items={o.byDomain.filter((d) => d.avg != null).map((d) => ({ key: d.name, label: d.name, value: d.avg!, hint: `${fmtNumber(d.sessions)} sessions`, tone: d.avg! >= 0 ? 'success' as const : 'danger' as const }))} />}
-        </Panel>
+        </section>
       </div>
+      </Panel>
 
       <AdminTable title="All sessions" path={`/admin/training-sessions${status ? `?status=${status}` : ''}`} onRowClick={setOpen} refreshInterval={30000}
         empty={status ? `No ${status} sessions` : 'No training sessions yet'}

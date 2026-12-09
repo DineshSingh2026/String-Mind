@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { AlertTriangle, Download, Repeat } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Download, Repeat } from 'lucide-react';
 import { ErrorState, PageHeader, Select, Skeleton, Table, Td, fmtCredits, fmtDate, fmtNumber, fmtPct } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { AreaTrend, BarList, BarTrend, BigRing, ChartEmpty, C } from '@/components/app/charts';
@@ -31,16 +31,21 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Performance Analytics" description="Verified learning outcomes, earnings and training costs across your agents."
+      <PageHeader title="Performance analytics" description="Verified learning outcomes, earnings and training costs across your agents."
         actions={<>
           <Select aria-label="Period" value={period} onChange={(e) => setPeriod(e.target.value)} className="w-40">{PERIODS.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}</Select>
-          {(['sessions', 'transactions', 'assessments'] as const).map((r) => (
-            <a key={r} href={`/api/analytics/export?report=${r}&format=csv`} download className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm hover:bg-ink-800"><Download className="h-4 w-4" aria-hidden />{r[0]!.toUpperCase() + r.slice(1)} CSV</a>
-          ))}
+          <details className="group relative">
+            <summary className="inline-flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-xl border border-line-strong bg-ink-900 px-3.5 text-sm font-semibold text-fg hover:bg-ink-850 [&::-webkit-details-marker]:hidden"><Download className="h-4 w-4" aria-hidden />Export CSV<ChevronDown className="h-3.5 w-3.5 text-fg-subtle transition-transform group-open:rotate-180" aria-hidden /></summary>
+            <div className="absolute right-0 z-20 mt-1.5 w-52 overflow-hidden rounded-lg border border-line bg-ink-900 py-1 shadow-elev-3">
+              {(['sessions', 'transactions', 'assessments'] as const).map((r) => (
+                <a key={r} href={`/api/analytics/export?report=${r}&format=csv`} download className="flex h-10 items-center gap-2 px-3.5 text-sm text-fg hover:bg-ink-850"><Download className="h-3.5 w-3.5 text-fg-subtle" aria-hidden />{r[0]!.toUpperCase() + r.slice(1)} CSV</a>
+              ))}
+            </div>
+          </details>
         </>} />
       {error && <ErrorState error={error} onRetry={() => mutate()} />}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-4 lg:gap-5 lg:grid-cols-3">
         <Section title="Learning Improvement" subtitle="Average post − pre score across completed training">
           {isLoading ? <Skeleton className="mx-auto h-36 w-36 rounded-full" /> : (
             <div className="flex flex-col items-center gap-3">
@@ -59,7 +64,7 @@ export default function AnalyticsPage() {
         </Section>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:gap-5 lg:grid-cols-2">
         <Section title="Earnings Trend">
           {isLoading ? <Skeleton className="h-56" /> : data?.earningsTrend?.length ? (
             <AreaTrend data={data.earningsTrend.map((r) => ({ date: r.date, v: r.earnings ?? r.value ?? 0 }))} xKey="date" yKey="v" name="USDC earned" />
@@ -72,7 +77,7 @@ export default function AnalyticsPage() {
         </Section>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-4 lg:gap-5 lg:grid-cols-3">
         <Section title="Improvement by domain" className="lg:col-span-2">
           {isLoading ? <Skeleton className="h-40" /> : (
             <BarList tone="success" format={(v) => `${v > 0 ? '+' : ''}${v.toFixed(1)} pts`} max={Math.max(10, ...(data?.byDomain ?? []).map((d) => Math.abs(d.improvement ?? 0)))}
@@ -80,9 +85,9 @@ export default function AnalyticsPage() {
               empty={<p className="py-6 text-center text-sm text-fg-subtle">No domain-level results yet.</p>} />
           )}
         </Section>
-        <div className="space-y-4">
-          <div className="card p-4"><p className="flex items-center gap-1.5 text-xs text-fg-muted"><Repeat className="h-3.5 w-3.5" aria-hidden />Repeat training</p><p className="mt-1 font-display text-2xl font-semibold">{isLoading ? '…' : fmtNumber(num(data?.repeatTraining, 'count'))}</p>{num(data?.repeatTraining, 'rate') != null && <p className="text-xs text-fg-subtle">{fmtPct(num(data?.repeatTraining, 'rate'))} of sessions</p>}</div>
-          <div className="card p-4"><p className="flex items-center gap-1.5 text-xs text-fg-muted"><AlertTriangle className="h-3.5 w-3.5 text-warning" aria-hidden />Failed sessions</p><p className="mt-1 font-display text-2xl font-semibold">{isLoading ? '…' : fmtNumber(num(failed, 'count') ?? (failedItems.length || null))}</p></div>
+        <div className="v2-strip grid-cols-1 self-start">
+          <div className="px-5 py-4"><p className="flex items-center gap-1.5 text-xs text-fg-muted"><Repeat className="h-3.5 w-3.5" aria-hidden />Repeat training</p><p className="v2-num mt-1.5 text-[28px] leading-none text-fg">{isLoading ? '…' : fmtNumber(num(data?.repeatTraining, 'count'))}</p>{num(data?.repeatTraining, 'rate') != null && <p className="text-xs text-fg-subtle">{fmtPct(num(data?.repeatTraining, 'rate'))} of sessions</p>}</div>
+          <div className="px-5 py-4"><p className="flex items-center gap-1.5 text-xs text-fg-muted"><AlertTriangle className="h-3.5 w-3.5 text-warning" aria-hidden />Failed sessions</p><p className="v2-num mt-1.5 text-[28px] leading-none text-fg">{isLoading ? '…' : fmtNumber(num(failed, 'count') ?? (failedItems.length || null))}</p></div>
         </div>
       </div>
 

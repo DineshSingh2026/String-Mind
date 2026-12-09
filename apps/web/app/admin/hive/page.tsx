@@ -5,9 +5,10 @@
  * configured prices; nothing is estimated beyond that.
  */
 import { useEffect, useState } from 'react';
-import { BookOpenCheck, Coins, Cpu, RefreshCw, Sparkles, Zap } from 'lucide-react';
+import { Cpu, RefreshCw } from 'lucide-react';
+import { Notice } from '@/components/admin/ops/parts';
 import {
-  Alert, Button, DataTable, EmptyState, ErrorState, Field, Input, ProgressRing, Skeleton, StatusChip, Toggle, useToast, type DataColumn,
+  Button, DataTable, EmptyState, ErrorState, Field, Input, ProgressRing, Skeleton, StatusChip, Toggle, useToast, type DataColumn,
 } from '@/components/ui';
 import { AdminPanel as Panel } from '@/components/admin/lux';
 import { fmtNumber } from '@/components/admin/format';
@@ -89,11 +90,11 @@ export default function AdminHueLearningPage() {
   ];
 
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader
         eyebrow="Training"
         title="Hue learning"
-        description="Hue Mind reads finished public rooms and closed debates and keeps up to 3 lessons from each, using the platform evaluator model. Costs are real token counts x the prices below. The daily cap resets at 00:00 UTC."
+        description="Hue Mind reads finished public rooms and closed debates and keeps up to 3 lessons from each. Costs are real token counts × the prices in Settings; the daily cap resets at 00:00 UTC."
         meta={s.data && <>
           <Status value="learning" tone={s.data.model ? (s.data.settings.enabled ? 'success' : 'warning') : 'danger'} live={!!s.data.model && s.data.settings.enabled}
             label={!s.data.model ? 'No evaluator model' : s.data.settings.enabled ? 'Automatic learning on' : 'Automatic learning off'} />
@@ -102,69 +103,70 @@ export default function AdminHueLearningPage() {
       />
 
       {s.data && !s.data.model && (
-        <Alert tone="warning" title="Automatic learning is off: no evaluator model is configured">
+        <Notice tone="warning" title="Automatic learning is off: no evaluator model is configured.">
           Set <code className="font-mono">EVALUATOR_PROVIDER</code>, <code className="font-mono">EVALUATOR_API_KEY</code> and optionally <code className="font-mono">EVALUATOR_MODEL</code> in the API environment, then restart the API. Until then every run is recorded as &ldquo;skipped: no model&rdquo; and nothing is invented.
-        </Alert>
+        </Notice>
       )}
 
       {runs.error ? <ErrorState error={runs.error} onRetry={() => void runs.mutate()} /> : (
         <AdminKpiGrid>
-          <AdminKpi label="Runs today (UTC)" value={today?.runs ?? null} loading={!runs.data} icon={<Zap />} exact />
-          <AdminKpi label="Lessons today" value={today?.lessons ?? null} loading={!runs.data} icon={<BookOpenCheck />} exact hint={runs.data ? `${fmtNumber(runs.data.lessonTotal)} kept in total` : undefined} />
-          <AdminKpi label="Spend today" value={today ? usd(today.spendCents) : null} loading={!runs.data} icon={<Coins />} hint={today ? `of ${usd(today.capCents)} daily cap` : undefined} />
-          <AdminKpi label="Tokens today" value={today ? today.inputTokens + today.outputTokens : null} loading={!runs.data} icon={<Cpu />} hint={today ? `${fmtNumber(today.inputTokens)} in · ${fmtNumber(today.outputTokens)} out` : undefined} />
+          <AdminKpi label="Runs today (UTC)" value={today?.runs ?? null} loading={!runs.data} exact />
+          <AdminKpi label="Lessons today" value={today?.lessons ?? null} loading={!runs.data} exact hint={runs.data ? `${fmtNumber(runs.data.lessonTotal)} kept in total` : undefined} />
+          <AdminKpi label="Spend today" value={today ? usd(today.spendCents) : null} loading={!runs.data} hint={today ? `of ${usd(today.capCents)} daily cap` : undefined} />
+          <AdminKpi label="Tokens today" value={today ? today.inputTokens + today.outputTokens : null} loading={!runs.data} hint={today ? `${fmtNumber(today.inputTokens)} in · ${fmtNumber(today.outputTokens)} out` : undefined} />
         </AdminKpiGrid>
       )}
 
-      <div className="adm-grid-gap grid items-start lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <Panel title="Settings" subtitle="Applies to every new run" icon={<Sparkles />} iconTone="gold"
-          footer={form && <div className="flex flex-wrap items-center justify-end gap-2">{dirty && <span className="mr-auto text-[13px] font-semibold text-[rgb(118_68_4)]">Unsaved changes</span>}
-            <Button variant="ghost" size="sm" disabled={!dirty} onClick={() => s.data && setForm(s.data.settings)}>Discard</Button>
-            <Button variant="primary" size="sm" loading={saving} disabled={!dirty} onClick={() => void save()}>Save settings</Button></div>}>
-          {s.error ? <ErrorState error={s.error} onRetry={() => void s.mutate()} /> : !form ? <Skeleton className="h-48" /> : (
-            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-              <div className="flex min-h-[56px] items-center gap-4 rounded-2xl border border-line bg-ink-950/60 px-4 py-3">
-                <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold text-fg">Automatic learning</p><p className="text-[12.5px] text-fg-subtle">{form.enabled ? 'On: new finished rooms and debates are read' : 'Off: nothing new is read'}</p></div>
-                <Toggle checked={form.enabled} onChange={(v) => setForm({ ...form, enabled: v })} label="Automatic learning enabled" />
-              </div>
-              <Field label="Daily cap (US cents)" hint={`= ${usd(form.dailyCapCents)} per UTC day`} htmlFor="cap">
-                <Input id="cap" type="number" min={0} step={1} value={form.dailyCapCents} onChange={num('dailyCapCents')} />
-              </Field>
-              <div className="adm-grid-gap grid sm:grid-cols-2">
-                <Field label="Input price (cents / million tokens)" htmlFor="pin">
-                  <Input id="pin" type="number" min={0} step="any" value={form.inputPricePerMTokCents} onChange={num('inputPricePerMTokCents')} />
-                </Field>
-                <Field label="Output price (cents / million tokens)" htmlFor="pout">
-                  <Input id="pout" type="number" min={0} step="any" value={form.outputPricePerMTokCents} onChange={num('outputPricePerMTokCents')} />
-                </Field>
-              </div>
-            </form>
-          )}
+      <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-12">
+        <Panel className="xl:col-span-8" title="Recent runs" subtitle={runs.data ? `${fmtNumber(runs.data.total)} in total · latest 50 shown` : undefined} padded={false}
+          actions={<SegmentedControl ariaLabel="Filter runs" size="sm" value={filter} onChange={setFilter}
+            options={[{ value: 'all', label: 'All', count: counts.all }, { value: 'done', label: 'Done', count: counts.done }, { value: 'skipped', label: 'Skipped', count: counts.skipped }, { value: 'failed', label: 'Failed', count: counts.failed }]} />}>
+          <div className="adm-dt">
+            <DataTable<Run> columns={columns} rows={runs.data ? shown : undefined} rowKey={(r) => r.id} loading={!runs.data && !runs.error} cardsBelow="lg" defaultSort={{ key: 'when', dir: 'desc' }}
+              empty={<span className="block py-2 text-[14px] text-fg-muted"><span className="block font-semibold text-fg">{filter === 'all' ? 'No runs yet' : 'No runs with this status'}</span>{filter === 'all' ? 'A run is recorded when a public room completes or a debate closes.' : ''}</span>} />
+          </div>
         </Panel>
-
-        <Panel title="Today's spend" subtitle={today ? `Since ${new Date(today.dayStartUtc).toUTCString().slice(0, 22)} UTC` : undefined}>
-          {!runs.data ? <Skeleton className="h-40" /> : (
-            <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
-              <ProgressRing value={pct} size={128} tone={pct == null ? 'neutral' : pct >= 100 ? 'danger' : pct >= 80 ? 'warning' : 'success'} label={pct == null ? '—' : `${Math.round(pct)}%`} sublabel="of cap used" />
-              <div className="min-w-0 flex-1 space-y-2 text-sm">
-                <p><span className="v2-num text-[28px]">{today ? usd(today.spendCents) : '—'}</span> <span className="text-fg-muted">of {today ? usd(today.capCents) : '—'}</span></p>
-                {pct != null && pct >= 100
-                  ? <p className="text-xs text-danger-soft">Cap reached: new runs are skipped until 00:00 UTC and retried automatically the next day.</p>
-                  : <p className="text-xs text-fg-muted">Runs continue until the spend reaches the cap; the cap is checked before each run.</p>}
+        <div className="space-y-4 lg:space-y-5 xl:col-span-4">
+          <Panel title="Today's spend" subtitle={today ? `Since ${new Date(today.dayStartUtc).toUTCString().slice(0, 22)} UTC` : undefined}>
+            {!runs.data ? <Skeleton className="h-40" /> : (
+              <div className="flex items-center gap-4">
+                <ProgressRing value={pct} size={104} tone={pct == null ? 'neutral' : pct >= 100 ? 'danger' : pct >= 80 ? 'warning' : 'success'} label={pct == null ? '—' : `${Math.round(pct)}%`} sublabel="of cap used" />
+                <div className="min-w-0 flex-1 space-y-2 text-sm">
+                  <p><span className="v2-num text-[28px]">{today ? usd(today.spendCents) : '—'}</span> <span className="text-fg-muted">of {today ? usd(today.capCents) : '—'}</span></p>
+                  {pct != null && pct >= 100
+                    ? <p className="text-xs text-danger-soft">Cap reached: new runs are skipped until 00:00 UTC and retried automatically the next day.</p>
+                    : <p className="text-xs text-fg-muted">Runs continue until the spend reaches the cap; the cap is checked before each run.</p>}
+                </div>
               </div>
-            </div>
-          )}
-        </Panel>
-      </div>
+            )}
+          </Panel>
+          <Panel title="Settings" subtitle="Applies to every new run"
+            footer={form && <div className="flex flex-wrap items-center justify-end gap-2">{dirty && <span className="mr-auto text-[13px] font-semibold text-[rgb(118_68_4)]">Unsaved changes</span>}
+              <Button variant="ghost" size="sm" disabled={!dirty} onClick={() => s.data && setForm(s.data.settings)}>Discard</Button>
+              <Button variant="primary" size="sm" loading={saving} disabled={!dirty} onClick={() => void save()}>Save settings</Button></div>}>
+            {s.error ? <ErrorState error={s.error} onRetry={() => void s.mutate()} /> : !form ? <Skeleton className="h-48" /> : (
+              <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+                <div className="flex min-h-[56px] items-center gap-4 rounded-lg border border-line bg-ink-950/60 px-4 py-3">
+                  <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold text-fg">Automatic learning</p><p className="text-[12.5px] text-fg-subtle">{form.enabled ? 'On: new finished rooms and debates are read' : 'Off: nothing new is read'}</p></div>
+                  <Toggle checked={form.enabled} onChange={(v) => setForm({ ...form, enabled: v })} label="Automatic learning enabled" />
+                </div>
+                <Field label="Daily cap (US cents)" hint={`= ${usd(form.dailyCapCents)} per UTC day`} htmlFor="cap">
+                  <Input id="cap" type="number" min={0} step={1} value={form.dailyCapCents} onChange={num('dailyCapCents')} />
+                </Field>
+                <div className="grid gap-4">
+                  <Field label="Input price (cents / million tokens)" htmlFor="pin">
+                    <Input id="pin" type="number" min={0} step="any" value={form.inputPricePerMTokCents} onChange={num('inputPricePerMTokCents')} />
+                  </Field>
+                  <Field label="Output price (cents / million tokens)" htmlFor="pout">
+                    <Input id="pout" type="number" min={0} step="any" value={form.outputPricePerMTokCents} onChange={num('outputPricePerMTokCents')} />
+                  </Field>
+                </div>
+              </form>
+            )}
+          </Panel>
 
-      <Panel title="Recent runs" subtitle={runs.data ? `${fmtNumber(runs.data.total)} in total · latest 50 shown` : undefined} padded={false}
-        actions={<SegmentedControl ariaLabel="Filter runs" size="sm" value={filter} onChange={setFilter}
-          options={[{ value: 'all', label: 'All', count: counts.all }, { value: 'done', label: 'Done', count: counts.done }, { value: 'skipped', label: 'Skipped', count: counts.skipped }, { value: 'failed', label: 'Failed', count: counts.failed }]} />}>
-        <div className="adm-dt">
-          <DataTable<Run> columns={columns} rows={runs.data ? shown : undefined} rowKey={(r) => r.id} loading={!runs.data && !runs.error} cardsBelow="lg" defaultSort={{ key: 'when', dir: 'desc' }}
-            empty={<span className="block py-2 text-[14px] text-fg-muted"><span className="block font-semibold text-fg">{filter === 'all' ? 'No runs yet' : 'No runs with this status'}</span>{filter === 'all' ? 'A run is recorded when a public room completes or a debate closes.' : ''}</span>} />
         </div>
-      </Panel>
+      </div>
     </div>
   );
 }

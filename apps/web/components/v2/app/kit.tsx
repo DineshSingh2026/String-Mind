@@ -21,7 +21,7 @@ export function Chip({ tone = 'muted', dot, children, className, title }: { tone
 export interface SummaryItem { label: string; value: ReactNode; hint?: ReactNode; href?: string; /** per-item loading (overrides the strip's) */ loading?: boolean }
 export function SummaryStrip({ items, className, loading }: { items: SummaryItem[]; className?: string; loading?: boolean }) {
   return (
-    <dl className={cn('v2-card grid grid-cols-2 overflow-hidden rounded-[22px] lg:grid-cols-4', className)}>
+    <dl className={cn('v2-strip grid-cols-2 lg:grid-cols-4', items.slice(0, 4).length === 3 && 'lg:grid-cols-3', items.slice(0, 4).length === 2 && 'lg:grid-cols-2', className)}>
       {items.slice(0, 4).map((s, i) => {
         const busy = s.loading ?? loading;
         const body = (
@@ -33,7 +33,7 @@ export function SummaryStrip({ items, className, loading }: { items: SummaryItem
             </dd>
           </>
         );
-        const cls = cn('min-w-0 px-5 py-4 sm:px-6 sm:py-5', i % 2 === 1 && 'border-l border-line', i >= 2 && 'max-lg:border-t max-lg:border-line', i === 2 && 'lg:border-l lg:border-line');
+        const cls = 'min-w-0 px-5 py-4 sm:px-6 sm:py-5';
         return s.href
           ? <Link key={s.label} href={s.href} className={cn(cls, 'v2-row group block')}>{body}</Link>
           : <div key={s.label} className={cls}>{body}</div>;
@@ -47,11 +47,11 @@ export function Section({ title, sub, action, children, className, flush, id }: 
   title?: ReactNode; sub?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; flush?: boolean; id?: string;
 }) {
   return (
-    <section id={id} className={cn('v2-card min-w-0 overflow-hidden rounded-[22px]', className)}>
+    <section id={id} className={cn('v2-card min-w-0 overflow-hidden rounded-xl', className)}>
       {(title || action) && (
-        <header className="flex min-h-[60px] flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3.5 sm:px-6">
+        <header className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3 sm:px-6">
           <div className="min-w-0">
-            {title && <h2 className="v2-serif text-[22px] leading-tight text-fg">{title}</h2>}
+            {title && <h2 className="v2-title">{title}</h2>}
             {sub && <p className="mt-0.5 text-[13px] leading-snug text-fg-muted">{sub}</p>}
           </div>
           {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}

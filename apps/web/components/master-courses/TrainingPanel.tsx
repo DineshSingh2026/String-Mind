@@ -81,7 +81,7 @@ export function TrainingPanel({ course, timeline }: { course: CourseView; timeli
           <div>
             <Eyebrow>Reading list for the practice brief</Eyebrow>
             <ul className="mt-2 flex flex-wrap gap-1.5">
-              {timeline.reading.map((r) => <li key={r} className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-ink-950/50 px-2.5 py-1 text-[11.5px] text-fg-muted"><BookOpen className="h-3 w-3" aria-hidden />{r}</li>)}
+              {timeline.reading.map((r) => <li key={r} className="flex items-center gap-1 rounded-full border border-line bg-ink-950/50 px-2.5 py-1 text-[11.5px] text-fg-muted"><BookOpen className="h-3 w-3" aria-hidden />{r}</li>)}
               {timeline.exemplar && <li className="rounded-full border border-gold/25 bg-gold/[0.06] px-2.5 py-1 text-[11.5px] text-gold-soft">+ a gold example</li>}
             </ul>
           </div>

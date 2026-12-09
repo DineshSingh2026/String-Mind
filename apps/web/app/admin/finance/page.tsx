@@ -7,12 +7,13 @@
 import { useState } from 'react';
 import { ArrowLeftRight, Coins, Landmark, Lock, Scale } from 'lucide-react';
 import {
-  Alert, Button, Drawer, Skeleton, cn, type HueTone,
+  Alert, Button, Drawer, Skeleton, type HueTone,
 } from '@/components/ui';
 import { AdminPanel as Panel, AdminChartCard as ChartCard, AdminTrendChart as TrendChart } from '@/components/admin/lux';
 import { fmtNumber, fmtCompact } from '@/components/admin/format';
 import { SegmentedControl } from '@/components/admin/kit';
 import { AdminHeader, AdminKpi, AdminKpiGrid, StackMeter } from '@/components/admin/deck';
+import { About, PropRows, Usdc } from '../_parts/core';
 import { api, errorMessage } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';
 import { AdminTable, IdCode, JsonBlock, MobileRow, PERIOD_LABEL, PeriodSwitch, Primary, SearchInput, Toolbar, When, bucketLabel, usePeriod, type Row } from '@/components/admin/ui';
@@ -23,7 +24,7 @@ const walletName = (w: Row) => (w.kind === 'external' ? 'Issuance (mint) · exte
 /** Ledger cell: muted dash for zero, USDC otherwise (negative only on the external issuance counterpart). */
 function Zero({ v, strong }: { v: number | null | undefined; strong?: boolean }) {
   if (!v) return <span className="text-fg-subtle">—</span>;
-  return <span className={cn('whitespace-nowrap tabular-nums', v < 0 ? 'text-fg-muted' : strong ? 'font-medium text-fg' : 'text-fg-muted')}>{v < 0 ? '−' : ''}{fmtIdle(Math.abs(v))}</span>;
+  return <Usdc value={v} sign={v < 0 ? -1 : 0} muted={v < 0 || !strong} className={strong && v > 0 ? 'font-medium' : undefined} />;
 }
 
 export default function EconomyPage() {
@@ -44,60 +45,57 @@ export default function EconomyPage() {
   const supply = e ? e.inCirculation + e.platformRevenue : 0;
 
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader eyebrow="Money" title="Economy"
-        description="Every amount is USDC: granted once as a test credit (spendable, not withdrawable), earned by training and spent on it; course fees are paid in USDC or USDT on Solana. Wallet balances are a cache of the append-only ledger; reconcile any wallet to verify it."
-        actions={<PeriodSwitch value={period} onChange={setPeriod} />} />
+        description="USDC supply, how it moved, and every organisation wallet."
+        actions={<PeriodSwitch value={period} onChange={setPeriod} />}>
+        <About className="mt-2">
+          <p>Every amount is USDC: granted once as a test credit (spendable, not withdrawable), earned by training and spent on it; course fees are paid in USDC or USDT on Solana.</p>
+          <p>Wallet balances are a cache of the append-only ledger; reconcile any wallet to verify it.</p>
+        </About>
+      </AdminHeader>
 
-      <div className="adm-grid-gap grid xl:grid-cols-12">
-        <AdminKpiGrid className="xl:col-span-12">
-          <AdminKpi label="USDC held by members" value={e ? e.inCirculation : null} exact unit="USDC" icon={<Coins />} loading={!e} hint={e ? `${fmtNumber(Math.max(0, e.inCirculation - e.lockedInEscrow))} free to spend · ledger-backed` : undefined} />
-          <AdminKpi label="Held in escrow" value={e ? e.lockedInEscrow : null} exact unit="USDC" icon={<Lock />} loading={!e} hint="Locked for trainings that are running" />
-          <AdminKpi label="Platform revenue" value={e ? e.platformRevenue : null} exact unit="USDC" icon={<Landmark />} loading={!e} hint={e ? `${fmtIdle(e.commissionEarned)} of it from settled commission` : undefined} />
-          <AdminKpi label={`USDC moved, ${PERIOD_LABEL[period]}`} value={m('volume')?.value ?? null} exact unit="USDC" icon={<ArrowLeftRight />} loading={!pulse} delta={pctChange(m('volume')?.value, m('volume')?.previous)}
-            hint={m('volume')?.previous != null ? `Previous period: ${fmtIdle(m('volume')!.previous)}` : 'Every posted ledger movement'}
-            spark={m('volume')?.series} sparkLabels={pulse?.labels} sparkLabelFormat={bucketLabel} />
-        </AdminKpiGrid>
-      </div>
+      <AdminKpiGrid>
+        <AdminKpi label="USDC held by members" value={e ? e.inCirculation : null} exact unit="USDC" icon={<Coins />} loading={!e} hint={e ? `${fmtNumber(Math.max(0, e.inCirculation - e.lockedInEscrow))} free to spend · ledger-backed` : undefined} />
+        <AdminKpi label="Held in escrow" value={e ? e.lockedInEscrow : null} exact unit="USDC" icon={<Lock />} loading={!e} hint="Locked for trainings that are running" />
+        <AdminKpi label="Platform revenue" value={e ? e.platformRevenue : null} exact unit="USDC" icon={<Landmark />} loading={!e} hint={e ? `${fmtIdle(e.commissionEarned)} of it from settled commission` : undefined} />
+        <AdminKpi label={`USDC moved, ${PERIOD_LABEL[period]}`} value={m('volume')?.value ?? null} exact unit="USDC" icon={<ArrowLeftRight />} loading={!pulse} delta={pctChange(m('volume')?.value, m('volume')?.previous)}
+          hint={m('volume')?.previous != null ? `Previous period: ${fmtIdle(m('volume')!.previous)}` : 'Every posted ledger movement'}
+          spark={m('volume')?.series} sparkLabels={pulse?.labels} sparkLabelFormat={bucketLabel} />
+      </AdminKpiGrid>
 
-      <div className="adm-grid-gap grid xl:grid-cols-3">
-        <ChartCard className="xl:col-span-2" title={`USDC flow · ${windowTitle(chart, period)}`} subtitle={windowNote(chart, period)}
+      <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+        <ChartCard className="lg:col-span-8" title={`USDC flow · ${windowTitle(chart, period)}`} subtitle={windowNote(chart, period)}
           controls={<SegmentedControl ariaLabel="Metric" size="sm" className="adm-scroll-x" value={metric} onChange={setMetric} options={[
             { value: 'volume', label: 'Moved' }, { value: 'revenue', label: 'Commission' }, { value: 'deposits', label: 'Deposits', disabled: !!pulse && !m('deposits') }, { value: 'withdrawals', label: 'Withdrawals', disabled: !!pulse && !m('withdrawals') },
           ]} />}
-          value={chart?.metrics[metric]?.value != null ? fmtIdle(chart.metrics[metric]!.value) : undefined} valueHint={chart?.metrics[metric]?.previous != null ? `Previous ${windowTitle(chart, period).replace('last ', '')}: ${fmtIdle(chart.metrics[metric]!.previous)}` : undefined}>
+          value={chart?.metrics[metric]?.value != null ? <Usdc value={chart.metrics[metric]!.value} /> : undefined} valueHint={chart?.metrics[metric]?.previous != null ? `Previous ${windowTitle(chart, period).replace('last ', '')}: ${fmtIdle(chart.metrics[metric]!.previous)}` : undefined}>
           {!pulse || !chart ? <Skeleton className="h-[240px]" /> : !chart.metrics[metric] ? <p className="py-16 text-center text-sm text-fg-subtle">Not available on this deployment.</p> : (
             <TrendChart height={240} labels={chart.labels} labelFormat={bucketLabel} valueFormat={(n) => fmtCompact(n)} empty={`No USDC moved in the ${windowTitle(chart, period)}`}
               series={[{ key: metric, label: `${{ volume: 'USDC moved', revenue: 'Commission', deposits: 'Deposits', withdrawals: 'Withdrawals' }[metric as string] ?? metric} per ${chart.unit}`, values: chart.metrics[metric]!.series }]} />
           )}
         </ChartCard>
-        <Panel title="Where the USDC sits" subtitle={e ? `${fmtIdle(supply)} in supply · ${fmtIdle(e.welcomeIssued)} granted as test credit to ${fmtNumber(e.welcomeBonuses)} ${e.welcomeBonuses === 1 ? 'account' : 'accounts'}` : 'Supply split'}>
-          {!e ? <Skeleton className="h-40" /> : (
-            <div className="flex h-full flex-col">
-              <StackMeter format={(n) => fmtNumber(n)} items={[
-                { key: 'free', label: 'Free in member wallets', value: Math.max(0, e.inCirculation - e.lockedInEscrow), tone: 'navy' as HueTone },
-                { key: 'escrow', label: 'Locked in escrow', value: e.lockedInEscrow, tone: 'gold' },
-                { key: 'rev', label: 'Platform revenue', value: e.platformRevenue, tone: 'violet' },
-              ]} />
-              <div className="mt-5 border-t border-line/50 pt-4 xl:mt-auto">
-                <p className="mb-2 text-[12.5px] font-semibold text-fg-muted">Flow, {PERIOD_LABEL[period]}</p>
-                <table className="w-full text-xs">
-                  <thead className="sr-only"><tr><th>Flow</th><th>This period</th><th>Previous</th></tr></thead>
-                  <tbody>
-                    {([['volume', 'Volume', 'electric'], ['revenue', 'Commission', 'gold'], ['deposits', 'Deposits in', 'cyan'], ['withdrawals', 'Withdrawals out', 'coral']] as const).map(([k, l, t]) => {
-                      const mm = m(k);
-                      return (
-                        <tr key={k} className="border-b border-line/30 last:border-0">
-                          <td className="py-1.5 text-fg-muted"><span className="mr-2 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: `rgb(var(--${t}))` }} aria-hidden />{l}</td>
-                          <td className="py-1.5 text-right font-medium tabular-nums text-fg">{!pulse ? '…' : mm == null ? <span className="font-normal text-fg-subtle">gateway off</span> : mm.value ? fmtNumber(mm.value) : <span className="text-fg-subtle">—</span>}</td>
-                          <td className="w-20 py-1.5 text-right tabular-nums text-fg-subtle">{mm?.previous ? `prev ${fmtCompact(mm.previous)}` : ''}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+
+        <Panel as="aside" className="lg:col-span-4" title="Where the USDC sits" subtitle={e ? <>Supply <Usdc value={supply} className="font-semibold" /></> : 'Supply split'} padded={false}>
+          {!e ? <div className="p-5"><Skeleton className="h-40" /></div> : (
+            <>
+              <div className="px-5 py-4 sm:px-6">
+                <StackMeter format={(n) => fmtNumber(n)} items={[
+                  { key: 'free', label: 'Free in member wallets', value: Math.max(0, e.inCirculation - e.lockedInEscrow), tone: 'navy' as HueTone },
+                  { key: 'escrow', label: 'Locked in escrow', value: e.lockedInEscrow, tone: 'gold' },
+                  { key: 'rev', label: 'Platform revenue', value: e.platformRevenue, tone: 'violet' },
+                ]} />
               </div>
-            </div>
+              <PropRows className="border-t border-line" rows={[{ label: 'Granted as test credit', sub: `to ${fmtNumber(e.welcomeBonuses)} ${e.welcomeBonuses === 1 ? 'account' : 'accounts'}`, value: <Usdc value={e.welcomeIssued} /> }]} />
+              <p className="border-t border-line px-5 pb-1 pt-3.5 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-fg-subtle sm:px-6">Flow, {PERIOD_LABEL[period]}</p>
+              <PropRows rows={([['volume', 'Volume'], ['revenue', 'Commission'], ['deposits', 'Deposits in'], ['withdrawals', 'Withdrawals out']] as const).map(([k, l]) => {
+                const mm = m(k);
+                return {
+                  label: l, sub: mm?.previous ? `previous ${fmtCompact(mm.previous)} USDC` : undefined,
+                  value: !pulse ? '…' : mm == null ? <span className="text-[13px] font-normal text-fg-subtle">gateway off</span> : mm.value ? <Usdc value={mm.value} /> : <span className="text-fg-subtle">—</span>,
+                };
+              })} />
+            </>
           )}
         </Panel>
       </div>

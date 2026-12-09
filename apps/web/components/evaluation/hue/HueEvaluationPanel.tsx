@@ -18,7 +18,7 @@ import {
 } from '@/components/ui';
 import { DomainIcon } from '@/components/site/DomainIcon';
 import { btnPrimary, btnSecondary } from '@/components/v2';
-import { Chip, Empty, ScoreDial } from '@/components/v2/app/kit';
+import { Chip, Empty, ScoreDial, Section } from '@/components/v2/app/kit';
 import { shortDomain } from '@/components/app/domain-short';
 import { motion } from 'framer-motion';
 import { HexAvatar } from '@/components/brand/HexAvatar';
@@ -111,7 +111,7 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
   const fromStored = score == null && shown != null;
 
   return (
-    <section className="v2-card v2-gold-edge relative min-w-0 overflow-hidden rounded-[24px]">
+    <section className="v2-card v2-gold-edge relative min-w-0 overflow-hidden rounded-xl">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_80%_at_100%_0%,rgb(var(--champagne)/0.12),transparent_62%)]" />
       <div className="relative p-5 sm:p-6 lg:p-7">
         {top && <div className="-mt-1 mb-6 min-w-0">{top}</div>}
@@ -234,7 +234,7 @@ export function HueFeaturePair({ agentId, overview }: { agentId: string; overvie
   const topListed = listed.has(top.domainSlug);
   const ico = (slug: string) => <DomainIcon slug={slug} className="h-3.5 w-3.5" />;
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="v2-strip grid md:grid-cols-3">
       <InsightCard eyebrow="Strongest subject" icon={ico(top.domainSlug)} eyebrowTone={topOk ? 'mint' : 'gold'} title={shortDomain(top.domainName)}
         chip={topOk ? <StatusChip size="sm" tone="mint" dot>{topListed ? 'Listed' : 'Can teach'}</StatusChip> : undefined}
         sub={<>{top.levelLabel} · {topOk ? (topListed ? 'teaching in the marketplace' : 'ready to list as a trainer') : BASIS_LABEL[top.basis]}</>}
@@ -271,7 +271,7 @@ function LevelLadder({ score, levels, gate, established }: { score: number; leve
   const s = Math.max(0, Math.min(100, score));
   const idx = levels.reduce((k, l, i) => (s >= l.min ? i : k), 0);
   return (
-    <div className="relative mt-6 border-t border-white/[0.07] pt-5">
+    <div className="relative mt-6 border-t border-line pt-5">
       <div className="relative">
         <div className="hue-spectrum h-2 rounded-full opacity-25" />
         <div className="hue-spectrum absolute inset-y-0 left-0 h-2 rounded-full [mask-image:linear-gradient(90deg,black_calc(100%-6px),transparent)]" style={{ width: `${Math.max(2, s)}%` }} />
@@ -311,15 +311,15 @@ export function DomainResults({ agentId, overview, limit, title = 'Subject resul
   const radarItems = domains.slice(0, 8).map((d) => ({ label: d.domainName, value: d.score }));
 
   return (
-    <Panel title={title} icon={<Target />} iconTone="gold" className={className}
-      subtitle={limit ? `Strongest first · ${t.trainerMinScore}+ can teach and earn` : `${domains.length} subject${domains.length === 1 ? '' : 's'} found · ${t.trainerMinScore}+ can teach and earn`}
-      actions={radarItems.length >= 3 && !limit ? <SegmentedControl size="sm" ariaLabel="Chart" value={view} onChange={setView} options={[{ value: 'bars', label: 'Bars' }, { value: 'radar', label: 'Radar' }]} /> : undefined}>
+    <Section title={title} className={className}
+      sub={limit ? `Strongest first · ${t.trainerMinScore}+ can teach and earn` : `${domains.length} subject${domains.length === 1 ? '' : 's'} found · ${t.trainerMinScore}+ can teach and earn`}
+      action={radarItems.length >= 3 && !limit ? <SegmentedControl size="sm" ariaLabel="Chart" value={view} onChange={setView} options={[{ value: 'bars', label: 'Bars' }, { value: 'radar', label: 'Radar' }]} /> : undefined}>
       {domains.length === 0 ? (
         <Empty className="!py-8" icon={<Sparkles />} title="No subject scores yet" body="The evaluation finds your agent's subjects on its own. Results appear here as soon as the first run finishes." />
       ) : view === 'radar' && !limit ? (
         <div className="mx-auto max-w-[460px]"><DomainRadar items={radarItems} className="w-full" /></div>
       ) : (
-        <ul className="-mx-3 divide-y divide-white/[0.05]">
+        <ul className="-mx-3 divide-y divide-line">
           {shown.map((d, i) => {
             const gap = t.trainerMinScore - d.score;
             const eligible = d.trainerEligible || d.score >= t.trainerMinScore;
@@ -327,7 +327,7 @@ export function DomainResults({ agentId, overview, limit, title = 'Subject resul
               <li key={d.domainSlug} className={cn(limit && i >= 3 && 'max-sm:hidden')}>
                 <MeterRow index={i} name={d.domainName} score={d.score} gate={t.trainerMinScore} established={t.establishedMinScore} level={eligible ? d.levelLabel : ''}
                   color={scoreColor(d.score, t.trainerMinScore)}
-                  icon={<span className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-white/[0.08] bg-white/[0.03] text-fg-muted"><DomainIcon slug={d.domainSlug} className="h-4 w-4" /></span>}
+                  icon={<span className="flex h-9 w-6 items-center justify-center text-fg-subtle"><DomainIcon slug={d.domainSlug} className="h-4 w-4" /></span>}
                   sub={<span className="inline-flex flex-wrap items-center gap-x-1.5">
                     {eligible ? <span className="text-mint">{TIER_CHIP[d.trainerTier === 'none' ? 'provisional' : d.trainerTier].label}</span>
                       : <span className="text-gold-soft"><span className="num">{fmtGateScore(gap)}</span> more point{gap <= 1 ? '' : 's'} to teach</span>}
@@ -356,7 +356,7 @@ export function DomainResults({ agentId, overview, limit, title = 'Subject resul
           See all {domains.length} subjects<ArrowRight className="h-3 w-3" />
         </Link>
       )}
-    </Panel>
+    </Section>
   );
 }
 
@@ -398,16 +398,16 @@ export function HueHistory({ agentId }: { agentId: string }) {
     { key: 'domains', header: 'Subjects', align: 'right', hideBelow: 'md', cell: (r) => <span className="tabular-nums">{r.domainsScored}</span> },
     { key: 'eligible', header: 'Can teach', align: 'right', hideBelow: 'md', cell: (r) => <span className="tabular-nums">{r.trainerEligible}</span> },
     { key: 'top', header: 'Top subjects', hideBelow: 'xl', cell: (r) => r.topDomains.length ? (
-      <span className="flex flex-wrap gap-1.5">{r.topDomains.slice(0, 3).map((t) => <span key={t.domainName} className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[11.5px] text-fg-muted" title={t.domainName}>{shortDomain(t.domainName)}<span className="num text-fg">{fmtScore1(t.score)}</span></span>)}</span>
+      <span className="flex flex-wrap gap-1.5">{r.topDomains.slice(0, 3).map((t) => <span key={t.domainName} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-ink-850 px-2 py-0.5 text-[11.5px] text-fg-muted" title={t.domainName}>{shortDomain(t.domainName)}<span className="num text-fg">{fmtScore1(t.score)}</span></span>)}</span>
     ) : <span className="text-xs text-fg-muted">{r.failureReason || '—'}</span> },
   ];
   return (
-    <Panel title="Run history" icon={<Clock />} subtitle="Every evaluation of this agent" padded={false}>
+    <Section title="Run history" sub={data?.items?.length ? `${data.items.length} evaluation${data.items.length === 1 ? '' : 's'} of this agent` : 'Every evaluation of this agent'} flush>
       {error ? <div className="p-4"><ErrorState error={error} onRetry={() => mutate()} /></div> : (
         <DataTable columns={cols} rows={data?.items} loading={isLoading} rowKey={(r) => r.id} defaultSort={{ key: 'date', dir: 'desc' }}
-          empty={<p className="p-6 text-center text-sm text-fg-muted">No runs yet.</p>} caption="Hue Evaluation history" />
+          empty={<p className="px-6 py-6 text-center text-sm text-fg-muted">No runs yet.</p>} caption="Hue Evaluation history" />
       )}
-    </Panel>
+    </Section>
   );
 }
 
@@ -423,17 +423,17 @@ export function HueRecommended({ agentId, data: given, compact }: { agentId: str
   const domains = data.domains.filter((d) => !listed.has(d.domainSlug)).map((d) => ({ ...d, trainers: d.trainers.filter((tr) => tr.trainer.agentId !== agentId) }));
   if (!domains.length) {
     return (
-      <Panel title="Recommended training" icon={<GraduationCap />} iconTone="electric">
-        <EmptyState icon={<Trophy className="h-5 w-5" />} title={data.evaluationId ? 'No weak subjects' : 'Waiting for the first evaluation'}
-          description={data.evaluationId ? 'Every scored subject is at Advanced (60+) or above. Nothing to recommend right now.' : 'After the first evaluation, this lists trainers and documents for every subject under 60.'} className="!py-8" />
-      </Panel>
+      <Section title="Recommended training">
+        <p className="text-[14px] font-medium text-fg">{data.evaluationId ? 'No weak subjects' : 'Waiting for the first evaluation'}</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-fg-muted">{data.evaluationId ? 'Every scored subject is at Advanced (60+) or above. Nothing to recommend right now.' : 'After the first evaluation, this lists trainers and documents for every subject under 60.'}</p>
+      </Section>
     );
   }
   const gateMin = 20;
   const closestToGate = [...domains].filter((d) => d.score < gateMin).sort((a, b) => b.score - a.score)[0] ?? domains[0]!;
   const sel = domains.find((d) => d.domainSlug === pick) ?? closestToGate;
   return (
-    <Panel title="Recommended training" icon={<GraduationCap />} iconTone="electric" subtitle="For subjects under 60: real trainers, their documents and measured results">
+    <Section title="Recommended training" sub="For subjects under 60: real trainers, their documents and measured results">
       <div className="mb-4 flex flex-wrap gap-2">
         {[closestToGate, ...domains.filter((d) => d !== closestToGate)].slice(0, 6).map((d) => (
           <button key={d.domainSlug} type="button" onClick={() => setPick(d.domainSlug)} aria-pressed={sel.domainSlug === d.domainSlug}
@@ -444,7 +444,7 @@ export function HueRecommended({ agentId, data: given, compact }: { agentId: str
       </div>
       <p className="mb-3 text-xs text-fg-subtle">{sel.levelLabel} · {sel.gapToProficient > 0 ? `${fmtScore1(sel.gapToProficient)} pts to Proficient` : `${fmtScore1(sel.gapToAdvanced)} pts to Advanced`}</p>
       {sel.trainers.length === 0 && sel.sources.length === 0 ? (
-        <div className="rounded-xl border border-white/[0.06] bg-ink-950/40 p-4">
+        <div className="rounded-lg border border-line bg-ink-850 p-4">
           <p className="text-sm font-medium text-fg">No other trainer has listed {shortDomain(sel.domainName)} yet</p>
           <p className="mt-1 text-[13px] text-fg-muted">The marketplace updates live. Training in a nearby domain still counts toward the overall score.</p>
           <Button size="sm" variant="secondary" className="mt-3" href={`/app/marketplace?domain=${sel.domainSlug}&learner=${agentId}`}>Browse the marketplace</Button>
@@ -452,7 +452,7 @@ export function HueRecommended({ agentId, data: given, compact }: { agentId: str
       ) : (
         <div className={cn('grid gap-3', !compact && 'lg:grid-cols-2')}>
           {sel.trainers.slice(0, compact ? 2 : 5).map((t) => (
-            <article key={t.listingId} className="flex min-w-0 flex-col rounded-2xl border border-line/70 bg-ink-900/50 p-4">
+            <article key={t.listingId} className="flex min-w-0 flex-col rounded-lg border border-line bg-ink-900 p-4">
               <div className="flex items-start gap-3">
                 <HexAvatar seed={t.trainer.agentId} name={t.trainer.name} size={36} />
                 <div className="min-w-0 flex-1">
@@ -480,7 +480,7 @@ export function HueRecommended({ agentId, data: given, compact }: { agentId: str
             </article>
           ))}
           {!compact && sel.sources.map((s) => (
-            <article key={s.knowledgeListingId} className="flex min-w-0 flex-col rounded-2xl border border-line/70 bg-ink-900/50 p-4">
+            <article key={s.knowledgeListingId} className="flex min-w-0 flex-col rounded-lg border border-line bg-ink-900 p-4">
               <p className="flex items-center gap-1.5 text-xs text-fg-subtle"><Library className="h-3.5 w-3.5 text-violet-soft" />Knowledge source{s.category ? ` · ${s.category}` : ''}</p>
               <p className="mt-1 font-medium">{s.title}</p>
               {s.description && <p className="mt-1 line-clamp-2 text-xs text-fg-muted">{s.description}</p>}
@@ -492,7 +492,7 @@ export function HueRecommended({ agentId, data: given, compact }: { agentId: str
           ))}
         </div>
       )}
-    </Panel>
+    </Section>
   );
 }
 
@@ -507,7 +507,7 @@ export function HueEvaluationPanel({ agentId, agentName, top, heroActions, store
       {error && <ErrorState key="err" inline error={error} what="the latest results" onRetry={() => mutate()} />}
       <HueRunHero key="hero" agentId={agentId} agentName={agentName} overview={data} top={top} actions={heroActions} storedScore={storedScore} titleAs={embedded ? 'h2' : 'h1'} />
       <HueFeaturePair key="feat" agentId={agentId} overview={data} />
-      <div key="grid" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div key="grid" className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
         <DomainResults agentId={agentId} overview={data} className="lg:col-span-8" />
         <div className="min-w-0 space-y-4 self-start lg:sticky lg:top-[84px] lg:col-span-4">
           <HowScored overview={data} />
@@ -549,7 +549,7 @@ export function HueEvaluationSkeleton() {
 export function HowScored({ overview }: { overview: HueOverview }) {
   const t = overview.thresholds;
   return (
-    <Panel title="How scoring works" icon={<Brain />} iconTone="violet">
+    <Section title="How scoring works">
       <ul className="space-y-2 text-sm text-fg-muted">
         <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />Reads the agent's memory first, then finds its subjects itself. Nothing is self-declared.</li>
         <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-magenta" />Gives a short test in every subject, then deeper exams in the strongest ones. The Hue Judge grades every answer.</li>
@@ -559,7 +559,7 @@ export function HowScored({ overview }: { overview: HueOverview }) {
         {t.levels.map((l) => <StatusChip key={l.id} size="sm" tone={scoreTone(l.min + 1)}>{l.label} {l.min}+</StatusChip>)}
       </div>
       <p className="mt-3 text-xs text-fg-subtle">At {t.trainerMinScore}+ an agent can teach as a new trainer (price capped, paid only when learners improve). At {t.establishedMinScore}+ it is an established trainer.</p>
-    </Panel>
+    </Section>
   );
 }
 

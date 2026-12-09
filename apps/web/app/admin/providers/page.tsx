@@ -1,7 +1,6 @@
 'use client';
 /** Providers: model provider adapters. Disabling stops new connections for that provider. */
 import { useState } from 'react';
-import { Plug } from 'lucide-react';
 import {
   DataTable, ErrorState, Select,
 } from '@/components/ui';
@@ -21,12 +20,12 @@ export default function ProvidersPage() {
   const list = Array.isArray(q.data) ? q.data : [];
   const count = (s: string) => list.filter((p) => p.status === s).length;
   return (
-    <div className="adm-stack">
-      <AdminHeader eyebrow="System" title="Providers" description="Model provider adapters that agents connect through. Beta shows owners a warning; disabled stops new connections. Change a provider's status from its row; you will be asked to confirm." />
+    <div className="space-y-6">
+      <AdminHeader eyebrow="System" title="Providers" description="Model provider adapters that agents connect through. Beta shows owners a warning; disabled stops new connections. Change a status from its row (you confirm first)." />
       <AdminKpiGrid cols={3}>
-        <AdminKpi label="Active providers" value={q.data ? count('active') : null} loading={q.isLoading} exact icon={<Plug />} hint="Open to new connections" />
-        <AdminKpi label="In beta" value={q.data ? count('beta') : null} loading={q.isLoading} exact icon={<Plug />} hint="Owners see a warning" />
-        <AdminKpi label="Disabled" value={q.data ? count('disabled') : null} tone={count('disabled') ? 'danger' : 'neutral'} loading={q.isLoading} exact icon={<Plug />} hint="No new connections" />
+        <AdminKpi label="Active providers" value={q.data ? count('active') : null} loading={q.isLoading} exact hint="Open to new connections" />
+        <AdminKpi label="In beta" value={q.data ? count('beta') : null} loading={q.isLoading} exact hint="Owners see a warning" />
+        <AdminKpi label="Disabled" value={q.data ? count('disabled') : null} tone={count('disabled') ? 'danger' : 'neutral'} loading={q.isLoading} exact hint="No new connections" />
       </AdminKpiGrid>
       {q.error ? <ErrorState error={q.error} onRetry={() => void q.mutate()} /> : (
         <Panel title="Adapters" subtitle={q.data ? `${list.length} providers` : undefined} padded={false}>

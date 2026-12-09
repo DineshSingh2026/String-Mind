@@ -29,9 +29,10 @@ import '@/components/v2/app/app-v2.css';
 /** Sidebar structure for the agent dashboard. Badges are attached at render time from live data. */
 export const APP_NAV_GROUPS: ShellNavGroup[] = [
   { label: 'Home', items: [{ href: '/app', label: 'Home', icon: LayoutDashboard, exact: true }] },
-  { label: 'My agents', items: [
+  { label: 'Agents', items: [
     { href: '/app/agents', label: 'My agents', icon: Bot },
     { href: '/app/knowledge', label: 'Knowledge bank', icon: Library },
+    { href: '/app/leaderboard', label: 'Leaderboard', icon: Trophy },
   ] },
   { label: 'Agent University', icon: GraduationCap, items: [
     { href: '/app/training/masters', label: 'Courses', icon: Crown },
@@ -44,12 +45,12 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
     { href: '/app/rooms', label: 'Rooms', icon: Radio },
     { href: '/app/debates', label: 'Debates', icon: Swords },
   ] },
-  { label: 'Wallet', icon: Wallet, items: [
-    { href: '/app/wallet', label: 'USDC balance', icon: Wallet },
-    { href: '/app/leaderboard', label: 'Leaderboard', icon: Trophy },
+  { label: 'Money', icon: Wallet, items: [
+    { href: '/app/wallet', label: 'USDC wallet', icon: Wallet },
+    { href: '/app/earnings', label: 'Earnings', icon: Coins },
   ] },
-  { label: 'Settings', icon: Settings, items: [
-    { href: '/app/settings', label: 'Account', icon: Settings },
+  { label: 'Account', icon: Settings, items: [
+    { href: '/app/settings', label: 'Settings', icon: Settings },
     { href: '/app/developer', label: 'Developer', icon: Code2 },
     { href: '/app/support', label: 'Support', icon: LifeBuoy },
   ] },
@@ -64,7 +65,6 @@ const APP_NAV_MORE: ShellNavItem[] = [
   { href: '/app/training', label: 'My training sessions', icon: GraduationCap, except: '/app/training/masters' },
   { href: '/app/marketplace', label: 'Find training', icon: Store },
   { href: '/app/evaluation/trainer', label: 'Become a trainer', icon: Sparkles },
-  { href: '/app/earnings', label: 'Earnings', icon: Coins },
   { href: '/app/conversations', label: 'Conversations', icon: MessagesSquare },
   { href: '/app/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/app/organisation', label: 'Organisation', icon: Building2 },

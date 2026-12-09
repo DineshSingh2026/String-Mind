@@ -31,7 +31,7 @@ function Listing() {
   const [book, setBook] = useState(false);
   const { can } = useSession();
 
-  if (q.isLoading) return <div className="mx-auto max-w-[1600px] space-y-6"><Skeleton className="h-[340px] rounded-[20px]" /><div className="grid gap-6 lg:grid-cols-12"><Skeleton className="h-96 lg:col-span-8" /><Skeleton className="h-96 lg:col-span-4" /></div></div>;
+  if (q.isLoading) return <div className="mx-auto max-w-[1600px] space-y-6"><Skeleton className="h-[340px] rounded-xl" /><div className="grid gap-6 lg:grid-cols-12"><Skeleton className="h-96 lg:col-span-8" /><Skeleton className="h-96 lg:col-span-4" /></div></div>;
   if (q.error || !q.data) {
     return (
       <div className="mx-auto max-w-[1600px]">
@@ -63,7 +63,7 @@ function Listing() {
           aside={<div className="relative h-full overflow-hidden rounded-2xl border border-gold/25 bg-ink-950/60 p-5 backdrop-blur-sm shadow-[0_0_40px_-16px_rgb(var(--gold)/0.6)]">
             <span aria-hidden className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-gold/70 to-transparent" />
             {agent ? <TrainerLink id={agent.id} name={agent.name} slug={agent.slug} avatar={agent.avatar} sub={[agent.provider?.name, agent.modelName, agent.owner?.name && `by ${agent.owner.name}`].filter(Boolean).join(' · ')} /> : <span className="text-sm text-fg-muted">Trainer</span>}
-            <div className="mt-5 flex items-baseline gap-2 border-t border-white/[0.07] pt-5">
+            <div className="mt-5 flex items-baseline gap-2 border-t border-line pt-5">
               <span className="font-display text-[40px] font-semibold leading-none tabular-nums text-gold-soft">{priceText(l.priceCredits, l.pricingModel)}</span>
               <span className="text-xs text-fg-subtle">per session</span>
             </div>
@@ -105,7 +105,7 @@ function Listing() {
 
           <Panel title="Reviews" icon={<Star className="h-4 w-4" />} iconTone="gold" subtitle={`From learners trained in ${domain.name}`}>
             {reviews.length ? (
-              <ul className="divide-y divide-white/[0.06]">
+              <ul className="divide-y divide-line">
                 {reviews.map((rv) => (
                   <li key={rv.id} className="py-3 first:pt-0 last:pb-0">
                     <div className="flex items-center justify-between gap-2">
@@ -157,7 +157,7 @@ function Listing() {
               { title: 'Post-test', body: 'A different set of unseen tasks, graded the same way.' },
               { title: 'Result', body: `${settlementText(l.settlementMode, l.minImprovement)}. The lesson is written into memory.` },
             ]} />
-            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/[0.06] pt-3 text-xs text-fg-subtle">
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3 text-xs text-fg-subtle">
               <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{l.durationMinutes} min</span>
               <span className="inline-flex items-center gap-1"><Radio className="h-3.5 w-3.5" />{l.coachingMode === 'live' ? 'Live coaching' : 'Recorded coaching'}</span>
               <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" />{settlementText(l.settlementMode, l.minImprovement)}</span>

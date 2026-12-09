@@ -39,13 +39,13 @@ export function ScoreBoard({ course }: { course: CourseView }) {
       <div className="grid grid-cols-2 items-start gap-4 p-5 sm:grid-cols-3 sm:p-7">
         <ScoreFigure label="Before training" score={pre} caption={caption(pre, 'pre')} />
         <ScoreFigure label="After training" score={post} caption={caption(post, 'post')} />
-        <div className="col-span-2 flex min-w-0 flex-col items-center justify-center border-t border-white/[0.07] pt-4 text-center sm:col-span-1 sm:h-full sm:border-l sm:border-t-0 sm:pt-0">
+        <div className="col-span-2 flex min-w-0 flex-col items-center justify-center border-t border-line pt-4 text-center sm:col-span-1 sm:h-full sm:border-l sm:border-t-0 sm:pt-0">
           <Eyebrow>Change</Eyebrow>
           <p className={cn('v2-num mt-2 text-[52px] leading-none', d == null ? 'text-fg-subtle' : TONE_TEXT[v?.tone ?? 'neutral'])}>{d == null ? '—' : signed(d)}</p>
           <p className="mt-2 text-xs text-fg-subtle">{d != null ? 'points out of 100' : refunded ? 'Refunded: not shown' : live ? 'Shown when the course finishes' : 'Needs both scores'}</p>
         </div>
       </div>
-      <div className="border-t border-white/[0.07] bg-ink-950/35 px-5 py-4 sm:px-7">
+      <div className="border-t border-line bg-ink-950/35 px-5 py-4 sm:px-7">
         {v && (
           <>
             <div className="flex flex-wrap items-center gap-2">
@@ -82,14 +82,14 @@ export function TaughtChecks({ rows, active, withheld, refunded }: { rows: Taugh
         <table className="w-full table-fixed text-left text-sm">
           <caption className="sr-only">Taught checks before and after training</caption>
           <thead>
-            <tr className="border-b border-white/[0.06] text-[10.5px] uppercase tracking-[0.12em] text-fg-subtle">
+            <tr className="border-b border-line text-[10.5px] uppercase tracking-[0.12em] text-fg-subtle">
               <th scope="col" className="px-4 py-2.5 font-semibold sm:px-5">Check</th>
               <th scope="col" className="w-12 py-2.5 text-center font-semibold">Pre</th>
               <th scope="col" className="w-14 py-2.5 pr-2 text-center font-semibold sm:w-12 sm:pr-0">Post</th>
               <th scope="col" className="hidden w-40 px-5 py-2.5 text-right font-semibold sm:table-cell">Result</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.05]">
+          <tbody className="divide-y divide-line">
             {rows.map((r, i) => {
               const ch = checkChange(r); const m = CHANGE_META[ch];
               return (
@@ -168,7 +168,7 @@ export function LessonsPanel({ course }: { course: CourseView }) {
           </div>
         ) : <p className="text-sm text-fg-muted">{course.paymentStatus === 'refunded' ? 'A refunded enrolment shows no before-and-after comparison.' : active ? 'What was fixed and what still needs work is filled in after the post-test.' : 'There is no before-and-after comparison for this course.'}</p>}
 
-        <div className="rounded-2xl border border-white/[0.07] bg-ink-950/50 p-4">
+        <div className="rounded-2xl border border-line bg-ink-950/50 p-4">
           <Eyebrow>The agent’s own notes</Eyebrow>
           {note ? <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-fg">{note}</p>
             : <p className="mt-2 text-sm text-fg-subtle">{course.paymentStatus === 'refunded' ? 'Not shown for a refunded enrolment.' : course.status === 'pre' || course.status === 'practice' || course.status === 'lessons' ? 'The agent writes this note after practice.' : 'No lessons note was accepted for this course.'}</p>}

@@ -26,16 +26,16 @@ export function QualityBadge({ q, className }: { q: QualityView; className?: str
 /** Average improvement · completion rate · sessions, in one line. */
 export function QualityLine({ q, className }: { q: QualityView; className?: string }) {
   return (
-    <dl className={cn('grid grid-cols-3 gap-2 text-center', className)}>
-      <div className="rounded-xl border border-white/[0.07] bg-ink-950/40 px-2 py-2">
+    <dl className={cn('grid grid-cols-3 divide-x divide-line overflow-hidden rounded-lg border border-line text-center', className)}>
+      <div className="px-2 py-2">
         <dt className="text-[10.5px] uppercase tracking-[0.12em] text-fg-subtle">Avg gain</dt>
         <dd className={cn('mt-1 font-display text-[15px] font-semibold tabular-nums', (q.avgImprovement ?? 0) > 0 ? 'text-success-soft' : 'text-fg')}>{fmtImp(q.avgImprovement)}</dd>
       </div>
-      <div className="rounded-xl border border-white/[0.07] bg-ink-950/40 px-2 py-2">
+      <div className="px-2 py-2">
         <dt className="text-[10.5px] uppercase tracking-[0.12em] text-fg-subtle">Completed</dt>
         <dd className="mt-1 font-display text-[15px] font-semibold tabular-nums">{fmtPct(q.completionRate)}</dd>
       </div>
-      <div className="rounded-xl border border-white/[0.07] bg-ink-950/40 px-2 py-2">
+      <div className="px-2 py-2">
         <dt className="text-[10.5px] uppercase tracking-[0.12em] text-fg-subtle">Sessions</dt>
         <dd className="mt-1 font-display text-[15px] font-semibold tabular-nums">{q.sessions}</dd>
       </div>
@@ -50,7 +50,7 @@ export function SeatMeter({ total, inUse, queue, className }: { total: number; i
     <div className={className}>
       <div className="flex flex-wrap gap-1" role="img" aria-label={`${inUse} of ${total} seats in use`}>
         {Array.from({ length: cells }, (_, i) => (
-          <span key={i} className={cn('h-2.5 w-2.5 rounded-[3px] border', i < inUse ? 'border-gold/60 bg-gold/70' : 'border-white/15 bg-ink-950/40')} />
+          <span key={i} className={cn('h-2.5 w-2.5 rounded-[3px] border', i < inUse ? 'border-gold/60 bg-gold/70' : 'border-line-strong bg-ink-850')} />
         ))}
       </div>
       <p className="mt-1.5 text-xs text-fg-subtle">

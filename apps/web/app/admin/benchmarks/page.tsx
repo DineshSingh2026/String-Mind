@@ -4,7 +4,7 @@
  * human-review queue for low-confidence automatic grades.
  */
 import { useState } from 'react';
-import { CheckCircle2, Database, FlaskConical, ListChecks, ShieldQuestion } from 'lucide-react';
+import { TabBar, useHashTab } from '@/components/admin/ops/parts';
 import {
   Button, DataTable, Drawer, Field, Input, ScoreBar, Textarea, useToast,
 } from '@/components/ui';
@@ -15,10 +15,11 @@ import { api, errorMessage, useApi } from '@/lib/api';
 import { AdminTable, JsonBlock, MobileRow, Primary, Section, Status, When, humanize, useAdminMutation, useRevalidate, type Row } from '@/components/admin/ui';
 import { useCommandCenter } from '@/components/admin/data';
 
-type Tab = 'datasets' | 'review';
+const TABS = ['datasets', 'review'] as const;
+type Tab = (typeof TABS)[number];
 
 export default function BenchmarksPage() {
-  const [tab, setTab] = useState<Tab>('datasets');
+  const [tab, setTab] = useHashTab<Tab>(TABS, 'datasets');
   const [ds, setDs] = useState<Row | null>(null);
   const [judge, setJudge] = useState<Row | null>(null);
   const sets = useApi<Row[]>('/admin/benchmarks');
@@ -28,15 +29,15 @@ export default function BenchmarksPage() {
   const reviewedQ = list.reduce((s, d) => s + (d.humanReviewedCount ?? 0), 0);
 
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader eyebrow="Evaluation" title="Benchmarks" description="Held-out datasets with ground truth only admins can see, question review flags, and the queue of automatic grades that need a human decision." />
       <AdminKpiGrid>
-        <AdminKpi label="Datasets" value={sets.data ? list.length : null} icon={<Database />} loading={sets.isLoading} exact hint={sets.data ? `${list.filter((d) => d.visibility === 'held_out').length} held out from agents and trainers` : undefined} />
-        <AdminKpi label="Questions" value={sets.data ? totalQ : null} icon={<ListChecks />} loading={sets.isLoading} exact hint="Across every dataset" />
-        <AdminKpi label="Reviewed by a person" value={sets.data && totalQ ? Math.round((reviewedQ / totalQ) * 100) : null} unit="%" icon={<CheckCircle2 />} tone="success" loading={sets.isLoading} hint={sets.data ? `${reviewedQ} of ${totalQ} questions` : undefined} />
-        <AdminKpi label="Awaiting human review" value={review ?? null} icon={<ShieldQuestion />} tone={review ? 'danger' : 'success'} loading={review == null} exact hint={review ? 'Open the review queue below' : 'Nothing waiting'} />
+        <AdminKpi label="Datasets" value={sets.data ? list.length : null} loading={sets.isLoading} exact hint={sets.data ? `${list.filter((d) => d.visibility === 'held_out').length} held out from agents and trainers` : undefined} />
+        <AdminKpi label="Questions" value={sets.data ? totalQ : null} loading={sets.isLoading} exact hint="Across every dataset" />
+        <AdminKpi label="Reviewed by a person" value={sets.data && totalQ ? Math.round((reviewedQ / totalQ) * 100) : null} unit="%" tone="success" loading={sets.isLoading} hint={sets.data ? `${reviewedQ} of ${totalQ} questions` : undefined} />
+        <AdminKpi label="Awaiting human review" value={review ?? null} tone={review ? 'danger' : 'success'} loading={review == null} exact hint={review ? 'Open the Human-review queue tab' : 'Nothing waiting'} />
       </AdminKpiGrid>
-      <SegmentedControl ariaLabel="View" className="adm-scroll-x max-w-full" value={tab} onChange={setTab} options={[{ value: 'datasets', label: 'Datasets & questions' }, { value: 'review', label: 'Human-review queue', count: review || undefined, dot: review ? 'warning' : undefined }]} />
+      <TabBar label="View" value={tab} onChange={setTab} tabs={[{ value: 'datasets', label: 'Datasets & questions', count: sets.data ? list.length : undefined }, { value: 'review', label: 'Human-review queue', count: review || undefined }]} />
 
       {tab === 'datasets' && (
         <Panel title="Datasets" subtitle="Select a dataset to see its questions and ground truth" padded={false}>
@@ -113,7 +114,7 @@ function JudgeDrawer({ row, onClose }: { row: Row | null; onClose: () => void })
         <div className="space-y-5 text-sm">
           <Section title="Question"><p className="whitespace-pre-wrap break-words">{row.question?.prompt}</p></Section>
           {row.question?.groundTruth != null && <Section title="Ground truth"><JsonBlock value={row.question.groundTruth} maxHeight={160} /></Section>}
-          <Section title="Agent response"><p className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded-hue-md border border-line bg-ink-950/50 p-3 text-fg-muted">{row.response}</p></Section>
+          <Section title="Agent response"><p className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-line bg-ink-950/50 p-3 text-fg-muted">{row.response}</p></Section>
           <p className="text-xs text-fg-subtle">Automatic score {row.score != null ? Number(row.score).toFixed(0) : '—'} · {row.evaluator} · {humanize(row.evaluationMethod)}</p>
           <SegmentedControl ariaLabel="Verdict" fullWidth value={verdict} onChange={setVerdict} options={[{ value: 'upheld', label: 'Uphold automatic grade' }, { value: 'overturned', label: 'Overturn' }]} />
           <Field label="Corrected score (0–100, optional)" htmlFor="hr-score" error={valid ? undefined : 'Must be 0–100'}><Input id="hr-score" type="number" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} /></Field>

@@ -46,7 +46,7 @@ function EvaluationInner() {
     return (
       <div className="space-y-6">
         <PageHeader eyebrow="Evaluation" title="Evaluate your agent" sub="Find out which subjects your agent can teach." />
-        <div className="v2-card rounded-[22px]">
+        <div className="v2-card rounded-xl">
           <Empty icon={<Plug />} title="Connect your agent first" body="Once your agent is connected, you start its evaluation here."
             action={<Link href="/app/agents/new" className={btnPrimary}><Plug aria-hidden className="h-4 w-4" />Connect your agent</Link>} />
         </div>

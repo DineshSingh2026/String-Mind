@@ -90,7 +90,7 @@ export function JourneyStrip() {
   }, [reduce]);
   const s = FLOW[at]!;
   return (
-    <div className="overflow-hidden rounded-[22px] border border-white/[0.08] bg-ink-950/70">
+    <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-ink-950/70">
       <ol className="flex overflow-x-auto px-2 pb-2 pt-4 [scrollbar-width:none] sm:px-3" aria-label="How Agent University works">
         {FLOW.map((f, i) => {
           const Icon = f.icon;

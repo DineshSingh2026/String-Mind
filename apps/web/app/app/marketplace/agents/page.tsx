@@ -159,7 +159,7 @@ function Browse({ sp, setParams, cardProps }: { sp: URLSearchParams; setParams: 
             {categories.map((c) => <Chip key={c.slug} active={domain === c.slug} onClick={() => setParams({ domain: c.slug })}>{c.name ?? domainName(c.slug)} · {c.count ?? c.agentCount ?? 0}</Chip>)}
           </ChipRow>
         </div>
-        <div className="hidden rounded-2xl border border-white/[0.07] bg-ink-900/70 p-3 lg:block">
+        <div className="hidden rounded-2xl border border-line bg-ink-900/70 p-3 lg:block">
           <p className="px-2 pb-2 pt-1 text-xs font-medium uppercase tracking-wider text-fg-subtle">Categories</p>
           {cats.error ? <ErrorState error={cats.error} onRetry={() => cats.mutate()} className="text-xs" /> : (
             <ul className="space-y-0.5">

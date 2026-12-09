@@ -7,8 +7,11 @@
  * Stored server-side as an exact integer of micro-dollars; the amount typed here is sent as text, never as a float.
  */
 import { useEffect, useState, type FormEvent } from 'react';
-import { CircleDollarSign, Plus } from 'lucide-react';
-import { Button, ErrorState, Input, Panel, Skeleton, StatusChip, cn } from '@/components/ui';
+import { Plus } from 'lucide-react';
+import { Button, ErrorState, Input, Skeleton, cn } from '@/components/ui';
+import { AdminPanel } from '@/components/admin/lux';
+import { Status } from '@/components/admin/ui';
+import { ListHead } from '@/components/admin/ops/parts';
 import { api } from '@/lib/api';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
 import type { Row } from '@/components/admin/ui';
@@ -56,14 +59,15 @@ export function CoursePrices({ masters, loading, error, onRetry, onSaved, onCrea
   }
 
   return (
-    <Panel id="course-prices" title="Course prices (USDC / USDT)" icon={<CircleDollarSign />} iconTone="gold" padded={false} accent
-      subtitle={loading || error ? 'Set the stablecoin price of each course' : `${priced} of ${rows.length} priced. ${rail === 'stablecoin' ? 'Owners pay these prices on Solana.' : 'Not charged yet: this deployment still charges the wallet-balance fees above (COURSE_PAYMENT_RAIL=idle).'}`}>
-      {loading ? <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14" />)}</div>
-        : error ? <div className="p-4"><ErrorState error={error} what="Course prices" onRetry={onRetry} /></div>
+    <AdminPanel id="course-prices" title="Course prices (USDC / USDT)" padded={false}
+      subtitle={loading || error ? 'Set the stablecoin price of each course' : `${priced} of ${rows.length} priced. ${rail === 'stablecoin' ? 'Owners pay these prices on Solana.' : 'Not charged yet: this deployment still charges the wallet-balance training fees (Training fees tab, COURSE_PAYMENT_RAIL=idle).'}`}>
+      {loading ? <div className="space-y-2 p-5">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14" />)}</div>
+        : error ? <div className="p-5"><ErrorState error={error} what="Course prices" onRetry={onRetry} /></div>
           : (
             <>
-              <p className="border-b border-line/50 px-4 py-2.5 text-xs text-fg-muted sm:px-5">Price in US dollars (up to 6 decimals; 0 makes a course free) and the tokens owners may pay with. A course with no price cannot be bought. Checkouts already open keep their price.</p>
-              <ul className="divide-y divide-line/50">
+              <p className="border-b border-line px-5 py-3 text-[12.5px] text-fg-subtle sm:px-6">Price in US dollars (up to 6 decimals; 0 makes a course free) and the tokens owners may pay with. A course with no price cannot be bought. Checkouts already open keep their price.</p>
+              <ListHead className="grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,22rem)] gap-x-4"><span>Course</span><span>Current price</span><span>Set price</span></ListHead>
+              <ul className="divide-y divide-line">
                 {rows.map((r) => (
                   <PriceRow key={r.key} name={r.name} domain={r.preset.id} master={r.master}
                     saved={!!r.master && savedId === r.master.id} error={failed && failed.id === r.master?.id ? failed.message : null}
@@ -96,7 +100,7 @@ export function CoursePrices({ masters, loading, error, onRetry, onSaved, onCrea
           )}
         </ConfirmModal>
       </BodyPortal>
-    </Panel>
+    </AdminPanel>
   );
 }
 
@@ -116,15 +120,15 @@ function PriceRow({ name, domain, master, saved, error, onSubmit, onCreate }: {
   const toggle = (a: StableAsset) => setAssets((s) => (s.includes(a) ? s.filter((x) => x !== a) : ASSETS.filter((x) => x === a || s.includes(x))));
   const inputId = `price-${domain}`;
   return (
-    <li className="grid items-center gap-x-4 gap-y-2.5 px-4 py-3 sm:px-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,22rem)]">
+    <li className="grid min-h-[60px] items-center gap-x-4 gap-y-2.5 px-5 py-3 sm:px-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,22rem)]">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-fg">{name}</p>
         <p className="truncate text-xs text-fg-subtle">{domain}{master ? ` · ${master.state}` : ' · not created yet'}</p>
       </div>
       <div className="min-w-0">
-        {!price ? <span className="inline-block rounded-lg border border-warning/30 bg-warning/[0.07] px-2.5 py-1 text-xs font-medium text-warning">Not set (cannot be bought)</span>
-          : price.free ? <StatusChip tone="electric">Free</StatusChip>
-            : <span className="font-display text-[15px] font-semibold tabular-nums text-gold-soft">{price.label}</span>}
+        {!price ? <Status value="not_set" label="Not set (cannot be bought)" tone="warning" />
+          : price.free ? <Status value="free" label="Free" tone="electric" />
+            : <span className="text-[15px] font-semibold tabular-nums text-fg">{price.label}</span>}
         {saved && <span role="status" className="ml-2 text-xs text-mint">Saved</span>}
       </div>
       {master ? (
@@ -139,7 +143,7 @@ function PriceRow({ name, domain, master, saved, error, onSubmit, onCreate }: {
             <div role="group" aria-label={`Accepted tokens for ${name}`} className="flex gap-1">
               {ASSETS.map((a) => (
                 <button key={a} type="button" aria-pressed={assets.includes(a)} disabled={free} onClick={() => toggle(a)}
-                  className={cn('h-10 rounded-xl border px-2.5 text-xs font-semibold transition disabled:opacity-40', assets.includes(a) ? 'border-gold/50 bg-gold/15 text-gold-soft' : 'border-white/10 text-fg-subtle hover:text-fg')}>{a}</button>
+                  className={cn('h-10 rounded-lg border px-2.5 text-xs font-semibold transition disabled:opacity-40', assets.includes(a) ? 'border-navy/40 bg-navy/[0.07] text-fg' : 'border-white/10 text-fg-subtle hover:text-fg')}>{a}</button>
               ))}
             </div>
             <Button type="submit" variant="secondary" disabled={!valid || needsAsset || unchanged} aria-label={`Save the price of ${name}`}>Save</Button>

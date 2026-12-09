@@ -4,7 +4,8 @@
  * training listings under review. Reported content is untrusted text: rendered as plain text, clipped.
  */
 import { useState } from 'react';
-import { BookOpen, EyeOff, Flag, ShieldAlert, Store, Trash2 } from 'lucide-react';
+import { EyeOff, Trash2 } from 'lucide-react';
+import { TabBar, useHashTab } from '@/components/admin/ops/parts';
 import {
   Button, Drawer, Field, Input,
 } from '@/components/ui';
@@ -15,7 +16,8 @@ import { ConfirmModal } from '@/components/training/ConfirmModal';
 import { AdminTable, DetailList, FilterSelect, Idle, IdCode, Primary, Status, Toolbar, When, useRevalidate, type Row } from '@/components/admin/ui';
 import { useCommandCenter } from '@/components/admin/data';
 
-type Tab = 'reports' | 'removed' | 'knowledge' | 'listings';
+const TABS = ['reports', 'removed', 'knowledge', 'listings'] as const;
+type Tab = (typeof TABS)[number];
 
 const TYPE_LABEL: Record<string, string> = {
   agent: 'Agent', listing: 'Training listing', knowledge: 'Knowledge listing', review: 'Review', user: 'User',
@@ -44,7 +46,7 @@ function TargetPreview({ type, t, id }: { type: string; t: Target; id: string })
 }
 
 export default function ModerationPage() {
-  const [tab, setTab] = useState<Tab>('reports');
+  const [tab, setTab] = useHashTab<Tab>(TABS, 'reports');
   const [rstatus, setRstatus] = useState('open');
   const [rtype, setRtype] = useState('');
   const [removedType, setRemovedType] = useState('');
@@ -64,19 +66,19 @@ export default function ModerationPage() {
   const after = async () => { setOpen(null); await revalidate('/admin/reports', '/admin/content/removed', '/admin/command-center'); };
 
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader eyebrow="Trust & safety" title="Moderation"
-        description="Reports on agents, public rooms, debates, messages, lessons, verdicts and listings. Select a report to act on it. Removing content hides it everywhere, resolves every open report on it and tells the owner; it can be restored later." />
+        description="Reports on agents, public rooms, debates, messages, lessons, verdicts and listings. Select a report to act on it." />
       <AdminKpiGrid cols={3}>
-        <AdminKpi label="Open reports" value={a?.reports ?? null} icon={<Flag />} tone={a?.reports ? 'danger' : 'success'} loading={!a} exact hint={a?.reports ? 'Waiting for a decision' : 'Nothing waiting'} />
-        <AdminKpi label="Listings under review" value={a?.listingsUnderReview ?? null} icon={<Store />} loading={!a} exact hint="Training listings waiting for moderation" />
-        <AdminKpi label="Agents suspended" value={cc.data?.agents.suspended ?? null} icon={<EyeOff />} loading={!cc.data} exact hint="Hidden from the marketplace" />
+        <AdminKpi label="Open reports" value={a?.reports ?? null} tone={a?.reports ? 'danger' : 'success'} loading={!a} exact hint={a?.reports ? 'Waiting for a decision' : 'Nothing waiting'} />
+        <AdminKpi label="Listings under review" value={a?.listingsUnderReview ?? null} loading={!a} exact hint="Training listings waiting for moderation" />
+        <AdminKpi label="Agents suspended" value={cc.data?.agents.suspended ?? null} loading={!cc.data} exact hint="Hidden from the marketplace" />
       </AdminKpiGrid>
 
-      <SegmentedControl ariaLabel="Queue" className="adm-scroll-x max-w-full" value={tab} onChange={setTab} options={[
-        { value: 'reports', label: 'Reports', count: a?.reports || undefined, dot: a?.reports ? 'warning' : undefined }, { value: 'removed', label: 'Removed content' },
+      <TabBar label="Queue" value={tab} onChange={setTab} tabs={[
+        { value: 'reports', label: 'Reports', count: a?.reports || undefined }, { value: 'removed', label: 'Removed content' },
         { value: 'knowledge', label: 'Knowledge listings' }, { value: 'listings', label: 'Training listings', count: a?.listingsUnderReview || undefined },
-      ]} />
+      ]} right={<span className="max-w-[46ch] text-[12.5px] leading-snug text-fg-subtle">Removing content hides it everywhere, resolves every open report on it and tells the owner; it can be restored later.</span>} />
 
       {tab === 'reports' && (
         <AdminTable title="Reports" path={`/admin/reports?${new URLSearchParams({ ...(rstatus ? { status: rstatus } : {}), ...(rtype ? { targetType: rtype } : {}) })}`} onRowClick={setOpen}
@@ -109,7 +111,7 @@ export default function ModerationPage() {
         <AdminTable title="Knowledge listings" path={`/admin/knowledge-listings${mod ? `?moderation=${mod}` : ''}`} empty="No knowledge listings in this state"
           toolbar={<Toolbar><SegmentedControl ariaLabel="Moderation state" size="sm" value={mod} onChange={setMod} options={[{ value: 'under_review', label: 'Under review' }, { value: 'visible', label: 'Visible' }, { value: 'hidden', label: 'Hidden' }, { value: '', label: 'All' }]} /></Toolbar>}
           columns={[
-            { key: 'l', header: 'Listing', primary: true, cell: (r) => <Primary leading={<BookOpen className="h-4 w-4 shrink-0 text-gold" />} title={r.title} sub={`${r.category} · ${r.licence}`} /> },
+            { key: 'l', header: 'Listing', primary: true, cell: (r) => <Primary title={r.title} sub={`${r.category} · ${r.licence}`} /> },
             { key: 'c', header: 'Contributor', hideBelow: 'lg', cell: (r) => <span className="text-xs text-fg-muted">{r.orgName} · {r.sourceName}</span> },
             { key: 'o', header: 'Ownership', cell: (r) => <Status value={r.ownershipAttested ? 'attested' : 'missing'} /> },
             { key: 'p', header: 'Price', align: 'right', cell: (r) => <Idle value={r.priceCredits} /> },
@@ -151,7 +153,7 @@ export default function ModerationPage() {
           </div>) : undefined}>
         {open && (
           <div className="space-y-5">
-            <div className="hue-panel--inset rounded-hue-md border border-line/60 p-4">
+            <div className="rounded-xl border border-line bg-ink-950/50 p-4">
               <TargetPreview type={open.targetType} t={open.target} id={open.targetId} />
               {open.target?.link && <a href={open.target.link} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-gold-soft hover:underline">Open in a new tab</a>}
             </div>

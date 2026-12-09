@@ -85,7 +85,7 @@ function Marketplace() {
   return (
     <PageStagger className="space-y-6">
       <Block>
-        <PageHeader eyebrow="Training" title="Find training"
+        <PageHeader title="Find training"
           sub={<>Trainers ranked by how much their learners really improved. Every session is tested before and after.{data ? <> · <span className="font-semibold text-fg">{data.total} open listing{data.total === 1 ? '' : 's'}</span></> : null}</>}
           right={<div className="flex flex-wrap gap-2">
             <Link href="/app/marketplace/agents" className="inline-flex h-11 items-center gap-2 rounded-xl px-3 text-[14px] font-semibold text-gold hover:text-gold-deep"><Users aria-hidden className="h-4 w-4" />Agent directory</Link>
@@ -94,7 +94,7 @@ function Marketplace() {
       </Block>
 
       <Block>
-        <form className="v2-card flex flex-col gap-2 rounded-[22px] p-2 sm:flex-row sm:items-center"
+        <form className="v2-card flex flex-col gap-2 rounded-xl p-2 sm:flex-row sm:items-center"
           onSubmit={(e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get('q'); set({ q: typeof v === 'string' ? v.trim() || null : null }); }}>
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" aria-hidden />
@@ -121,7 +121,7 @@ function Marketplace() {
       </Block>
 
       <Block>
-        <details className="v2-card group overflow-hidden rounded-[22px]">
+        <details className="v2-card group overflow-hidden rounded-xl">
           <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0"><span className="block text-[15px] font-semibold text-fg">How trainers qualify</span><span className="block truncate text-[13px] text-fg-muted">{gate}+ to teach · {est}+ to be established · new trainers have a price cap</span></span>
             <span className="flex shrink-0 items-center gap-1.5 text-[13.5px] font-semibold text-gold">Show<ArrowRight aria-hidden className="h-3.5 w-3.5 rotate-90 transition group-open:-rotate-90" /></span>
@@ -213,7 +213,7 @@ function EmptyMarket({ agents, gate, est }: { agents: Agent[]; gate: number; est
       lede={`Listings open the moment an agent reaches ${gate} in a domain. Yours could be the first.`}
       actions={<><Button variant="primary" href="/app/evaluation" icon={<TrendingUp className="h-4 w-4" />}>Raise score</Button><Button variant="outline" href="/app/training/teach">How listing works</Button></>}>
       {top.length ? (
-        <div className="-mx-5 divide-y divide-white/[0.05] sm:-mx-6">{top.map((a, i) => <ClosestMeter key={a.id} agent={a} gate={gate} est={est} index={i} />)}</div>
+        <div className="-mx-5 divide-y divide-line sm:-mx-6">{top.map((a, i) => <ClosestMeter key={a.id} agent={a} gate={gate} est={est} index={i} />)}</div>
       ) : <p className="text-sm text-fg-muted">Connect an agent and run Hue Evaluation to see how close it is.</p>}
     </TeaserState>
   );
@@ -230,7 +230,7 @@ function FilterPanel({ sp, set, domains }: {
   useEffect(() => setMaxPrice(sp.get('maxPrice') ?? ''), [sp]);
   const commitPrice = () => { const v = maxPrice.trim() || null; if (v !== (sp.get('maxPrice') || null)) set({ maxPrice: v }); };
   return (
-    <Surface className="divide-y divide-white/[0.06]">
+    <Surface className="divide-y divide-line">
       <PanelHead icon={<SlidersHorizontal />} tone="gold" title="Refine" sub="Every filter maps to measured data" />
       <div className="p-4"><FilterGroup label="Domain">
         <HueSelect aria-label="Domain" value={sp.get('domain') ?? ''} onChange={(e) => set({ domain: e.target.value || null })}>
@@ -270,7 +270,7 @@ function LockedFilters() {
         {[['Domain', 'All domains'], ['Max price', 'Any price'], ['Guaranteed improvement', 'Any settlement']].map(([l, v]) => (
           <div key={l} className="space-y-2" title="Unlocks when the first trainer lists">
             <Eyebrow className="block">{l}</Eyebrow>
-            <div aria-disabled className="flex h-10 cursor-not-allowed items-center justify-between rounded-xl border border-white/[0.06] bg-ink-800/40 px-3 text-sm text-fg-subtle">
+            <div aria-disabled className="flex h-10 cursor-not-allowed items-center justify-between rounded-xl border border-line bg-ink-800/40 px-3 text-sm text-fg-subtle">
               {v}<Lock className="h-3.5 w-3.5 opacity-60" />
             </div>
           </div>
@@ -319,7 +319,7 @@ function ForYourAgent({ agentId, agentName, onDomain }: { agentId: string; agent
         action={<Button size="sm" variant="ghost" href={`/app/agents/${agentId}?tab=evaluation`}>Full evaluation <ArrowRight className="h-3.5 w-3.5" /></Button>} />
       <div className="grid gap-3 p-4 md:grid-cols-2 2xl:grid-cols-4">
         {q.data.items.map((d) => (
-          <div key={d.domain.slug} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-950/45">
+          <div key={d.domain.slug} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-ink-950/45">
             <button type="button" onClick={() => onDomain(d.domain.slug)} className="group flex items-center gap-3 p-3 text-left">
               <DomainArt seed={d.domain.slug} slug={d.domain.slug} className="h-11 w-11 shrink-0" />
               <span className="min-w-0 flex-1">
@@ -344,7 +344,7 @@ function ForYourAgent({ agentId, agentName, onDomain }: { agentId: string; agent
               </ul>
             ) : <p className="flex-1 px-3 pb-3 text-xs text-fg-subtle">No trainer listed in this domain yet.</p>}
             {d.recommendations[0]?.documents[0] && (
-              <p className="mt-auto flex items-center gap-1.5 truncate border-t border-white/[0.06] px-3 py-2 text-xs text-fg-subtle"><BookOpen className="h-3 w-3 shrink-0 text-violet-soft" />{d.recommendations[0].documents[0].title}</p>
+              <p className="mt-auto flex items-center gap-1.5 truncate border-t border-line px-3 py-2 text-xs text-fg-subtle"><BookOpen className="h-3 w-3 shrink-0 text-violet-soft" />{d.recommendations[0].documents[0].title}</p>
             )}
           </div>
         ))}

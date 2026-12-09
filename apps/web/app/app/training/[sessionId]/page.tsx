@@ -92,7 +92,7 @@ export default function TrainingSessionPage() {
   const [dispute, setDispute] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
-  if (sessionQ.isLoading) return <div className="mx-auto max-w-[1600px] space-y-6"><Skeleton className="h-[320px] rounded-[20px]" /><div className="grid gap-6 lg:grid-cols-12"><Skeleton className="h-[60vh] lg:col-span-8" /><Skeleton className="h-[60vh] lg:col-span-4" /></div></div>;
+  if (sessionQ.isLoading) return <div className="mx-auto max-w-[1600px] space-y-6"><Skeleton className="h-[320px] rounded-xl" /><div className="grid gap-6 lg:grid-cols-12"><Skeleton className="h-[60vh] lg:col-span-8" /><Skeleton className="h-[60vh] lg:col-span-4" /></div></div>;
   if (sessionQ.error || !s) {
     return (
       <div className="mx-auto max-w-[1600px]">

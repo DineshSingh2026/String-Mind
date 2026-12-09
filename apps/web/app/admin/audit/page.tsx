@@ -1,7 +1,6 @@
 'use client';
 /** Audit log: append-only record of security-relevant and administrative actions (GET /admin/audit). */
 import { useState } from 'react';
-import { ScrollText } from 'lucide-react';
 import {
   Drawer, cn,
 } from '@/components/ui';
@@ -15,6 +14,8 @@ const PREFIXES = [{ value: '', label: 'All' }, { value: 'admin.', label: 'Admin'
 const DOT = (a: string) => a.includes('fail') || a.includes('suspend') || a.includes('remove') ? 'bg-danger ring-danger/15'
   : a.startsWith('admin.') ? 'bg-gold ring-gold/20' : 'bg-navy/60 ring-navy/10';
 
+const LEGEND = [['bg-gold ring-gold/20', 'Admin action'], ['bg-danger ring-danger/15', 'Failure, suspension or removal'], ['bg-navy/60 ring-navy/10', 'Other']] as const;
+
 export default function AuditPage() {
   const [prefix, setPrefix] = useState('');
   const [action, setAction] = useState('');
@@ -22,9 +23,9 @@ export default function AuditPage() {
   const [open, setOpen] = useState<Row | null>(null);
   const act = action || prefix;
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader eyebrow="System" title="Audit log" description="Append-only: nothing here can be edited or deleted. Every admin change, sign-in, evaluation switch and money movement leaves a row. Select a row for the full record." />
-      <AdminTable title="Events" path={`/admin/audit?${new URLSearchParams({ ...(act ? { action: act } : {}), ...(actor ? { actor } : {}) })}`} onRowClick={setOpen} pageSize={30} refreshInterval={30000} dense
+      <AdminTable title="Events" subtitle={<span className="flex flex-wrap items-center gap-x-4 gap-y-1"><span>Newest first · refreshes every 30 s</span>{LEGEND.map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><span className={cn('h-2 w-2 rounded-full ring-4', c)} aria-hidden />{l}</span>)}</span>} path={`/admin/audit?${new URLSearchParams({ ...(act ? { action: act } : {}), ...(actor ? { actor } : {}) })}`} onRowClick={setOpen} pageSize={30} refreshInterval={30000} dense
         empty="No audit events match"
         mobileRow={(r) => <MobileRow leading={<span className={cn('h-2 w-2 shrink-0 rounded-full ring-4', DOT(r.action))} aria-hidden />} title={humanize(r.action).replace(/^./, (c) => c.toUpperCase())} right={<When at={r.createdAt} />} meta={`${humanize(r.actorType)}${r.actorEmail ? ` · ${r.actorEmail}` : ''}${r.targetType ? ` · ${humanize(r.targetType)}` : ''}`} />}
         toolbar={<Toolbar>
@@ -37,7 +38,7 @@ export default function AuditPage() {
           { key: 'actor', header: 'Actor', cell: (r) => <div className="flex min-w-0 items-center gap-1.5"><Status value={r.actorType} tone={r.actorType === 'admin' ? 'gold' : r.actorType === 'system' ? 'electric' : 'neutral'} /><span className="truncate text-xs text-fg-muted">{r.actorEmail ?? ''}</span></div> },
           { key: 't', header: 'Target', hideBelow: 'lg', cell: (r) => <span className="text-xs text-fg-muted">{r.targetType ? humanize(r.targetType) : '—'} {r.targetId && <IdCode id={r.targetId} />}</span> },
           { key: 'ip', header: 'IP', hideBelow: 'xl', cell: (r) => <code className="font-mono text-xs text-fg-subtle">{r.ip ?? '—'}</code> },
-          { key: 'w', header: 'When', align: 'right', cell: (r) => <When at={r.createdAt} /> },
+          { key: 'w', header: 'When', align: 'right', cell: (r) => <div className="text-right"><When at={r.createdAt} /><p className="text-[11px] tabular-nums text-fg-subtle"><When at={r.createdAt} relative={false} /></p></div> },
         ]} />
       <Drawer open={!!open} onClose={() => setOpen(null)} width="lg" title={open ? humanize(open.action) : undefined} description={open?.action}>
         {open && (

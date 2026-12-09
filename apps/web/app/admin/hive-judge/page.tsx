@@ -1,9 +1,10 @@
 'use client';
 /** Hue Judge: the local grader behind every evaluation and training post-test. Honest held-out accuracy, retrain, review queue. */
 import { useState } from 'react';
-import { Crosshair, Gauge, ListOrdered, RefreshCw, Scale, ShieldAlert, Target } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { About, Notice } from '@/components/admin/ops/parts';
 import {
-  Alert, Button, DataTable, Drawer, Skeleton, useToast,
+  Button, DataTable, Drawer, Skeleton, useToast,
 } from '@/components/ui';
 import { AdminPanel as Panel } from '@/components/admin/lux';
 import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
@@ -48,22 +49,26 @@ export default function HueJudgePage() {
   ] : [];
 
   return (
-    <div className="adm-stack">
+    <div className="space-y-6">
       <AdminHeader eyebrow="Evaluation" title="Hue Judge"
-        description="The local, CPU-only grader behind Hue Evaluation and every training post-test: deterministic checks, a calibrated rubric scorer, an optional local model, then optional expert review. Retrain it after new calibration answers arrive."
+        description="The local, CPU-only grader behind Hue Evaluation and every training post-test. Retrain it after new calibration answers arrive."
         meta={m ? <><Status value="active" label={`Model v${m.version}`} live={false} /><span className="text-fg-subtle">trained <When at={m.trainedAt} /></span></> : undefined}
         actions={<Button variant="primary" icon={<RefreshCw />} loading={busy} onClick={train}>Retrain now</Button>} />
 
-      {m && <Alert tone="warning" title={m.label}>Accuracy is cross-validated on held-out calibration answers and describes only that data.</Alert>}
+      {m && <Notice tone="warning" title={m.label}>Accuracy is cross-validated on held-out calibration answers and describes only that data.</Notice>}
+
+      <About label="How the Hue Judge grades">
+        <p>Deterministic checks, a calibrated rubric scorer, an optional local model, then optional expert review.</p>
+      </About>
 
       <AdminKpiGrid>
-        <AdminKpi label="Mean absolute error" value={o?.mae ?? null} unit="pts" icon={<Crosshair />} loading={metrics.isLoading} hint={o ? `Lower is better · on ${o.answers} held-out calibration answers` : 'Lower is better'} />
-        <AdminKpi label="Within 10 points" value={o?.within10 ?? null} unit="%" icon={<Target />} loading={metrics.isLoading} hint="Share of grades within 10 points of the reference" />
-        <AdminKpi label="Rank order" value={o?.rankOrderAccuracy ?? null} unit="%" icon={<ListOrdered />} loading={metrics.isLoading} hint="The better answer was scored higher" />
-        <AdminKpi label="Red-flag recall" value={o?.redFlagRecall ?? null} unit="%" icon={<ShieldAlert />} loading={metrics.isLoading} hint={m?.cv.method ?? m?.cv.note ?? 'Dangerous answers caught'} />
+        <AdminKpi label="Mean absolute error" value={o?.mae ?? null} unit="pts" loading={metrics.isLoading} hint={o ? `Lower is better · on ${o.answers} held-out calibration answers` : 'Lower is better'} />
+        <AdminKpi label="Within 10 points" value={o?.within10 ?? null} unit="%" loading={metrics.isLoading} hint="Share of grades within 10 points of the reference" />
+        <AdminKpi label="Rank order" value={o?.rankOrderAccuracy ?? null} unit="%" loading={metrics.isLoading} hint="The better answer was scored higher" />
+        <AdminKpi label="Red-flag recall" value={o?.redFlagRecall ?? null} unit="%" loading={metrics.isLoading} hint={m?.cv.method ?? m?.cv.note ?? 'Dangerous answers caught'} />
       </AdminKpiGrid>
 
-      <Panel title="Accuracy by group" subtitle="Held-out folds" icon={<Target />} iconTone="success" padded={false}>
+      <Panel title="Accuracy by group" subtitle="Held-out folds" padded={false}>
         <div className="adm-dt">
           <DataTable<GroupRow> rows={rows} loading={metrics.isLoading} rowKey={(r) => `${r.kind}:${r.group}`} cardsBelow="lg" dense
             renderCard={(r) => <MobileRow title={<span className="capitalize">{r.group}</span>} right={<span className="font-semibold">MAE {r.mae ?? '—'}</span>} meta={`${r.answers} answers · ≤10 pts ${pct(r.within10)} · rank ${pct(r.rankOrderAccuracy)}`} />}
@@ -80,8 +85,8 @@ export default function HueJudgePage() {
         </div>
       </Panel>
 
-      <div className="adm-grid-gap grid xl:grid-cols-3">
-        <Panel className="xl:col-span-2" title="Expert review queue" subtitle="Off by default (settings.reviewEnabled); low-confidence grades land here" icon={<Scale />} iconTone="gold" padded={false}>
+      <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-12">
+        <Panel className="xl:col-span-8" title="Expert review queue" subtitle="Off by default (settings.reviewEnabled); low-confidence grades land here" padded={false}>
           <div className="adm-dt">
             <DataTable<Review> rows={reviews.data?.reviews} loading={reviews.isLoading} rowKey={(r) => r.id} onRowClick={(r) => setOpen(r.id)} cardsBelow="lg"
               empty={<p className="py-8 text-center text-sm text-fg-subtle">No open reviews.</p>}
@@ -94,7 +99,7 @@ export default function HueJudgePage() {
               ]} />
           </div>
         </Panel>
-        <Panel title="Calibration data" subtitle="What the current model was trained on" icon={<Gauge />} iconTone="violet">
+        <Panel className="xl:col-span-4" title="Calibration data" subtitle="What the current model was trained on">
           {!m ? <Skeleton className="h-40" /> : <JsonBlock value={m.data} maxHeight={360} />}
         </Panel>
       </div>
@@ -112,7 +117,7 @@ function ReviewDrawer({ id, onClose }: { id: string | null; onClose: () => void 
       {!r ? <Skeleton className="h-64" /> : (
         <div className="space-y-5">
           {r.input?.task && <Section title="Task"><p className="whitespace-pre-wrap break-words text-sm">{r.input.task}</p></Section>}
-          {r.input?.answer && <Section title="Answer"><p className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-hue-md border border-line bg-ink-950/50 p-3 text-sm text-fg-muted">{r.input.answer}</p></Section>}
+          {r.input?.answer && <Section title="Answer"><p className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-line bg-ink-950/50 p-3 text-sm text-fg-muted">{r.input.answer}</p></Section>}
           <Section title="Suggested grade"><JsonBlock value={r.suggested} /></Section>
           <p className="text-xs text-fg-subtle">Resolve with per-criterion scores via POST /hive-judge/reviews/:id/resolve; resolutions feed the next retrain.</p>
         </div>
