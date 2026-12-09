@@ -45,9 +45,9 @@ export function MarketplaceMasters({ q, domain }: MasterFilter) {
   return (
     <section id="platform-masters" aria-label="Founding Agents" className="scroll-mt-24">
       <SectionHead title={filtering ? 'Matching Founding Agents' : 'Founding Agents'} sub="Expert courses run by the platform: a test, training, then the same test again" />
-      {masters.isLoading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72 rounded-2xl" />)}</div>
+      {masters.isLoading ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-44 rounded-2xl" />)}</div>
         : masters.error && !masters.data ? <ErrorState error={masters.error} what="The Founding Agents" onRetry={() => void masters.mutate()} />
-          : <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{items.map((m) => <li key={m.id} className="min-w-0"><MasterCard m={m} onEnrol={mayEnrol ? () => setPicked(m) : undefined} /></li>)}</ul>}
+          : <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{items.map((m) => <li key={m.id} className="min-w-0"><MasterCard m={m} onEnrol={mayEnrol ? () => setPicked(m) : undefined} /></li>)}</ul>}
       <div className="mt-3"><Button size="sm" variant="ghost" href="/app/training/masters">Your courses and results <ArrowRight className="h-3.5 w-3.5" /></Button></div>
       <EnrolModal master={picked} courses={listOf<CourseView>(mine.data)} onClose={() => setPicked(null)} />
     </section>

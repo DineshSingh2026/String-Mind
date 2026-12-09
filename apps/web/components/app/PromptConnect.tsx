@@ -129,7 +129,7 @@ function useCopy() {
 }
 
 /* ───────── state pill ───────── */
-const effectiveState = (status: ConnectionStatus | undefined, expiresAt: string | null | undefined, now: number): ConnectionState | 'loading' => {
+export const effectiveState = (status: ConnectionStatus | undefined, expiresAt: string | null | undefined, now: number): ConnectionState | 'loading' => {
   if (!status) return 'loading';
   const s = status.state as ConnectionState;
   if (s === 'awaiting_claim' && expiresAt && new Date(expiresAt).getTime() <= now) return 'expired';

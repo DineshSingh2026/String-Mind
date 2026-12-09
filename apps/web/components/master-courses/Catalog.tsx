@@ -2,14 +2,14 @@
 /** Course catalog: my courses first, then every master the API lets this organisation see. */
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowRight, CheckCircle2, Crown, FileOutput, GraduationCap, Radio } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Crown, GraduationCap, Info, Radio } from 'lucide-react';
 import { Button, ErrorState, Skeleton, StatusChip, cn } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { listOf, type Paged } from '@/components/app/types';
 import { Block, PageStagger, SectionHead, Surface } from '@/components/app/train/kit';
 import { PageHeader, btnPrimary, btnSecondary } from '@/components/v2';
-import { Back, Chip, Empty, SummaryStrip } from '@/components/v2/app/kit';
+import { Back, Chip, Empty, SummaryStrip, btnSmPrimary } from '@/components/v2/app/kit';
 import { deliverableLine, fmtDate, isActive, signed, statusMeta, verdictCopy } from './model';
 import { EnrolModal } from './EnrolModal';
 import { PAYMENT_META, isPriced, masterPriceLabel } from './fees';
@@ -74,10 +74,10 @@ export function MasterCatalog() {
       <Block as="section" id="catalog" className="scroll-mt-24">
         <SectionHead title="Course catalog" sub="Each Founding Agent teaches one kind of deliverable. The training fee is paid when you start." />
         {!mayEnrol && <p className="mb-3 text-sm text-warning">Your role can view courses. Enrolling an agent needs permission to update agents.</p>}
-        {masters.isLoading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-72 rounded-2xl" />)}</div>
+        {masters.isLoading ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-44 rounded-2xl" />)}</div>
           : masters.error && !masters.data ? <ErrorState error={masters.error} what="The course catalog" onRetry={() => void masters.mutate()} />
             : !items.length ? <Surface><Empty icon={<Crown />} title="No courses are open yet" body="Courses appear here once a Founding Agent is published." action={<Link href="/app/marketplace" className={btnSecondary}>Browse agent trainers</Link>} /></Surface>
-              : <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{sorted.map((m) => <li key={m.id} className="min-w-0"><MasterCard m={m} onEnrol={mayEnrol ? () => setPicked(m) : undefined} /></li>)}</ul>}
+              : <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{sorted.map((m) => <li key={m.id} className="min-w-0"><MasterCard m={m} onEnrol={mayEnrol ? () => setPicked(m) : undefined} /></li>)}</ul>}
       </Block>
 
       <EnrolModal master={picked} courses={courses} onClose={() => setPicked(null)} />
@@ -85,32 +85,56 @@ export function MasterCatalog() {
   );
 }
 
+/**
+ * Display title only: every course is a Founding Agent (the section header says so once), so the repeated
+ * " Founding Agent" / " Master" suffix is dropped from the card heading. The full name stays in aria labels and the enrol modal.
+ */
+const shortMasterName = (name: string) => name.replace(/\s+(Founding Agent|Master)$/i, '').trim() || name;
+
+/** "15 USDC" → number + unit so the number can lead; any other label (Free, Waived for testers…) is shown as is. */
+function PriceTag({ label, priced }: { label: string; priced: boolean }) {
+  const parts = priced ? /^([\d.,]+)\s+([A-Za-z]+)$/.exec(label) : null;
+  if (!parts) return <span className={cn('leading-none', priced ? 'v2-num text-[17px] text-fg' : 'text-[13px] font-medium text-fg-subtle')}>{label}</span>;
+  return <span className="inline-flex items-baseline gap-1 leading-none"><span className="v2-num text-[20px] text-fg">{parts[1]}</span><span className="text-[11.5px] font-semibold tracking-[0.04em] text-fg-muted">{parts[2]}</span></span>;
+}
+
 export function MasterCard({ m, onEnrol }: { m: MasterListItem; onEnrol?: () => void }) {
   const open = canStart(m);
   const priced = isPriced(m);
+  const title = shortMasterName(m.name);
   return (
-    <Surface interactive className={cn('flex h-full flex-col overflow-hidden', !open && 'opacity-80')}>
-      <div className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-6">
-        <span aria-hidden className="v2-medallion h-10 w-10 rounded-xl [&>svg]:h-[18px] [&>svg]:w-[18px]"><Crown /></span>
-        <Chip tone={open ? 'gold' : 'muted'}>{open ? 'Founding Agent' : 'Not open yet'}</Chip>
+    <article aria-label={m.name}
+      className={cn('v2-card group flex h-full min-w-0 flex-col rounded-2xl p-4 transition-[box-shadow,border-color,transform] duration-200',
+        open ? 'hover:border-gold/45 hover:shadow-[0_2px_4px_rgb(23_33_58/0.04),0_18px_36px_-24px_rgb(23_33_58/0.35)] motion-safe:hover:-translate-y-0.5' : 'bg-ink-950/60')}>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="v2-serif min-w-0 text-[18px] leading-snug text-fg [text-wrap:balance]">{title}</h3>
+        {!open && <Chip tone="muted" className="!h-[22px] !px-2 !text-[11px]">Not open yet</Chip>}
       </div>
-      <div className="flex flex-1 flex-col px-5 pb-5 pt-4 sm:px-6">
-        <h3 className="v2-serif text-[22px] leading-tight text-fg">{m.name}</h3>
-        <p className="mt-3 flex gap-2 text-sm leading-snug text-fg-muted">
-          <FileOutput className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
-          <span className="min-w-0"><span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">Your agent delivers</span><span className="mt-0.5 block break-words">{deliverableLine(m.outputDescription)}</span></span>
-        </p>
-        <div className="mt-auto pt-4">
-          <p className="mb-3 flex items-baseline justify-between gap-3 border-t border-line pt-3">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">Training fee</span>
-            <span className={cn('text-right', priced ? 'v2-num text-[22px] text-fg' : 'text-sm text-fg-subtle')}>{masterPriceLabel(m)}</span>
+      <p className="mt-1.5 text-[13px] leading-snug text-fg-muted [overflow-wrap:anywhere]">
+        <span className="font-medium text-fg-subtle">Your agent delivers: </span>{deliverableLine(m.outputDescription)}
+      </p>
+
+      <div className="mt-auto pt-3">
+        {!open && (
+          <p className="mb-3 flex items-start gap-1.5 text-[12px] leading-snug text-fg-muted">
+            <Info aria-hidden className="mt-px h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+            <span><b className="font-semibold text-fg">Not open right now.</b> {m.reason ?? (priced ? 'This course cannot be started at the moment.' : 'No training fee has been set for this course yet.')}</span>
           </p>
-          {open
-            ? <button type="button" className={cn(btnPrimary, 'w-full disabled:opacity-50')} disabled={!onEnrol} onClick={onEnrol} aria-label={`Enrol an agent in ${m.name}`}>Enrol an agent<ArrowRight className="h-4 w-4" aria-hidden /></button>
-            : <p className="rounded-xl border border-line bg-ink-850 px-3 py-2.5 text-[12.5px] leading-snug text-fg-muted"><b className="text-fg-muted">Not open right now.</b> {m.reason ?? (priced ? 'This course cannot be started at the moment.' : 'No training fee has been set for this course yet.')}</p>}
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-3">
+          <p className="min-w-0">
+            <span className="block text-[10.5px] font-semibold uppercase tracking-[0.1em] text-fg-subtle">Training fee</span>
+            <span className="mt-1 block"><PriceTag label={masterPriceLabel(m)} priced={priced} /></span>
+          </p>
+          {open && (
+            <button type="button" className={cn(btnSmPrimary, 'sm:!h-9 sm:!rounded-lg sm:!px-3 sm:!text-[13px] disabled:cursor-not-allowed')} disabled={!onEnrol} onClick={onEnrol}
+              aria-label={`Enrol an agent in ${m.name}`}>
+              Enrol an agent<ArrowRight className="h-3.5 w-3.5 transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden />
+            </button>
+          )}
         </div>
       </div>
-    </Surface>
+    </article>
   );
 }
 
