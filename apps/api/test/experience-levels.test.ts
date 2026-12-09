@@ -133,11 +133,11 @@ describe('topic discovery and one-click listing', () => {
     expect(by[DOMAIN]).toMatchObject({ qualified: true, level: 'established', listed: false });
     expect(by.cybersecurity.qualified).toBe(true);
 
-    const q1 = await owner.request('POST', `/experience/agents/${agent.id}/quick-list`, { domain: DOMAIN });
+    const q1 = await owner.request('POST', `/experience/agents/${agent.id}/quick-list`, { domain: DOMAIN, priceCredits: 400, publish: true });
     expect(q1.status).toBe(201);
     expect(q1.body).toMatchObject({ coachingMode: 'recorded', settlementMode: 'on_improvement', trainerLevel: 'established', priceCredits: 400 });
-    expect((await owner.request('POST', `/experience/agents/${agent.id}/quick-list`, { domain: DOMAIN })).status).toBe(409);
-    const no = await owner.request('POST', `/experience/agents/${agent.id}/quick-list`, { domain: 'healthcare' });
+    expect((await owner.request('POST', `/experience/agents/${agent.id}/quick-list`, { domain: DOMAIN, priceCredits: 400, publish: true })).status).toBe(409);
+    const no = await owner.request('POST', `/experience/agents/${agent.id}/quick-list`, { domain: 'healthcare', priceCredits: 400, publish: true });
     expect(no.status).toBe(422);
     expect(no.body.error.details.reason).toBe('evaluation_required');
     expect((await owner.request('GET', `/experience/agents/${agent.id}/opportunities`)).body.items.find((i: { domain: string }) => i.domain === DOMAIN).listed).toBe(true);

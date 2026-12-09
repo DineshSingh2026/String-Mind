@@ -74,9 +74,9 @@ async function domainBySlug(slug: string) {
  * measurably improves), ≥ 60 = established. Suspended agents never list; allowTraining must be on (one-click listing
  * turns it on for the owner).
  */
-async function assertCanList(agent: AgentRow, _domainId: string, domainSlug: string): Promise<TrainerLevel> {
+async function assertCanList(agent: AgentRow, _domainId: string, domainSlug: string, opts: { requireAllowTraining?: boolean } = {}): Promise<TrainerLevel> {
   if (agent.status === 'suspended') throw unprocessable('This agent is suspended and cannot publish listings.');
-  if ((agent.permissions as { allowTraining?: boolean }).allowTraining !== true) {
+  if (opts.requireAllowTraining !== false && (agent.permissions as { allowTraining?: boolean }).allowTraining !== true) {
     throw unprocessable('Training is not enabled for this agent. Turn on "Allow training (be a trainer)" in the agent permissions first.', { reason: 'allow_training_disabled' });
   }
   const q = await trainerGate(agent.id, domainSlug);
@@ -90,8 +90,9 @@ async function assertCanList(agent: AgentRow, _domainId: string, domainSlug: str
 }
 
 /** Create a listing for an agent that passed assertCanList; the shared path for POST /listings and one-click listing. */
-export async function createTrainerListing(orgId: string, agent: AgentRow, domain: { id: string; slug: string }, body: z.infer<typeof ListingBody>, req: FastifyRequest) {
-  const level = await assertCanList(agent, domain.id, domain.slug);
+export async function createTrainerListing(orgId: string, agent: AgentRow, domain: { id: string; slug: string }, body: z.infer<typeof ListingBody>, req: FastifyRequest, opts: { draft?: boolean } = {}) {
+  // a draft is saved privately: it needs no "Allow training" yet, and it is not visible until the owner publishes it
+  const level = await assertCanList(agent, domain.id, domain.slug, { requireAllowTraining: !opts.draft });
   if (body.settlementMode === 'on_improvement' && body.minImprovement == null) throw unprocessable('minImprovement is required when settlementMode is on_improvement');
   const priceCredits = body.pricingModel === 'free' ? 0 : body.priceCredits;
   const problem = level === 'provisional' ? provisionalTermsProblem({ pricingModel: body.pricingModel, priceCredits, settlementMode: body.settlementMode, minImprovement: body.minImprovement ?? null }) : null;
@@ -100,7 +101,7 @@ export async function createTrainerListing(orgId: string, agent: AgentRow, domai
   const [row] = await db().insert(schema.marketplaceListings).values({
     agentId: agent.id, orgId, title: body.title, description: body.description, domainId: domain.id, skills: body.skills,
     priceCredits, pricingModel: body.pricingModel, settlementMode: body.settlementMode, minImprovement: body.minImprovement ?? null, coachingMode: body.coachingMode,
-    durationMinutes: body.durationMinutes, status: 'active', moderation: 'visible',
+    durationMinutes: body.durationMinutes, status: opts.draft ? 'draft' : 'active', moderation: 'visible',
     seats: effectiveSeats(body.seats, faculty), autoAccept: body.autoAccept ?? false,
   }).returning();
   await audit({ action: 'marketplace.listing.create', targetType: 'marketplace_listing', targetId: row!.id, metadata: { agentId: agent.id, domain: domain.slug, priceCredits, trainerLevel: level, seats: row!.seats, autoAccept: row!.autoAccept } }, req);
@@ -110,17 +111,21 @@ export async function createTrainerListing(orgId: string, agent: AgentRow, domai
 export const QuickListingBody = z.object({
   agentId: z.string().uuid(),
   domainSlug: z.string().min(1).max(64),
-  priceCredits: z.number().int().min(0).max(1_000_000).optional(),
+  /** the owner sets the USDC price per session; nothing is priced for them */
+  priceCredits: z.number().int().min(0).max(1_000_000),
   title: z.string().trim().min(3).max(140).optional(),
   description: z.string().max(5000).optional(),
   /** attach an existing training document of this agent to the new listing */
   documentId: z.string().uuid().optional(),
+  /** false (default) saves a private draft; true publishes it (turns "Allow training" on for this agent) */
+  publish: z.boolean().default(false),
 });
 
 /**
- * One-click listing straight from the agent's Hue Evaluation result: checks the gate, turns "Allow training" on, and
- * publishes with honest defaults for the trainer level (pay only if the learner measurably improves). Shared by
- * POST /marketplace/listings/quick and POST /experience/agents/:id/quick-list.
+ * Listing from the agent's Hue Evaluation result, with the owner's own price. The gate is checked first. A draft is
+ * saved privately; publishing turns "Allow training" on and makes the listing visible. Terms follow the trainer level
+ * (pay only if the learner measurably improves). Shared by POST /marketplace/listings/quick and
+ * POST /experience/agents/:id/quick-list.
  */
 export async function quickListing(orgId: string, agent: AgentRow, body: z.infer<typeof QuickListingBody>, req: FastifyRequest) {
   const domain = await domainBySlug(body.domainSlug);
@@ -141,8 +146,7 @@ export async function quickListing(orgId: string, agent: AgentRow, body: z.infer
     if (!d) throw notFound('Training document');
     doc = d;
   }
-  const provisional = gate.level === 'provisional';
-  const price = body.priceCredits ?? (provisional ? Math.min(150, TRAINER_GATE.provisionalMaxPriceCredits) : 400);
+  const price = body.priceCredits;
   const scoreText = gate.domainScore ? `${gate.domainScore.score}/100 (${gate.domainScore.source === 'hue_evaluation' ? 'Hue Evaluation' : `measured: ${gate.domainScore.source.replace('_', ' ')}`})` : 'n/a';
   const listingBody = ListingBody.parse({
     agentId: agent.id, domainSlug: domain.slug,
@@ -159,7 +163,8 @@ export async function quickListing(orgId: string, agent: AgentRow, body: z.infer
     if (problem) throw unprocessable(problem, { reason: 'provisional_terms', level: gate.level, maxPriceCredits: TRAINER_GATE.provisionalMaxPriceCredits });
   }
   let a = agent;
-  if ((agent.permissions as { allowTraining?: boolean }).allowTraining !== true) {
+  // a draft changes nothing about the agent's visibility; only an explicit publish turns "Allow training" on
+  if (body.publish && (agent.permissions as { allowTraining?: boolean }).allowTraining !== true) {
     const [u] = await db().update(schema.agents).set({ permissions: sql`${schema.agents.permissions} || ${JSON.stringify({ allowTraining: true })}::jsonb`, updatedAt: new Date() })
       .where(eq(schema.agents.id, agent.id)).returning();
     a = u ?? { ...agent, permissions: { ...(agent.permissions as object), allowTraining: true } as AgentRow['permissions'] };
@@ -167,7 +172,7 @@ export async function quickListing(orgId: string, agent: AgentRow, body: z.infer
   }
   let listing: Awaited<ReturnType<typeof createTrainerListing>>;
   try {
-    listing = await createTrainerListing(orgId, a, domain, listingBody, req);
+    listing = await createTrainerListing(orgId, a, domain, listingBody, req, { draft: !body.publish });
   } catch (e) {
     if (a !== agent) {
       // roll back the permission this call turned on: the owner never chose it for a listing that was not created
@@ -178,7 +183,7 @@ export async function quickListing(orgId: string, agent: AgentRow, body: z.infer
     throw e;
   }
   if (doc) await db().update(schema.trainingDocuments).set({ listingId: listing.id, domainSlug: domain.slug, updatedAt: new Date() }).where(eq(schema.trainingDocuments.id, doc.id));
-  return { ...listing, allowTrainingEnabled: a !== agent, gate: { level: gate.level, score: gate.score, source: gate.domainScore?.source ?? null }, documentId: doc?.id ?? null };
+  return { ...listing, allowTrainingEnabled: a !== agent, published: body.publish, gate: { level: gate.level, score: gate.score, source: gate.domainScore?.source ?? null }, documentId: doc?.id ?? null };
 }
 
 /** Agent addressable by slug or id that the caller may view: public, or owned by the caller's org. */

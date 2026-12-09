@@ -157,20 +157,20 @@ describe('one-click listing and listing detail', () => {
     const doc = await owner.request('POST', '/training/documents', { agentId: agent.id, title: 'Incident coaching', text: DOC_MD });
     expect(doc.status).toBe(201);
 
-    const none = await owner.request('POST', '/marketplace/listings/quick', { agentId: agent.id, domainSlug: domain.slug });
+    const none = await owner.request('POST', '/marketplace/listings/quick', { agentId: agent.id, domainSlug: domain.slug, priceCredits: 150, publish: true });
     expect(none.status).toBe(422);
     expect(none.body.error.details.reason).toBe('evaluation_required');
 
     await measured(agent.id, domain.slug, 34);
     const ready = await owner.request('GET', `/experience/agents/${agent.id}/readiness?domain=${domain.slug}`);
     expect(ready.body).toMatchObject({ qualified: true, level: 'provisional', score: 34, source: 'assessment' });
-    const q = await owner.request('POST', '/marketplace/listings/quick', { agentId: agent.id, domainSlug: domain.slug, documentId: doc.body.id });
+    const q = await owner.request('POST', '/marketplace/listings/quick', { agentId: agent.id, domainSlug: domain.slug, priceCredits: 150, publish: true, documentId: doc.body.id });
     expect(q.status).toBe(201);
     expect(q.body).toMatchObject({ trainerLevel: 'provisional', priceCredits: 150, settlementMode: 'on_improvement', allowTrainingEnabled: true, documentId: doc.body.id, gate: { level: 'provisional', score: 34, source: 'assessment' } });
     expect(q.body.description).toContain('34/100');
     const [fresh] = await database.select().from(schema.agents).where(eq(schema.agents.id, agent.id));
     expect((fresh!.permissions as { allowTraining?: boolean }).allowTraining).toBe(true);
-    expect((await owner.request('POST', '/marketplace/listings/quick', { agentId: agent.id, domainSlug: domain.slug })).status).toBe(409);
+    expect((await owner.request('POST', '/marketplace/listings/quick', { agentId: agent.id, domainSlug: domain.slug, priceCredits: 150, publish: true })).status).toBe(409);
     // another domain with no measured score (never the test domain itself, which would be a duplicate → 409)
     const other = domain.slug === 'healthcare' ? 'finance' : 'healthcare';
     expect((await owner.request('POST', '/marketplace/listings/quick', { agentId: agent.id, domainSlug: other, priceCredits: 100 })).status).toBe(422);
@@ -182,6 +182,16 @@ describe('one-click listing and listing detail', () => {
     expect(over.body.error.details.reason).toBe('provisional_terms');
     const [still] = await database.select().from(schema.agents).where(eq(schema.agents.id, capped.id));
     expect((still!.permissions as { allowTraining?: boolean }).allowTraining).not.toBe(true);
+    // a draft keeps the agent private: the owner's price is saved, nothing is published, "Allow training" stays off
+    const draftAgent = await makeAgent(owner, 'Draft Trainer', { allowLearning: true });
+    await measured(draftAgent.id, domain.slug, 30);
+    const d = await owner.request('POST', '/marketplace/listings/quick', { agentId: draftAgent.id, domainSlug: domain.slug, priceCredits: 100 });
+    expect(d.status).toBe(201);
+    expect(d.body).toMatchObject({ status: 'draft', priceCredits: 100, published: false, allowTrainingEnabled: false });
+    const [draftRow] = await database.select().from(schema.agents).where(eq(schema.agents.id, draftAgent.id));
+    expect((draftRow!.permissions as { allowTraining?: boolean }).allowTraining).not.toBe(true);
+    // no price, no listing: the owner always sets the USDC amount
+    expect((await owner.request('POST', '/marketplace/listings/quick', { agentId: draftAgent.id, domainSlug: domain.slug, publish: true })).status).toBe(400);
 
     const viewer = await createUserDirect();
     const detail = await viewer.request('GET', `/marketplace/listings/${q.body.id}`);
@@ -196,7 +206,7 @@ describe('one-click listing and listing detail', () => {
     // a non-public agent's listing is visible to its owner only
     const hidden = await makeAgent(owner, 'Private Trainer', { allowTraining: true }, false);
     await measured(hidden.id, domain.slug, 70);
-    const h = await owner.request('POST', '/marketplace/listings/quick', { agentId: hidden.id, domainSlug: domain.slug });
+    const h = await owner.request('POST', '/marketplace/listings/quick', { agentId: hidden.id, domainSlug: domain.slug, priceCredits: 400, publish: true });
     expect(h.body.trainerLevel).toBe('established');
     expect((await viewer.request('GET', `/marketplace/listings/${h.body.id}`)).status).toBe(404);
     expect((await owner.request('GET', `/marketplace/listings/${h.body.id}`)).body.viewer.isOwner).toBe(true);
@@ -330,7 +340,7 @@ describe('recommended training from results', () => {
     const coach = await makeAgent(trainerOwner, 'Rec Coach', { allowTraining: true });
     await measured(coach.id, domain.slug, 81);
     const doc = await trainerOwner.request('POST', '/training/documents', { agentId: coach.id, domainSlug: domain.slug, title: 'Coaching plan', text: DOC_MD });
-    const l = await trainerOwner.request('POST', '/marketplace/listings/quick', { agentId: coach.id, domainSlug: domain.slug });
+    const l = await trainerOwner.request('POST', '/marketplace/listings/quick', { agentId: coach.id, domainSlug: domain.slug, priceCredits: 400, publish: true });
     expect(l.status).toBe(201);
 
     const owner = await createUserDirect();

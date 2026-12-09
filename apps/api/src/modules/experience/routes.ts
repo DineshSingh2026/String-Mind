@@ -213,8 +213,10 @@ export default async function routes(app: FastifyInstance) {
     const a = requirePerm(req, 'marketplace.publish');
     const { agentId } = parse(AgentParam, req.params);
     const agent = await getOwnedAgent(agentId, a.orgId);
-    const { domain, priceCredits } = parse(z.object({ domain: z.string().min(1).max(64), priceCredits: z.number().int().min(0).max(1_000_000).optional() }), req.body);
-    return reply.status(201).send(await quickListing(a.orgId, agent, { agentId, domainSlug: domain, priceCredits }, req));
+    const { domain, priceCredits, publish } = parse(z.object({
+      domain: z.string().min(1).max(64), priceCredits: z.number().int().min(0).max(1_000_000), publish: z.boolean().default(false),
+    }), req.body);
+    return reply.status(201).send(await quickListing(a.orgId, agent, { agentId, domainSlug: domain, priceCredits, publish }, req));
   });
 
   /** Prompts that connect the agent's own memory to its Experience Ledger (sync via API, or export a file). */

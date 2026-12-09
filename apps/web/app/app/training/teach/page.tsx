@@ -249,22 +249,31 @@ function QuickListDrawer({ agentId, item, docs, gate, onClose, onDone }: {
   const n = price ? Number(price) : null;
   const overCap = provisional && cap != null && n != null && n > cap;
 
-  const submit = async () => {
+  /* the owner sets the price; "Save draft" keeps the listing private, "Publish" makes it visible */
+  const submit = async (publish: boolean) => {
     if (!item) return;
+    if (n == null || n < 0) { setErr('Set your price per session in USDC first.'); return; }
     setBusy(true); setErr(null);
     try {
-      const res = await api.post<{ id: string; priceCredits: number }>('/marketplace/listings/quick', {
-        agentId, domainSlug: item.domain, ...(n != null ? { priceCredits: n } : {}), ...(title.trim().length >= 3 ? { title: title.trim() } : {}), ...(docId ? { documentId: docId } : {}),
+      const res = await api.post<{ id: string; priceCredits: number; published?: boolean }>('/marketplace/listings/quick', {
+        agentId, domainSlug: item.domain, priceCredits: n, publish, ...(title.trim().length >= 3 ? { title: title.trim() } : {}), ...(docId ? { documentId: docId } : {}),
       });
-      toast('success', `Listed in ${item.name} at ${fmtIdle(res.priceCredits)}`);
-      onDone(); onClose();
-      router.push(`/app/marketplace/listings/${res.id}`);
+      if (publish) {
+        toast('success', `Listed in ${item.name} at ${fmtIdle(res.priceCredits)}`);
+        onDone(); onClose();
+        router.push(`/app/marketplace/listings/${res.id}`);
+      } else {
+        toast('success', `Draft saved for ${item.name}. It is not visible until you publish it.`);
+        onDone(); onClose();
+      }
     } catch (e) { setErr(errorMessage(e)); } finally { setBusy(false); }
   };
 
   return (
     <Drawer open={!!item} onClose={onClose} width="md" title={item ? `List ${item.name}` : 'List training'} description={item ? `Score ${fmtGate(item.score)} · ${LEVEL_META[item.level].label} trainer` : undefined}
-      footer={<div className="flex w-full justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={overCap} onClick={() => void submit()}>Publish listing</Button></div>}>
+      footer={<div className="flex w-full justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancel</Button>
+        <Button variant="outline" loading={busy} disabled={overCap || !price} onClick={() => void submit(false)}>Save draft</Button>
+        <Button variant="primary" loading={busy} disabled={overCap || !price} onClick={() => void submit(true)}>Publish listing</Button></div>}>
       {item && (
         <div className="space-y-4">
           <div className="rounded-hue-md border border-line bg-ink-950/40 p-3 text-sm">
@@ -274,9 +283,9 @@ function QuickListDrawer({ agentId, item, docs, gate, onClose, onDone }: {
           <Field label="Title (optional)" htmlFor="ql-title" hint="Defaults to a title built from the domain and your score.">
             <Input id="ql-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder={`${item.name} coaching`} />
           </Field>
-          <Field label="Price per session (USDC, optional)" htmlFor="ql-price"
-            hint={provisional ? `Provisional cap: ${cap != null ? fmtIdle(cap) : '—'}. Default 150 USDC.` : 'Default 400 USDC. You can change it later.'}>
-            <Input id="ql-price" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ''))} placeholder={provisional ? '150' : '400'} />
+          <Field label="Price per session (USDC)" htmlFor="ql-price" required
+            hint={provisional ? `Provisional cap: ${cap != null ? fmtIdle(cap) : '—'}. You set the price; you can change it later.` : 'You set the price. You can change it later.'}>
+            <Input id="ql-price" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ''))} placeholder="Enter a price" />
           </Field>
           {overCap && <Alert tone="warning">Provisional trainers can charge at most {fmtIdle(cap)} per session until this domain scores 60+.</Alert>}
           <Field label="Training document" htmlFor="ql-doc" hint="Shown on the listing and used as coaching context.">

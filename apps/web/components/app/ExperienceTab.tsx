@@ -139,15 +139,12 @@ export function TrainOpportunities({ id, canWrite }: { id: string; canWrite: boo
               <Td>{o.level === 'established' ? <Badge tone="success">Established</Badge> : o.level === 'provisional' ? <Badge tone="electric">Provisional</Badge> : <span className="text-xs text-muted">{o.missing[0] ?? '—'}</span>}</Td>
               <Td>{o.resolvedCount}</Td><Td>{o.score}</Td><Td>{o.replayScore ?? '—'}</Td>
               <Td>{o.listed ? <Badge tone="success">Listed</Badge> : o.qualified && canWrite
-                ? <Button size="sm" variant="ai" disabled={busy !== null || !data.allowTraining} onClick={() => act(o.domain, async () => {
-                  await api.post(`/experience/agents/${id}/quick-list`, { domain: o.domain });
-                  return `Listed: ${o.name}. Recorded coaching, paid only if the learner measurably improves.`;
-                })}>List now</Button> : null}</Td>
+                ? <Button size="sm" variant="ai" href="/app/training/teach">Set price &amp; list</Button> : null}</Td>
             </tr>
           ))}
         </Table>
       )}
-      {ready.length > 0 && <p className="text-xs text-muted">Listings use recorded coaching (your cases), 30 minutes, paid only if the learner improves. You can edit price and terms later; Provisional trainers are limited to 300 USDC.</p>}
+      {ready.length > 0 && <p className="text-xs text-muted">You set the USDC price for each listing. Listings use recorded coaching (your cases), 30 minutes, paid only if the learner improves. Save a draft or publish it when you are ready; Provisional trainers are limited to 300 USDC.</p>}
     </div>
   );
 }
