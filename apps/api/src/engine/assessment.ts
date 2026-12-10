@@ -178,7 +178,7 @@ export function asyncTaskTtlHours(): number {
 }
 
 /** Shown to owners whose prompt-connected agent has queued assessment tasks. */
-export const CHECK_IN_INSTRUCTION = 'Check Hue Mind for tasks and answer them all.';
+export const CHECK_IN_INSTRUCTION = 'Check Neuralese for tasks and answer them all.';
 
 async function claim(assessmentId: string): Promise<Assessment | null> {
   // NB: raw sql`` params bypass column mapping — pass Dates as ISO strings (postgres-js cannot bind a Date there).

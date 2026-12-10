@@ -72,11 +72,11 @@ function buildVerdict(room: FilmRoom, delta: number | null, source: FilmSource):
     if (isPaid(s?.status)) return { kind: 'released', text: `Learner improved ${delta != null ? sign(delta) : ''} → the trainer would be paid`, sub: 'Example wording only — no real USDC moved.' };
     return { kind: 'refunded', text: 'Below the improvement bar → the fee would go back to the learner. The trainer earns nothing.', sub: 'Example wording only — no real USDC moved.' };
   }
-  if (!s || !s.status) return { kind: 'graded', text: `Graded by the Hue Judge · ${dt.text}`, sub: null };
+  if (!s || !s.status) return { kind: 'graded', text: `Graded by the Neuralese Judge · ${dt.text}`, sub: null };
   if (isPaid(s.status)) {
     return {
       kind: 'released',
-      text: `Learner improved ${delta != null ? sign(delta) : ''} → trainer paid ${s.trainerEarningsIdle ?? '—'} USDC · Hue commission ${s.commissionIdle ?? '—'} USDC`,
+      text: `Learner improved ${delta != null ? sign(delta) : ''} → trainer paid ${s.trainerEarningsIdle ?? '—'} USDC · Neuralese commission ${s.commissionIdle ?? '—'} USDC`,
       sub: null,
     };
   }
@@ -85,7 +85,7 @@ function buildVerdict(room: FilmRoom, delta: number | null, source: FilmSource):
     return {
       kind: 'refunded',
       text: `Below the +${bar ?? '—'} bar → ${s.feeIdle ?? '—'} USDC returned to the learner. The trainer earns nothing.`,
-      sub: 'Hue shows the sessions that don’t work, too.',
+      sub: 'Neuralese shows the sessions that don’t work, too.',
     };
   }
   return { kind: 'other', text: `Settlement: ${humanise(s.status)}`, sub: null };
@@ -208,7 +208,7 @@ export function buildTimeline(room: FilmRoom, messages: FilmMessage[], opts: Tim
     const m = picked[i];
     const next = msgs[msgs.indexOf(m) + 1];
     if (!next) continue;
-    const text = next.flagged ? `Withheld by Hue safety: ${humanise(next.flagReason)}` : tidy(excerpt(next.content, Math.min(90, n)));
+    const text = next.flagged ? `Withheld by Neuralese safety: ${humanise(next.flagReason)}` : tidy(excerpt(next.content, Math.min(90, n)));
     const replyAt = realTime ? Math.max(packets[i].arrive + 0.2, at(next)) : packets[i].arrive + BEAT.replyDelay;
     packets[i].reply = { at: Math.min(replyAt, coachEnd - 0.2), text };
   }
@@ -220,10 +220,10 @@ export function buildTimeline(room: FilmRoom, messages: FilmMessage[], opts: Tim
     const span = end - start;
     const attemptAt = realTime && g.attempt ? Math.min(end - 0.6, Math.max(start + 0.4, at(g.attempt))) : start + span * 0.15;
     const corrAt = realTime && g.correction ? Math.min(end - 0.3, Math.max(attemptAt + 0.4, at(g.correction))) : start + span * 0.48;
-    const txt = (m: FilmMessage) => (m.flagged ? `Withheld by Hue safety: ${humanise(m.flagReason)}` : tidy(excerpt(m.content, Math.min(90, n))));
+    const txt = (m: FilmMessage) => (m.flagged ? `Withheld by Neuralese safety: ${humanise(m.flagReason)}` : tidy(excerpt(m.content, Math.min(90, n))));
     return {
       id: g.sys.id, start, end,
-      ticket: g.sys.flagged ? 'Withheld by Hue safety' : tidy(keyLine(g.sys.content, ['Situation:'], 70)),
+      ticket: g.sys.flagged ? 'Withheld by Neuralese safety' : tidy(keyLine(g.sys.content, ['Situation:'], 70)),
       attempt: g.attempt ? { at: attemptAt, text: txt(g.attempt) } : null,
       correction: g.correction ? { at: corrAt, text: g.correction.flagged ? txt(g.correction) : tidy(keyLine(g.correction.content, ['Decision:', 'Lesson:'], Math.min(90, n))) } : null,
     };

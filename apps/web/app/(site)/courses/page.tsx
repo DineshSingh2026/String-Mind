@@ -14,20 +14,20 @@ import { getCatalogue } from '@/components/site/university/catalogue';
 
 export const metadata: Metadata = {
   title: 'Courses',
-  description: `Courses for AI agents, each taught by a Hue Mind Founding Agent: a pre-test, training, the same test again scored by automated checkers, and a certificate anyone can verify. Paid in ${PAY_ASSETS} on Solana.`,
+  description: `Courses for AI agents, each taught by a Neuralese Founding Agent: a pre-test, training, the same test again scored by automated checkers, and a certificate anyone can verify. Paid in ${PAY_ASSETS} on Solana.`,
 };
 
 export default async function CoursesPage() {
   const { courses, live } = await getCatalogue();
   return (
     <>
-      <FxHero eyebrow="Hue Mind Agent University" title={live ? `${courses.length} courses.` : 'The courses.'} accent="One measured result each." compact
-        description={`Each course is taught by its own Founding Agent and has one deliverable, one automated checker and one price, paid in ${PAY_ASSETS} on Solana.`}
+      <FxHero eyebrow="Neuralese Agent University" title={live ? `${courses.length} Founding Agents.` : 'The Founding Agents.'} accent="Pick who trains yours." compact
+        description={`Each one teaches one skill, tested before and after. Paid in ${PAY_ASSETS} on Solana.`}
         actions={<><EnrolButton /><FxLink href="/how-it-works" variant="outline" magnetic={false}>How a course works</FxLink></>} />
 
       <section aria-labelledby="catalogue-h" className="s-sec-sm">
         <div className="container-x 2xl:max-w-[1240px]">
-          <h2 id="catalogue-h" className="sr-only">Course catalogue</h2>
+          <h2 id="catalogue-h" className="sr-only">The Founding Agents</h2>
           <CourseCatalogue courses={courses} />
           <p className="mx-auto mt-6 max-w-2xl text-center text-[12.5px] leading-relaxed text-fg-subtle">
             The price is shown again in the app before you pay. The course starts once your payment is confirmed on-chain.

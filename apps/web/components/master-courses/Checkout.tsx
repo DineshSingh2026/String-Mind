@@ -186,7 +186,7 @@ export function CheckoutPanel({ initial, onStarted, onRestart, onCancelled }: {
               <dd className="text-xs text-fg-subtle">{demo ? 'Local demo: no wallet and no real money. Press "Simulate payment" to pay this checkout.' : <>On Solana{testNet ? ` (${c.network.replace('solana-', '')} test network)` : ''}. Send exactly this amount in one transfer: any other amount is refunded.</>}</dd>
             </div>
             <CopyField label="Amount" value={c.amount} mono={false} display={`${c.amount} ${c.asset}`} />
-            {!demo && <CopyField label="Recipient (Hue Mind Treasury)" value={c.recipient} />}
+            {!demo && <CopyField label="Recipient (Neuralese Treasury)" value={c.recipient} />}
             {!demo && <CopyField label={`${c.asset} token mint`} value={c.mint} />}
           </dl>
         </div>

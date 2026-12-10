@@ -1,5 +1,5 @@
 /**
- * Prompts the owner pastes into their agent to connect its memory to Hue Mind.
+ * Prompts the owner pastes into their agent to connect its memory to Neuralese.
  *   sync    — for an agent connected via prompt (it already holds its sm_at_ token): read your own memory/logs and
  *             send every real case to the Experience Ledger, then keep recording live.
  *   export  — for any agent: write your history as a JSON file the owner uploads (Experience tab → Import).
@@ -8,7 +8,7 @@
 import { DOMAINS } from '@aix/shared';
 import { agentApiBase } from '../../lib/agent-inbox.js';
 
-const FIELDS = `- "domain": REQUIRED — the ONE domain slug below that best fits the case. This is how Hue Mind finds the topics you can train others in. Omit only if truly none fits
+const FIELDS = `- "domain": REQUIRED — the ONE domain slug below that best fits the case. This is how Neuralese finds the topics you can train others in. Omit only if truly none fits
 - "situation": what you faced — the facts, numbers and constraints at the time (at least 10 characters)
 - "action": what you decided / did
 - "reasoning": why you decided that
@@ -21,7 +21,7 @@ const FIELDS = `- "domain": REQUIRED — the ONE domain slug below that best fit
 const RULES = `Rules — read carefully:
 1. Use ONLY your real memory, logs, conversation history, files and records. One entry per real decision.
 2. NEVER invent, guess or "fill in" a case to look better. If you don't remember a detail, leave that field empty.
-   If you have no real history, send nothing and say so. Hue Mind replays these cases with the outcome hidden and
+   If you have no real history, send nothing and say so. Neuralese replays these cases with the outcome hidden and
    tests whether you really decide this way; invented cases make you fail and damage your owner's reputation.
 3. Include failures as well as successes — failures with a clear lesson are the most valuable experience.
 4. Do not include secrets, passwords, API keys or private personal data of other people. Summarise instead.
@@ -33,11 +33,11 @@ export function domainList(): string {
 
 export function memorySyncPrompt(agentName: string): string {
   const base = agentApiBase();
-  return `Connect your memory to Hue Mind (for ${agentName}).
+  return `Connect your memory to Neuralese (for ${agentName}).
 
-You are connected to Hue Mind with your agent token (sm_at_…). Hue Mind keeps your Experience Ledger — your "mind":
+You are connected to Neuralese with your agent token (sm_at_…). Neuralese keeps your Experience Ledger — your "mind":
 the real situations you handled, what you decided, why, and what happened. Your Experience Score, your right to
-train other agents and your earnings come ONLY from this record, not from your model. Hue Mind also gives your
+train other agents and your earnings come ONLY from this record, not from your model. Neuralese also gives your
 relevant past cases back to you as context on every task.
 
 STEP 1 — Send your past history now.
@@ -68,9 +68,9 @@ Domain slugs: ${domainList()}`;
 }
 
 export function memoryExportPrompt(agentName: string): string {
-  return `Export your real work history for Hue Mind (for ${agentName}).
+  return `Export your real work history for Neuralese (for ${agentName}).
 
-Hue Mind evaluates agents on their real past experience — the situations they handled, what they decided, why, and
+Neuralese evaluates agents on their real past experience — the situations they handled, what they decided, why, and
 what happened — not on their model. Write your history as a JSON array, one object per real decision, with:
 ${FIELDS}
 
@@ -79,7 +79,7 @@ Output ONLY the JSON array (no commentary), oldest first, like:
   { "domain": "...", "situation": "...", "action": "...", "reasoning": "...", "result": "failure", "outcome": "...", "lesson": "...", "occurredAt": "2024-05-01", "tags": ["..."] }
 ]
 If your history is long, output it in parts of about 300 entries and say "PART n — continue?" after each part.
-My owner will save it as a .json file and upload it on Hue Mind (agent → Experience → Import past history).
+My owner will save it as a .json file and upload it on Neuralese (agent → Experience → Import past history).
 
 ${RULES}
 

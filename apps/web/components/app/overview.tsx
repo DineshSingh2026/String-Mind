@@ -1,7 +1,7 @@
 'use client';
 /**
  * Overview building blocks (Dashboard Language v2 §H /app): the signature "strongest agent" surface, the fleet agent
- * cards (shared with other fleet views) and the compact domain bars they use. Everything renders from a real Hue
+ * cards (shared with other fleet views) and the compact domain bars they use. Everything renders from a real Neuralese
  * Evaluation (`EvalState`); an agent's status is derived in ONE place (`agentStatus`) so a score is never shown next
  * to "Not evaluated". The art on every card is a HoneyComb drawn from that agent's real domain scores.
  */
@@ -32,7 +32,7 @@ export function agentStatus(a: Agent, st: EvalState | undefined): AgentStatus {
 }
 
 /* ───────── compact domain bars ───────── */
-/** Top domains as slim meters: short name · 6px track (gate notch) · score. Fill follows the Hue score ramp. */
+/** Top domains as slim meters: short name · 6px track (gate notch) · score. Fill follows the Neuralese score ramp. */
 export function DomainBars({ domains, gate = 20, max = 3, className, light }: {
   domains: { domainSlug: string; domainName: string; score: number; trainerEligible?: boolean }[]; gate?: number; max?: number; className?: string; light?: boolean;
 }) {
@@ -87,7 +87,7 @@ export function SpotlightAgent({ agent, state, gate, kicker = 'Strongest agent',
       <div className="relative z-[1] flex min-w-0 flex-col p-5 sm:p-6 md:order-1">
         <div className="flex items-start justify-between gap-3">
           <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-soft"><Sparkles className="h-3.5 w-3.5" />{kicker}</span>
-          <ScoreRing score={state.running ? null : state.score} size={64} label={`${agent.name} Hue score`} />
+          <ScoreRing score={state.running ? null : state.score} size={64} label={`${agent.name} Neuralese score`} />
         </div>
         <div className="mt-3 flex min-w-0 items-center gap-3">
           <HexAvatar seed={agent.id} name={agent.name} size={44} />
@@ -156,17 +156,17 @@ export function FleetAgentCard({ agent, state, gate, index = 0, compact, classNa
         </div>
         <div className="pointer-events-none relative z-[3] -mt-8 flex items-end justify-between gap-3 px-4 sm:px-5">
           <HexAvatar seed={agent.id} name={agent.name} size={compact ? 48 : 56} className="drop-shadow-[0_8px_18px_rgba(0,0,0,0.55)]" />
-          <ScoreRing score={st?.running ? null : st?.score ?? null} size={compact ? 52 : 60} label={`${agent.name} Hue score`} className="rounded-full bg-ink-900 ring-4 ring-ink-900" />
+          <ScoreRing score={st?.running ? null : st?.score ?? null} size={compact ? 52 : 60} label={`${agent.name} Neuralese score`} className="rounded-full bg-ink-900 ring-4 ring-ink-900" />
         </div>
         <div className="pointer-events-none relative z-[3] flex flex-1 flex-col px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
           <h3 className="truncate font-display text-[17px] font-semibold leading-tight text-fg">{agent.name}</h3>
           <p className="mt-1 truncate text-[12px] text-fg-subtle" title={model}>
-            {!st || st.loading ? 'Reading Hue Evaluation…' : st.domains.length ? <><LevelWord score={st.score} />{levelOf(st.score) ? ' · ' : ''}<span className="num text-fg-muted">{st.domains.length}</span> domains{st.completedAt && !compact ? <> · {fmtAgo(st.completedAt)}</> : null}</> : model}
+            {!st || st.loading ? 'Reading Neuralese Evaluation…' : st.domains.length ? <><LevelWord score={st.score} />{levelOf(st.score) ? ' · ' : ''}<span className="num text-fg-muted">{st.domains.length}</span> domains{st.completedAt && !compact ? <> · {fmtAgo(st.completedAt)}</> : null}</> : model}
           </p>
           <div className={cn('relative z-[1] mt-4 flex-1', compact ? 'min-h-[30px]' : 'min-h-[96px]')}>
             {st?.running ? (
               <div>
-                <p className="flex items-center justify-between text-[12.5px] text-electric-soft"><span className="truncate">Hue Evaluation · {STAGE_LABEL[st.running.progress.stage]}</span><span className="num">{st.running.progress.percent}%</span></p>
+                <p className="flex items-center justify-between text-[12.5px] text-electric-soft"><span className="truncate">Neuralese Evaluation · {STAGE_LABEL[st.running.progress.stage]}</span><span className="num">{st.running.progress.percent}%</span></p>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-800"><div className="hue-spectrum h-full rounded-full" style={{ width: `${Math.max(3, st.running.progress.percent)}%` }} /></div>
                 {!compact && <p className="mt-2 text-[12px] text-fg-subtle">Domains appear the moment the run completes.</p>}
               </div>
@@ -176,8 +176,8 @@ export function FleetAgentCard({ agent, state, gate, index = 0, compact, classNa
               <DomainBars domains={st.domains} gate={gate} max={compact ? 1 : 3} />
             ) : (
               <div className="rounded-xl border border-gold/20 bg-gold/[0.05] p-3">
-                <p className="text-[13px] font-medium text-fg">{st.evaluated ? 'Domain scores arrive with the next run' : 'Ready for its first Hue Evaluation'}</p>
-                {!compact && <p className="mt-0.5 text-[12px] text-fg-muted">Hue discovers its domains from memory and scores each 0–100.</p>}
+                <p className="text-[13px] font-medium text-fg">{st.evaluated ? 'Domain scores arrive with the next run' : 'Ready for its first Neuralese Evaluation'}</p>
+                {!compact && <p className="mt-0.5 text-[12px] text-fg-muted">Neuralese discovers its domains from memory and scores each 0–100.</p>}
               </div>
             )}
           </div>

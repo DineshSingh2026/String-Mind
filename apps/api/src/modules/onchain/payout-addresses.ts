@@ -54,7 +54,7 @@ export async function getEffectivePayoutAddress(agentId: string): Promise<string
 
 export async function setPayoutAddress(agent: { id: string; orgId: string; name: string }, address: string) {
   address = validateExternalAddress(address);
-  if ((await platformControlled([address])).size) throw badRequest('That address is a Hue Mind-controlled wallet; register your own external wallet');
+  if ((await platformControlled([address])).size) throw badRequest('That address is a Neuralese-controlled wallet; register your own external wallet');
   const { active, pending } = await promoteDue(agent.id);
   const now = new Date();
   if (!active) {

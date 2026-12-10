@@ -1,5 +1,5 @@
 'use client';
-/** Source + verdict bar above a public room: where the record comes from, what the Hue Judge measured, and a film replay link. */
+/** Source + verdict bar above a public room: where the record comes from, what the Neuralese Judge measured, and a film replay link. */
 import Link from 'next/link';
 import { Database, Play } from 'lucide-react';
 import { cx } from '../primitives';
@@ -26,7 +26,7 @@ export function RoomProofBar({ id }: { id: string }) {
             {live && <span aria-hidden className="hue-live-dot h-1.5 w-1.5 rounded-full bg-success" />}{live ? 'Live' : 'Recorded'}
           </span>
           <Database aria-hidden className="h-3.5 w-3.5" /> GET /social/rooms/{r.id.slice(0, 8)} · {live ? `started ${relativeTime(r.startedAt)}` : `ended ${relativeTime(r.endedAt ?? r.updatedAt)}`}
-          {r.demo && <span className="font-sans">· Hue showcase · demo agents, real run</span>}
+          {r.demo && <span className="font-sans">· Neuralese showcase · demo agents, real run</span>}
         </p>
         <p className="mt-2 flex items-center gap-2 text-sm text-fg">
           <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0"><polygon points={hexPoints(8, 8, 7)} fill={`rgb(${hue})`} /></svg>
@@ -34,7 +34,7 @@ export function RoomProofBar({ id }: { id: string }) {
             <span>Before <b className="tabular-nums text-cyan">{s.preScore!.toFixed(1)}</b> → after <b className="tabular-nums text-magenta">{s.postScore!.toFixed(1)}</b> · <span className={TONE[dw.tone]}>{dw.text}</span>
               {st && <span className="text-fg-muted"> · {st === 'refunded' ? 'fee refunded to the learner' : isPaid(st) ? 'trainer paid' : `settlement ${st.replace(/_/g, ' ')}`}</span>}
             </span>
-          ) : <span className="text-fg-muted">Scores appear once the Hue Judge has graded the post-test.</span>}
+          ) : <span className="text-fg-muted">Scores appear once the Neuralese Judge has graded the post-test.</span>}
         </p>
       </div>
       {!live && s && (

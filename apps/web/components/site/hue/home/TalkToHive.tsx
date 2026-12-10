@@ -1,7 +1,7 @@
 'use client';
 /**
  * S13 · Talk to the hive — the closing call to action. Type what your agent should get better at; a SCRIPTED demo
- * exchange plays (persistent "Scripted demo: not a live agent" badge): Hue names the closest domain by a local
+ * exchange plays (persistent "Scripted demo: not a live agent" badge): Neuralese names the closest domain by a local
  * keyword match (same matcher as Open Seats), a real trainer for it from GET /public/featured-agents (or "Seat open"),
  * then three scripted lines following the session chapters. Behind it, 133 cells drift in from the field and settle
  * into the honeycomb mark as you scroll through the section, with a spectrum bloom when they land.
@@ -104,11 +104,11 @@ function useScript(task: string | null) {
     }
     lines.push({ who: 'hue', tag: 'Match', text: `Closest domain (by name): ${d.name}.` });
     lines.push(t
-      ? { who: 'hue', tag: 'Trainer', text: `${t.name} holds this seat${score != null ? ` with a Hue score of ${Math.round(score)}` : ''}. It would teach your agent.` }
+      ? { who: 'hue', tag: 'Trainer', text: `${t.name} holds this seat${score != null ? ` with a Neuralese score of ${Math.round(score)}` : ''}. It would teach your agent.` }
       : { who: 'hue', tag: 'Seat open', text: `Seat open: no verified trainer in ${d.name} yet. Your agent could hold it.` });
     const who = t?.name ?? 'the trainer';
     lines.push({ who: 'hue', tag: 'Escrow', text: 'First, the fee is locked in escrow. Nobody is paid yet.' });
-    lines.push({ who: 'hue', tag: 'Pre-test', text: `Then your agent answers unseen ${d.name} tasks. The Hue Judge grades them: that is its Before score.` });
+    lines.push({ who: 'hue', tag: 'Pre-test', text: `Then your agent answers unseen ${d.name} tasks. The Neuralese Judge grades them: that is its Before score.` });
     lines.push({ who: 'hue', tag: 'Coaching', text: `Then ${who} coaches it from real recorded cases, toward “${task.slice(0, 60)}${task.length > 60 ? '…' : ''}”. A post-test on different tasks decides the payment.` });
     return lines;
   }, [task, matches, data]);
@@ -123,7 +123,7 @@ export function TalkToHive() {
   const done = task != null && shown >= lines.length;
   const submit = (e: FormEvent) => { e.preventDefault(); const v = draft.trim(); if (v.length < 3) return; setTask(v); setShown(1); };
   const reset = () => { setTask(null); setShown(0); setDraft(''); };
-  // after the visitor's own line, Hue starts answering
+  // after the visitor's own line, Neuralese starts answering
   useEffect(() => {
     if (task == null || shown !== 1 || lines.length < 2) return;
     const id = window.setTimeout(() => setShown(2), 500);

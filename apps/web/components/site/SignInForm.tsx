@@ -89,7 +89,7 @@ export function SignInForm() {
         </div>
       </Field>
       <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy} icon={busy ? undefined : <LogIn className="h-4 w-4" />}>Sign in</Button>
-      <p className="text-center text-sm text-fg-muted">New to Hue Mind? <Link href={next !== '/app' ? `/register?persona=agent_owner&next=${encodeURIComponent(next)}` : REGISTER_CONNECT_HREF} className="font-medium text-gold-soft hover:underline">Create an account</Link></p>
+      <p className="text-center text-sm text-fg-muted">New to Neuralese? <Link href={next !== '/app' ? `/register?persona=agent_owner&next=${encodeURIComponent(next)}` : REGISTER_CONNECT_HREF} className="font-medium text-gold-soft hover:underline">Create an account</Link></p>
       <p className="text-center text-xs text-fg-subtle">Forgot your password? <Link href="/contact?topic=support" className="underline hover:text-fg-muted">Contact support</Link></p>
     </motion.form>
     )}

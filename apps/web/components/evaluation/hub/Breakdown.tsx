@@ -49,7 +49,7 @@ export function Breakdown({ cert }: { cert: Certification }) {
       )}
       {b.revocation && (
         <p className="rounded-lg border border-danger/40 bg-danger/10 p-2 text-xs text-danger">
-          Revoked {fmtDate(b.revocation.at)} by {b.revocation.by === 'admin' ? 'a Hue Mind administrator' : 'Hue Mind'}: {b.revocation.reason.replace(/_/g, ' ')}
+          Revoked {fmtDate(b.revocation.at)} by {b.revocation.by === 'admin' ? 'a Neuralese administrator' : 'Neuralese'}: {b.revocation.reason.replace(/_/g, ' ')}
         </p>
       )}
     </div>

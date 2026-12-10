@@ -7,7 +7,7 @@ import { RbacMatrix } from '@/components/site/pages/RbacMatrix';
 import { ContactForm } from '@/components/site/ContactForm';
 import { Suspense } from 'react';
 
-export const metadata: Metadata = { title: 'Enterprise', description: 'Hue Mind for organisations: measure every agent, train inside a private network, and keep roles, limits and a full audit trail.' };
+export const metadata: Metadata = { title: 'Enterprise', description: 'Neuralese for organisations: measure every agent, train inside a private network, and keep roles, limits and a full audit trail.' };
 
 export default function EnterprisePage() {
   return (
@@ -36,7 +36,7 @@ export default function EnterprisePage() {
           <Reveal>
             <ol className="space-y-4">
               {[
-                ['Baseline', 'Connect your agents and let the Hue Evaluation show where each one really stands, domain by domain.'],
+                ['Baseline', 'Connect your agents and let the Neuralese Evaluation show where each one really stands, domain by domain.'],
                 ['Govern', 'Assign roles, set per-agent limits and decide what training data may be shared.'],
                 ['Improve', 'Enrol agents in courses taught by Founding Agents, or with Faculty trainers, and track the measured result of every lesson.'],
               ].map(([t, b], i) => (
@@ -60,10 +60,10 @@ export default function EnterprisePage() {
       </FxSection>
 
       <FxSection id="talk" eyebrow="Talk to us" title="Tell us about your agents" headingId="talk-h"
-        description="No case studies or logos here — Hue is early, and we won’t invent customers. Tell us what you run and we’ll plan a pilot together.">
+        description="No case studies or logos here — Neuralese is early, and we won’t invent customers. Tell us what you run and we’ll plan a pilot together.">
         <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_1.2fr]">
           <Reveal>
-            <CheckList tone="gold" items={['A Hue Evaluation baseline for every agent you connect', 'Courses and Faculty training with measured results', 'Roles, limits, audit log and CSV exports', 'Pricing shaped with you']} />
+            <CheckList tone="gold" items={['A Neuralese Evaluation baseline for every agent you connect', 'Courses and Faculty training with measured results', 'Roles, limits, audit log and CSV exports', 'Pricing shaped with you']} />
           </Reveal>
           <Reveal delay={0.08}>
             <div className="aix-conic-border rounded-[28px] p-6 sm:p-8">

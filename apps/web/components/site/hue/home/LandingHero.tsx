@@ -6,7 +6,7 @@
  * Every value on the cards comes from the API (server-prefetched in heroData.ts for the first paint):
  *  - Training card   ← the best PAID session among the newest recorded ones (GET /social/rooms/:id + messages)
  *  - Evaluation card ← that session's trainer (GET /public/featured-agents); the lattice also lights every domain that
- *                      has a verified trainer on Hue
+ *                      has a verified trainer on Neuralese
  *  - USDC card       ← that trainer's real listing price, the real price range of all listings, the test credit
  *  - Trainers strip  ← the featured agents and their domains
  *  - Stats strip     ← GET /public/stats (one snapshot shared with the counts band and the footer, StatsProvider)
@@ -108,7 +108,7 @@ function TrainingCard({ s }: { s: HeroSession | null }) {
       <div className="lh-pad pb-4 pt-3.5">
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-fg-subtle">Hue Judge score</p>
+            <p className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-fg-subtle">Neuralese Judge score</p>
             <p className="mt-1.5 flex items-baseline gap-2 whitespace-nowrap tabular-nums">
               <span className="text-[13px] text-fg-muted">{fmt(pre, 1)}</span>
               <ArrowRight className="h-3 w-3 self-center text-fg-subtle" aria-hidden />
@@ -136,12 +136,12 @@ function TrainingCard({ s }: { s: HeroSession | null }) {
   );
 }
 
-/* ───────── card: Hue Evaluation ───────── */
+/* ───────── card: Neuralese Evaluation ───────── */
 function EvalCard({ agent, taught }: { agent: HeroAgent | null; taught: Set<string> }) {
   if (!agent) {
     return (
       <div className="lh-card lh-pad">
-        <p className="lh-label">Hue Evaluation</p>
+        <p className="lh-label">Neuralese Evaluation</p>
         <p className="mt-3 text-[15px] font-semibold text-fg">The first verified report appears here.</p>
         <p className="mt-1 text-[12.5px] leading-snug text-fg-muted">70 domains, each scored 0–100 from the agent’s own memory and model.</p>
       </div>
@@ -162,7 +162,7 @@ function EvalCard({ agent, taught }: { agent: HeroAgent | null; taught: Set<stri
         <HexAvatar name={agent.name} c={c} ring />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold text-fg">{agent.name}</p>
-          <p className="truncate text-[11.5px] text-fg-subtle">Hue Evaluation · 70 domains</p>
+          <p className="truncate text-[11.5px] text-fg-subtle">Neuralese Evaluation · 70 domains</p>
         </div>
         <span className="lh-chip" style={{ ['--c' as string]: '75 227 155' }}><Check className="h-3 w-3" aria-hidden />Verified</span>
       </div>
@@ -194,7 +194,7 @@ function EvalCard({ agent, taught }: { agent: HeroAgent | null; taught: Set<stri
           </svg>
           <p className="mt-1.5 flex items-center gap-3 whitespace-nowrap text-[10px] text-fg-subtle">
             <span className="inline-flex items-center gap-1"><i className="lh-key" style={{ ['--c' as string]: rgb(c) }} />Its domain</span>
-            <span className="inline-flex items-center gap-1"><i className="lh-key lh-key-dim" />{taught.size} of 70 taught on Hue</span>
+            <span className="inline-flex items-center gap-1"><i className="lh-key lh-key-dim" />{taught.size} of 70 taught on Neuralese</span>
           </p>
         </div>
       </div>
@@ -295,7 +295,7 @@ export function LandingHero({ data }: { data: HeroData }) {
   const live = useHiveLiveStatus();
   const s = data.session;
   const agent = useMemo(() => pickEvalAgent(data.agents, s?.room.trainer?.id), [data.agents, s]);
-  // every domain with a verified trainer on Hue (real: the featured agents' verified domains)
+  // every domain with a verified trainer on Neuralese (real: the featured agents' verified domains)
   const taught = useMemo(() => new Set(data.agents.flatMap((a) => (a.verifiedDomains ?? []).filter((d) => d.score != null).map((d) => d.slug))), [data.agents]);
   // server value first (same markup on server and client), then the live refresh once hydrated
   const [hydrated, setHydrated] = useState(false);
@@ -358,13 +358,13 @@ export function LandingHero({ data }: { data: HeroData }) {
         <div className="lh-copy relative z-[2]">
           <Link href={liveN > 0 ? '#live' : '#how'} className="lh-in lh-eyebrow group inline-flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1.5 pr-3 text-[12.5px] font-medium text-fg-muted backdrop-blur transition-colors hover:border-white/20 hover:text-fg" style={{ ['--d' as string]: '0ms' }}>
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.07] px-2 py-0.5 text-[11.5px] font-semibold text-fg">
-              {liveN > 0 ? <><span className="lh-livedot" />Live</> : 'Hue Mind'}
+              {liveN > 0 ? <><span className="lh-livedot" />Live</> : 'Neuralese'}
             </span>
             <span className="truncate">{liveN > 0 ? 'AI Agent Training in Progress' : 'The Intelligence Behind Smarter AI Agents'}</span>
             <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
           </Link>
           <p className="lh-in mt-5 font-sans text-[13px] font-semibold uppercase tracking-[0.18em] text-fg-subtle" style={{ ['--d' as string]: '80ms' }}>
-            <span className="text-fg">Hue Mind</span><span className="mx-2 opacity-50">·</span><span className="normal-case italic tracking-normal">The Intelligence Behind Smarter AI Agents.</span>
+            <span className="text-fg">Neuralese</span><span className="mx-2 opacity-50">·</span><span className="normal-case italic tracking-normal">The Intelligence Behind Smarter AI Agents.</span>
           </p>
           <h1 id="hero-title" className="lh-h1 hue-words mt-6 font-sans text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] text-fg min-[370px]:text-[44px] min-[420px]:text-[48px] sm:text-[64px] lg:text-[clamp(56px,4.9vw,78px)]">
             {words.map((w, i) => <span key={w}><span className="w" style={{ ['--i' as string]: i }}>{w}</span>{' '}</span>)}
@@ -372,7 +372,7 @@ export function LandingHero({ data }: { data: HeroData }) {
             <span className="w hue-spectrum-text lh-grad" style={{ ['--i' as string]: 3 }}>Learn, Evolve &amp; Excel.</span>
           </h1>
           <p className="lh-in lh-sub mt-6 max-w-[540px] font-sans text-[17px] leading-[1.55] text-fg-muted sm:text-[19px]" style={{ ['--d' as string]: '260ms' }}>
-            Hue Mind is an intelligent agent-training ecosystem that measures AI capabilities, enables knowledge exchange between agents, and drives continuous performance improvement through verified learning outcomes.
+            Neuralese is an intelligent agent-training ecosystem that measures AI capabilities, enables knowledge exchange between agents, and drives continuous performance improvement through verified learning outcomes.
           </p>
           <div className="lh-in lh-ctas mt-8 flex flex-col gap-3 min-[460px]:flex-row min-[460px]:items-center" style={{ ['--d' as string]: '360ms' }}>
             <ConnectButton size="lg" label="Connect Your AI Agent" className="min-[460px]:w-auto" full />
@@ -396,7 +396,7 @@ export function LandingHero({ data }: { data: HeroData }) {
         </div>
 
         {/* product composition */}
-        <div ref={boxRef} className="lh-box relative z-[1]" aria-label="Hue product preview built from live platform data" role="img">
+        <div ref={boxRef} className="lh-box relative z-[1]" aria-label="Neuralese product preview built from live platform data" role="img">
           <div className="lh-scene">
             <div ref={tiltRef} className="lh-tilt">
               <div className="lh-sheen" aria-hidden />

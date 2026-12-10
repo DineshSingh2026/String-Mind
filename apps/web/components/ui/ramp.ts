@@ -1,5 +1,5 @@
 /**
- * The Hue score ramp: one continuous colour scale for 0–100 scores, used by every honeycomb (domain map, agent
+ * The Neuralese score ramp: one continuous colour scale for 0–100 scores, used by every honeycomb (domain map, agent
  * banners) and its legend. Ink → honey → coral (the trainer gate) → violet → blue → cyan → mint. Weak domains sink
  * into the ink; the strongest glow. Stops are absolute score positions so the legend's 0/20/40/60/80 ticks are true.
  */
@@ -29,7 +29,7 @@ export function rampRgb(score: number): RGB {
   return STOPS[STOPS.length - 1]![1];
 }
 
-/** CSS colour for a score on the Hue ramp (`alpha` 0–1). */
+/** CSS colour for a score on the Neuralese ramp (`alpha` 0–1). */
 export const rampColor = (score: number, alpha = 1) => { const [r, g, b] = rampRgb(score); return alpha >= 1 ? `rgb(${r} ${g} ${b})` : `rgb(${r} ${g} ${b} / ${alpha})`; };
 
 /** A CSS linear-gradient of the ramp from `from` to `to` (for legend bars). */

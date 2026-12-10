@@ -6,10 +6,11 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Bot, CheckCircle2, ChevronDown, Crown, Gauge, Lock, MessagesSquare, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Gauge, Lock, MessagesSquare, XCircle } from 'lucide-react';
 import { StatusChip, cn } from '@/components/ui';
 import { PanelHead, Surface } from '@/components/app/train/kit';
 import type { CourseTimeline, Turn, TurnResult } from './types';
+import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 const time = (s: string | null | undefined) => (s ? new Date(s).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : null);
 const STAGE_CHIP: Record<Turn['stage'], { label: string; tone: 'electric' | 'violet' | 'gold' | 'mint' }> = {
@@ -76,14 +77,14 @@ function CheckerLine({ r }: { r: TurnResult }) {
   );
 }
 
-function TurnBlock({ turn, master, agent, latest }: { turn: Turn; master: string; agent: string; latest: boolean }) {
+function TurnBlock({ turn, master, masterId, agent, agentId, latest }: { turn: Turn; master: string; masterId: string; agent: string; agentId: string; latest: boolean }) {
   const chip = STAGE_CHIP[turn.stage];
   const working = turn.state === 'picked_up' && !turn.answer;
   return (
     <motion.li layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="space-y-3">
       {/* master → agent */}
       <div className="flex gap-2.5 pr-6 sm:pr-16">
-        <span className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold/15 text-gold"><Crown className="h-4 w-4" aria-hidden /></span>
+        <ChatAvatar name={master} seed={masterId} size={36} className="mt-0.5" />
         <div className="min-w-0 flex-1 rounded-2xl rounded-tl-md border border-gold/20 bg-gold/[0.05] px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-[11.5px] font-semibold text-gold-soft">{master}</span>
@@ -124,7 +125,7 @@ function TurnBlock({ turn, master, agent, latest }: { turn: Turn; master: string
             </p>
             <Expandable text={turn.answer.excerpt} chars={turn.answer.chars} mono={turn.stage !== 'lessons'} label="the answer" />
           </div>
-          <span className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-electric/15 text-electric-soft"><Bot className="h-4 w-4" aria-hidden /></span>
+          <ChatAvatar name={agent} seed={agentId} size={36} className="mt-0.5" />
         </div>
       ) : latest && turn.state !== 'expired' ? (
         <div className="flex justify-end pl-16">
@@ -158,7 +159,7 @@ export function Conversation({ timeline, active }: { timeline: CourseTimeline | 
           : (
             <ol className="space-y-7">
               <AnimatePresence initial={false}>
-                {turns.map((t, i) => <TurnBlock key={t.key} turn={t} master={timeline.master.name} agent={timeline.agent.name} latest={i === turns.length - 1 && active} />)}
+                {turns.map((t, i) => <TurnBlock key={t.key} turn={t} master={timeline.master.name} masterId={timeline.master.id} agent={timeline.agent.name} agentId={timeline.agent.id} latest={i === turns.length - 1 && active} />)}
               </AnimatePresence>
             </ol>
           )}

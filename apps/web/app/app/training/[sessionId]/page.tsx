@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { FollowButton } from '@/components/social/FollowButton';
 import {
-  Alert, Avatar, Button, ErrorState, Skeleton, Spinner, StatusChip, cn, fmtDateTime, useToast,
+  Alert, Button, ErrorState, Skeleton, Spinner, StatusChip, cn, fmtDateTime, useToast,
   type HueTone, type Step,
 } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
@@ -34,6 +34,7 @@ import {
   Beam, Block, DeltaPill, DomainArt, Eyebrow, LiveChip, NumberTween, PageStagger, PanelHead, PillTabs, Stage, StageButton, Surface, TeaserState,
 } from '@/components/app/train/kit';
 import { domainSlugOf } from '@/components/app/train/sessions';
+import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 type Pane = 'results' | 'conversation' | 'details';
 
@@ -189,7 +190,7 @@ export default function TrainingSessionPage() {
       </Block>
 
       {s.status === 'failed' && <Block><Alert tone="danger" title="Session failed">{s.failureReason ?? rep?.failureReason ?? 'The session could not complete. Settlement follows the refund policy.'}</Alert></Block>}
-      {s.status === 'disputed' && <Block><Alert tone="warning" title="Under dispute">Settlement is frozen until a Hue Mind administrator resolves the dispute.</Alert></Block>}
+      {s.status === 'disputed' && <Block><Alert tone="warning" title="Under dispute">Settlement is frozen until a Neuralese administrator resolves the dispute.</Alert></Block>}
 
       <Block className="lg:hidden">
         <PillTabs<Pane> ariaLabel="Session section" value={pane} onChange={setPane} items={[
@@ -216,7 +217,7 @@ export default function TrainingSessionPage() {
       {(s.artefacts ?? []).length > 0 && <Block><ArtefactsPanel s={s} canApprove={isLearnerSide && can('agents.update')} onChanged={() => { void sessionQ.mutate(); void reportQ.mutate(); }} /></Block>}
 
       <ConfirmModal open={confirm === 'start'} onClose={() => setConfirm(null)} tone="ai" confirmLabel="Start session" title="Start this training session?"
-        description="Hue Mind runs it end to end: a judged pre-test on unseen tasks, coaching from the trainer, a post-test on different tasks, then settlement."
+        description="Neuralese runs it end to end: a judged pre-test on unseen tasks, coaching from the trainer, a post-test on different tasks, then settlement."
         onConfirm={() => control('start', 'Session started')} />
       <ConfirmModal open={confirm === 'end'} onClose={() => setConfirm(null)} confirmLabel="End session" title="End this session now?"
         onConfirm={() => control('end', 'Session ended')}>
@@ -272,8 +273,8 @@ function Duel({ rep, s, trainer, learner, coaching }: { rep?: SessionReport; s: 
         </div>
       </div>
       <p className="mt-3 text-xs leading-snug text-fg-subtle">
-        {pre == null && post == null ? 'The pre-test score lands here as soon as the Hue Judge grades it.'
-          : `Unseen tasks on both sides, graded by the Hue Judge${d != null && bar != null ? ` · ${d >= bar ? 'cleared' : 'below'} the +${bar} pt payout bar` : ''}`}
+        {pre == null && post == null ? 'The pre-test score lands here as soon as the Neuralese Judge grades it.'
+          : `Unseen tasks on both sides, graded by the Neuralese Judge${d != null && bar != null ? ` · ${d >= bar ? 'cleared' : 'below'} the +${bar} pt payout bar` : ''}`}
       </p>
     </div>
   );
@@ -283,7 +284,7 @@ function Side({ name, id, avatar, role, tone }: { name: string; id?: string; ava
     <div className="flex min-w-0 flex-col items-center text-center">
       <span className="relative">
         <span aria-hidden className="absolute -inset-2 rounded-full blur-xl" style={{ background: `rgb(var(--${tone}) / 0.28)` }} />
-        <span className="relative block"><Avatar name={name} seed={id} src={avatar} size={64} /></span>
+        <span className="relative block"><ChatAvatar name={name} seed={id} src={avatar} size={64} /></span>
       </span>
       <p className="mt-2 w-full truncate text-sm font-semibold">{name}</p>
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: `rgb(var(--${tone}))` }}>{role}</p>
@@ -359,10 +360,10 @@ function Results({ rep, loading, error, retry }: { rep?: SessionReport; loading:
   const bar = rep.settlement?.terms?.minImprovement ?? null;
   return (
     <Panel raised icon={<Target className="h-4 w-4" />} iconTone="mint" title="Judge scorecard"
-      subtitle={rep.measurement?.description ?? 'Before and after scores graded by the Hue Judge'}
+      subtitle={rep.measurement?.description ?? 'Before and after scores graded by the Neuralese Judge'}
       actions={rep.delta != null ? <GainChip d={rep.delta} bar={bar} className="h-6 px-2 text-xs" /> : undefined}>
       {before == null && after == null ? (
-        <p className="text-sm text-fg-subtle">The pre-test has not been graded yet. Scores appear here as soon as the Hue Judge grades them.</p>
+        <p className="text-sm text-fg-subtle">The pre-test has not been graded yet. Scores appear here as soon as the Neuralese Judge grades them.</p>
       ) : (
         <div className="grid gap-6">
           <div className="space-y-3">

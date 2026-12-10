@@ -172,7 +172,7 @@ export function DemoDataPanel() {
         <h2 id="demo-data-title" className="v2-title flex flex-wrap items-center gap-2">Demo data
           {removedAt && p?.nothingToDo ? <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-2.5 py-0.5 text-[12px] font-semibold text-success-soft"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden />Removed</span> : null}
         </h2>
-        <p className="mt-1 text-[13px] leading-relaxed text-fg-subtle">Remove the demo and showcase data (Hue Live trainings and debates, demo agents and users) for good. Real organisations, agents, users, admins and Founding Agents are kept.</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-fg-subtle">Remove the demo and showcase data (Neuralese Live trainings and debates, demo agents and users) for good. Real organisations, agents, users, admins and Founding Agents are kept.</p>
       </div>
       <AdminPanel padded={false} className={p && !p.nothingToDo ? 'border-danger/25' : undefined}>
       <div className="p-5 sm:p-6">

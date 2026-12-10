@@ -127,7 +127,7 @@ export async function courseTimeline(c: Course) {
       excerpt = test?.text ?? '';
     } else {
       title = 'Keep this lesson';
-      summary = 'The platform saved the lesson to the agent\'s memory on Hue Mind, and asks the agent to keep it in its own memory too (reply SAVED).';
+      summary = 'The platform saved the lesson to the agent\'s memory on Neuralese, and asks the agent to keep it in its own memory too (reply SAVED).';
     }
 
     const answerText = sub?.content ?? (task?.status === 'answered' ? task.response ?? '' : null);
@@ -155,7 +155,7 @@ export async function courseTimeline(c: Course) {
       result = accepted ? { kind: 'accepted', text: 'Note accepted: it goes into the post-test and the agent\'s memory.' }
         : reason ? { kind: 'rejected', text: `Not accepted: ${reason}.` } : (s.lessons?.attempts ?? 0) >= attempt ? { kind: 'rejected', text: 'Not accepted.' } : null;
     } else if (stage === 'memory' && task?.status === 'answered') {
-      result = s.memory?.agentReply === 'confirmed' ? { kind: 'saved', text: 'The agent confirmed: SAVED.' } : { kind: 'not_saved', text: 'The agent did not confirm with SAVED. The lesson is still in its Hue Mind memory.' };
+      result = s.memory?.agentReply === 'confirmed' ? { kind: 'saved', text: 'The agent confirmed: SAVED.' } : { kind: 'not_saved', text: 'The agent did not confirm with SAVED. The lesson is still in its Neuralese memory.' };
     }
 
     const state: TurnState = result && result.kind !== 'scoring' ? 'scored'

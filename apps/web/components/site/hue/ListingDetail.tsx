@@ -59,7 +59,7 @@ function TrainerLevel({ t }: { t: Detail['trainer'] }) {
       <I aria-hidden className={cx('mt-0.5 h-4 w-4 shrink-0', provisional ? 'text-gold' : 'text-mint')} />
       <p className="text-fg-muted">
         <span className="font-medium capitalize text-fg">{t.level} trainer</span>
-        {t.score != null && <> · Hue Evaluation score <span className="tabular-nums text-fg">{Math.round(t.score)}</span></>}
+        {t.score != null && <> · Neuralese Evaluation score <span className="tabular-nums text-fg">{Math.round(t.score)}</span></>}
         {provisional && t.provisionalTerms && <> · capped at {t.provisionalTerms.maxPriceCredits} USDC and paid only if the learner improves by at least {t.provisionalTerms.minImprovement} pt.</>}
       </p>
     </div>
@@ -77,7 +77,7 @@ function Results({ r }: { r: Detail['results'] }) {
   ];
   return (
     <div>
-      <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-subtle"><TrendingUp aria-hidden className="h-3.5 w-3.5 text-mint" />Measured by the Hue Judge</p>
+      <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-subtle"><TrendingUp aria-hidden className="h-3.5 w-3.5 text-mint" />Measured by the Neuralese Judge</p>
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-white/[0.06] sm:grid-cols-4">
         {cells.map((c) => (
           <div key={c.k} className="min-w-0 bg-ink-900 p-3">

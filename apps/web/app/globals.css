@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /*
- * Hue design tokens, v2 "Ivory & Navy" (docs/HUE_UI_KIT.md). All colours are "R G B" triplets so Tailwind can apply
+ * Neuralese design tokens, v2 "Ivory & Navy" (docs/HUE_UI_KIT.md). All colours are "R G B" triplets so Tailwind can apply
  * alpha (bg-ink-900/70). Light and calm: warm ivory page, white cards, deep navy text and actions, bronze as the one
  * brand accent. The honeycomb spectrum lives in the logo; green / amber / red mean status.
  * (Token names are kept from v1 so every screen follows the theme: "ink" = surfaces, "gold" = brand accent.)
@@ -92,7 +92,7 @@
   .text-gold-gradient { color: rgb(var(--gold)); }
   .text-hive-gradient { color: rgb(var(--gold)); }
 
-  /* Shared Hue Mind surfaces */
+  /* Shared Neuralese surfaces */
   /* Card with a glowing spectrum edge (featured / highlighted content). */
   .card-glow { @apply relative rounded-2xl bg-ink-900; isolation: isolate; }
   .card-glow::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1px; background: theme('backgroundImage.hive-sheen'); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0.55; }
@@ -132,7 +132,7 @@
 
 @keyframes hm-typing { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
 
-/* Hue Mind mark: cells pop in one by one; the spectrum slowly shifts hue; gradients drift (motion-safe only). */
+/* Neuralese mark: cells pop in one by one; the spectrum slowly shifts hue; gradients drift (motion-safe only). */
 @media (prefers-reduced-motion: no-preference) {
   .hm-mark-pop .hm-cell { opacity: 0; transform-box: fill-box; transform-origin: center; animation: hm-cell-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) forwards; }
   .hm-hue-shift { animation: hm-hue 16s linear infinite; }
@@ -283,7 +283,7 @@
   @keyframes lux-onair { 0%, 100% { box-shadow: 0 0 0 1px rgb(233 201 139 / 0.2), 0 0 22px -6px var(--halo); } 50% { box-shadow: 0 0 0 1px rgb(233 201 139 / 0.45), 0 0 42px -2px var(--halo); } }
 }
 
-/* ── Hue UI kit (components/ui/*, components/shell/DashboardShell.tsx — see docs/HUE_UI_KIT.md) ── */
+/* ── Neuralese UI kit (components/ui/*, components/shell/DashboardShell.tsx — see docs/HUE_UI_KIT.md) ── */
 @layer components {
   /* typography scale */
   .t-display { @apply font-display text-[34px] font-semibold leading-[1.08] tracking-[-0.025em] sm:text-[44px]; }
@@ -473,7 +473,7 @@
   .num-flash-up, .num-flash-down, .row-flash { animation: none; }
 }
 
-/* ───────── Hue Evaluation honeycomb ───────── */
+/* ───────── Neuralese Evaluation honeycomb ───────── */
 @layer components {
   .hc-cell { transform-box: fill-box; transform-origin: center; transition: transform 200ms var(--ease-out), filter 200ms var(--ease-out); }
   .hc-link:hover .hc-cell, .hc-link:focus-visible .hc-cell { transform: scale(1.16); filter: brightness(1.25); }

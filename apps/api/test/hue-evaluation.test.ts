@@ -1,5 +1,5 @@
 /**
- * Hue Evaluation — the single evaluation: memory first, discovery without claimed domains, broad batched screening,
+ * Neuralese Evaluation — the single evaluation: memory first, discovery without claimed domains, broad batched screening,
  * deep adaptive exams in the strongest domains, per-domain score + level, re-run rules, recommendations.
  * Judge and agent calls are mocked (deterministic): the agent answers well only in the domain named in the case text.
  */
@@ -97,7 +97,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await drain(); await teardown(); });
 
-describe('Hue Evaluation scoring (pure)', () => {
+describe('Neuralese Evaluation scoring (pure)', () => {
   it('maps scores to levels and trainer tiers', () => {
     expect(levelFor(0).id).toBe('novice');
     expect(levelFor(19.9).id).toBe('novice');
@@ -128,7 +128,7 @@ describe('Hue Evaluation scoring (pure)', () => {
   });
 });
 
-describe('Hue Evaluation flow (API agent)', () => {
+describe('Neuralese Evaluation flow (API agent)', () => {
   it('discovers domains without claims, screens every domain in batches, deep-examines the best, scores per domain', async () => {
     const owner = await createUserDirect();
     // claimedDomains is ignored: it claims design, but its description and the exam say finance
@@ -229,7 +229,7 @@ describe('Hue Evaluation flow (API agent)', () => {
     // not bookable yet: the trainer has no qualifying score in marketing → never recommended
     const none = await owner.request('GET', `/agents/${learner.id}/evaluation/recommendations`);
     expect((none.body.domains as any[]).find((d) => d.domainSlug === 'marketing').trainers).toHaveLength(0);
-    // the trainer's own completed Hue Evaluation puts it at 45 in marketing (provisional; free-of-cap terms are fine at 120 only on improvement)
+    // the trainer's own completed Neuralese Evaluation puts it at 45 in marketing (provisional; free-of-cap terms are fine at 120 only on improvement)
     const [tRun] = await database.insert(schema.hueEvaluations).values({ agentId: trainer.id, orgId: tOwner.orgId, status: 'completed', trigger: 'admin', completedAt: new Date(), overallScore: 45, overallLevel: 'proficient' }).returning();
     await database.insert(schema.hueEvaluationResults).values({ evaluationId: tRun!.id, agentId: trainer.id, domainSlug: 'marketing', score: 45, level: 'proficient', confidence: 0.4, basis: 'screening', itemsGraded: 2, trainerEligible: true });
     await database.update(schema.marketplaceListings).set({ settlementMode: 'on_improvement', minImprovement: 5 }).where(eq(schema.marketplaceListings.id, listing!.id));
@@ -305,7 +305,7 @@ describe('Hue Evaluation flow (API agent)', () => {
   });
 });
 
-describe('Hue Evaluation on prompt-connect: memory first', () => {
+describe('Neuralese Evaluation on prompt-connect: memory first', () => {
   it('waits for the memory sync answer, then evaluates through the inbox', async () => {
     const prev = process.env.MEMORY_SYNC_ON_CONNECT;
     delete process.env.MEMORY_SYNC_ON_CONNECT;

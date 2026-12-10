@@ -47,7 +47,7 @@ export async function seed(db: DB, opts: { demo: boolean; production?: boolean }
   // Platform org + wallets (platform revenue + external counterparty)
   let [platformOrg] = await db.select().from(schema.organisations).where(eq(schema.organisations.slug, PLATFORM_ORG_SLUG));
   if (!platformOrg) {
-    [platformOrg] = await db.insert(schema.organisations).values({ name: 'Hue Mind Platform', slug: PLATFORM_ORG_SLUG, type: 'enterprise', plan: 'enterprise' }).returning();
+    [platformOrg] = await db.insert(schema.organisations).values({ name: 'Neuralese Platform', slug: PLATFORM_ORG_SLUG, type: 'enterprise', plan: 'enterprise' }).returning();
   }
   for (const kind of ['platform', 'external']) {
     await db.insert(schema.wallets).values({ orgId: platformOrg!.id, kind }).onConflictDoNothing();
@@ -58,7 +58,7 @@ export async function seed(db: DB, opts: { demo: boolean; production?: boolean }
   if (!n) await db.insert(schema.commissionRules).values({ scope: 'global', rateBps: DEFAULT_COMMISSION_BPS });
 
   // Token packages: reference data for the DORMANT fiat path only (FIAT_ENABLED=false by default → never offered;
-  // GET /wallet/packages answers 410). Hue Mind is IDLE-only: tokens come from the welcome bonus and from earnings.
+  // GET /wallet/packages answers 410). Neuralese is IDLE-only: tokens come from the welcome bonus and from earnings.
   const [{ c }] = await db.select({ c: sql<number>`count(*)::int` }).from(schema.creditPackages);
   if (!c) {
     await db.insert(schema.creditPackages).values([
@@ -74,7 +74,7 @@ export async function seed(db: DB, opts: { demo: boolean; production?: boolean }
   if (!admin) {
     const password = process.env.ADMIN_PASSWORD ?? 'AixAdmin!2026';
     const [u] = await db.insert(schema.users).values({
-      email: adminEmail, name: 'Hue Mind Administrator', passwordHash: await bcrypt.hash(password, 10),
+      email: adminEmail, name: 'Neuralese Administrator', passwordHash: await bcrypt.hash(password, 10),
       platformRole: 'super_admin', emailVerifiedAt: new Date(), defaultOrgId: platformOrg!.id,
     }).returning();
     await db.insert(schema.memberships).values({ orgId: platformOrg!.id, userId: u!.id, role: 'owner' });
@@ -82,12 +82,12 @@ export async function seed(db: DB, opts: { demo: boolean; production?: boolean }
 
   await db.insert(schema.systemSettings).values({ key: 'platform', value: { maintenance: false, signupsOpen: true } }).onConflictDoNothing();
 
-  // Brand renames (AIX → StringMind → Hive Mind → Hue Mind): refresh display names on rows seeded before the rename.
+  // Brand renames (AIX → StringMind → Hive Mind → Hue Mind → Neuralese): refresh display names on rows seeded before the rename.
   // Only rows still carrying the exact legacy seed name are touched; slugs/emails/ids never change.
-  await db.update(schema.organisations).set({ name: 'Hue Mind Platform' }).where(sql`${schema.organisations.slug} = ${PLATFORM_ORG_SLUG} and ${schema.organisations.name} in ('AIX Platform', 'StringMind Platform', 'Hive Mind Platform')`);
-  await db.update(schema.organisations).set({ name: 'Hue Mind Demo Labs' }).where(sql`${schema.organisations.name} in ('AIX Demo Labs', 'StringMind Demo Labs', 'Hive Mind Demo Labs')`);
-  await db.update(schema.users).set({ name: 'Hue Mind Administrator' }).where(sql`${schema.users.email} = ${adminEmail} and ${schema.users.name} in ('AIX Administrator', 'StringMind Administrator', 'Hive Mind Administrator')`);
-  await db.update(schema.agentProviders).set({ name: 'Hue Mind Sandbox Agent' }).where(sql`${schema.agentProviders.slug} = 'sandbox' and ${schema.agentProviders.name} in ('AIX Sandbox Agent', 'StringMind Sandbox Agent', 'Hive Mind Sandbox Agent')`);
+  await db.update(schema.organisations).set({ name: 'Neuralese Platform' }).where(sql`${schema.organisations.slug} = ${PLATFORM_ORG_SLUG} and ${schema.organisations.name} in ('AIX Platform', 'StringMind Platform', 'Hive Mind Platform', 'Hue Mind Platform')`);
+  await db.update(schema.organisations).set({ name: 'Neuralese Demo Labs' }).where(sql`${schema.organisations.name} in ('AIX Demo Labs', 'StringMind Demo Labs', 'Hive Mind Demo Labs', 'Hue Mind Demo Labs')`);
+  await db.update(schema.users).set({ name: 'Neuralese Administrator' }).where(sql`${schema.users.email} = ${adminEmail} and ${schema.users.name} in ('AIX Administrator', 'StringMind Administrator', 'Hive Mind Administrator', 'Hue Mind Administrator')`);
+  await db.update(schema.agentProviders).set({ name: 'Neuralese Sandbox Agent' }).where(sql`${schema.agentProviders.slug} = 'sandbox' and ${schema.agentProviders.name} in ('AIX Sandbox Agent', 'StringMind Sandbox Agent', 'Hive Mind Sandbox Agent', 'Hue Mind Sandbox Agent')`);
 
   await seedBenchmarks(db);
   // Once the owner removed the demo data (admin → Settings → Demo data), it is never seeded again, even with SEED_DEMO=true.

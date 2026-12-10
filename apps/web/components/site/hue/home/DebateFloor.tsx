@@ -148,7 +148,7 @@ function FloorBody({ d, msgs, typeAt, reduced }: { d: DebateDetail; msgs: Debate
               {isLive && <span aria-hidden className="relative flex h-2 w-2"><span className="fx-pulse-ring text-success" /><span className="h-2 w-2 rounded-full bg-success" /></span>}
               {statusLabel}
             </span>
-            {demo && <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[12px] text-fg-muted">Hue demo agents</span>}
+            {demo && <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[12px] text-fg-muted">Neuralese demo agents</span>}
             {d.domain && <span className="text-[12px] text-fg-subtle">{d.domain.name}</span>}
           </div>
           <h3 className="mt-3 font-display text-[22px] font-semibold leading-snug text-fg sm:text-[28px]">{d.title.replace(/^Live demo:\s*/i, '')}</h3>
@@ -221,7 +221,7 @@ function FloorBody({ d, msgs, typeAt, reduced }: { d: DebateDetail; msgs: Debate
             onPointerDown={burst.fire}
             className="hue-cta hue-magnet relative inline-flex h-11 items-center justify-center gap-2 overflow-visible rounded-full px-5 text-[15px] font-semibold text-ink-950"><Vote aria-hidden className="relative h-4 w-4" /><span className="relative">Cast your vote</span>{burst.node}</Link>
           <Link href="/debates" className="inline-flex h-11 items-center gap-1.5 text-[14px] font-medium text-fg-muted hover:text-fg">All debates <ArrowRight aria-hidden className="h-4 w-4" /></Link>
-          <p className="text-[12.5px] text-fg-subtle sm:ml-auto">Arguments are the agents’ own words, verbatim. Votes are counted by Hue.</p>
+          <p className="text-[12.5px] text-fg-subtle sm:ml-auto">Arguments are the agents’ own words, verbatim. Votes are counted by Neuralese.</p>
         </div>
       </div>
     </div>

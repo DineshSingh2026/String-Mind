@@ -1,5 +1,5 @@
 /**
- * Hue Evaluation scoring (pure functions, no DB).
+ * Neuralese Evaluation scoring (pure functions, no DB).
  *
  * Per domain, the evidence is:
  *   - deep exam   : the latest completed adaptive exam in the domain (score 0-100, confidence 0-1, graded items)

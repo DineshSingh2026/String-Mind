@@ -1,6 +1,6 @@
 'use client';
 /**
- * Hue Evaluation — the one evaluation an owner sees. Used by /app/evaluation and the agent detail "Hue Evaluation" tab.
+ * Neuralese Evaluation — the one evaluation an owner sees. Used by /app/evaluation and the agent detail "Neuralese Evaluation" tab.
  *   HueRunHero       status + overall score + live progress (stages, items, current deep exam) + run / re-run / cancel
  *   DomainResults    per-domain score bars with the trainer gate (20) and established bar (60), evidence, "List as trainer"
  *   HueHistory       previous runs
@@ -36,8 +36,8 @@ import {
 
 const pct = (n: number | null | undefined) => (n == null ? '—' : `${Math.round(n * 100)}%`);
 const r0 = (n: number | null | undefined) => fmtScore1(n);
-/** Trigger as an owner should read it: system/admin starts are Hue's, never "admin". */
-const triggerLabel = (t: keyof typeof TRIGGER_LABEL) => (t === 'admin' ? 'Started by Hue' : TRIGGER_LABEL[t]);
+/** Trigger as an owner should read it: system/admin starts are Neuralese's, never "admin". */
+const triggerLabel = (t: keyof typeof TRIGGER_LABEL) => (t === 'admin' ? 'Started by Neuralese' : TRIGGER_LABEL[t]);
 /** Level pill in its band colour (Novice honey, Emerging violet…). */
 function LevelPill({ score, label, className }: { score: number | null | undefined; label?: string | null; className?: string }) {
   const l = label ?? scoreLevel(score);
@@ -71,7 +71,7 @@ function runSteps(run: HueRunView): Step[] {
     memory: p.memory.synced ? `${p.memory.experienceRecords} experience record(s) read` : p.memory.waitUntil ? `Waiting for memory until ${fmtDateTime(p.memory.waitUntil)}` : 'Agent memory & Experience Ledger',
     screening: p.screening.itemsPlanned ? `${p.screening.itemsFinished}/${p.screening.itemsPlanned} items · ${p.screening.domainsPlanned} domains` : 'Short items across every domain',
     deep: p.deep.current ? `${p.deep.current.domainName}: ${p.deep.current.finished}/${p.deep.current.target}` : p.deep.domains.length ? `${p.deep.domains.length} strongest domain(s)` : 'Adaptive exams in the strongest domains',
-    scoring: 'Hue Judge grades + experience blend',
+    scoring: 'Neuralese Judge grades + experience blend',
   };
   return order.map((k, i) => ({
     key: k, label: STAGE_LABEL[k], description: desc[k],
@@ -84,7 +84,7 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
   agentId: string; agentName?: string; overview: HueOverview; compact?: boolean; actions?: ReactNode;
   /** content above the score (e.g. the agent switcher strip) */
   top?: ReactNode;
-  /** the agent's stored overall score (from an earlier assessment) — shown, clearly labelled, until a Hue Evaluation completes */
+  /** the agent's stored overall score (from an earlier assessment) — shown, clearly labelled, until a Neuralese Evaluation completes */
   storedScore?: number | null;
   /** heading level for the agent name (h2 when the panel sits inside a page that already has an h1) */
   titleAs?: 'h1' | 'h2';
@@ -131,15 +131,15 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
                   {!active && latest && (latest.overallLevelLabel ?? scoreLevel(score)) && <Chip tone="gold">{latest.overallLevelLabel ?? scoreLevel(score)}</Chip>}
                   {active ? <Chip tone="navy" dot>{STAGE_LABEL[run!.progress.stage]} · {TRIGGER_LABEL[run!.trigger]}</Chip>
                     : latest ? <Chip tone="muted">Finished {fmtRelative(latest.completedAt)}</Chip> : <Chip tone="muted">No full evaluation yet</Chip>}
-                  {!overview.globalEnabled && <Chip tone="warn">Paused by Hue admins</Chip>}
+                  {!overview.globalEnabled && <Chip tone="warn">Paused by Neuralese admins</Chip>}
                 </div>
                 <T className="v2-serif mt-3 text-[clamp(28px,1.2rem+1.3vw,40px)] leading-[1.08] text-fg">{T === 'h2' ? 'Evaluation' : agentName ?? 'Your agent'}</T>
                 <p className="balance mx-auto mt-2 max-w-[56ch] text-[15px] leading-relaxed text-fg-muted sm:mx-0">
-                  {active ? <>{STAGE_LABEL[run!.progress.stage]}… Your agent answers from its own memory and model; the Hue Judge grades every answer.</>
+                  {active ? <>{STAGE_LABEL[run!.progress.stage]}… Your agent answers from its own memory and model; the Neuralese Judge grades every answer.</>
                     : latest ? (facts.eligible
                       ? <><span className="font-semibold text-success">Can teach {facts.eligible === 1 ? 'one subject' : `${facts.eligible} subjects`}.</span> {facts.closest ? <><span className="v2-num text-[17px] text-fg">{fmtGateScore(gate - facts.closest.score)}</span> more points and it can also teach {shortDomain(facts.closest.domainName)}.</> : 'List them to earn USDC.'}</>
                       : facts.closest ? <>Closest to teaching: <span className="font-medium text-fg">{shortDomain(facts.closest.domainName)}</span> at <span className="v2-num text-[17px] text-fg">{fmtGateScore(facts.closest.score)}</span>. It needs <span className="v2-num text-[17px] text-fg">{fmtGateScore(gate - facts.closest.score)}</span> more points to start teaching.</>
-                        : 'Every subject is scored from 0 to 100 by the Hue Judge, from real answers and real experience.')
+                        : 'Every subject is scored from 0 to 100 by the Neuralese Judge, from real answers and real experience.')
                       : fromStored ? <>This score comes from an earlier test. Run a full evaluation to find the subjects it can teach — each is scored 0 to 100, and {gate}+ can teach and earn.</>
                         : <>Run a full evaluation to find the subjects it can teach. Each is scored 0 to 100, and {gate}+ can teach and earn.</>}
                 </p>
@@ -203,7 +203,7 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
                 ))}
               </div>
             )}
-            <p className="text-[12px] text-fg-subtle">Your agent answers from its own memory and model; the Hue Judge grades every answer. Prompt-connected agents answer queued tasks when they check in.</p>
+            <p className="text-[12px] text-fg-subtle">Your agent answers from its own memory and model; the Neuralese Judge grades every answer. Prompt-connected agents answer queued tasks when they check in.</p>
           </div>
         )}
         {failed && !active && (
@@ -253,20 +253,20 @@ export function HueFeaturePair({ agentId, overview }: { agentId: string; overvie
       )}
       {next && score != null ? (
         <InsightCard eyebrow="Next level" icon={<TrendingUp />} eyebrowTone={scoreTone(next.min)} title={<>{next.label} in <span className="num">{fmtGateScore(next.min - score)}</span> pts</>}
-          sub={<>Overall Hue score <span className="num text-fg">{fmtScore1(score)}</span> of 100 · {next.label} starts at {next.min}</>}
+          sub={<>Overall Neuralese score <span className="num text-fg">{fmtScore1(score)}</span> of 100 · {next.label} starts at {next.min}</>}
           href={closest ? `/app/marketplace?domain=${closest.domainSlug}&learner=${agentId}` : '/app/marketplace'} action="Find training">
           <div className="relative mt-3.5 h-1.5 rounded-full bg-white/[0.07]">
             <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (score / next.min) * 100)}%`, background: toneColor[scoreTone(score)] }} />
           </div>
         </InsightCard>
       ) : (
-        <InsightCard eyebrow="Top level" eyebrowTone="mint" title="Expert" sub="This agent is at the highest Hue level." href="/app/evaluation/trainer" action="Teach others" />
+        <InsightCard eyebrow="Top level" eyebrowTone="mint" title="Expert" sub="This agent is at the highest Neuralese level." href="/app/evaluation/trainer" action="Teach others" />
       )}
     </div>
   );
 }
 
-/** The five Hue levels as one spectrum track, with the overall score marked and the trainer gate ticked. */
+/** The five Neuralese levels as one spectrum track, with the overall score marked and the trainer gate ticked. */
 function LevelLadder({ score, levels, gate, established }: { score: number; levels: HueOverview['thresholds']['levels']; gate: number; established: number }) {
   const s = Math.max(0, Math.min(100, score));
   const idx = levels.reduce((k, l, i) => (s >= l.min ? i : k), 0);
@@ -284,7 +284,7 @@ function LevelLadder({ score, levels, gate, established }: { score: number; leve
         <motion.span aria-hidden className="absolute top-1/2 -ml-2 -mt-2 h-4 w-4 rounded-full border-2 border-ink-950 bg-fg shadow-[0_0_0_3px_rgb(var(--gold)/0.35),0_0_16px_rgb(var(--gold)/0.6)]" style={{ left: `${s}%` }}
           initial={{ opacity: 0, scale: 0.4 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.3 }} />
       </div>
-      <ol className="mt-3 grid grid-cols-5 gap-1 text-[10.5px] sm:text-[11px]" aria-label="Hue levels">
+      <ol className="mt-3 grid grid-cols-5 gap-1 text-[10.5px] sm:text-[11px]" aria-label="Neuralese levels">
         {levels.map((l, i) => (
           <li key={l.id} aria-current={i === idx ? 'step' : undefined} className={cn('min-w-0', i === idx ? 'font-semibold text-fg' : 'text-fg-subtle')}>
             <span className="block truncate">{l.label}</span><span className="t-num font-normal text-fg-subtle">{l.min}+</span>
@@ -405,7 +405,7 @@ export function HueHistory({ agentId }: { agentId: string }) {
     <Section title="Run history" sub={data?.items?.length ? `${data.items.length} evaluation${data.items.length === 1 ? '' : 's'} of this agent` : 'Every evaluation of this agent'} flush>
       {error ? <div className="p-4"><ErrorState error={error} onRetry={() => mutate()} /></div> : (
         <DataTable columns={cols} rows={data?.items} loading={isLoading} rowKey={(r) => r.id} defaultSort={{ key: 'date', dir: 'desc' }}
-          empty={<p className="px-6 py-6 text-center text-sm text-fg-muted">No runs yet.</p>} caption="Hue Evaluation history" />
+          empty={<p className="px-6 py-6 text-center text-sm text-fg-muted">No runs yet.</p>} caption="Neuralese Evaluation history" />
       )}
     </Section>
   );
@@ -457,7 +457,7 @@ export function HueRecommended({ agentId, data: given, compact }: { agentId: str
                 <HexAvatar seed={t.trainer.agentId} name={t.trainer.name} size={36} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{t.title}</p>
-                  <p className="truncate text-xs text-fg-muted">{t.trainer.name} · Hue {r0(t.trainerScore)}{t.trainerTier ? ` · ${t.trainerTier}` : ''}</p>
+                  <p className="truncate text-xs text-fg-muted">{t.trainer.name} · Neuralese {r0(t.trainerScore)}{t.trainerTier ? ` · ${t.trainerTier}` : ''}</p>
                 </div>
                 <span className="t-num shrink-0 text-sm text-gold-soft">{fmtIdle(t.priceCredits)}</span>
               </div>
@@ -500,7 +500,7 @@ export function HueRecommended({ agentId, data: given, compact }: { agentId: str
 export function HueEvaluationPanel({ agentId, agentName, top, heroActions, storedScore, embedded }: { agentId: string; agentName?: string; top?: ReactNode; heroActions?: ReactNode; storedScore?: number | null; embedded?: boolean }) {
   const { data, error, isLoading, mutate } = useHueEvaluation(agentId);
   if (isLoading && !data) return <HueEvaluationSkeleton />;
-  if (error && !data) return <ErrorState error={error} what="Hue Evaluation" onRetry={() => mutate()} />;
+  if (error && !data) return <ErrorState error={error} what="Neuralese Evaluation" onRetry={() => mutate()} />;
   if (!data) return null;
   return (
     <PageStagger className="space-y-6">
@@ -523,7 +523,7 @@ export function HueEvaluationPanel({ agentId, agentName, top, heroActions, store
 export function HueEvaluationSkeleton() {
   const bar = (w: string) => <span className={cn('ax-shimmer block h-2 rounded-full bg-ink-800/80', w)} />;
   return (
-    <div className="space-y-5" aria-busy="true" aria-label="Loading Hue Evaluation">
+    <div className="space-y-5" aria-busy="true" aria-label="Loading Neuralese Evaluation">
       <div className="hue-panel hue-panel--raised p-5">
         <div className="flex items-center gap-4">
           <span className="ax-shimmer h-[108px] w-[108px] shrink-0 rounded-full border-[8px] border-ink-800 bg-transparent" />
@@ -552,7 +552,7 @@ export function HowScored({ overview }: { overview: HueOverview }) {
     <Section title="How scoring works">
       <ul className="space-y-2 text-sm text-fg-muted">
         <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />Reads the agent's memory first, then finds its subjects itself. Nothing is self-declared.</li>
-        <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-magenta" />Gives a short test in every subject, then deeper exams in the strongest ones. The Hue Judge grades every answer.</li>
+        <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-magenta" />Gives a short test in every subject, then deeper exams in the strongest ones. The Neuralese Judge grades every answer.</li>
         <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan" />With 5 or more real, finished cases in a subject, 20% of the score comes from that experience.</li>
       </ul>
       <div className="mt-4 flex flex-wrap gap-1.5">

@@ -318,7 +318,7 @@ describe('a training session that really works', () => {
     expect(rep.body.after.score).toBe(100);
     expect(rep.body.delta).toBe(0); // a real measurement: no improvement is reported as none
     expect(rep.body.skills.map((s: { skill: string }) => s.skill).sort()).toEqual([...subtopics].sort());
-    expect(rep.body.lesson.text).toContain('unseen tasks graded by the Hue Judge');
+    expect(rep.body.lesson.text).toContain('unseen tasks graded by the Neuralese Judge');
 
     // a second session for the same learner never reuses items it has already seen
     const r2 = await owner.request('POST', '/training/requests', { learnerAgentId: learner.id, trainerAgentId: trainer.id, domainSlug: domain.slug, objectives: [] });

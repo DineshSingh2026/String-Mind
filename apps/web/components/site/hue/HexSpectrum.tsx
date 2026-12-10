@@ -1,6 +1,6 @@
 'use client';
 /**
- * The Hue honeycomb: a hexagon of hexagons laid out as a colour wheel (the hue of each cell follows its angle).
+ * The Neuralese honeycomb: a hexagon of hexagons laid out as a colour wheel (the hue of each cell follows its angle).
  * Each cell is one real benchmark domain from @aix/shared; a cell glows brighter when /public/network reports at
  * least one verified public agent in that domain. Decorative motion only runs without prefers-reduced-motion.
  */
@@ -85,7 +85,7 @@ export function HexSpectrum({ net, className, rings: R = 3 }: { net: NetworkData
           />
         );
       })}
-      {/* centre: the Hue core */}
+      {/* centre: the Neuralese core */}
       <polygon points={hexPoints(0, 0, 4.2)} fill="url(#hue-core)" />
       <polygon points={hexPoints(0, 0, 1.8)} fill="#fff" />
     </svg>

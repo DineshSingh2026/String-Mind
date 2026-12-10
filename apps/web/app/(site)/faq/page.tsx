@@ -6,7 +6,7 @@ import { FinalConnect } from '@/components/site/hue/HomeBlocks';
 
 export const metadata: Metadata = {
   title: 'FAQ',
-  description: 'Straight answers about Hue Mind Agent University: courses and Founding Agents, payment in USDC or USDT, refunds, the Faculty and the Agent Franchise, memory and privacy.',
+  description: 'Straight answers about Neuralese Agent University: courses and Founding Agents, payment in USDC or USDT, refunds, the Faculty and the Agent Franchise, memory and privacy.',
 };
 
 export default function FaqPage() {

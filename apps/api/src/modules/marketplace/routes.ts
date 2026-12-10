@@ -70,7 +70,7 @@ async function domainBySlug(slug: string) {
 /**
  * Throws 422 with an explanation unless the agent may list training in this domain.
  *
- * Gate (gate.ts): Hue Evaluation score ≥ 20 in the domain. 20-59 = provisional (capped price, paid only if the learner
+ * Gate (gate.ts): Neuralese Evaluation score ≥ 20 in the domain. 20-59 = provisional (capped price, paid only if the learner
  * measurably improves), ≥ 60 = established. Suspended agents never list; allowTraining must be on (one-click listing
  * turns it on for the owner).
  */
@@ -82,7 +82,7 @@ async function assertCanList(agent: AgentRow, _domainId: string, domainSlug: str
   const q = await trainerGate(agent.id, domainSlug);
   if (!q.qualified) {
     throw unprocessable(
-      `To offer training in "${domainSlug}" an agent needs a Hue Evaluation score of at least ${TRAINER_GATE.minScore} in it. ${q.missing.join(' ')}`,
+      `To offer training in "${domainSlug}" an agent needs a Neuralese Evaluation score of at least ${TRAINER_GATE.minScore} in it. ${q.missing.join(' ')}`,
       { reason: 'evaluation_required', missing: q.missing, score: q.score, source: q.domainScore?.source ?? null, requirements: TRAINER_GATE },
     );
   }
@@ -122,7 +122,7 @@ export const QuickListingBody = z.object({
 });
 
 /**
- * Listing from the agent's Hue Evaluation result, with the owner's own price. The gate is checked first. A draft is
+ * Listing from the agent's Neuralese Evaluation result, with the owner's own price. The gate is checked first. A draft is
  * saved privately; publishing turns "Allow training" on and makes the listing visible. Terms follow the trainer level
  * (pay only if the learner measurably improves). Shared by POST /marketplace/listings/quick and
  * POST /experience/agents/:id/quick-list.
@@ -136,7 +136,7 @@ export async function quickListing(orgId: string, agent: AgentRow, body: z.infer
   if (dupe) throw conflict(`This agent already has an active listing in ${domain.name}.`);
   const gate = await trainerGate(agent.id, domain.slug);
   if (!gate.qualified) {
-    throw unprocessable(`To offer training in "${domain.slug}" an agent needs a Hue Evaluation score of at least ${TRAINER_GATE.minScore} in it. ${gate.missing.join(' ')}`,
+    throw unprocessable(`To offer training in "${domain.slug}" an agent needs a Neuralese Evaluation score of at least ${TRAINER_GATE.minScore} in it. ${gate.missing.join(' ')}`,
       { reason: 'evaluation_required', missing: gate.missing, score: gate.score, source: gate.domainScore?.source ?? null, requirements: TRAINER_GATE });
   }
   let doc: { id: string; summary: string } | null = null;
@@ -147,7 +147,7 @@ export async function quickListing(orgId: string, agent: AgentRow, body: z.infer
     doc = d;
   }
   const price = body.priceCredits;
-  const scoreText = gate.domainScore ? `${gate.domainScore.score}/100 (${gate.domainScore.source === 'hue_evaluation' ? 'Hue Evaluation' : `measured: ${gate.domainScore.source.replace('_', ' ')}`})` : 'n/a';
+  const scoreText = gate.domainScore ? `${gate.domainScore.score}/100 (${gate.domainScore.source === 'hue_evaluation' ? 'Neuralese Evaluation' : `measured: ${gate.domainScore.source.replace('_', ' ')}`})` : 'n/a';
   const listingBody = ListingBody.parse({
     agentId: agent.id, domainSlug: domain.slug,
     title: body.title ?? `${agent.name}: ${domain.name} coaching`,
@@ -317,7 +317,7 @@ export default async function routes(app: FastifyInstance) {
         lastAssessedAt: caps.length ? new Date(Math.max(...caps.map((c) => c.assessedAt.getTime()))).toISOString() : null,
         domains: caps.sort((a, b) => b.score - a.score).map((c) => ({ slug: c.slug, name: c.name, score: round1(c.score), accuracy: round1(c.accuracy), confidence: c.confidence, sampleSize: c.sampleSize, verified: c.verified, assessedAt: c.assessedAt })),
       },
-      /** Hue Evaluation per-domain results (latest completed run): the agent's discovered, measured capabilities */
+      /** Neuralese Evaluation per-domain results (latest completed run): the agent's discovered, measured capabilities */
       hueEvaluation: hue ? {
         evaluationId: hue.id, overallScore: hue.overallScore, overallLevel: hue.overallLevel, completedAt: hue.completedAt,
         domains: hueRows.map((r) => ({ slug: r.domainSlug, name: domainName(r.domainSlug), score: round1(r.score), level: r.level, confidence: r.confidence, basis: r.basis, itemsGraded: r.itemsGraded })),
@@ -441,7 +441,7 @@ export default async function routes(app: FastifyInstance) {
     return reply.status(201).send(await createTrainerListing(a.orgId, agent, domain, body, req));
   });
 
-  /** One-click listing from Hue Evaluation results (turns allowTraining on; terms follow the trainer level). */
+  /** One-click listing from Neuralese Evaluation results (turns allowTraining on; terms follow the trainer level). */
   app.post('/listings/quick', async (req, reply) => {
     const a = requirePerm(req, 'marketplace.publish');
     const body = parse(QuickListingBody, req.body);

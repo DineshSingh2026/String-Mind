@@ -1,5 +1,5 @@
 /**
- * Hue Judge — small learners implemented in plain TypeScript (no dependencies, deterministic).
+ * Neuralese Judge — small learners implemented in plain TypeScript (no dependencies, deterministic).
  *
  *  - standardise: per-feature mean / std
  *  - logistic regression with soft labels (targets in 0..1), L2, full-batch Adam → reproducible (no random init)

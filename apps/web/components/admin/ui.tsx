@@ -1,6 +1,6 @@
 'use client';
 /**
- * Admin console building blocks on top of the Hue kit (docs/HUE_UI_KIT.md):
+ * Admin console building blocks on top of the Neuralese kit (docs/HUE_UI_KIT.md):
  *   - AdminTable: a Panel + responsive DataTable bound to a paged admin endpoint (loading / empty / error / pagination)
  *   - Toolbar + SearchInput (debounced) + FilterSelect for filter rows
  *   - Status (semantic status chip), statusTone(), PeriodSwitch, DetailList, JsonBlock, IdCode, When, Idle
@@ -94,7 +94,7 @@ export function AgentGlyph({ name, seed, size = 32 }: { name: string; seed?: str
 
 /** Score meter cell (60px track, gate notch at 20); "Not evaluated" chip when unmeasured. */
 export function ScoreCell({ score, gate = 20 }: { score: number | null | undefined; gate?: number }) {
-  if (score == null) return <span className="adm-status adm-status--neutral" title="No completed Hue Evaluation yet"><span className="adm-status__dot" aria-hidden /><span>Not evaluated</span></span>;
+  if (score == null) return <span className="adm-status adm-status--neutral" title="No completed Neuralese Evaluation yet"><span className="adm-status__dot" aria-hidden /><span>Not evaluated</span></span>;
   const v = Math.max(0, Math.min(100, Number(score)));
   const above = v >= gate;
   return (

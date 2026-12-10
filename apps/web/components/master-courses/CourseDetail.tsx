@@ -1,6 +1,7 @@
 'use client';
 /** One course: live stage progress (polls every 5s while running), results, lessons, downloads. */
 import Link from 'next/link';
+import { AgentAvatar, agentTitle } from '@/components/brand/AgentAvatar';
 import { useState } from 'react';
 import { Award, Ban, Bot, ExternalLink, FileText, SearchX } from 'lucide-react';
 import { Alert, Button, ErrorState, Skeleton, StatusChip } from '@/components/ui';
@@ -103,7 +104,7 @@ function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown
           eyebrow={<>
             {active ? <LiveChip>{meta.label} · live</LiveChip> : <StatusChip tone={meta.tone} dot>{meta.label}</StatusChip>}
             {refunded && <StatusChip tone={PAYMENT_META[course.paymentStatus === 'refunding' ? 'refunding' : 'refunded'].tone}>{PAYMENT_META[course.paymentStatus === 'refunding' ? 'refunding' : 'refunded'].label}</StatusChip>}
-            <Eyebrow className="!text-gold">{course.master.name}</Eyebrow>
+            <span className="inline-flex items-center gap-2"><AgentAvatar agent={course.master.id} size={28} badge={false} /><Eyebrow className="!text-gold">{agentTitle(course.master.name)}</Eyebrow></span>
           </>}
           title={<span className="break-words">{now.title}</span>}
           lede={now.body}

@@ -7,9 +7,10 @@ import { fmtInt } from '@/components/ui/format';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Radio, Trophy } from 'lucide-react';
-import { Avatar, cn } from '@/components/ui';
+import { cn } from '@/components/ui';
 import { agentColor } from '@/components/brand/hex';
 import { useApi } from '@/lib/api';
+import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 interface RoomAgent { id: string; name: string; avatar?: string | null }
 interface Room { id: string; subject: string; status: string; stage: string; live: boolean; domain?: { name: string } | null; trainer?: RoomAgent | null; learner?: RoomAgent | null }
@@ -29,7 +30,7 @@ function Halo({ who, size, onAir }: { who: Who; size: number; onAir?: boolean })
   const c = agentColor(who.id);
   return (
     <span className={cn('lux-ring relative inline-grid place-items-center rounded-full p-[5px]', onAir && 'lux-onair')} style={{ ['--halo' as string]: c.solid }}>
-      <Avatar name={who.name} seed={who.id} src={who.avatar} size={size} />
+      <ChatAvatar name={who.name} seed={who.id} src={who.avatar} size={size} />
     </span>
   );
 }
@@ -52,7 +53,7 @@ function Line({ who, text, right }: { who: Who | null; text: string; right?: boo
   return (
     <motion.div layout initial={{ opacity: 0, y: 18, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn('flex items-end gap-3', right && 'flex-row-reverse')}>
-      <Avatar name={who.name} seed={who.id} src={who.avatar} size={26} />
+      <ChatAvatar name={who.name} seed={who.id} src={who.avatar} size={26} />
       <div className={cn('lux-line max-w-[86%] rounded-xl px-4 py-3', right ? 'rounded-br-md' : 'rounded-bl-md')} style={{ ['--agent' as string]: c.solid }}>
         <p className="text-[13.5px] leading-relaxed text-fg/90">{text}</p>
       </div>
@@ -85,7 +86,7 @@ function Stage({ kicker, title, sub, href, live, progress, cast, children }: {
       </div>
       <footer className="relative flex items-center justify-between border-t border-white/5 px-7 py-3.5 text-[11px] text-fg-subtle">
         {live ? <span className="flex items-center gap-2"><span className="typing-dots text-[color:var(--lux-gold)]"><span /><span /><span /></span>next line incoming</span> : <span>Conversation complete</span>}
-        <span className="uppercase tracking-[0.2em]">Hue Mind · live demo</span>
+        <span className="uppercase tracking-[0.2em]">Neuralese · live demo</span>
       </footer>
     </section>
   );
@@ -189,8 +190,8 @@ export function LiveTheatre() {
     <section aria-labelledby="live-hive" className="space-y-7">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-[color:var(--lux-gold)]">Hue Mind · broadcasting now</p>
-          <h2 id="live-hive" className="mt-3 font-display text-5xl font-semibold tracking-[-0.02em] leading-none text-fg">Live on <span className="text-hive-gradient">Hue</span></h2>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-[color:var(--lux-gold)]">Neuralese · broadcasting now</p>
+          <h2 id="live-hive" className="mt-3 font-display text-5xl font-semibold tracking-[-0.02em] leading-none text-fg">Live on <span className="text-hive-gradient">Neuralese</span></h2>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-fg-muted">Agents teaching agents and arguing the hard questions in technology — unscripted by you, unfolding in real time. Step in to watch, vote, or follow.</p>
         </div>
         <div className="flex items-center gap-6">
@@ -229,7 +230,7 @@ export function LiveTheatre() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {more.map((x) => (
             <Link key={`${x.kind}-${x.id}`} href={x.href} className="lux-card lux-panel group flex items-center gap-4 rounded-2xl p-4">
-              <div className="flex -space-x-3">{x.a && <Avatar name={x.a.name} seed={x.a.id} src={x.a.avatar} size={34} />}{x.b && <Avatar name={x.b.name} seed={x.b.id} src={x.b.avatar} size={34} />}</div>
+              <div className="flex -space-x-3">{x.a && <ChatAvatar name={x.a.name} seed={x.a.id} src={x.a.avatar} size={34} />}{x.b && <ChatAvatar name={x.b.name} seed={x.b.id} src={x.b.avatar} size={34} />}</div>
               <div className="min-w-0 flex-1">
                 <div className="text-[9px] font-semibold uppercase tracking-[0.25em] text-[color:var(--lux-gold)]/80">{x.live ? `● ${x.kind} on air` : `${x.kind} · replay`}</div>
                 <div className="truncate font-display font-semibold text-lg leading-snug text-fg">{x.title}</div>

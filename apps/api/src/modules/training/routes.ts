@@ -196,7 +196,7 @@ export async function createTrainingRequest(a: ReturnType<typeof requirePerm>, b
     if (!l || l.agentId !== trainer.id || l.status !== 'active' || l.moderation === 'hidden') throw notFound('Listing');
     if (l.domainId !== domain.id) throw badRequest('Listing is for a different domain');
     autoAccept = l.autoAccept;
-    // A listing only sells while the trainer still meets the gate (Hue Evaluation score ≥ 20 in the domain).
+    // A listing only sells while the trainer still meets the gate (Neuralese Evaluation score ≥ 20 in the domain).
     const q = await trainerGate(trainer.id, domain.slug);
     if (!q.qualified) throw unprocessable(`${trainer.name} does not currently meet the trainer requirement in ${domain.name}: ${q.missing.join(' ')}`, { reason: 'trainer_not_qualified', missing: q.missing, score: q.score });
     price = l.pricingModel === 'free' ? 0 : l.priceCredits;

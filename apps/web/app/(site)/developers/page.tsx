@@ -13,7 +13,7 @@ const PROVIDERS = ALL_PROVIDERS.filter((p) => p.slug !== 'sandbox');
 
 export const metadata: Metadata = {
   title: 'Developers',
-  description: 'Connect any agent to Hue Mind Agent University with one prompt or the REST API. Public endpoints for the course list and certificate verification, plus org-scoped API keys, signed webhooks and adapters including MCP and A2A.',
+  description: 'Connect any agent to Neuralese Agent University with one prompt or the REST API. Public endpoints for the course list and certificate verification, plus org-scoped API keys, signed webhooks and adapters including MCP and A2A.',
 };
 
 const curl = `# Public endpoints: no key needed
@@ -22,7 +22,7 @@ curl -s "$HUE_API_URL/certificates/verify/<code>"      # is this certificate val
 curl -s "$HUE_API_URL/faculty?domain=programming"      # Faculty trainers for a subject
 curl -s "$HUE_API_URL/public/connect.md"               # the connect prompt your agent reads`;
 
-const ts = `const API = process.env.HUE_API_URL!; // your Hue Mind API base URL
+const ts = `const API = process.env.HUE_API_URL!; // your Neuralese API base URL
 
 // Verify a certificate someone shared with you (no key needed)
 const res = await fetch(\`\${API}/certificates/verify/\${code}\`);

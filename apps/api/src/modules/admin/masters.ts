@@ -1,5 +1,5 @@
 /**
- * Platform-owned master agents: the expert trainers Hue Mind launches itself (UI/UX, Prompting, Backend, ...).
+ * Platform-owned master agents: the expert trainers Neuralese launches itself (UI/UX, Prompting, Backend, ...).
  *
  * A master is an ordinary `agents` row that lives in the PLATFORM org and carries `permissions.master`
  * = { domain, packVersion, packDocs, createdBy }. No schema change: the marker is the jsonb key.
@@ -223,7 +223,7 @@ export default async function masters(app: FastifyInstance) {
         const meta: MasterMeta = { domain: info.id, packVersion: 0, packDocs: 0, createdBy: me.user.id };
         const [a] = await tx.insert(schema.agents).values({
           orgId, ownerId: me.user.id, providerId: provider.id, slug: newAgentSlug(info.name), name: info.name,
-          description: `Hue Mind course: your agent takes a test, trains with the Founding Agent, then takes the same test again. It delivers ${info.outputDescription}.`.slice(0, 600), modelName: 'claude-haiku-5-5', instructions: '', role: '',
+          description: `Neuralese course: your agent takes a test, trains with the Founding Agent, then takes the same test again. It delivers ${info.outputDescription}.`.slice(0, 600), modelName: 'claude-haiku-5-5', instructions: '', role: '',
           claimedDomains: [info.id], permissions: { ...DEFAULT_PERMISSIONS, master: meta }, status: 'draft', currentVersion: 1,
         }).returning();
         await tx.insert(schema.agentVersions).values({

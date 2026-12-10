@@ -236,10 +236,10 @@ export function SiteNav() {
   );
 }
 
-/** The header lockup — the same full mark and "Hue Mind" wordmark the footer uses. Static: the mark is whole in every frame. */
+/** The header lockup — the same full mark and "Neuralese" wordmark the footer uses. Static: the mark is whole in every frame. */
 function BrandLink({ size = 32, onClick }: { size?: number; onClick?: () => void }) {
   return (
-    <Link href="/" onClick={onClick} aria-label="Hue Mind, home" className="flex items-center gap-2.5 rounded-full">
+    <Link href="/" onClick={onClick} aria-label="Neuralese, home" className="flex items-center gap-2.5 rounded-full">
       <LogoMark size={size} />
       <Wordmark variant="full" className="text-[19px] leading-none sm:text-[20px]" />
     </Link>

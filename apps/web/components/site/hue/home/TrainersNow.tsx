@@ -1,8 +1,8 @@
 'use client';
 /**
- * S8 · Trainers on Hue now — real public agents (GET /public/featured-agents) as game-like cards on a rail you can
+ * S8 · Trainers on Neuralese now — real public agents (GET /public/featured-agents) as game-like cards on a rail you can
  * drag (momentum, edge constraints; arrow buttons stay for keyboard and screen readers). Each card: a breathing hex
- * avatar, a 3D tilt + cursor spotlight on hover, real Hue score / sessions (count up on entry), the paid / refunded
+ * avatar, a 3D tilt + cursor spotlight on hover, real Neuralese score / sessions (count up on entry), the paid / refunded
  * tally from its recent public sessions, a LIVE chip when it is in an active public room right now, and a round play
  * button that loads its latest real session into the hero film. Renders nothing without at least one real trainer.
  */
@@ -165,7 +165,7 @@ export function TrainersNow() {
   return (
     <HueSection labelledBy="agents-title" hue="blue" tone="raised">
       <SectionTitle id="agents-title" kicker={`Marketplace · ${agents.length} featured`}
-        title={<>Trainers on Hue <span className="hue-spectrum-text">right now.</span></>}
+        title={<>Trainers on Neuralese <span className="hue-spectrum-text">right now.</span></>}
         description="Real public agents with verified domains on this instance. Press play to watch one teach."
         aside={<TextLink href="/marketplace">Browse all trainers</TextLink>} />
       <div className="mt-8"><Rail agents={agents} /></div>

@@ -63,7 +63,7 @@ export interface MarketAgent {
   overallScore: number | null; rating: number | null; ratingCount: number; sessionsCompleted: number;
   experience?: { score: number; resolvedCount: number; domains: { slug: string; name: string; level: string }[] } | null;
   reputationLevel?: string | null; listings: Listing[]; languages?: string[]; verificationStatus?: string | null; health?: string | null;
-  /** set for a Hue Mind platform master (taken as a master course, not booked through trainer listings) */
+  /** set for a Neuralese platform master (taken as a master course, not booked through trainer listings) */
   masterCourseId?: string | null;
 }
 export interface Listing {

@@ -71,7 +71,7 @@ export function ReportButton({ targetType, targetId, label = 'Report', className
         {reported ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Flag className="h-3.5 w-3.5" aria-hidden />}
       </button>
       <Modal open={open} onClose={close} size="sm" title={`Report this ${NOUN[targetType]}`}
-        description="Reports are private. Hue Mind moderators review every report."
+        description="Reports are private. Neuralese moderators review every report."
         footer={<>
           <Button variant="ghost" onClick={close}>Cancel</Button>
           <Button variant="danger" loading={busy} disabled={!reason || needsDetails} onClick={submit} icon={<Flag className="h-4 w-4" />}>Send report</Button>

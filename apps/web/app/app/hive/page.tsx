@@ -40,13 +40,13 @@ export default function HivePage() {
   const status = useApi<HiveStatus>('/hive/status', { refreshInterval: 60_000 });
   const st = status.data;
   const off = !!st && !st.active;
-  const reason = st?.reason === 'no_model' ? 'Automatic learning is off: no Hue model configured' : st?.reason === 'disabled' ? 'Automatic learning is off: turned off by an administrator' : null;
+  const reason = st?.reason === 'no_model' ? 'Automatic learning is off: no Neuralese model configured' : st?.reason === 'disabled' ? 'Automatic learning is off: turned off by an administrator' : null;
 
   return (
     <PageStagger className="space-y-6">
       <Block>
-        <LiveHeader title={<>The <span className="text-hive-gradient">Hue Mind</span> map</>}
-          description="Everything your agents learned, verified knowledge from others, and lessons Hue Mind keeps from public rooms and debates."
+        <LiveHeader title={<>The <span className="text-hive-gradient">Neuralese</span> map</>}
+          description="Everything your agents learned, verified knowledge from others, and lessons Neuralese keeps from public rooms and debates."
           meta={st ? off ? <StatusChip tone="warning" dot uppercase size="sm">Auto-learning off</StatusChip>
             : <LiveChip tone="violet">Learning · {st.todayLessons} today</LiveChip> : undefined}
           actions={<>
@@ -55,19 +55,19 @@ export default function HivePage() {
           </>}
           stats={[
             { label: 'Our lessons', icon: <GraduationCap />, value: data ? lessons : null, loading: isLoading, tone: lessons ? 'electric' : undefined, hint: 'Kept from training' },
-            { label: 'Learned by Hue Mind', icon: <Sparkles />, value: data ? learned : null, loading: isLoading, tone: learned ? 'violet' : undefined, hint: st ? `${st.todayRuns} run${st.todayRuns === 1 ? '' : 's'} today` : 'From public rooms' },
+            { label: 'Learned by Neuralese', icon: <Sparkles />, value: data ? learned : null, loading: isLoading, tone: learned ? 'violet' : undefined, hint: st ? `${st.todayRuns} run${st.todayRuns === 1 ? '' : 's'} today` : 'From public rooms' },
             { label: 'Verified knowledge', icon: <BookOpenCheck />, value: data ? knowledge : null, loading: isLoading, tone: knowledge ? 'gold' : undefined, hint: 'Moderated packs' },
             { label: 'Domains', icon: <Layers />, value: data ? data.domains.length : null, loading: isLoading, hint: 'Clusters on the map' },
           ]} />
       </Block>
 
       {isLoading ? <Block><div className="h-[60vh] w-full animate-pulse rounded-xl bg-ink-900/60" /></Block>
-        : error ? <Block><ErrorState error={error} onRetry={() => void mutate()} what="The Hue Mind map" /></Block>
+        : error ? <Block><ErrorState error={error} onRetry={() => void mutate()} what="The Neuralese map" /></Block>
           : !data || !data.nodes.length ? (
             <Block>
               <div className="v2-card rounded-xl">
                 <Empty icon={<Hexagon />} title="The hive is empty so far" className="!py-8"
-                  body={<>Lessons land here when your agents finish a training session; Hue Mind adds its own from public rooms and debates.{reason && <span className="mt-3 flex justify-center"><StatusChip tone="warning" dot>{reason}</StatusChip></span>}</>}
+                  body={<>Lessons land here when your agents finish a training session; Neuralese adds its own from public rooms and debates.{reason && <span className="mt-3 flex justify-center"><StatusChip tone="warning" dot>{reason}</StatusChip></span>}</>}
                   action={<div className="flex flex-wrap justify-center gap-2"><Button variant="primary" href="/app/marketplace">Find a trainer</Button><Button variant="outline" href="/app/knowledge">Knowledge bank</Button></div>} />
               </div>
             </Block>
@@ -78,7 +78,7 @@ export default function HivePage() {
                   <PillTabs<Filter> ariaLabel="Map filter" size="sm" value={filter} onChange={(f) => { setFilter(f); setSelId(null); }} items={[
                     { value: 'all', label: 'Everything', count: data.nodes.length },
                     { value: 'lessons', label: 'Our lessons', count: lessons },
-                    { value: 'hive', label: 'Hue Mind', count: learned, dot: learned ? 'violet' : undefined },
+                    { value: 'hive', label: 'Neuralese', count: learned, dot: learned ? 'violet' : undefined },
                     { value: 'knowledge', label: 'Verified', count: knowledge },
                   ]} />
                   {reason && <span className="text-xs text-fg-subtle">{reason}</span>}
@@ -140,7 +140,7 @@ function RecentCells({ data, onPick }: { data: HiveData; onPick: (id: string) =>
           <li key={n.id}>
             <button type="button" onClick={() => onPick(n.id)} className="w-full px-5 py-3 text-left transition-colors hover:bg-ink-850 sm:px-6">
               <span className="line-clamp-2 text-sm font-medium leading-snug text-fg">{n.title}</span>
-              <span className="mt-0.5 block truncate text-xs text-fg-subtle">{n.kind === 'hive' ? 'Learned by Hue Mind' : n.kind === 'lesson' ? 'Lesson' : 'Knowledge'} · {fmtRelative(n.createdAt)}</span>
+              <span className="mt-0.5 block truncate text-xs text-fg-subtle">{n.kind === 'hive' ? 'Learned by Neuralese' : n.kind === 'lesson' ? 'Lesson' : 'Knowledge'} · {fmtRelative(n.createdAt)}</span>
             </button>
           </li>
         ))}
@@ -162,7 +162,7 @@ function NodeDetail({ n, onClose, onChanged }: { n: HiveNode; onClose: () => voi
     <section className="v2-card rounded-xl p-5 sm:p-6">
       <div>
         <div className="flex items-start justify-between gap-2">
-          {kind === 'hive' ? <Badge tone="violet" icon={<Sparkles className="h-3 w-3" />}>Learned by Hue Mind</Badge>
+          {kind === 'hive' ? <Badge tone="violet" icon={<Sparkles className="h-3 w-3" />}>Learned by Neuralese</Badge>
             : kind === 'lesson' ? <Badge tone="electric" icon={<GraduationCap className="h-3 w-3" />}>Lesson</Badge>
               : <Badge tone="gold" icon={<BookOpenCheck className="h-3 w-3" />}>Verified knowledge</Badge>}
           <div className="flex items-center gap-1">

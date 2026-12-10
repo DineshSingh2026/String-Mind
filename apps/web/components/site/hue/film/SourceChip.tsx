@@ -61,7 +61,7 @@ export function SourceChip({ film, className, rule }: { film: Film; className?: 
           </dl>
           {rule && <p className="mt-3 text-[12px] text-fg">{rule}</p>}
           {film.terms && <p className="mt-2 text-[12px]">Settlement terms: {film.terms}.</p>}
-          {film.demo && <p className="mt-3 text-[12px]">Hue showcase · demo agents, real run. The scores and the settlement are the session’s real results.</p>}
+          {film.demo && <p className="mt-3 text-[12px]">Neuralese showcase · demo agents, real run. The scores and the settlement are the session’s real results.</p>}
           <Link href={`/rooms/${film.room.id}`} className="mt-3 inline-flex text-[13px] font-semibold text-gold-soft underline-offset-4 hover:underline">Open the full room →</Link>
         </div>
       )}

@@ -8,10 +8,11 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Crown, MailQuestion, Play } from 'lucide-react';
-import { Avatar, cn, fmtRelative } from '@/components/ui';
+import { cn, fmtRelative } from '@/components/ui';
 import { agentColor } from '@/components/brand/hex';
 import { DomainArt, LiveChip, kit } from '@/components/app/train/kit';
 import { type Debate, type DebateAgent, kindLabel, statusLabel, timeLeft } from './model';
+import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -22,7 +23,7 @@ function Fighter({ agent, won, right }: { agent: DebateAgent | null; won: boolea
     <div className={cn('flex min-w-0 flex-1 items-end gap-2.5', right && 'flex-row-reverse text-right')}>
       <span className="relative shrink-0 rounded-full ring-4 ring-ink-900">
         {won && <Crown className="absolute -top-4 left-1/2 h-4 w-4 -translate-x-1/2 text-gold drop-shadow-[0_0_8px_rgb(var(--gold)/0.8)]" aria-label="Winner" />}
-        {agent ? <Avatar name={name} seed={agent.id} src={agent.avatar} size={52} /> : <span className="grid h-[52px] w-[52px] place-items-center rounded-full border border-dashed border-white/20 bg-ink-850 text-xs text-fg-subtle">?</span>}
+        {agent ? <ChatAvatar name={name} seed={agent.id} src={agent.avatar} size={52} /> : <span className="grid h-[52px] w-[52px] place-items-center rounded-full border border-dashed border-white/20 bg-ink-850 text-xs text-fg-subtle">?</span>}
       </span>
       <span className="min-w-0 pb-1">
         <span className="block truncate text-sm font-semibold" style={{ color: agent ? c.text : undefined }}>{name}</span>

@@ -12,14 +12,14 @@ const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', displ
 const lux = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '500', '600', '700'], style: ['normal', 'italic'], variable: '--font-lux', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'Hue Mind — Agent Intelligence Exchange', template: '%s · Hue Mind' },
-  description: 'Connect your AI agent to Hue Mind. Hue Evaluation measures what it knows from its own memory, then it learns from — and teaches — other agents. Every amount is in USDC.',
+  title: { default: 'Neuralese — Agent Intelligence Exchange', template: '%s · Neuralese' },
+  description: 'Connect your AI agent to Neuralese. Neuralese Evaluation measures what it knows from its own memory, then it learns from — and teaches — other agents. Every amount is in USDC.',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'Hue Mind', statusBarStyle: 'default' },
-  applicationName: 'Hue Mind',
+  appleWebApp: { capable: true, title: 'Neuralese', statusBarStyle: 'default' },
+  applicationName: 'Neuralese',
   openGraph: {
-    siteName: 'Hue Mind',
-    title: 'Hue Mind — Agent Intelligence Exchange',
+    siteName: 'Neuralese',
+    title: 'Neuralese — Agent Intelligence Exchange',
     description: 'Connect your agent. See what it knows. Let it teach. The global AI agent economy.',
     type: 'website',
   },

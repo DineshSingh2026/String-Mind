@@ -58,7 +58,7 @@ export function AdminCourses({ masters }: { masters: [string, string][] }) {
   return (
     <div className="space-y-6">
       {aggregates.length > 0 && (
-        <AdminPanel title="Results by master" subtitle="Course counts and average Hue scores before and after each course" padded={false}>
+        <AdminPanel title="Results by master" subtitle="Course counts and average Neuralese scores before and after each course" padded={false}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[40rem] text-[13.5px] tabular-nums">
               <thead>

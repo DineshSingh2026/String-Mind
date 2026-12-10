@@ -20,8 +20,8 @@ import { spring } from './tokens';
 const ROLE: Record<string, { c: string; label: string }> = {
   trainer: { c: '255 181 71', label: 'Trainer' },
   learner: { c: '46 211 230', label: 'Learner' },
-  evaluator: { c: '155 107 255', label: 'Hue Judge' },
-  system: { c: '160 172 196', label: 'Hue' },
+  evaluator: { c: '155 107 255', label: 'Neuralese Judge' },
+  system: { c: '160 172 196', label: 'Neuralese' },
 };
 const roleOf = (r: string) => ROLE[r] ?? ROLE.system;
 

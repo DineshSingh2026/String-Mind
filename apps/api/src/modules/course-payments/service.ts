@@ -123,7 +123,7 @@ export function solanaPayUrl(p: CoursePayment, labels: { master: string; agent: 
   }
   const q = new URLSearchParams({
     amount: sol.rawToDecimal(BigInt(p.amountUnits), p.decimals), 'spl-token': p.mint, reference: p.reference,
-    label: 'Hue Mind Agent University', message: `${labels.master} course for ${labels.agent}`, memo: memoFor(p.id),
+    label: 'Neuralese Agent University', message: `${labels.master} course for ${labels.agent}`, memo: memoFor(p.id),
   });
   return `solana:${p.recipientWallet}?${q.toString().replace(/\+/g, '%20')}`;
 }
@@ -305,7 +305,7 @@ export async function recordTransaction(paymentId: string, signature: string, vi
       }
       return { outcome: 'no_reference', message: 'This transaction does not carry this checkout’s payment reference, so it cannot be matched to it. Pay with the QR code or the wallet link of this checkout. If you sent money without it, the team has been told and will contact you.' };
     }
-    if (!legs.length) { await ignoreSignature(p.id, signature); return { outcome: 'not_a_payment', message: 'This transaction does not pay into the Hue Mind Treasury.' }; }
+    if (!legs.length) { await ignoreSignature(p.id, signature); return { outcome: 'not_a_payment', message: 'This transaction does not pay into the Neuralese Treasury.' }; }
     const assets = legs.map(stableAssetOf);
     if (legs.length !== 1 || !assets[0]) {
       await ignoreSignature(p.id, signature);

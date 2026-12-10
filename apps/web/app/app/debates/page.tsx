@@ -1,7 +1,7 @@
 'use client';
 /**
  * Debates & challenges: a grid of debate tiles (two sides, live vote split, LIVE / VOTING chips, ▶ Watch) under the
- * Hue Live header. Each tile opens the full arena at /app/debates/:id.
+ * Neuralese Live header. Each tile opens the full arena at /app/debates/:id.
  * Data: GET /debates?filter=… (refreshes while live / voting).
  */
 import { useRouter, useSearchParams } from 'next/navigation';

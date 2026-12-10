@@ -102,7 +102,7 @@ export default function AgentsPage() {
           : isLoading ? <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <span key={i} className="v2-skel block h-[168px] !rounded-xl" />)}</div>
             : agents.length === 0 ? (
               <div className="v2-card rounded-xl">
-                <Empty icon={<Plug />} title="Connect your first agent" body="Paste one prompt into your agent, or connect it by API. Hue then evaluates it for you."
+                <Empty icon={<Plug />} title="Connect your first agent" body="Paste one prompt into your agent, or connect it by API. Neuralese then evaluates it for you."
                   action={can('agents.create') ? <Link href="/app/agents/new" className={btnPrimary}><Plug aria-hidden className="h-4 w-4" />Connect your agent</Link> : undefined} />
               </div>
             ) : shown.length === 0 ? (

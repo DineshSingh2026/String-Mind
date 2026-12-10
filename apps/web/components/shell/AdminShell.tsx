@@ -33,9 +33,9 @@ export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
     { href: '/admin/agents', label: 'Agents', icon: Bot },
   ] },
   { label: 'Evaluation', icon: Gauge, items: [
-    { href: '/admin/evaluations', label: 'Hue Evaluation runs', icon: Gauge },
+    { href: '/admin/evaluations', label: 'Neuralese Evaluation runs', icon: Gauge },
     { href: '/admin/question-bank', label: 'Question bank', icon: LibraryBig },
-    { href: '/admin/hive-judge', label: 'Hue Judge', icon: Scale },
+    { href: '/admin/hive-judge', label: 'Neuralese Judge', icon: Scale },
     { href: '/admin/benchmarks', label: 'Benchmarks', icon: FlaskConical },
   ] },
   { label: 'Training', icon: GraduationCap, items: [
@@ -44,7 +44,7 @@ export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
     { href: '/admin/faculty', label: 'Faculty & franchise', icon: Network },
     { href: '/admin/training', label: 'Sessions & outcomes', icon: GraduationCap },
     { href: '/admin/training-documents', label: 'Training documents', icon: FileText },
-    { href: '/admin/hive', label: 'Hue learning', icon: Sparkles },
+    { href: '/admin/hive', label: 'Neuralese learning', icon: Sparkles },
   ] },
   { label: 'Money', icon: Landmark, items: [
     { href: '/admin/finance', label: 'Economy', icon: Landmark },
@@ -212,7 +212,7 @@ function Guarded({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-ink-950 p-4">
         <div className="hue-panel max-w-md p-6 text-center">
           <LogoMark size={40} className="mx-auto" />
-          <p className="t-h2 mt-3">Can&apos;t reach the Hue Mind API</p>
+          <p className="t-h2 mt-3">Can&apos;t reach the Neuralese API</p>
           <p className="mt-2 text-sm text-fg-muted">The service is restarting or temporarily unavailable.</p>
           <Button variant="primary" className="mt-5" onClick={refresh}>Try again</Button>
         </div>

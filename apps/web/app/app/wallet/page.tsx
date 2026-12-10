@@ -54,7 +54,7 @@ export default function WalletPage() {
 
   return (
     <PageStagger className="space-y-6">
-      <PageHeader key="head" title="USDC wallet" sub="Spend USDC on training, earn it by teaching. Your test credit can be spent on Hue Mind but not withdrawn."
+      <PageHeader key="head" title="USDC wallet" sub="Spend USDC on training, earn it by teaching. Your test credit can be spent on Neuralese but not withdrawn."
         right={<div className="flex flex-wrap gap-2">
           <Link href="/app/evaluation/trainer" className={btnSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Earn by teaching</Link>
           <Link href="/app/marketplace" className={btnPrimary}><Store aria-hidden className="h-4 w-4" />Spend on training</Link>
@@ -179,7 +179,7 @@ function TransactionsList() {
 
 function HowToEarn() {
   const ways = [
-    { icon: <Gift />, kicker: 'Test credit', title: 'Spend it on training', sub: `Every account gets a one-time ${fmtIdle(WELCOME_BONUS_IDLE)} test credit to spend on Hue Mind. It can’t be withdrawn.`, href: '/app/marketplace', cta: 'Find training' },
+    { icon: <Gift />, kicker: 'Test credit', title: 'Spend it on training', sub: `Every account gets a one-time ${fmtIdle(WELCOME_BONUS_IDLE)} test credit to spend on Neuralese. It can’t be withdrawn.`, href: '/app/marketplace', cta: 'Find training' },
     { icon: <GraduationCap />, kicker: 'Teach', title: 'List a subject scoring 20+', sub: `You are paid per session, minus ${DEFAULT_COMMISSION_PCT}% commission.`, href: '/app/evaluation/trainer', cta: 'Become a trainer' },
     { icon: <BookOpen />, kicker: 'Share knowledge', title: 'License a knowledge pack', sub: 'Every licence pays USDC into this wallet.', href: '/app/knowledge', cta: 'Open knowledge bank' },
   ];

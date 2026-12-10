@@ -42,7 +42,7 @@ export interface ShellNavGroup { label: string; icon?: ComponentType<{ className
 export interface DashboardShellProps {
   nav: ShellNavGroup[];
   /** where the logo links, and an optional tag chip next to it (e.g. "ADMIN") */
-  /** `full` shows the "Hue Mind" wordmark in the mobile/tablet top bar instead of the short "Hue" */
+  /** `full` shows the "Neuralese" wordmark in the mobile/tablet top bar instead of the short "Neuralese" */
   brand: { href: string; tag?: string; full?: boolean };
   /** localStorage key for the collapsed state */
   storageKey?: string;

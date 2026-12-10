@@ -1,6 +1,6 @@
 /*
  * Admin console surfaces (owned by the admin area; imported once from AdminShell).
- * Everything here is decoration on top of the Hue kit: tone-tinted glows, the hexagon field, the spectrum rule.
+ * Everything here is decoration on top of the Neuralese kit: tone-tinted glows, the hexagon field, the spectrum rule.
  * Tones are passed as an RGB triplet in --adm-tone (e.g. style="--adm-tone: var(--gold)").
  */
 

@@ -1,5 +1,5 @@
 /*
- * Hue Dashboard Language v2 — surfaces and motion for the Train / Live / Market area.
+ * Neuralese Dashboard Language v2 — surfaces and motion for the Train / Live / Market area.
  * Transform + opacity only; every infinite animation is gated behind prefers-reduced-motion: no-preference
  * and pauses when the element carries data-paused (offscreen) or the document is hidden.
  */

@@ -1,7 +1,7 @@
 /**
  * Trainer listing search (GET /marketplace/listings/browse) for the redesigned Marketplace.
  * Public: active, visible listings of public agents. Every number comes from stored data: the trainer's domain score
- * through the trainer gate (Hue Evaluation first), and the trainer's real completed sessions in the domain.
+ * through the trainer gate (Neuralese Evaluation first), and the trainer's real completed sessions in the domain.
  * Training-document outlines are extracted from the trainer's own document (no full text is returned).
  */
 import type { FastifyInstance } from 'fastify';

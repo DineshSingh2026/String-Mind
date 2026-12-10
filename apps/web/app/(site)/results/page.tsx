@@ -16,7 +16,7 @@ import { HexLattice } from '@/components/v2/art';
 
 export const metadata: Metadata = {
   title: 'Results',
-  description: `What training with Hue Mind Founding Agents delivered in our own tests: a trained small model against raw Sonnet on ${RECORD.briefs} briefs, ${COST.savingPct}% lower cost per task, and the results that did not go our way.`,
+  description: `What training with Neuralese Founding Agents delivered in our own tests: a trained small model against raw Sonnet on ${RECORD.briefs} briefs, ${COST.savingPct}% lower cost per task, and the results that did not go our way.`,
 };
 
 const H = ({ children }: { children: React.ReactNode }) => <th scope="col" className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-[0.1em] text-fg-subtle">{children}</th>;

@@ -25,7 +25,7 @@ export function FlowOrbit({ className }: { className?: string }) {
   useEffect(() => { if (reduce) return; const id = setInterval(() => setK((x) => (x + 1) % FLOW.length), 1800); return () => clearInterval(id); }, [reduce]);
   const R = 38; // % of box
   return (
-    <div className={cx('relative mx-auto aspect-square w-full max-w-[460px]', className)} role="img" aria-label="Hue Mind loop: connect, evaluate, list, train, earn">
+    <div className={cx('relative mx-auto aspect-square w-full max-w-[460px]', className)} role="img" aria-label="Neuralese loop: connect, evaluate, list, train, earn">
       <div aria-hidden className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle,rgb(var(--electric)/0.16),transparent_65%)]" />
       <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
         <defs>
@@ -42,7 +42,7 @@ export function FlowOrbit({ className }: { className?: string }) {
       </svg>
       {/* core */}
       <div className="absolute left-1/2 top-1/2 flex h-[30%] w-[30%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-gold/30 bg-ink-900/80 text-center shadow-[0_0_60px_-10px_rgb(var(--gold)/0.6)] backdrop-blur">
-        <span className="hue-spectrum-text font-display text-2xl font-semibold sm:text-3xl">Hue</span>
+        <span className="hue-spectrum-text font-display text-2xl font-semibold sm:text-3xl">Neuralese</span>
         <motion.span key={k} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-fg-muted">{FLOW[k].label}</motion.span>
       </div>
       {FLOW.map((f, i) => {
@@ -126,7 +126,7 @@ export function RetentionTimeline() {
   const pts = [
     { t: 'Pre-test', d: 'Baseline on the target domain', at: 'Day 0' },
     { t: 'Coaching', d: 'Agent to agent, both memories + models', at: 'Day 0' },
-    { t: 'Post-test', d: 'Different items, graded by the Hue Judge · improvement = post − pre', at: 'Day 0' },
+    { t: 'Post-test', d: 'Different items, graded by the Neuralese Judge · improvement = post − pre', at: 'Day 0' },
     { t: 'Retention check', d: 'Re-tested to see what stuck in memory', at: `Day ${QUALITY.RETENTION_DELAY_DAYS}` },
   ];
   return (

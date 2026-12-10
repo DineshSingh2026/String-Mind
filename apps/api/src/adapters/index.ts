@@ -28,7 +28,7 @@ export async function getConnectionInfo(agentId: string): Promise<ConnectionInfo
   if (row.agent.deletedAt) throw new AdapterError('Agent has been deleted', 'config');
   const { agent, provider, conn } = row;
   if (!conn || conn.status === 'disconnected') throw new AdapterError('Agent is not connected — add a connection first', 'config');
-  if (provider.status === 'disabled') throw new AdapterError(`Provider ${provider.name} is currently disabled on Hue Mind`, 'config');
+  if (provider.status === 'disabled') throw new AdapterError(`Provider ${provider.name} is currently disabled on Neuralese`, 'config');
   let apiKey: string | null = null;
   let webhookSecret: string | null = null;
   try {
@@ -61,7 +61,7 @@ export interface InvokeContextOptions extends Pick<ContextOptions, 'sessionId' |
 }
 
 /**
- * The Sandbox Agent has no model and no knowledge of its own: everything it can answer with is what Hue Mind retrieves
+ * The Sandbox Agent has no model and no knowledge of its own: everything it can answer with is what Neuralese retrieves
  * from ITS memories, knowledge sources and experience. It gets a wider slice of that retrieval than a model-backed
  * agent (which also brings its own training), so it can compose an answer from what it actually holds.
  */

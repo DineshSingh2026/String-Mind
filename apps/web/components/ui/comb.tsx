@@ -1,9 +1,9 @@
 'use client';
 /**
- * HoneyComb: a generative honeycomb banner drawn from real scores (an agent's Hue domain scores).
+ * HoneyComb: a generative honeycomb banner drawn from real scores (an agent's Neuralese domain scores).
  * A field of small hex cells (cell = circumradius px, ~16px tall at the default) sized to its container. Scores are
  * placed strongest-first around a focus point, so the agent's best domains form a glowing nucleus and weak ones
- * sink into the ink; cells beyond the agent's domain count stay as faint outlines. Colour = the Hue score ramp.
+ * sink into the ink; cells beyond the agent's domain count stay as faint outlines. Colour = the Neuralese score ramp.
  * Layers: soft spectrum wash · cells · blurred glow of the strongest cells · grain · vignette (+ optional light sweep).
  * Pure SVG + CSS (transform/opacity entrance, static under prefers-reduced-motion). No data → outline field only.
  */

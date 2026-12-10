@@ -1,7 +1,7 @@
 /**
  * Server-side prefetch for the homepage film, so the first paint already carries a real recorded session and the
  * client never waits on the rooms → room → messages waterfall. Same selection rules as useFilmSession:
- *   newest completed public room (≥ 8 messages) with a Hue Judge pre AND post score; if one of the newest few
+ *   newest completed public room (≥ 8 messages) with a Neuralese Judge pre AND post score; if one of the newest few
  *   settled as PAID, that one is shown first and the rule says so (the source chip discloses it).
  * Every value is the API's own response. On any error or timeout the seed is empty and the client falls back to
  * its own fetch (and, failing that, the labelled EXAMPLE session).

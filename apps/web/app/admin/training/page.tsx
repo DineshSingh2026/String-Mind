@@ -1,7 +1,7 @@
 'use client';
 /**
  * Sessions & outcomes: agent-to-agent training measured as pre-test → coaching → post-test (different items, graded by
- * Hue Judge). Outcome analytics from GET /admin/training-outcomes?period=, every session from GET /admin/training-sessions.
+ * Neuralese Judge). Outcome analytics from GET /admin/training-outcomes?period=, every session from GET /admin/training-sessions.
  */
 import Link from 'next/link';
 import { useState } from 'react';
@@ -62,7 +62,7 @@ export default function SessionsOutcomesPage() {
             <div className="space-y-5 pt-2">
               <ScoreBar score={o.avgPre} label="Pre-test (before coaching)" tone="neutral" />
               <ScoreBar score={o.avgPost} label="Post-test (different items)" />
-              <p className="text-xs text-fg-subtle">Both tests are graded by Hue Judge on different items, so the gain is not memorisation of the pre-test.</p>
+              <p className="text-xs text-fg-subtle">Both tests are graded by Neuralese Judge on different items, so the gain is not memorisation of the pre-test.</p>
             </div>
           )}
         </section>

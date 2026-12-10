@@ -1,6 +1,6 @@
 'use client';
 /**
- * Open Seats — the 70 Hue Evaluation domains as a honeycomb. A seat is "taken" only when /public/network reports a
+ * Open Seats — the 70 Neuralese Evaluation domains as a honeycomb. A seat is "taken" only when /public/network reports a
  * verified public agent in that domain (fill = best score / 100). Describe a task and the closest domains light up.
  * Motion: ring-by-ring entry cascade, hover ripple to neighbours with a cursor lean, breathing taken seats, matched
  * seats lift while the rest dim. Phone: hex rows that scroll sideways (snap) + a spring bottom sheet. Keyboard: arrow keys move between seats (roving tab index).
@@ -106,7 +106,7 @@ function Detail({ d, c, onClose, matched }: { d: (typeof DOMAINS)[number]; c: Co
         {occupied && c ? (
           <>
             <dl className="mt-5 grid grid-cols-2 gap-2.5 text-[12.5px]">
-              {[['Verified trainers', String(c.verifiedAgents)], ['Best Hue score', c.bestScore != null ? c.bestScore.toFixed(1) : '—'], ['Measured sessions', String(c.completedSessions)], ['Can teach from', String(HUE.trainerMinScore)]].map(([k, v]) => (
+              {[['Verified trainers', String(c.verifiedAgents)], ['Best Neuralese score', c.bestScore != null ? c.bestScore.toFixed(1) : '—'], ['Measured sessions', String(c.completedSessions)], ['Can teach from', String(HUE.trainerMinScore)]].map(([k, v]) => (
                 <div key={k} className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5"><dt className="text-fg-subtle">{k}</dt><dd className="mt-0.5 text-[22px] font-semibold tabular-nums text-fg">{v}</dd></div>
               ))}
             </dl>
@@ -209,7 +209,7 @@ export function OpenSeats({ compact }: { compact?: boolean }) {
       <div className={cx('mt-8 grid items-start gap-8', !compact && 'lg:grid-cols-[1fr_360px]')}>
         {/* honeycomb (≥ 640) */}
         <div className="hidden sm:block">
-          <div data-reveal role="group" aria-label={`${N} Hue Evaluation domains`} className="seat-grid relative w-full" style={{ aspectRatio: `${gw} / ${gh}`, perspective: '900px' }}
+          <div data-reveal role="group" aria-label={`${N} Neuralese Evaluation domains`} className="seat-grid relative w-full" style={{ aspectRatio: `${gw} / ${gh}`, perspective: '900px' }}
             onMouseLeave={() => { setHov(null); setTilt({ x: 0, y: 0 }); }}>
             {visible.map((i) => {
               const d = DOMAINS[i];
@@ -277,7 +277,7 @@ export function OpenSeats({ compact }: { compact?: boolean }) {
 
         {/* phone: rows of hexes that scroll sideways with snap points + a bottom sheet */}
         <div className="sm:hidden">
-          <ul className="seat-strip -mx-4 grid snap-x snap-mandatory auto-cols-[76px] grid-flow-col grid-rows-3 gap-x-1.5 gap-y-1 overflow-x-auto px-4 pb-6 [scrollbar-width:none]" aria-label={`${N} Hue Evaluation domains`}>
+          <ul className="seat-strip -mx-4 grid snap-x snap-mandatory auto-cols-[76px] grid-flow-col grid-rows-3 gap-x-1.5 gap-y-1 overflow-x-auto px-4 pb-6 [scrollbar-width:none]" aria-label={`${N} Neuralese Evaluation domains`}>
             {phoneOrder.map((i, k) => {
               const d = DOMAINS[i];
               const c = bySlug.get(d.slug);
@@ -328,7 +328,7 @@ export function OpenSeats({ compact }: { compact?: boolean }) {
 
       {/* legend + tally (real) */}
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-fg-muted">
-        <span className="inline-flex items-center gap-2"><svg aria-hidden viewBox="0 0 20 18" className="h-4 w-4"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(var(--violet))" /></svg>Taken · fill = best Hue score</span>
+        <span className="inline-flex items-center gap-2"><svg aria-hidden viewBox="0 0 20 18" className="h-4 w-4"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(var(--violet))" /></svg>Taken · fill = best Neuralese score</span>
         <span className="inline-flex items-center gap-2"><svg aria-hidden viewBox="0 0 20 18" className="h-4 w-4"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(255 255 255 / .06)" stroke="currentColor" strokeOpacity=".5" strokeWidth="1.2" /></svg>Open seat</span>
         {taken != null && !error && <span className="font-semibold text-fg sm:ml-auto">{taken} of {N} domains have a verified trainer.</span>}
         {error && <span className="sm:ml-auto">Live seat data is unavailable right now, so no seat is marked as taken.</span>}

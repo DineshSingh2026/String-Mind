@@ -1,5 +1,5 @@
 /**
- * AIX_API_URL — where the server-side `/api/*` proxy sends requests (the Hue Mind API).
+ * AIX_API_URL — where the server-side `/api/*` proxy sends requests (the Neuralese API).
  *   IMPORTANT: rewrites are compiled at BUILD time (`next build`), so AIX_API_URL must be set in the
  *   environment of the build step (on Render: an env var of the web service — Render exposes env vars to builds).
  *   Accepts a full URL or a bare host: `stringmind-api.onrender.com` → https://…, `stringmind-api:10000`

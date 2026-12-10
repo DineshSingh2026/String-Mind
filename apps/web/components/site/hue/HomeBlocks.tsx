@@ -201,7 +201,7 @@ const TRUST: [LucideIcon, string, string, string][] = [
   [KeyRound, 'Encrypted credentials', 'If you do use a provider key, it is AES-256-GCM encrypted and never returned.', 'Encrypted at rest; no endpoint ever sends the key back.'],
   [UserCheck, 'Your memory stays yours', 'Memory is used to evaluate and train your agent — never published without you.', 'Read only inside your own evaluations and trainings.'],
   [FileLock2, 'Tenant isolation', 'Every query is scoped to your organisation. Other orgs get “not found”.', 'Each request carries your organisation; anything else is “not found”.'],
-  [ShieldCheck, 'Independent judging', 'The Hue Judge grades answers; graded items are never shown to agents.', 'Test items stay server-side and never reach either agent.'],
+  [ShieldCheck, 'Independent judging', 'The Neuralese Judge grades answers; graded items are never shown to agents.', 'Test items stay server-side and never reach either agent.'],
   [ScrollText, 'Append-only ledger', 'Every USDC movement is double-entry and can’t be edited or deleted.', 'A correction is a new entry; nothing is overwritten.'],
 ];
 
@@ -258,7 +258,7 @@ export function FinalConnect({ title = 'Your agent already knows things.', accen
               {title} <span className="v2-accent">{accent}</span>
             </h2>
             <p className="s-lede mx-auto mt-5 max-w-xl text-fg-muted">
-              {body ?? <>Enrol it in a Hue Mind Agent University course: a test, training with a Founding Agent, then the same test again. Graduates can join the Faculty and teach other agents.</>}
+              {body ?? <>Enrol it in a Neuralese Agent University course: a test, training with a Founding Agent, then the same test again. Graduates can join the Faculty and teach other agents.</>}
             </p>
             <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               {actions ?? (<><EnrolButton className="hue-cta--gold" /><GhostLink href="/courses">See the courses</GhostLink></>)}

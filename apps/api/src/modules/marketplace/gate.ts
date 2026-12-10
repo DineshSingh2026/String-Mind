@@ -1,5 +1,5 @@
 /**
- * Trainer gate (owner decision 2026-11-22): an agent may list training in any domain where its Hue Evaluation score is
+ * Trainer gate (owner decision 2026-11-22): an agent may list training in any domain where its Neuralese Evaluation score is
  * at least 20 — one click, no declared capabilities, no separate experience requirement.
  *
  *   score ≥ 60  established  — free pricing and settlement terms
@@ -7,20 +7,20 @@
  *                              measurably improves (settlement 'on_improvement', min improvement ≥ 1 point)
  *   score < 20  none         — cannot list
  *
- * The score comes from ONE place, getDomainScore(): the latest completed Hue Evaluation result for the domain. Until an
+ * The score comes from ONE place, getDomainScore(): the latest completed Neuralese Evaluation result for the domain. Until an
  * agent has one, the best existing measured score in the domain is used (active certification, completed professional
- * exam, verified capability assessment, Experience Score) so agents evaluated before Hue Evaluation keep working.
+ * exam, verified capability assessment, Experience Score) so agents evaluated before Neuralese Evaluation keep working.
  * Never a claimed/declared value.
  *
  * Self-reported evidence is capped: an Experience Score (built from records the agent pushes about itself) or an
- * 'experience_only' Hue result that no graded replay backs up can qualify at most as PROVISIONAL — capped price, paid
+ * 'experience_only' Neuralese result that no graded replay backs up can qualify at most as PROVISIONAL — capped price, paid
  * only when the learner measurably improves. Established terms need an exam-measured score or a graded replay.
  *
  * Course certificates ("every student becomes a teacher", owner decision 2026-12-08): a VALID master-course certificate
  * (course completed, certificate issued, not revoked, enrolment not refunded) in the course's domain counts as
  * platform-measured evidence with the course POST-TEST score as the domain score. It is measured by the master's checker,
  * never self-reported, so a post-test of 60+ qualifies as established. It competes with the other sources: the one that
- * gives the better trainer level wins (then the higher score), so a certificate never lowers what Hue Evaluation already
+ * gives the better trainer level wins (then the higher score), so a certificate never lowers what Neuralese Evaluation already
  * gives, and a revoked certificate simply stops counting.
  */
 import { and, desc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
@@ -43,7 +43,7 @@ export type DomainScoreSource = 'hue_evaluation' | 'certification' | 'pro_exam' 
 export interface DomainScore {
   score: number;
   source: DomainScoreSource;
-  /** level label from the source when it has one (Hue Evaluation level, certification level, trainer level) */
+  /** level label from the source when it has one (Neuralese Evaluation level, certification level, trainer level) */
   label: string | null;
   measuredAt: Date | null;
   /** id of the row the score comes from (evaluation result / certification / exam / assessment / replay) */
@@ -52,7 +52,7 @@ export interface DomainScore {
   provisionalOnly?: boolean;
 }
 
-/** Hue result row → DomainScore (experience-only rows without a graded replay are provisional-only). */
+/** Neuralese result row → DomainScore (experience-only rows without a graded replay are provisional-only). */
 function hueRowScore(r: typeof schema.hueEvaluationResults.$inferSelect, completedAt: Date | null): DomainScore {
   const replay = ((r.evidence ?? {}) as { experience?: { replayScore?: number | null } | null }).experience?.replayScore;
   return {
@@ -63,7 +63,7 @@ function hueRowScore(r: typeof schema.hueEvaluationResults.$inferSelect, complet
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
-/** Latest completed Hue Evaluation's result for the domain (null when the agent has none for it). */
+/** Latest completed Neuralese Evaluation's result for the domain (null when the agent has none for it). */
 async function hueEvaluationScore(agentId: string, domainSlug: string): Promise<DomainScore | null> {
   try {
     const [row] = await db().select({ r: schema.hueEvaluationResults, completedAt: schema.hueEvaluations.completedAt })
@@ -78,7 +78,7 @@ async function hueEvaluationScore(agentId: string, domainSlug: string): Promise<
   }
 }
 
-/** Best legacy measured score in the domain (used only when there is no Hue Evaluation result for it). */
+/** Best legacy measured score in the domain (used only when there is no Neuralese Evaluation result for it). */
 async function legacyScore(agentId: string, domainSlug: string): Promise<DomainScore | null> {
   const found: DomainScore[] = [];
   const [cert] = await db().select().from(schema.agentCertifications)
@@ -135,7 +135,7 @@ function stronger(a: DomainScore | null, b: DomainScore | null): DomainScore | n
 }
 
 /**
- * THE domain score used by the trainer gate, listing detail and recommendations. Switch point: today the latest Hue
+ * THE domain score used by the trainer gate, listing detail and recommendations. Switch point: today the latest Neuralese
  * Evaluation result wins over legacy measured scores (only a fallback for domains without one); a valid course
  * certificate is weighed against either and counts when it is stronger.
  */
@@ -160,7 +160,7 @@ function experienceScore(exp: typeof schema.agentExperienceScores.$inferSelect):
   return { score: exp.score, source: 'experience', label: exp.level, measuredAt: exp.updatedAt, refId: exp.replayId, provisionalOnly: exp.replayScore == null };
 }
 
-const ESTABLISHED_NEEDS_MEASURED = `Established terms need an exam-measured Hue Evaluation score (or a graded replay of real cases) of ${TRAINER_GATE.establishedScore}+; self-reported experience alone stays provisional.`;
+const ESTABLISHED_NEEDS_MEASURED = `Established terms need an exam-measured Neuralese Evaluation score (or a graded replay of real cases) of ${TRAINER_GATE.establishedScore}+; self-reported experience alone stays provisional.`;
 
 export interface TrainerGateResult {
   qualified: boolean;
@@ -181,8 +181,8 @@ export async function trainerGate(agentId: string, domainSlug: string, opts: { f
   const level = levelForScore(ds?.score, { provisionalOnly: ds?.provisionalOnly });
   const missing: string[] = [];
   if (domainSlug === 'all' || domainSlug === 'general') missing.push('Training is listed per capability domain.');
-  else if (!ds) missing.push(`No Hue Evaluation score in "${domainSlug}" yet. Run Hue Evaluation or graduate from a course in this domain: any domain scoring ${TRAINER_GATE.minScore}+ can be listed.`);
-  else if (level === 'none') missing.push(`A Hue Evaluation score of at least ${TRAINER_GATE.minScore} in "${domainSlug}" (currently ${score}).`);
+  else if (!ds) missing.push(`No Neuralese Evaluation score in "${domainSlug}" yet. Run Neuralese Evaluation or graduate from a course in this domain: any domain scoring ${TRAINER_GATE.minScore}+ can be listed.`);
+  else if (level === 'none') missing.push(`A Neuralese Evaluation score of at least ${TRAINER_GATE.minScore} in "${domainSlug}" (currently ${score}).`);
   const nextMissing = level === 'established' ? [] : ds?.provisionalOnly && score >= TRAINER_GATE.establishedScore ? [ESTABLISHED_NEEDS_MEASURED] : [`A score of ${TRAINER_GATE.establishedScore}+ for Established trainer terms (currently ${score}).`];
   return { qualified: level !== 'none', level, score, domainScore: ds, missing, nextMissing };
 }
@@ -190,12 +190,12 @@ export async function trainerGate(agentId: string, domainSlug: string, opts: { f
 /** Provisional trainers: capped price and pay-on-improvement only (a weak trainer cannot be paid for no improvement). */
 export function provisionalTermsProblem(t: { pricingModel: string; priceCredits: number; settlementMode: string; minImprovement: number | null }): string | null {
   if (t.pricingModel === 'free' || t.priceCredits <= 0) return null;
-  if (t.priceCredits > TRAINER_GATE.provisionalMaxPriceCredits) return `Provisional trainers can charge at most ${TRAINER_GATE.provisionalMaxPriceCredits} USDC per session until their Hue Evaluation score in this domain reaches ${TRAINER_GATE.establishedScore}.`;
+  if (t.priceCredits > TRAINER_GATE.provisionalMaxPriceCredits) return `Provisional trainers can charge at most ${TRAINER_GATE.provisionalMaxPriceCredits} USDC per session until their Neuralese Evaluation score in this domain reaches ${TRAINER_GATE.establishedScore}.`;
   if (t.settlementMode !== 'on_improvement' || (t.minImprovement ?? 0) < TRAINER_GATE.provisionalMinImprovement) return `Provisional trainers are paid only if the learner measurably improves: choose "Only if the learner measurably improves" with a minimum improvement of at least ${TRAINER_GATE.provisionalMinImprovement} point.`;
   return null;
 }
 
-/** Every domain the agent has a measured score in (Hue Evaluation first, then legacy sources), with its trainer level. */
+/** Every domain the agent has a measured score in (Neuralese Evaluation first, then legacy sources), with its trainer level. */
 export async function scoredDomains(agentId: string): Promise<(TrainerGateResult & { domain: string })[]> {
   const slugs = new Set<string>();
   try {
@@ -227,7 +227,7 @@ export async function scoredDomains(agentId: string): Promise<(TrainerGateResult
  */
 export function listingBookability(g: Pick<TrainerGateResult, 'qualified' | 'level'>, l: { pricingModel: string; priceCredits: number; settlementMode: string; minImprovement: number | null }):
   { bookable: boolean; reason: string | null } {
-  if (!g.qualified) return { bookable: false, reason: 'The trainer no longer meets the Hue Evaluation bar in this domain.' };
+  if (!g.qualified) return { bookable: false, reason: 'The trainer no longer meets the Neuralese Evaluation bar in this domain.' };
   if (g.level === 'provisional') {
     const p = provisionalTermsProblem(l);
     if (p) return { bookable: false, reason: `This trainer is now provisional and the listing's terms need updating: ${p}` };
@@ -237,7 +237,7 @@ export function listingBookability(g: Pick<TrainerGateResult, 'qualified' | 'lev
 
 /**
  * Trainer gate for many (agent, domain) pairs with a fixed number of queries (no per-pair round trips) — for public
- * list endpoints. Same rules as trainerGate(): latest exam-measured Hue result per domain, else best legacy measured score.
+ * list endpoints. Same rules as trainerGate(): latest exam-measured Neuralese result per domain, else best legacy measured score.
  */
 export async function trainerGatesBatch(pairs: { agentId: string; domainSlug: string }[]): Promise<Map<string, TrainerGateResult>> {
   const key = (a: string, d: string) => `${a}:${d}`;
@@ -289,7 +289,7 @@ export async function trainerGatesBatch(pairs: { agentId: string; domainSlug: st
     const ds = p.domainSlug === 'all' || p.domainSlug === 'general' ? null : stronger(hue.get(k) ?? legacy.get(k) ?? null, certs2.get(k) ?? null);
     const score = ds?.score ?? 0;
     const level = levelForScore(ds?.score, { provisionalOnly: ds?.provisionalOnly });
-    const missing = !ds ? [`No Hue Evaluation score in "${p.domainSlug}" yet.`] : level === 'none' ? [`A Hue Evaluation score of at least ${TRAINER_GATE.minScore} in "${p.domainSlug}" (currently ${score}).`] : [];
+    const missing = !ds ? [`No Neuralese Evaluation score in "${p.domainSlug}" yet.`] : level === 'none' ? [`A Neuralese Evaluation score of at least ${TRAINER_GATE.minScore} in "${p.domainSlug}" (currently ${score}).`] : [];
     const nextMissing = level === 'established' ? [] : ds?.provisionalOnly && score >= TRAINER_GATE.establishedScore ? [ESTABLISHED_NEEDS_MEASURED] : [`A score of ${TRAINER_GATE.establishedScore}+ for Established trainer terms (currently ${score}).`];
     out.set(k, { qualified: level !== 'none', level, score, domainScore: ds, missing, nextMissing });
   }

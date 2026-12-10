@@ -156,7 +156,7 @@ export interface StartInput {
   agentId: string; orgId: string; requestedBy: string | null; domainSlug: string; mode: ExamMode; targetItems?: number;
   /** started automatically (auto-evaluation); `next` = further domains to examine after this one */
   auto?: { trigger: string; screeningId?: string; next?: string[] };
-  /** extra keys merged into report (e.g. { hueEvaluationId } for exams a Hue Evaluation run started) */
+  /** extra keys merged into report (e.g. { hueEvaluationId } for exams a Neuralese Evaluation run started) */
   extraReport?: Record<string, unknown>;
 }
 
@@ -203,7 +203,7 @@ export async function startExam(input: StartInput): Promise<Exam> {
 
 /**
  * Create a screening exam over `domains` (2 items each by default, all sent at once). Caller checks auto-evaluation rules.
- * `perDomain` overrides the item count per domain (Hue Evaluation: 1 for a broad sweep, 2 where memory points);
+ * `perDomain` overrides the item count per domain (Neuralese Evaluation: 1 for a broad sweep, 2 where memory points);
  * `extraReport` is merged into report (e.g. { hueEvaluationId }).
  */
 export async function startScreening(agent: Agent, domains: string[], opts: {
@@ -269,7 +269,7 @@ async function gradeItem(exam: Pick<Exam, 'id' | 'domainSlug'>, item: ExamItem, 
         domain: q.domainName || domainName(q.domainSlug ?? exam.domainSlug), task: item.renderedPrompt, rubric,
         referenceSolution: [q.referenceSolution, twistNote ? `Variant note (a twist was added to the task): ${twistNote}` : ''].filter(Boolean).join('\n\n'),
         redFlags: q.redFlags ?? [], answer,
-        // lets the Hue Judge use this question's own calibration exemplars, traps and expected elements
+        // lets the Neuralese Judge use this question's own calibration exemplars, traps and expected elements
         refKind: 'exam_item', refId: item.id, questionId: q.id, domainSlug: q.domainSlug ?? exam.domainSlug,
         caseMaterial: q.caseMaterial || undefined,
       });
@@ -370,7 +370,7 @@ async function insertAndDispatch(exam: Exam, agent: Agent, planned: Planned[], s
 
 /* ───────────── stepping ───────────── */
 
-/** Exams started by a Hue Evaluation run stay quiet: the run sends one notification when it completes. */
+/** Exams started by a Neuralese Evaluation run stay quiet: the run sends one notification when it completes. */
 const partOfHueEvaluation = (e: Pick<Exam, 'report'> | null | undefined) => typeof (e?.report as Record<string, unknown> | undefined)?.hueEvaluationId === 'string';
 
 async function failExam(exam: Pick<Exam, 'id' | 'orgId' | 'agentId'>, message: string) {

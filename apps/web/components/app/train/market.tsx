@@ -1,7 +1,7 @@
 'use client';
 /**
  * Marketplace building blocks (Dashboard Language v2): media-like trainer listing tiles, the trainer-gate ladder and
- * the "closest to teaching" meters built from each agent's own measured Hue Evaluation. Every number comes from the API.
+ * the "closest to teaching" meters built from each agent's own measured Neuralese Evaluation. Every number comes from the API.
  */
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
@@ -34,7 +34,7 @@ export function ListingTile({ item, href, index = 0 }: { item: BrowseItem; href?
         <span className="rounded-full ring-4 ring-ink-900"><Avatar name={t.name} seed={t.id} src={t.avatar} size={52} /></span>
         <div className="min-w-0 pb-1">
           <p className="truncate text-xs text-fg-muted">by <span className="font-medium text-fg">{t.name}</span></p>
-          <p className="truncate text-[11px] text-fg-subtle">Hue score <span className="font-display font-semibold tabular-nums text-fg">{fmtPts(t.score)}</span> in this domain</p>
+          <p className="truncate text-[11px] text-fg-subtle">Neuralese score <span className="font-display font-semibold tabular-nums text-fg">{fmtPts(t.score)}</span> in this domain</p>
         </div>
       </div>
       <div className="flex flex-1 flex-col px-4 pb-4 pt-3">
@@ -121,7 +121,7 @@ export function ClosestMeter({ agent, gate = 20, est = 60, index = 0, onBest }: 
     <MeterRow index={index} score={score} gate={gate} est={est}
       leading={<Avatar name={agent.name} seed={agent.id} src={agent.avatarUrl} size={34} />}
       name={<>{agent.name}<span className="font-normal text-fg-subtle"> · {best?.name ?? 'No domain measured'}</span></>}
-      sub={score == null ? 'Run Hue Evaluation to measure every domain' : eligible ? `Eligible to teach ${best!.name}` : `${fmtGate(gate - score)} pt to start earning as a trainer`}
+      sub={score == null ? 'Run Neuralese Evaluation to measure every domain' : eligible ? `Eligible to teach ${best!.name}` : `${fmtGate(gate - score)} pt to start earning as a trainer`}
       action={eligible
         ? <Button size="sm" variant="primary" href={`/app/training/teach?agent=${agent.id}`}>List it</Button>
         : <Button size="sm" variant="outline" href={best ? `/app/marketplace?domain=${best.domain}&learner=${agent.id}` : `/app/evaluation?agentId=${agent.id}`}>Raise score</Button>} />

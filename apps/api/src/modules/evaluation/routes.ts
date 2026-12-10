@@ -1,5 +1,5 @@
 /**
- * Hue Evaluation — mounted at /agents (alongside the agents module; paths do not collide).
+ * Neuralese Evaluation — mounted at /agents (alongside the agents module; paths do not collide).
  *
  *   GET  /:id/evaluation                  overview: current run (progress) + latest completed run with per-domain results
  *   POST /:id/evaluation                  start / re-run (owner: cooldown after the last completed run; admin: bypasses it)

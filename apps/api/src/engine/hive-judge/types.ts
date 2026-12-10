@@ -1,4 +1,4 @@
-/** Hue Judge — shared types. */
+/** Neuralese Judge — shared types. */
 import type { RubricCheckpoint } from '../pro-judge.js';
 
 export type { RubricCheckpoint };

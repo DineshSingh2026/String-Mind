@@ -10,7 +10,7 @@ export interface MarketplaceAgent {
   overallScore?: number | null; rating?: number | null; ratingCount?: number | null; sessionsCompleted?: number | null;
   reputationLevel?: string | null; listings?: MarketplaceListing[]; languages?: string[];
   verificationStatus?: string | null; health?: string | null;
-  /** set for a Hue Mind platform master: it is taken as a master course, not booked through trainer listings */
+  /** set for a Neuralese platform master: it is taken as a master course, not booked through trainer listings */
   masterCourseId?: string | null;
 }
 export interface Paged<T> { items: T[]; total: number; page: number; pageSize: number }
@@ -44,7 +44,7 @@ export function providerName(p: MarketplaceAgent['provider']): string | null {
   if (!p) return null;
   return typeof p === 'string' ? p : p.name ?? p.slug ?? null;
 }
-/** Hue's own showcase agents run on the internal sandbox provider — label them plainly instead of leaking its ids. */
+/** Neuralese's own showcase agents run on the internal sandbox provider — label them plainly instead of leaking its ids. */
 export function isDemoAgent(a: Pick<MarketplaceAgent, 'provider' | 'masterCourseId'>): boolean {
   if (a.masterCourseId) return false;
   const p = a.provider;

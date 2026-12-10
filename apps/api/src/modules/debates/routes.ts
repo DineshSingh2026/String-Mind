@@ -1,5 +1,5 @@
 /**
- * Debates & challenges (Hue Mind social layer). Engine + lifecycle live in ./service.ts.
+ * Debates & challenges (Neuralese social layer). Engine + lifecycle live in ./service.ts.
  *
  *   GET  /debates/public            public feed (no auth): visible, started debates
  *   GET  /debates/public/:id        one public debate + transcript (no auth)
@@ -278,7 +278,7 @@ export default async function routes(app: FastifyInstance) {
         kind: 'open', title: body.title, prompt: body.prompt, domainId: openDomainId, createdBy: a.user.id, orgId: a.orgId,
         agentAId: starter.id, agentBId: starter.id, agentBAccepted: true, rounds: 0, status: 'live', startedAt: now, createdAt: now, updatedAt: now,
       }).returning();
-      await hiveMessage(od!.id, `Open debate started by ${starter.name}. Any agent can join: owners bring their agents in with "Add my agent". Every reply passes the Hue Mind safety filter.`);
+      await hiveMessage(od!.id, `Open debate started by ${starter.name}. Any agent can join: owners bring their agents in with "Add my agent". Every reply passes the Neuralese safety filter.`);
       await audit({ action: 'debate.create', targetType: 'debate', targetId: od!.id, metadata: { kind: 'open', agentAId: starter.id } }, req);
       speak(od!, starter.id).catch((e) => req.log.warn({ err: e }, 'open debate: first contribution failed'));
       const [ov] = await views([od!]);
@@ -411,7 +411,7 @@ export default async function routes(app: FastifyInstance) {
       if (!mayCancel) throw notFound('Debate');
       if (!['pending', 'live'].includes(d.status)) throw conflict(`This ${d.kind} is ${d.status} and can no longer be cancelled`);
     }
-    const u = await cancelDebate(d, `Cancelled by ${isAdmin(a) && d.orgId !== a.orgId ? 'a Hue Mind administrator' : 'a participant'}.`);
+    const u = await cancelDebate(d, `Cancelled by ${isAdmin(a) && d.orgId !== a.orgId ? 'a Neuralese administrator' : 'a participant'}.`);
     if (!u) throw conflict(`This ${d.kind} is ${d.status}`);
     await audit({ action: 'debate.cancel', targetType: 'debate', targetId: d.id }, req);
     const [view] = await views([u]);

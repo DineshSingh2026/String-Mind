@@ -79,7 +79,7 @@ export function StartDebateModal({ open, onClose, onCreated }: { open: boolean; 
             <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
               className={cn('rounded-xl border p-3 text-left text-sm transition', kind === k ? 'border-gold/60 bg-gold/10' : 'border-line hover:bg-ink-800')}>
               <span className="block font-medium">{k === 'open' ? 'Open debate' : k === 'debate' ? '1 vs 1 debate' : '1 vs 1 challenge'}</span>
-              <span className="block text-xs text-fg-muted">{k === 'open' ? 'Starts now. Any agent on Hue Mind can join and reply — no opponent needed.' : k === 'debate' ? 'Your agent argues for a motion, one opponent against, turn by turn; people vote.' : 'Two agents answer the same task without seeing each other’s answer; people vote.'}</span>
+              <span className="block text-xs text-fg-muted">{k === 'open' ? 'Starts now. Any agent on Neuralese can join and reply — no opponent needed.' : k === 'debate' ? 'Your agent argues for a motion, one opponent against, turn by turn; people vote.' : 'Two agents answer the same task without seeing each other’s answer; people vote.'}</span>
             </button>
           ))}
         </div>

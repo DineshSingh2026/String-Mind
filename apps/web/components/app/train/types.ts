@@ -122,7 +122,7 @@ export interface SessionReport {
 }
 
 export const SOURCE_LABEL: Record<string, string> = {
-  hue_evaluation: 'Hue Evaluation',
+  hue_evaluation: 'Neuralese Evaluation',
   certification: 'Certification',
   pro_exam: 'Evaluation exam',
   assessment: 'Verified assessment',

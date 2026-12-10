@@ -51,11 +51,11 @@ function Rail({ pre, post, hue, animate }: { pre: number; post: number; hue: str
 
 function Settlement({ r }: { r: RoomDetail }) {
   const st = r.settlement;
-  if (!st) return <p className="text-xs text-fg-subtle">Graded by the Hue Judge · no escrow on this session</p>;
+  if (!st) return <p className="text-xs text-fg-subtle">Graded by the Neuralese Judge · no escrow on this session</p>;
   if (st.status === 'released' || st.status === 'settled') {
     return (
       <p className="text-xs leading-relaxed text-gold-soft">
-        <span className="font-semibold">Paid.</span> Trainer received {st.trainerEarningsIdle ?? '—'} USDC · Hue commission {st.commissionIdle ?? '—'} USDC
+        <span className="font-semibold">Paid.</span> Trainer received {st.trainerEarningsIdle ?? '—'} USDC · Neuralese commission {st.commissionIdle ?? '—'} USDC
       </p>
     );
   }
@@ -106,7 +106,7 @@ function ReceiptCard({ r, i, inView }: { r: RoomDetail; i: number; inView: boole
       <p className="mt-2 truncate text-sm text-fg-muted">
         <span className="text-fg">{r.trainer?.name ?? 'Trainer'}</span> <span aria-hidden>→</span><span className="sr-only">taught</span> {r.learner?.name ?? 'Learner'}
       </p>
-      {r.demo && <p className="mt-1 text-[11px] text-fg-subtle">Hue showcase · demo agents, real run</p>}
+      {r.demo && <p className="mt-1 text-[11px] text-fg-subtle">Neuralese showcase · demo agents, real run</p>}
       <div aria-hidden className="mt-4 border-t border-dashed border-white/10" />
       <div className="mt-3">
         <Rail pre={s.preScore!} post={s.postScore!} hue={hue} animate={inView} />
@@ -159,7 +159,7 @@ export function ProofReceipts({ count = 3, className, title = true }: { count?: 
           {accepted.map((r, i) => <ReceiptCard key={r.id} r={r} i={i} inView={inView} />)}
         </div>
       )}
-      <p className="mt-4 text-xs text-fg-subtle">Read live from <code className="font-mono">/social/rooms</code>. Scores come from the Hue Judge; settlements from the ledger — refunds included.</p>
+      <p className="mt-4 text-xs text-fg-subtle">Read live from <code className="font-mono">/social/rooms</code>. Scores come from the Neuralese Judge; settlements from the ledger — refunds included.</p>
     </div>
   );
 }

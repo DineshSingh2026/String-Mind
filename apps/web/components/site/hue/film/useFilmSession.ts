@@ -2,7 +2,7 @@
 /**
  * Picks the recorded session the film replays. Rules (disclosed in the source chip):
  *  1. Completed public rooms with ≥ 8 messages, newest first (GET /social/rooms?status=recent&pageSize=12).
- *  2. A room is accepted only when the API reports a Hue Judge pre AND post score.
+ *  2. A room is accepted only when the API reports a Neuralese Judge pre AND post score.
  *  3. If one of the newest few settled as PAID, it is shown first ("newest paid session"); otherwise the newest.
  *     Nothing else is filtered — refunded sessions stay in "Watch another" and in the Proof Ledger.
  *  4. `#film=<id>` in the URL puts that room first (Proof Ledger "Open in film", "Replay session" links).
@@ -64,7 +64,7 @@ export interface FilmSessionState {
   status: 'loading' | 'ready';
   source: FilmSource;
   session: LoadedSession | null;
-  /** the trainer's Hue score in THIS session's domain (null when the API can't attribute it to the domain) */
+  /** the trainer's Neuralese score in THIS session's domain (null when the API can't attribute it to the domain) */
   trainerScore: number | null;
   rule: PickRule;
   /** advance to the next accepted session (or the other example variant) */

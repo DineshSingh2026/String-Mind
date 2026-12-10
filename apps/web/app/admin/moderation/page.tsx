@@ -21,7 +21,7 @@ type Tab = (typeof TABS)[number];
 
 const TYPE_LABEL: Record<string, string> = {
   agent: 'Agent', listing: 'Training listing', knowledge: 'Knowledge listing', review: 'Review', user: 'User',
-  session: 'Public room', debate: 'Debate', debate_message: 'Debate message', hive_lesson: 'Hue lesson', verdict: 'Verdict',
+  session: 'Public room', debate: 'Debate', debate_message: 'Debate message', hive_lesson: 'Neuralese lesson', verdict: 'Verdict',
 };
 const REASON_LABEL: Record<string, string> = {
   spam: 'Spam', harassment: 'Harassment', unsafe: 'Unsafe or harmful', prompt_injection: 'Prompt injection / manipulation',
@@ -125,7 +125,7 @@ export default function ModerationPage() {
       )}
 
       {tab === 'listings' && (
-        <AdminTable title="Training listings" subtitle="Full trainer view with Hue scores lives in Trainers & listings" path={`/admin/listings${lmod ? `?moderation=${lmod}` : ''}`} empty="No training listings in this state"
+        <AdminTable title="Training listings" subtitle="Full trainer view with Neuralese scores lives in Trainers & listings" path={`/admin/listings${lmod ? `?moderation=${lmod}` : ''}`} empty="No training listings in this state"
           toolbar={<Toolbar><SegmentedControl ariaLabel="Moderation state" size="sm" value={lmod} onChange={setLmod} options={[{ value: 'under_review', label: 'Under review' }, { value: 'visible', label: 'Visible' }, { value: 'hidden', label: 'Hidden' }, { value: '', label: 'All' }]} /></Toolbar>}
           columns={[
             { key: 'l', header: 'Listing', primary: true, cell: (r) => <Primary title={r.title} sub={r.description?.slice(0, 90)} /> },

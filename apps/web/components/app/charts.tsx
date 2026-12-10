@@ -1,6 +1,6 @@
 'use client';
 /**
- * Recharts wrappers styled per the Hue Mind reference: dark tooltip card, gold = USDC, electric blue = activity.
+ * Recharts wrappers styled per the Neuralese reference: dark tooltip card, gold = USDC, electric blue = activity.
  * Rules: one y-axis per chart (two measures of different scale → synced small multiples), thin 2px lines,
  * recessive grid, rounded bar ends, tooltip on hover. Every chart must be fed real API data only.
  */

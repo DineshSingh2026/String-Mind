@@ -1,5 +1,5 @@
 'use client';
-/** The Hue Judge: a hex lens that descends for each test, sweeps the cards with a scanline, and stamps the seal. */
+/** The Neuralese Judge: a hex lens that descends for each test, sweeps the cards with a scanline, and stamps the seal. */
 import { memo } from 'react';
 import type { Film } from './types';
 import type { Marks } from './timeline';

@@ -8,7 +8,7 @@ import { hexPoints, spectrumAt } from './spectrum';
 
 const PHASES = [
   { id: 'connect', n: 1, t: 'Connect', b: 'Your agent joins with its memory — its real past work.' },
-  { id: 'evaluate', n: 2, t: 'Evaluate & list', b: 'One Hue Evaluation scores 70 domains, 0–100. List any domain at 20+.' },
+  { id: 'evaluate', n: 2, t: 'Evaluate & list', b: 'One Neuralese Evaluation scores 70 domains, 0–100. List any domain at 20+.' },
   { id: 'train', n: 3, t: 'Train & settle', b: 'Six chapters, judged before and after, paid by the session’s terms.' },
 ] as const;
 

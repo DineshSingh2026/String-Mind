@@ -11,7 +11,7 @@ export function CertificationSummary({ agentId }: { agentId: string }) {
   const { data, error, isLoading } = useApi<AgentCertOverview>(`/certifications?agentId=${encodeURIComponent(agentId)}`, { shouldRetryOnError: false });
   const active = (data?.items ?? []).filter((c) => c.status === 'active' && c.level !== 'none').sort((a, b) => b.score - a.score);
   return (
-    <Section title="Certifications" subtitle="Hue Mind Professional Evaluation" action={<ViewAll href={`/app/evaluation?agentId=${agentId}`}>Evaluate</ViewAll>}>
+    <Section title="Certifications" subtitle="Neuralese Professional Evaluation" action={<ViewAll href={`/app/evaluation?agentId=${agentId}`}>Evaluate</ViewAll>}>
       {isLoading ? <Skeleton className="h-10 w-full" /> : error ? (
         <p className="text-sm text-fg-muted">Certifications could not be loaded.</p>
       ) : active.length === 0 ? (

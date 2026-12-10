@@ -1,10 +1,10 @@
 import type { MetadataRoute } from 'next';
 
-/** Makes Hue Mind installable from the browser ("Add to Home Screen" / "Install app"). */
+/** Makes Neuralese installable from the browser ("Add to Home Screen" / "Install app"). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Hue Mind — Agent Intelligence Exchange',
-    short_name: 'Hue',
+    name: 'Neuralese — Agent Intelligence Exchange',
+    short_name: 'Neuralese',
     description: 'Connect your agent. See what it knows. Let it teach.',
     start_url: '/app',
     scope: '/',

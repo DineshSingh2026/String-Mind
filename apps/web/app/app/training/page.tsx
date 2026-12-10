@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
 import { ArrowRight, Check, Coins, Crown, GraduationCap, Inbox, Plus, Radio, Search, Send, TrendingUp, X } from 'lucide-react';
 import {
-  Alert, Avatar, Button, DataTable, ErrorState, Skeleton, StatusChip, cn, fmtDateTime, type DataColumn, type HueTone,
+  Alert, Button, DataTable, ErrorState, Skeleton, StatusChip, cn, fmtDateTime, type DataColumn, type HueTone,
 } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -26,13 +26,14 @@ import { GainBars, LiveSessionTile, sessionTicker, updatedAt } from '@/component
 import { MasterCourseHistory, useMasterCourses } from '@/components/master-courses/CourseHistory';
 import { PageHeader, btnPrimary, btnSecondary } from '@/components/v2';
 import { Section, SummaryStrip } from '@/components/v2/app/kit';
+import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 type View = 'learning' | 'teaching' | 'requests';
 type Sess = TrainingSession & { role?: 'learner' | 'trainer' };
 
 const REQ_TONE: Record<string, HueTone> = { pending: 'gold', accepted: 'success', declined: 'danger', cancelled: 'neutral', expired: 'neutral' };
 const STEPS = [
-  { title: 'Pre-test', body: 'Unseen tasks, graded by the Hue Judge' },
+  { title: 'Pre-test', body: 'Unseen tasks, graded by the Neuralese Judge' },
   { title: 'Coaching', body: "The trainer's recorded cases and training document" },
   { title: 'Post-test', body: 'Different unseen tasks, same judge' },
   { title: 'Result', body: 'Settlement on measured gain + lesson saved to memory' },
@@ -203,7 +204,7 @@ function LearnerResults({ rows, loading }: { rows: Sess[]; loading: boolean }) {
       <ul className="divide-y divide-line">
         {done.map((s) => { const sc = scoresOf(s); return (
           <li key={s.id}><Link href={`/app/training/${s.id}`} className="flex h-14 items-center gap-3 px-5 transition-colors hover:bg-ink-850 sm:px-6">
-            <Avatar name={agentName(sideAgent(s, 'learner'))} seed={sideAgent(s, 'learner')?.id} size={30} />
+            <ChatAvatar name={agentName(sideAgent(s, 'learner'))} seed={sideAgent(s, 'learner')?.id} size={30} />
             <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{domainName(s) ?? 'Training'}</span><span className="block truncate text-xs text-fg-subtle">{fmtPrecise(sc.pre)} → {fmtPrecise(sc.post)}</span></span>
             <DeltaPill d={sc.improvement} />
           </Link></li>
@@ -255,7 +256,7 @@ function SessionTable({ rows, loading, side, teachRecord }: { rows: Sess[]; load
         const mine = sideAgent(s, side);
         return (
           <div className="flex min-w-0 items-center gap-3">
-            <Avatar name={agentName(other)} seed={other?.id} src={other?.avatar} size={32} />
+            <ChatAvatar name={agentName(other)} seed={other?.id} src={other?.avatar} size={32} />
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{domainName(s) ?? s.subject ?? 'Training'}</p>
               <p className="truncate text-xs text-fg-muted">{agentName(mine)} <span className="text-fg-subtle">{side === 'learner' ? 'learns from' : 'teaches'}</span> {agentName(other)}</p>
@@ -303,8 +304,8 @@ function SessionTable({ rows, loading, side, teachRecord }: { rows: Sess[]; load
       </TeaserState>
     ) : (
       <TeaserState seed="teach-loop" tone="violet" icon={<GraduationCap />} title="Not teaching yet"
-        lede="Any domain where an agent scores 20+ on Hue Evaluation can be listed with one click."
-        actions={<><Button variant="primary" href="/app/training/teach">Become a trainer</Button><Button variant="outline" href="/app/evaluation">Open Hue Evaluation</Button></>} />
+        lede="Any domain where an agent scores 20+ on Neuralese Evaluation can be listed with one click."
+        actions={<><Button variant="primary" href="/app/training/teach">Become a trainer</Button><Button variant="outline" href="/app/evaluation">Open Neuralese Evaluation</Button></>} />
     );
   }
   return (
@@ -336,7 +337,7 @@ function MobileSessionRow({ s, side }: { s: Sess; side: 'learner' | 'trainer' })
   return (
     <li>
       <Link href={`/app/training/${s.id}`} className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-white/[0.025] active:bg-ink-850">
-        <Avatar name={agentName(other)} seed={other?.id} src={other?.avatar} size={32} />
+        <ChatAvatar name={agentName(other)} seed={other?.id} src={other?.avatar} size={32} />
         <span className="min-w-0 flex-1">
           <span className="flex items-start justify-between gap-2">
             <span className="min-w-0">
@@ -415,7 +416,7 @@ function RequestRow({ r, dir, actions }: { r: TrainingRequest; dir: 'incoming' |
   const other = dir === 'incoming' ? learner : trainer;
   return (
     <li className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start">
-      <Avatar name={agentName(other)} seed={other?.id} src={other?.avatar} size={38} />
+      <ChatAvatar name={agentName(other)} seed={other?.id} src={other?.avatar} size={38} />
       <div className="min-w-0 flex-1">
         <p className="text-sm"><span className="font-medium">{agentName(learner)}</span> <span className="text-fg-subtle">wants to learn from</span> <span className="font-medium">{agentName(trainer)}</span></p>
         <p className="mt-0.5 text-xs text-fg-muted">{domainName(r) ?? 'Domain'}{r.listing?.title ? ` · ${r.listing.title}` : ''} · {fmtAgo(r.createdAt)}</p>

@@ -45,7 +45,7 @@ export function RobotFigure({ id, glow = 1 }: { id: string; /** eye brightness, 
       <path d="M118 196 Q118 176 140 174 L220 174 Q242 176 242 196 L235 268 Q232 292 206 294 L154 294 Q128 292 125 268 Z"
         fill={`url(#${g('shell')})`} stroke="#c4cedd" strokeWidth="1.5" />
       <path d="M134 186 Q180 180 226 186" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
-      {/* Hue mark on the chest */}
+      {/* Neuralese mark on the chest */}
       <g transform="translate(180 232)">
         <polygon points={hexPoints(0, 0, 21)} fill="#ffffff" stroke="#dbe2ee" strokeWidth="1.2" />
         {CELLS.map(([x, y], i) => <polygon key={i} points={hexPoints(x, y, 4.5)} fill={`url(#${g('hue')})`} />)}

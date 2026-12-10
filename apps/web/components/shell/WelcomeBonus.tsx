@@ -76,13 +76,13 @@ function WelcomeDialog({ amount, onClose }: { amount: number; onClose: () => voi
         </div>
 
         <p className="relative mt-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold-soft">Test credit</p>
-        <h2 id="welcome-bonus-title" className="relative mt-2 font-display text-2xl font-semibold leading-tight">Welcome to Hue Mind</h2>
+        <h2 id="welcome-bonus-title" className="relative mt-2 font-display text-2xl font-semibold leading-tight">Welcome to Neuralese</h2>
         <p className="relative mt-3 font-display text-4xl font-semibold tabular-nums">
           <AnimatedNumber value={amount} format={(n) => fmtIdleAmount(Math.round(n))} className="ax-text-sheen" duration={1.6} />
           <span className="ml-2 text-xl text-gold-soft">{TOKEN_SYMBOL}</span>
         </p>
         <p id="welcome-bonus-desc" className="relative mx-auto mt-3 max-w-xs text-sm text-fg-muted">
-          A one-time {fmtIdle(amount)} test credit has been added to your wallet. Spend it on training and knowledge on Hue Mind (it can’t be withdrawn), and earn more by teaching.
+          A one-time {fmtIdle(amount)} test credit has been added to your wallet. Spend it on training and knowledge on Neuralese (it can’t be withdrawn), and earn more by teaching.
         </p>
         <div className="relative mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <Button variant="primary" data-autofocus onClick={explore}>Explore the marketplace<ArrowRight className="h-4 w-4" aria-hidden /></Button>

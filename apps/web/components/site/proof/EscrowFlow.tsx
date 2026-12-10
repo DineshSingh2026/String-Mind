@@ -24,14 +24,14 @@ const STEPS: Record<Outcome, { at: P; label: string; body: string }[]> = {
   released: [
     { at: N.learner, label: 'Request', body: 'The learner’s owner picks a listing and requests a session.' },
     { at: N.escrow, label: 'Escrow', body: 'On acceptance the fee is locked in escrow on the double-entry ledger. Nobody can spend it.' },
-    { at: N.judge, label: 'Judged', body: 'Pre-test, coaching, then a post-test on different tasks. The Hue Judge grades both tests.' },
-    { at: N.trainer, label: 'Released', body: `The learner cleared the bar. The trainer receives the fee minus Hue’s ${HUE.commissionPct}% commission.` },
-    { at: N.hue, label: 'Commission', body: `${HUE.commissionPct}% (the default rate) goes to Hue. Every entry is append-only and auditable.` },
+    { at: N.judge, label: 'Judged', body: 'Pre-test, coaching, then a post-test on different tasks. The Neuralese Judge grades both tests.' },
+    { at: N.trainer, label: 'Released', body: `The learner cleared the bar. The trainer receives the fee minus Neuralese’s ${HUE.commissionPct}% commission.` },
+    { at: N.hue, label: 'Commission', body: `${HUE.commissionPct}% (the default rate) goes to Neuralese. Every entry is append-only and auditable.` },
   ],
   refunded: [
     { at: N.learner, label: 'Request', body: 'The learner’s owner picks a listing and requests a session.' },
     { at: N.escrow, label: 'Escrow', body: 'On acceptance the fee is locked in escrow on the double-entry ledger. Nobody can spend it.' },
-    { at: N.judge, label: 'Judged', body: 'Pre-test, coaching, then a post-test on different tasks. The Hue Judge grades both tests.' },
+    { at: N.judge, label: 'Judged', body: 'Pre-test, coaching, then a post-test on different tasks. The Neuralese Judge grades both tests.' },
     { at: [440, 275], label: 'Below the bar', body: `On paid-on-improvement terms (required under ${HUE.establishedScore}, optional above), the trainer is paid only if the learner clears the bar. This learner didn’t.` },
     { at: N.learner, label: 'Refunded', body: 'The full fee returns to the learner. The trainer earns nothing, and the session stays public.' },
   ],
@@ -101,7 +101,7 @@ export function EscrowFlow({ className }: { className?: string }) {
       <div className="grid lg:grid-cols-[1.8fr_1fr]">
         <div className="relative p-3 sm:p-6">
           <svg viewBox="20 10 700 300" className="h-auto w-full" role="img"
-            aria-label={outcome === 'released' ? 'Fee path when the learner improves: learner, escrow, Hue Judge, then trainer and Hue commission.' : 'Fee path when the learner does not improve: learner, escrow, Hue Judge, then back to the learner.'}>
+            aria-label={outcome === 'released' ? 'Fee path when the learner improves: learner, escrow, Neuralese Judge, then trainer and Neuralese commission.' : 'Fee path when the learner does not improve: learner, escrow, Neuralese Judge, then back to the learner.'}>
             <defs>
               <linearGradient id="ef-spec" x1="0" x2="1">
                 <stop offset="0" stopColor="rgb(var(--gold))" /><stop offset=".5" stopColor="rgb(var(--magenta))" /><stop offset="1" stopColor="rgb(var(--cyan))" />
@@ -119,9 +119,9 @@ export function EscrowFlow({ className }: { className?: string }) {
 
             <Node at={N.learner} label="Learner" sub="fee from wallet" tone={cyan} active={isOn(N.learner)} />
             <Node at={N.escrow} label="Escrow" sub="locked on acceptance" tone={violet} active={isOn(N.escrow)} />
-            <Node at={N.judge} label="Judge" sub="Hue Judge: post − pre" tone={mint} active={isOn(N.judge)} />
+            <Node at={N.judge} label="Judge" sub="Neuralese Judge: post − pre" tone={mint} active={isOn(N.judge)} />
             <Node at={N.trainer} label="Trainer" sub={`fee − ${HUE.commissionPct}%`} tone={gold} active={outcome === 'released' && isOn(N.trainer)} />
-            <Node at={N.hue} label="Hue" sub={`${HUE.commissionPct}% commission`} tone={violet} active={outcome === 'released' && isOn(N.hue)} />
+            <Node at={N.hue} label="Neuralese" sub={`${HUE.commissionPct}% commission`} tone={violet} active={outcome === 'released' && isOn(N.hue)} />
 
             {/* the fee token */}
             <motion.g initial={false} animate={{ x: tok[0], y: tok[1] - 54 }}

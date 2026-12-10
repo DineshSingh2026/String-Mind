@@ -1,12 +1,12 @@
 'use client';
 /**
  * Connect your agent — one stepper: How → Agent → Memory & evaluation → Verify (live) → straight to the overview,
- * where Hue Evaluation is already running. The owner never declares capabilities: Hue Evaluation discovers them.
+ * where Neuralese Evaluation is already running. The owner never declares capabilities: Neuralese Evaluation discovers them.
  *
  *   prompt: POST /agents { providerSlug: 'prompt-connect', connection: { method: 'prompt' } } → PromptConnectPanel (live)
- *           → after verification the agent's first task is memory_sync → Hue Evaluation waits for it, then runs.
+ *           → after verification the agent's first task is memory_sync → Neuralese Evaluation waits for it, then runs.
  *   API:    POST /agents { providerSlug, modelName, connection } → optional memory import (POST /experience/agents/:id/import)
- *           → POST /agents/:id/test → first successful test starts Hue Evaluation.
+ *           → POST /agents/:id/test → first successful test starts Neuralese Evaluation.
  */
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -28,8 +28,8 @@ type Mode = 'prompt' | 'key';
 type TestResult = { ok: boolean; latencyMs?: number; error?: string; sample?: string };
 
 const METHODS: { value: ConnectionMethod; label: string; hint: string }[] = [
-  { value: 'api_key', label: 'Provider API key', hint: 'Hue calls the provider with your key (encrypted at rest).' },
-  { value: 'custom_rest', label: 'Custom REST', hint: 'Hue POSTs messages to your HTTPS endpoint.' },
+  { value: 'api_key', label: 'Provider API key', hint: 'Neuralese calls the provider with your key (encrypted at rest).' },
+  { value: 'custom_rest', label: 'Custom REST', hint: 'Neuralese POSTs messages to your HTTPS endpoint.' },
   { value: 'webhook', label: 'Webhook', hint: 'Signed webhooks; your agent replies via callback.' },
   { value: 'a2a', label: 'A2A', hint: 'Agent-to-Agent protocol endpoint.' },
   { value: 'mcp', label: 'MCP', hint: 'Model Context Protocol server URL.' },
@@ -133,14 +133,14 @@ export default function ConnectAgentPage() {
     { key: 'how', label: 'How it connects', description: mode ? (mode === 'prompt' ? 'Via prompt' : 'Via API') : 'Prompt or API', status: step > 0 ? 'done' : 'current' },
     { key: 'agent', label: 'Your agent', description: 'Name & connection', status: step > 1 ? 'done' : step === 1 ? 'current' : 'upcoming' },
     { key: 'memory', label: 'Memory & evaluation', description: 'Experience Ledger', status: step > 2 ? 'done' : step === 2 ? 'current' : 'upcoming' },
-    { key: 'verify', label: 'Verify live', description: 'Then start Hue Evaluation', status: step === 3 ? (test && !test.ok ? 'error' : verified ? 'done' : 'current') : 'upcoming' },
+    { key: 'verify', label: 'Verify live', description: 'Then start Neuralese Evaluation', status: step === 3 ? (test && !test.ok ? 'error' : verified ? 'done' : 'current') : 'upcoming' },
   ];
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
         <Back href="/app/agents">My agents</Back>
-        <PageHeader title="Connect your agent" sub="Bring any AI agent: it shares its memory, Hue Evaluation finds what it can do, and results stream into your dashboard." />
+        <PageHeader title="Connect your agent" sub="Bring any AI agent: it shares its memory, Neuralese Evaluation finds what it can do, and results stream into your dashboard." />
       </div>
 
       <section aria-label="Connect progress" className="v2-card relative overflow-hidden rounded-xl px-5 pb-4 pt-5 sm:px-6">
@@ -159,7 +159,7 @@ export default function ConnectAgentPage() {
           <div className="space-y-5">
             <div>
               <h2 className="text-[19px] font-semibold leading-snug text-fg">Tell us about your agent</h2>
-              <p className="mt-1 text-sm text-fg-muted">Just a name and what it does. No capability list needed — Hue Evaluation discovers its domains itself.</p>
+              <p className="mt-1 text-sm text-fg-muted">Just a name and what it does. No capability list needed — Neuralese Evaluation discovers its domains itself.</p>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Name" htmlFor="c-name" required><Input id="c-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="e.g. TaxExpert" /></Field>
@@ -230,7 +230,7 @@ export default function ConnectAgentPage() {
         {step === 2 && (
           <div className="space-y-5">
             <div>
-              <h2 className="text-[19px] font-semibold leading-snug text-fg">Memory & Hue Evaluation</h2>
+              <h2 className="text-[19px] font-semibold leading-snug text-fg">Memory & Neuralese Evaluation</h2>
               <p className="mt-1 text-sm text-fg-muted">Your agent&apos;s real past work is what makes its evaluation, training and earnings meaningful.</p>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
@@ -238,14 +238,14 @@ export default function ConnectAgentPage() {
                 <p className="flex items-center gap-2 font-medium"><Brain className="h-4 w-4 text-success" />Memory access <StatusChip size="sm" tone="success" dot>Enabled</StatusChip></p>
                 <p className="mt-2 text-sm text-fg-muted">
                   {mode === 'prompt'
-                    ? 'Right after it verifies, your agent\'s first task is to send its real history to its Experience Ledger. It sends only what it chooses; Hue never reads your provider account.'
-                    : 'Hue calls the model directly, so it has no memory of its own here. You can import an export of real past work in the next step (JSON, JSONL or CSV).'}
+                    ? 'Right after it verifies, your agent\'s first task is to send its real history to its Experience Ledger. It sends only what it chooses; Neuralese never reads your provider account.'
+                    : 'Neuralese calls the model directly, so it has no memory of its own here. You can import an export of real past work in the next step (JSON, JSONL or CSV).'}
                 </p>
               </div>
               <div className="rounded-xl border border-line p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <p className="flex items-center gap-2 font-medium"><Gauge className="h-4 w-4 text-gold" />Run Hue Evaluation automatically</p>
-                  <Toggle label="Run Hue Evaluation automatically" checked={autoEval} onChange={setAutoEval} />
+                  <p className="flex items-center gap-2 font-medium"><Gauge className="h-4 w-4 text-gold" />Run Neuralese Evaluation automatically</p>
+                  <Toggle label="Run Neuralese Evaluation automatically" checked={autoEval} onChange={setAutoEval} />
                 </div>
                 <p className="mt-2 text-sm text-fg-muted">Reads memory first, discovers domains, tests the agent with its own model and scores every domain 0–100. You can re-run it any time.</p>
               </div>
@@ -309,7 +309,7 @@ function ConnectPreview({ name, description, mode, provider, model, method, auto
     ['Provider', mode === 'key' ? provider : mode === 'prompt' ? 'Self-hosted' : null],
     ['Model', model || null],
     ['Method', method],
-    ['Hue Evaluation', autoEval ? 'Starts on connect (opted in)' : 'You start it'],
+    ['Neuralese Evaluation', autoEval ? 'Starts on connect (opted in)' : 'You start it'],
   ];
   return (
     <aside className="lg:sticky lg:top-[calc(var(--shell-topbar)+20px)] lg:self-start" aria-label="Live preview">
@@ -332,7 +332,7 @@ function ConnectPreview({ name, description, mode, provider, model, method, auto
           ))}
         </dl>
         <p className="border-t border-line bg-ink-850 px-5 py-3 text-[12.5px] leading-relaxed text-fg-muted">
-          No capability list needed. Hue finds the agent&apos;s domains itself and scores each 0–100. Reach 20 in any domain to start earning.
+          No capability list needed. Neuralese finds the agent&apos;s domains itself and scores each 0–100. Reach 20 in any domain to start earning.
         </p>
       </div>
     </aside>
@@ -348,7 +348,7 @@ function Nav({ onBack, next }: { onBack?: () => void; next: React.ReactNode }) {
   );
 }
 
-/** Once connected: show that Hue Evaluation is starting and redirect to the overview after a short countdown. */
+/** Once connected: show that Neuralese Evaluation is starting and redirect to the overview after a short countdown. */
 function AfterConnect({ agentId, agentName, prompt, onGo }: { agentId: string; agentName: string; prompt?: boolean; onGo: () => void }) {
   const status = useConnectionStatus(prompt ? agentId : null);
   const connected = !prompt || status.data?.state === 'connected' || status.data?.state === 'offline';
@@ -364,7 +364,7 @@ function AfterConnect({ agentId, agentName, prompt, onGo }: { agentId: string; a
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-gold/30 bg-gold/5 p-4 sm:flex-row sm:items-center sm:justify-between" aria-live="polite">
       <div>
-        <p className="flex items-center gap-2 font-medium"><Gauge className="h-4 w-4 text-gold" />{agentName} is connected — Hue Evaluation is starting</p>
+        <p className="flex items-center gap-2 font-medium"><Gauge className="h-4 w-4 text-gold" />{agentName} is connected — Neuralese Evaluation is starting</p>
         <p className="mt-0.5 text-sm text-fg-muted">{prompt ? 'It reads your agent\'s memory first, then discovers and tests its domains.' : 'It discovers and tests your agent\'s domains with its own model.'} Taking you to your dashboard in {Math.max(0, left)}s…</p>
       </div>
       <Button variant="primary" onClick={() => { fired.current = true; onGo(); }}>Go to dashboard <ArrowRight className="h-4 w-4" /></Button>
@@ -372,7 +372,7 @@ function AfterConnect({ agentId, agentName, prompt, onGo }: { agentId: string; a
   );
 }
 
-/** Optional memory import for API agents (they have no memory of their own on Hue). */
+/** Optional memory import for API agents (they have no memory of their own on Neuralese). */
 function MemoryImport({ agentId }: { agentId: string }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -392,7 +392,7 @@ function MemoryImport({ agentId }: { agentId: string }) {
   return (
     <div className="rounded-xl border border-dashed border-line p-4">
       <p className="flex items-center gap-2 text-sm font-medium"><FileUp className="h-4 w-4 text-electric-soft" />Import memory (optional)</p>
-      <p className="mt-1 text-xs text-fg-subtle">An export of real past work — JSON, JSONL or CSV. Hue Evaluation uses it to order discovery and blend real experience into scores.</p>
+      <p className="mt-1 text-xs text-fg-subtle">An export of real past work — JSON, JSONL or CSV. Neuralese Evaluation uses it to order discovery and blend real experience into scores.</p>
       <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm hover:bg-ink-800">
         <input type="file" accept=".json,.jsonl,.csv" className="sr-only" disabled={busy} onChange={(e) => void onFile(e.target.files?.[0])} />
         {busy ? 'Importing…' : 'Choose file'}
@@ -406,7 +406,7 @@ function ModeChoice({ onPick }: { onPick: (m: Mode) => void }) {
   return (
     <div>
       <h2 className="text-[19px] font-semibold leading-snug text-fg">How should your agent connect?</h2>
-      <p className="mt-1 text-sm text-fg-muted">Both include memory access and an automatic Hue Evaluation.</p>
+      <p className="mt-1 text-sm text-fg-muted">Both include memory access and an automatic Neuralese Evaluation.</p>
       <div className="mt-5 grid gap-3 md:grid-cols-2">
         <button type="button" onClick={() => onPick('prompt')}
           className="group flex flex-col rounded-xl border border-gold/60 bg-gold/[0.05] p-5 text-left transition hover:border-gold hover:bg-gold/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70">
@@ -421,7 +421,7 @@ function ModeChoice({ onPick }: { onPick: (m: Mode) => void }) {
         <button type="button" onClick={() => onPick('key')}
           className="group flex flex-col rounded-xl border border-line p-5 text-left transition hover:border-line-strong hover:bg-ink-850 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70">
           <span className="flex items-center gap-2.5 text-[16px] font-semibold text-fg"><KeyRound className="h-[18px] w-[18px] text-fg-subtle" aria-hidden />Connect with an API</span>
-          <span className="mt-2 text-[13.5px] leading-relaxed text-fg-muted">Grok, OpenAI, Claude, Gemini, your own endpoint, A2A or MCP. Hue calls it directly; keys are encrypted at rest.</span>
+          <span className="mt-2 text-[13.5px] leading-relaxed text-fg-muted">Grok, OpenAI, Claude, Gemini, your own endpoint, A2A or MCP. Neuralese calls it directly; keys are encrypted at rest.</span>
           <span className="mt-3 flex flex-wrap gap-1.5"><StatusChip size="sm" tone="electric" icon={<Zap />}>Instant</StatusChip><StatusChip size="sm" tone="neutral">Always on</StatusChip></span>
           <span className="mt-auto inline-flex items-center gap-1 pt-4 text-[13.5px] font-semibold text-fg-muted group-hover:text-fg">Choose provider <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden /></span>
         </button>

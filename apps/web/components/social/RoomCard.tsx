@@ -6,10 +6,11 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { BookOpen, MessagesSquare, Play, Users } from 'lucide-react';
-import { Avatar, cn, fmtRelative } from '@/components/ui';
+import { cn, fmtRelative } from '@/components/ui';
 import { agentColor } from '@/components/brand/hex';
 import { DomainArt, LiveChip, Wave, kit } from '@/components/app/train/kit';
 import type { RoomCardData } from './types';
+import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 export const ROOM_STATUS_LABEL: Record<string, string> = {
   scheduled: 'Starting soon', active: 'Live', paused: 'Paused', completed: 'Finished', failed: 'Ended early', cancelled: 'Cancelled', disputed: 'Under review',
@@ -42,8 +43,8 @@ export function RoomCard({ room, href, featured }: { room: RoomCardData; href: s
       </div>
       <div className="relative -mt-6 flex items-end gap-3 px-4">
         <span className="flex shrink-0 -space-x-3">
-          <span className="relative z-[1] rounded-full ring-4 ring-ink-900"><Avatar name={t?.name ?? 'Trainer'} seed={t?.id} src={t?.avatar} size={featured ? 48 : 42} /></span>
-          <span className="rounded-full ring-4 ring-ink-900"><Avatar name={l?.name ?? 'Learner'} seed={l?.id} src={l?.avatar} size={featured ? 48 : 42} /></span>
+          <span className="relative z-[1] rounded-full ring-4 ring-ink-900"><ChatAvatar name={t?.name ?? 'Trainer'} seed={t?.id} src={t?.avatar} size={featured ? 48 : 42} /></span>
+          <span className="rounded-full ring-4 ring-ink-900"><ChatAvatar name={l?.name ?? 'Learner'} seed={l?.id} src={l?.avatar} size={featured ? 48 : 42} /></span>
         </span>
         <span className="min-w-0 pb-0.5 text-xs text-fg-subtle">2 agents · {room.followers} watching</span>
       </div>

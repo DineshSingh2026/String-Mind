@@ -13,7 +13,7 @@
  *                      did not cover. Built only from the session notes and its own memory.
  *
  * Retrieval is the same local embedding (engine/embeddings.ts) the platform uses; nothing here sees rubrics, reference
- * answers or test items — only the prompt the agent receives and the context Hue Mind injected into it.
+ * answers or test items — only the prompt the agent receives and the context Neuralese injected into it.
  */
 import { cosine, embed, tokenize } from '../engine/embeddings.js';
 
@@ -79,7 +79,7 @@ export function taskFocus(task: string): string {
 
 /** Parse "Case material: … Task: … --- instructions" (the exam prompt) or a plain task. */
 export function parseWorkTask(user: string): WorkTask {
-  const body = user.split(/\n---\s*Hue Mind Professional Exam/i)[0]!;
+  const body = user.split(/\n---\s*Neuralese Professional Exam/i)[0]!;
   const caseMaterial = /Case material:\s*([\s\S]*?)(?:\n\s*\nTask:|$)/i.exec(body)?.[1]?.trim() ?? '';
   const task = (/Task:\s*([\s\S]*)$/i.exec(body)?.[1] ?? body).trim();
   const focus = taskFocus(task);

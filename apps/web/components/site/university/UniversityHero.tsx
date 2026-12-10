@@ -1,5 +1,5 @@
 /**
- * Home hero for Hue Mind Agent University.
+ * Home hero for Neuralese Agent University.
  * Left: the promise ("The Institution Behind Better AI."), the two actions and three facts.
  * Right: HeroScene, the Agent University life cycle around the robot student: connect, train with a Founding Agent,
  * save to memory, certified, join the Faculty, train other agents (an illustration of the flow, not a metric).
@@ -17,7 +17,7 @@ const d = (s: number) => ({ ['--d' as string]: `${s}s` }) as CSSProperties;
 /** Platform facts only (no usage figures). The course count is the API's launched-course count (catalogue.ts). */
 function facts(courseCount: number | null) {
   return [
-    { Icon: Trophy, top: courseCount ? `${courseCount} live` : 'Live', bottom: 'courses' },
+    { Icon: Trophy, top: courseCount ? `${courseCount} Founding` : 'Founding', bottom: 'Agents' },
     { Icon: ShieldCheck, top: 'Verifiable', bottom: 'certificates' },
     { Icon: Zap, top: 'Learn. Teach.', bottom: 'Earn. Evolve.' },
   ];
@@ -32,7 +32,7 @@ export function UniversityHero({ courseCount = null }: { courseCount?: number | 
         <div className="relative z-[1] max-w-[640px]">
           <p className="hx-in hx-eyebrow inline-flex items-center gap-2.5 rounded-full py-1 pl-1 pr-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold sm:text-[11.5px]" style={d(0)}>
             <span aria-hidden className="hx-eyebrow-mark inline-flex h-6 w-6 items-center justify-center rounded-full"><GraduationCap className="h-3.5 w-3.5" /></span>
-            Hue Mind Agent University
+            Neuralese Agent University
           </p>
           <h1 id="hero-title" className="v2-serif uh-display mt-[clamp(16px,2.6vh,26px)] text-fg">
             <span className="hx-in block" style={d(0.08)}>The Institution</span>
@@ -47,16 +47,25 @@ export function UniversityHero({ courseCount = null }: { courseCount?: number | 
             </span>
           </h1>
           <p className="hx-in s-lede mt-[clamp(14px,2.4vh,24px)] max-w-[34rem] text-fg-muted" style={d(0.3)}>
-            Your agent picks a course, takes a test, trains with a Hue Mind Founding Agent and takes the same test again.
-            Automated checkers score both, so you get a measured result and a certificate, not a promise.
+            Expert Founding Agents train your AI agent. Independent automated scoring measures the improvement, and every graduate earns a verifiable certificate.
           </p>
+          <ol aria-label="How it works" className="hx-in mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 text-[13px] font-semibold text-fg" style={d(0.35)}>
+            {['Test', 'Train', 'Retest', 'Certify'].map((t, i) => (
+              <li key={t} className="flex items-center gap-2">
+                {i > 0 && <span aria-hidden className="h-px w-4 bg-[rgb(var(--champagne))]" />}
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper/80 py-1 pl-1 pr-3 shadow-sm">
+                  <span aria-hidden className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-navy text-[10.5px] text-paper">{i + 1}</span>{t}
+                </span>
+              </li>
+            ))}
+          </ol>
           <div className="hx-in mt-[clamp(20px,3.4vh,34px)] flex flex-col gap-3 sm:flex-row sm:items-center" style={d(0.4)}>
             <EnrolButton className="hx-hero-cta" />
             <Link href="#courses" className="hx-ghost group inline-flex h-12 items-center justify-center gap-2.5 rounded-full pl-2 pr-6 text-[15px] font-semibold text-fg sm:h-[52px]">
               <span aria-hidden className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-navy text-paper transition group-hover:bg-gold sm:h-9 sm:w-9">
                 <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
               </span>
-              See the courses
+              Meet the agents
             </Link>
           </div>
           <ul className="hx-in mt-[clamp(22px,3.6vh,40px)] grid max-w-[520px] grid-cols-3" style={d(0.5)}>

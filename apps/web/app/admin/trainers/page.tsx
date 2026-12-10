@@ -1,6 +1,6 @@
 'use client';
 /**
- * Trainers & listings: every training listing with the trainer's Hue Evaluation score in that domain, its tier
+ * Trainers & listings: every training listing with the trainer's Neuralese Evaluation score in that domain, its tier
  * (established ≥ 60, provisional 20–59: capped price + paid only on measured improvement), real session outcomes and
  * attached training documents. Moderation (approve / hide) uses POST /admin/listings/:id/moderate.
  */
@@ -19,7 +19,7 @@ import { AdminTable, DetailList, FilterSelect, Idle, IdCode, MobileRow, Primary,
 import { TRAINER_MARKERS } from '@/components/admin/data';
 
 // Listing needs 20+ since the gate shipped; a live listing under 20 predates it, so it is legacy, not a failure.
-const TIER_LABEL: Record<string, string> = { established: 'Established', provisional: 'Provisional', below_gate: 'Legacy · below 20', unmeasured: 'No Hue score' };
+const TIER_LABEL: Record<string, string> = { established: 'Established', provisional: 'Provisional', below_gate: 'Legacy · below 20', unmeasured: 'No Neuralese score' };
 const TIER_TEXT: Record<string, string> = { established: 'text-success-soft', provisional: 'text-[rgb(118_68_4)]', below_gate: 'text-fg-subtle', unmeasured: 'text-fg-subtle' };
 
 function ListingState({ r }: { r: Row }) {
@@ -44,22 +44,22 @@ export default function TrainersPage() {
   return (
     <div className="space-y-6">
       <AdminHeader eyebrow="Training" title="Trainers & listings"
-        description="Domains scoring 20+ in Hue Evaluation can be listed; below 60 a trainer is provisional (capped price, paid only when the learner measurably improves). Select a listing to review or hide it." />
-      {stats.raw && stats.raw.hueAvailable === false && <Alert tone="warning" title="Hue Evaluation tables not present">Scores and tiers appear once the Hue Evaluation migration has run.</Alert>}
+        description="Domains scoring 20+ in Neuralese Evaluation can be listed; below 60 a trainer is provisional (capped price, paid only when the learner measurably improves). Select a listing to review or hide it." />
+      {stats.raw && stats.raw.hueAvailable === false && <Alert tone="warning" title="Neuralese Evaluation tables not present">Scores and tiers appear once the Neuralese Evaluation migration has run.</Alert>}
       <AdminKpiGrid>
         <AdminKpi label="Live listings" value={st?.active ?? null} loading={!st} exact
           hint={stats.data ? `${fmtNumber(stats.total)} in total${t ? ` · ${fmtNumber((t.below_gate ?? 0) + (t.unmeasured ?? 0))} below the gate or unscored` : ''}` : undefined} />
-        <AdminKpi label="Established trainers" value={t ? t.established ?? 0 : null} loading={!t} exact hint="Hue score of 60 or more" />
+        <AdminKpi label="Established trainers" value={t ? t.established ?? 0 : null} loading={!t} exact hint="Neuralese score of 60 or more" />
         <AdminKpi label="Provisional trainers" value={t ? t.provisional ?? 0 : null} loading={!t} exact hint="Score 20–59 · paid on improvement" />
         <AdminKpi label="Under review" value={st?.underReview ?? null} tone={st?.underReview ? 'danger' : 'neutral'} loading={!st} exact hint={st ? `${fmtNumber(st.hidden)} hidden` : undefined} />
       </AdminKpiGrid>
 
       <AdminTable title="Listings" path={`/admin/trainers?${params}`} onRowClick={setOpen}
-        empty={tier || mod || q ? 'No listings match these filters' : 'No trainer has listed yet'} emptyHint="Listings appear when an owner lists a domain from its Hue Evaluation results."
+        empty={tier || mod || q ? 'No listings match these filters' : 'No trainer has listed yet'} emptyHint="Listings appear when an owner lists a domain from its Neuralese Evaluation results."
         toolbar={<Toolbar>
           <SegmentedControl ariaLabel="Tier" size="sm" className="adm-scroll-x" value={tier} onChange={setTier} options={[
             { value: '', label: 'All tiers' }, { value: 'established', label: 'Established', count: t?.established, dot: 'success' }, { value: 'provisional', label: 'Provisional', count: t?.provisional, dot: 'warning' },
-            { value: 'below_gate', label: 'Legacy', count: t?.below_gate }, { value: 'unmeasured', label: 'No Hue score', count: t?.unmeasured },
+            { value: 'below_gate', label: 'Legacy', count: t?.below_gate }, { value: 'unmeasured', label: 'No Neuralese score', count: t?.unmeasured },
           ]} />
           <FilterSelect label="Moderation" value={mod} onChange={setMod} options={[['', 'Any moderation'], ['visible', 'Visible'], ['under_review', 'Under review'], ['hidden', 'Hidden']]} />
           <SearchInput value={q} onChange={setQ} placeholder="Listing, agent or domain" className="sm:ml-auto" />
@@ -71,7 +71,7 @@ export default function TrainersPage() {
         columns={[
           { key: 'listing', header: 'Listing', primary: true, cell: (r) => <Primary title={<span title={r.title}>{r.title}</span>} sub={`${r.agentName} · ${r.orgName}`} /> },
           { key: 'domain', header: 'Domain', hideBelow: 'lg', className: 'w-[190px]', cell: (r) => <span className="block truncate text-xs text-fg-muted" title={r.domainName}>{r.domainName}</span> },
-          { key: 'score', header: 'Hue score', className: 'w-[150px]', sort: (r) => r.score ?? -1, cell: (r) => <div><ScoreCell score={r.score} /><p className={`mt-1 text-[10.5px] ${TIER_TEXT[r.tier] ?? 'text-fg-subtle'}`}>{TIER_LABEL[r.tier]}</p></div> },
+          { key: 'score', header: 'Neuralese score', className: 'w-[150px]', sort: (r) => r.score ?? -1, cell: (r) => <div><ScoreCell score={r.score} /><p className={`mt-1 text-[10.5px] ${TIER_TEXT[r.tier] ?? 'text-fg-subtle'}`}>{TIER_LABEL[r.tier]}</p></div> },
           { key: 'price', header: 'Price', align: 'right', className: 'w-[120px]', sort: (r) => r.priceCredits, cell: (r) => <div className="text-right"><Idle value={r.pricingModel === 'free' ? 0 : r.priceCredits} className="text-sm" /><p className="truncate text-[11px] text-fg-subtle">{r.settlementMode === 'on_improvement' ? `if +${r.minImprovement ?? 0} pts` : 'on completion'}</p></div> },
           { key: 'outcomes', header: 'Sessions · gain', align: 'right', className: 'w-[150px]', hideBelow: 'lg', sort: (r) => r.completed, cell: (r) => <span className="tabular-nums text-sm">{fmtNumber(r.completed)}<span className="text-fg-subtle"> · {r.avgImprovement != null ? `${r.avgImprovement > 0 ? '+' : ''}${r.avgImprovement}` : '—'}</span></span> },
           { key: 'docs', header: 'Docs', align: 'right', className: 'w-[72px]', hideBelow: 'xl', cell: (r) => <span className="tabular-nums text-sm">{fmtNumber(r.docs)}</span> },
@@ -85,8 +85,8 @@ export default function TrainersPage() {
         </div> : undefined}>
         {open && (
           <div className="space-y-6">
-            <ScoreBar score={open.score} label={`Hue Evaluation · ${open.domainName}`} markers={TRAINER_MARKERS}
-              level={TIER_LABEL[open.tier]} hint={open.tier === 'unmeasured' ? 'No Hue Evaluation result in this domain yet: the gate used the best legacy measured score.' : open.tier === 'provisional' ? 'Provisional: capped price, paid only when the learner improves.' : undefined} />
+            <ScoreBar score={open.score} label={`Neuralese Evaluation · ${open.domainName}`} markers={TRAINER_MARKERS}
+              level={TIER_LABEL[open.tier]} hint={open.tier === 'unmeasured' ? 'No Neuralese Evaluation result in this domain yet: the gate used the best legacy measured score.' : open.tier === 'provisional' ? 'Provisional: capped price, paid only when the learner improves.' : undefined} />
             <dl className="v2-strip grid grid-cols-3">
               {([['Completed', fmtNumber(open.completed), 'sessions'], ['Average gain', open.avgImprovement ?? '—', 'points'], ['Earned', <Idle key="e" value={open.earned} />, null]] as const).map(([l, v, h]) => (
                 <div key={l} className="min-w-0 px-4 py-3"><dt className="truncate text-[12.5px] font-medium text-fg-muted">{l}</dt><dd className="mt-1 truncate text-[20px] font-semibold tabular-nums text-fg">{v}</dd>{h && <dd className="text-[11.5px] text-fg-subtle">{h}</dd>}</div>

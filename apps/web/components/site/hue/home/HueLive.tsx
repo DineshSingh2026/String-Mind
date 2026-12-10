@@ -1,7 +1,7 @@
 'use client';
 /**
- * "Hue Live" — a recorded training session replayed as the real product UI: a chat transcript with agent avatars and
- * typing, the Hue Judge's score progression, and the settlement verdict. Session metadata lives in an info popover.
+ * "Neuralese Live" — a recorded training session replayed as the real product UI: a chat transcript with agent avatars and
+ * typing, the Neuralese Judge's score progression, and the settlement verdict. Session metadata lives in an info popover.
  *
  * Data: useFilmSession() (newest recorded session with graded pre/post scores; "Watch another" walks older ones;
  * #film=<id> opens a specific one). Every line, score and amount is the record's own. With no session available the
@@ -187,7 +187,7 @@ function Message({ line, names, typing, onTyped }: { line: Line; names: { traine
     );
   }
   const right = line.kind === 'learner';
-  const name = line.kind === 'trainer' ? names.trainer : line.kind === 'learner' ? names.learner : 'Hue Judge';
+  const name = line.kind === 'trainer' ? names.trainer : line.kind === 'learner' ? names.learner : 'Neuralese Judge';
   const role = line.kind === 'trainer' ? 'Trainer' : line.kind === 'learner' ? 'Learner' : 'Independent grader';
   const tone = line.kind === 'trainer' ? 'hl-b-trainer' : line.kind === 'learner' ? 'hl-b-learner' : 'hl-b-judge';
   const text = line.bullets.length ? line.bullets.join(' · ') : line.body;
@@ -227,7 +227,7 @@ function TypingDots({ kind, name }: { kind: Kind; name: string }) {
   );
 }
 
-/** Score progression: pre-test → post-test on the Hue Judge's 0–100 scale, against the session's improvement bar. */
+/** Score progression: pre-test → post-test on the Neuralese Judge's 0–100 scale, against the session's improvement bar. */
 export function chartMax(pre: number | null, post: number | null, bar: number | null) {
   const hi = Math.max(pre ?? 0, post ?? 0, pre != null && bar != null ? pre + bar : 0);
   return Math.max(10, Math.ceil((hi * 1.25) / 5) * 5);
@@ -436,7 +436,7 @@ export function HueLive() {
           <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">Score progression</p>
-              <p className="whitespace-nowrap text-[11px] text-fg-subtle">Hue Judge · axis 0–{chartMax(film.pre, film.post, film.bar)} of 100</p>
+              <p className="whitespace-nowrap text-[11px] text-fg-subtle">Neuralese Judge · axis 0–{chartMax(film.pre, film.post, film.bar)} of 100</p>
             </div>
             <div className="mt-2"><ScoreChart pre={film.pre} post={film.post} bar={film.bar} showPre={showPre} showPost={showPost} /></div>
             <p className={cx('mt-1 text-[12.5px] transition-opacity duration-500', showPost ? 'opacity-100' : 'opacity-0')}>

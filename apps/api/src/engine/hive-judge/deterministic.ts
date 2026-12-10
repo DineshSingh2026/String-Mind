@@ -1,5 +1,5 @@
 /**
- * Hue Judge tier 1 — deterministic checks (pure, instant, never executes agent code).
+ * Neuralese Judge tier 1 — deterministic checks (pure, instant, never executes agent code).
  *
  *   numeric      spec.expected (number | number[]), spec.tolerance (absolute; relative: true → fraction of |expected|).
  *                Numbers are extracted robustly: 1,234.5 · 12% (≙ 0.12) · $3.2M · 45k · −3 · 1e-3. The "Final answer:" line

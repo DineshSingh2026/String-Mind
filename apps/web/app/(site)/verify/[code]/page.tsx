@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { VerifyView } from '@/components/master-courses/VerifyView';
 
 const TITLE = 'Verify certificate';
-const DESCRIPTION = 'Check that a Hue Mind course completion certificate is genuine and has not been revoked.';
+const DESCRIPTION = 'Check that a Neuralese course completion certificate is genuine and has not been revoked.';
 
 /** The public origin this page is served from (behind a proxy too), so shared links get absolute preview URLs. */
 async function siteOrigin(): Promise<URL | undefined> {
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
     description: DESCRIPTION,
     robots: { index: false, follow: false },
     alternates: { canonical: `/verify/${encodeURIComponent(code)}` },
-    openGraph: { siteName: 'Hue Mind', type: 'website', title: `${TITLE} · Hue Mind`, description: DESCRIPTION, url: `/verify/${encodeURIComponent(code)}` },
+    openGraph: { siteName: 'Neuralese', type: 'website', title: `${TITLE} · Neuralese`, description: DESCRIPTION, url: `/verify/${encodeURIComponent(code)}` },
   };
 }
 

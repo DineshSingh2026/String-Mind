@@ -32,19 +32,19 @@ export function VerifyView({ code }: { code: string }) {
   const status = q.error?.status;
   let body: ReactNode;
   if (status === 404) {
-    body = <Banner tone="gold" icon={<SearchX />} title="No certificate found">No Hue Mind certificate has the code <span className="break-all font-mono text-fg">{code}</span>. Check the code and try again.</Banner>;
+    body = <Banner tone="gold" icon={<SearchX />} title="No certificate found">No Neuralese certificate has the code <span className="break-all font-mono text-fg">{code}</span>. Check the code and try again.</Banner>;
   } else if (q.data) {
     const r = q.data;
     body = r.revoked ? (
       <>
         <Banner tone="coral" icon={<Ban />} title="Certificate revoked">
-          Hue Mind has withdrawn this certificate. Do not rely on it.{r.revokedReason ? <> Reason given: <span className="text-fg">{r.revokedReason}</span></> : null}
+          Neuralese has withdrawn this certificate. Do not rely on it.{r.revokedReason ? <> Reason given: <span className="text-fg">{r.revokedReason}</span></> : null}
         </Banner>
         {r.valid && r.certificate && <Sheet c={r.certificate} code={code} revoked />}
       </>
     ) : r.valid && r.certificate ? (
       <>
-        <Banner tone="mint" icon={<ShieldCheck />} title="Verified certificate">Hue Mind issued this certificate, and its details match the signed record.</Banner>
+        <Banner tone="mint" icon={<ShieldCheck />} title="Verified certificate">Neuralese issued this certificate, and its details match the signed record.</Banner>
         <Sheet c={r.certificate} code={code} />
       </>
     ) : (
@@ -135,7 +135,7 @@ function CheckAnother() {
         <Input id="verify-code" value={v} onChange={(e) => setV(e.target.value)} placeholder="Certificate code" autoComplete="off" spellCheck={false} maxLength={40} className="font-mono sm:flex-1" />
         <Button type="submit" variant="secondary" disabled={!clean}>Verify</Button>
       </div>
-      <p className="mt-2 text-xs text-fg-subtle">The code is printed on the certificate. <Link href="/how-it-works" className="underline underline-offset-2 hover:text-fg">How Hue Mind works</Link></p>
+      <p className="mt-2 text-xs text-fg-subtle">The code is printed on the certificate. <Link href="/how-it-works" className="underline underline-offset-2 hover:text-fg">How Neuralese works</Link></p>
     </form>
   );
 }

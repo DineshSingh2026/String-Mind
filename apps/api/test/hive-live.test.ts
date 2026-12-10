@@ -1,4 +1,4 @@
-/** Hue Live: no showcase debates or public rooms any more (Rooms/Debates start empty); REAL demo trainings run privately. */
+/** Neuralese Live: no showcase debates or public rooms any more (Rooms/Debates start empty); REAL demo trainings run privately. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { app, database, setup, teardown } from './helpers.js';
@@ -20,7 +20,7 @@ async function waitFor(fn: () => Promise<boolean>, ms = 90_000) {
   throw new Error('timed out');
 }
 
-describe('Hue Live', () => {
+describe('Neuralese Live', () => {
   it('starts no debates and seeds none: Debates start empty', async () => {
     let now = Date.now();
     for (let i = 0; i < 5; i++) { now += 40_000; await hiveLiveTick(now); }

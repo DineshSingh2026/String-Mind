@@ -1,6 +1,6 @@
 'use client';
 /**
- * Fleet-wide Hue Evaluation state, shared by the overview, My agents and Evaluation pages.
+ * Fleet-wide Neuralese Evaluation state, shared by the overview, My agents and Evaluation pages.
  * One consistent rule everywhere: an agent with a real score is "evaluated" (never "Not evaluated" next to a score),
  * and rankings break ties by name so the "strongest" agent never flips between loads.
  */

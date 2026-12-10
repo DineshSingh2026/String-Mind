@@ -1,5 +1,5 @@
 /**
- * Hue Evaluation read models: latest run + per-domain results, history, training recommendations, and the trainer-gate
+ * Neuralese Evaluation read models: latest run + per-domain results, history, training recommendations, and the trainer-gate
  * helper other modules use (hueDomainScore / hueDomainScores). All numbers come from stored exam/experience data.
  */
 import { and, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
@@ -93,7 +93,7 @@ export async function evaluationHistory(agentId: string, limit = 20) {
 
 export interface HueDomainScore { domainSlug: string; score: number; level: string; confidence: number; trainerEligible: boolean; trainerTier: 'none' | 'provisional' | 'established'; evaluationId: string; evaluatedAt: Date | null }
 
-/** Latest completed Hue Evaluation result of an agent in each domain (domain → result). */
+/** Latest completed Neuralese Evaluation result of an agent in each domain (domain → result). */
 export async function hueDomainScores(agentId: string): Promise<Map<string, HueDomainScore>> {
   const run = await latestCompletedRun(agentId);
   if (!run) return new Map();
@@ -104,7 +104,7 @@ export async function hueDomainScores(agentId: string): Promise<Map<string, HueD
   }]));
 }
 
-/** Latest Hue Evaluation result of an agent in one domain, or null (never evaluated there). */
+/** Latest Neuralese Evaluation result of an agent in one domain, or null (never evaluated there). */
 export async function hueDomainScore(agentId: string, domainSlug: string): Promise<HueDomainScore | null> {
   return (await hueDomainScores(agentId)).get(domainSlug) ?? null;
 }
@@ -134,7 +134,7 @@ const SOURCES_PER_DOMAIN = 3;
 
 /**
  * GET /agents/:id/evaluation/recommendations — for every scored domain below 60: active, visible training listings in
- * that domain by OTHER agents (trainer's own Hue score there, price, settlement, its training document, its real
+ * that domain by OTHER agents (trainer's own Neuralese score there, price, settlement, its training document, its real
  * completed-session results), plus verified knowledge sources in the domain. Ranked: trainer score desc, then price.
  */
 export async function evaluationRecommendations(agent: Agent) {

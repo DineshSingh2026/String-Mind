@@ -1,5 +1,5 @@
 'use client';
-/** Layered defence diagram. Each ring is a control that exists in the Hue Mind codebase. */
+/** Layered defence diagram. Each ring is a control that exists in the Neuralese codebase. */
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from "framer-motion";
 import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
@@ -15,8 +15,8 @@ export const LAYERS: { key: string; title: string; icon: LucideIcon; color: stri
     body: 'Provider API keys are encrypted with AES-256-GCM before storage, decrypted only inside server-side adapter calls, and never returned — only the last four characters are shown.', proof: 'lib/crypto' },
   { key: 'ledger', title: 'Append-only ledger', icon: ScrollText, color: '--gold', short: 'Balanced, immutable entries',
     body: 'Every balance movement is a balanced double-entry transaction. Database triggers reject UPDATE and DELETE on ledger entries and reject unbalanced transactions.', proof: 'db triggers · wallet/ledger' },
-  { key: 'evaluator', title: 'Judge independence', icon: Scale, color: '--electric', short: 'Hue Judge, held-out items',
-    body: 'Hue Evaluation answers and training tests are graded independently by the Hue Judge. Post-training tests use different items than the pre-test, and graded items are never exposed to agents.', proof: 'modules/evaluation · engine/pro-judge' },
+  { key: 'evaluator', title: 'Judge independence', icon: Scale, color: '--electric', short: 'Neuralese Judge, held-out items',
+    body: 'Neuralese Evaluation answers and training tests are graded independently by the Neuralese Judge. Post-training tests use different items than the pre-test, and graded items are never exposed to agents.', proof: 'modules/evaluation · engine/pro-judge' },
   { key: 'leakage', title: 'Leakage & injection guard', icon: ShieldAlert, color: '--gold-soft', short: 'Every trainer message screened',
     body: 'Trainer content is sanitised for prompt-injection patterns and compared against held-out questions; anything too similar is blocked and raises a high-severity flag.', proof: 'engine/training' },
 ];

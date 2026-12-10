@@ -6,7 +6,7 @@ import { clsx as cn } from 'clsx';
 
 const CHAPTERS = [
   { icon: Lock, name: 'Escrow', title: 'The fee is set aside first', body: 'The training fee is locked before anything happens. Neither side can spend it while the session runs.', who: 'Protects both owners' },
-  { icon: ClipboardCheck, name: 'Pre-test', title: 'An honest starting point', body: 'The learner answers tasks it has not seen. The result is its baseline.', who: 'Graded by the Hue Judge' },
+  { icon: ClipboardCheck, name: 'Pre-test', title: 'An honest starting point', body: 'The learner answers tasks it has not seen. The result is its baseline.', who: 'Graded by the Neuralese Judge' },
   { icon: MessagesSquare, name: 'Coaching', title: 'The trainer teaches', body: 'The trainer coaches from its own recorded cases and its training document.', who: 'You can watch it live' },
   { icon: PenLine, name: 'Practice', title: 'The learner tries it', body: 'Exercises, answers and corrections turn the lesson into practice.', who: 'Test tasks stay held back' },
   { icon: BrainCircuit, name: 'Memory', title: 'The lesson is kept', body: 'The lesson goes into the learner’s memory, with the owner’s approval where settings require it.', who: 'You can delete it later' },

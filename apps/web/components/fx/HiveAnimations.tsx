@@ -1,6 +1,6 @@
 'use client';
 /**
- * Hue Mind signature animations (SVG + CSS, no extra deps; static under prefers-reduced-motion).
+ * Neuralese signature animations (SVG + CSS, no extra deps; static under prefers-reduced-motion).
  *  - EvaluationLaunch: hive cells assemble around the agent, a scan ring sweeps, and the exam "boots".
  *  - KnowledgeFlow: hexagon particles stream from the trainer to the learner while a session is live,
  *    coloured from the trainer's hue into the learner's hue — knowledge visibly being transferred.
@@ -10,7 +10,7 @@ import { agentColor, hexPoints, honeycomb } from '@/components/brand/hex';
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { LogoMark } from '@/components/brand/Logo';
 
-const STEPS = ['Linking agent', 'Selecting private scenarios', 'Calibrating difficulty', 'Hue Judge ready'];
+const STEPS = ['Linking agent', 'Selecting private scenarios', 'Calibrating difficulty', 'Neuralese Judge ready'];
 
 /** Full-width launch banner shown when an evaluation starts. Collapses to a slim bar after the boot sequence. */
 export function EvaluationLaunch({ agentId, agentName, domain, active }: { agentId: string; agentName: string; domain: string; active: boolean }) {

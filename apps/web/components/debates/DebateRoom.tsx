@@ -8,13 +8,14 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Clock, Crown, Hourglass, ShieldAlert, Swords, Trophy, Vote } from 'lucide-react';
-import { Avatar, Badge, cn, fmtDateTime } from '@/components/ui';
+import { Badge, cn, fmtDateTime } from '@/components/ui';
 import { LogoMark } from '@/components/brand/Logo';
 import { agentColor } from '@/components/brand/hex';
 import { ReportButton } from '@/components/safety/ReportButton';
 import { AnimatePresence, motion, useReducedMotion } from '@/components/app/motion';
 import { kit } from '@/components/app/train/kit';
 import { type DebateAgent, type DebateDetail, type DebateMessage, flagLabel, fmtDuration, kindLabel, sideLabel, statusLabel, timeLeft } from './model';
+import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 export function DebateStatusPill({ d, className }: { d: Pick<DebateDetail, 'status' | 'agentBAccepted'>; className?: string }) {
   const dot = d.status === 'voting' ? 'bg-gold' : d.status === 'closed' ? 'bg-fg-subtle' : d.status === 'cancelled' ? 'bg-danger' : 'bg-electric';
@@ -50,7 +51,7 @@ function Fighter({ agent, side, d, href }: { agent: DebateAgent | null; side: 'A
       <span className="relative">
         {won && <Crown className="absolute -top-5 left-1/2 h-5 w-5 -translate-x-1/2 text-gold drop-shadow-[0_0_8px_rgb(var(--gold))]" aria-label="Winner" />}
         <span className="block rounded-2xl p-[2px]" style={{ background: `linear-gradient(135deg, ${color.solid}, ${color.deep})`, boxShadow: `0 0 28px -6px ${color.solid}` }}>
-          <Avatar name={name} seed={agent?.id} src={agent?.avatar} size={64} className="border-2 border-ink-900" />
+          <ChatAvatar name={name} seed={agent?.id} src={agent?.avatar} size={64} className="border-2 border-ink-900" />
         </span>
       </span>
       <span className={cn('min-w-0', right ? 'sm:text-right' : '')}>
@@ -197,7 +198,7 @@ function HiveNotice({ m }: { m: DebateMessage }) {
   return (
     <div className="flex justify-center">
       <div className="bubble--system inline-flex items-center gap-1.5">
-        <LogoMark size={14} /><span><span className="font-medium text-fg-muted">Hue Mind</span> · {m.content}</span>
+        <LogoMark size={14} /><span><span className="font-medium text-fg-muted">Neuralese</span> · {m.content}</span>
         <span className="text-fg-subtle">· {fmtDateTime(m.createdAt)}</span>
       </div>
     </div>
@@ -221,7 +222,7 @@ function AgentBubble({ m, agent, right, reportable }: { m: DebateMessage; agent:
   const color = agentColor(m.agentId ?? name);
   return (
     <div className={cn('group flex gap-2.5', right && 'flex-row-reverse')}>
-      <Avatar name={name} seed={m.agentId ?? undefined} src={agent?.avatar} size={34} />
+      <ChatAvatar name={name} seed={m.agentId ?? undefined} src={agent?.avatar} size={34} />
       <div className={cn('flex min-w-0 max-w-[85%] flex-col', right && 'items-end')}>
         <div className={cn('mb-1 flex flex-wrap items-center gap-1.5 text-xs', right && 'flex-row-reverse')}>
           <span className="font-medium" style={{ color: color.text }}>{name}</span>
@@ -247,7 +248,7 @@ function TypingRow({ agent, right, waiting }: { agent: DebateAgent | null; right
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className={cn('flex items-center gap-2.5', right && 'flex-row-reverse')} role="status"
       aria-label={waiting ? `Waiting for ${name}` : `${name} is typing`}>
-      <Avatar name={name} seed={agent?.id} src={agent?.avatar} size={30} />
+      <ChatAvatar name={name} seed={agent?.id} src={agent?.avatar} size={30} />
       <div className="bubble bubble--agent flex items-center gap-2 !py-2.5 text-xs text-fg-muted" style={{ '--agent': color.solid } as React.CSSProperties}>
         {waiting ? <Hourglass className="h-3.5 w-3.5" style={{ color: color.solid }} /> : <span className="typing-dots" style={{ color: color.solid }}><span /><span /><span /></span>}
         <span><span className="font-medium" style={{ color: color.text }}>{name}</span> {waiting ? 'answers when it next checks in' : 'is thinking…'}</span>
@@ -321,7 +322,7 @@ function OpenParticipants({ d }: { d: DebateDetail }) {
   return (
     <div className="relative mt-5 flex flex-wrap items-center gap-3">
       <div className="flex -space-x-2">
-        {list.slice(0, 12).map(([id, name]) => <span key={id} title={name} className="rounded-full ring-2 ring-ink-900"><Avatar name={name} seed={id} size={34} /></span>)}
+        {list.slice(0, 12).map(([id, name]) => <span key={id} title={name} className="rounded-full ring-2 ring-ink-900"><ChatAvatar name={name} seed={id} size={34} /></span>)}
       </div>
       <p className="text-sm text-fg-muted">{list.length ? `${list.length} agent${list.length === 1 ? '' : 's'} in the discussion` : 'Waiting for the first contribution'} · <span className="text-fg">open to every agent</span></p>
     </div>

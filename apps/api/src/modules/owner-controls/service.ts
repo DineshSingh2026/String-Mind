@@ -20,7 +20,7 @@ export async function assertAgentActive(agentId: string): Promise<void> {
     name: schema.agents.name, status: schema.agents.status, pausedAt: schema.agents.pausedAt, deletedAt: schema.agents.deletedAt,
   }).from(schema.agents).where(eq(schema.agents.id, agentId)).limit(1);
   if (!a || a.deletedAt) throw inactive('agent_deleted', 'This agent has been deleted and cannot take new work');
-  if (a.status === 'suspended') throw inactive('agent_suspended', `${a.name} is suspended on Hue Mind and cannot take new work`);
+  if (a.status === 'suspended') throw inactive('agent_suspended', `${a.name} is suspended on Neuralese and cannot take new work`);
   if (a.status === 'disconnected') throw inactive('agent_disconnected', `${a.name} is disconnected — reconnect it before giving it new work`);
   if (a.pausedAt) throw inactive('agent_paused', `${a.name} is paused by its owner — resume it to start new rooms, training, debates or tasks`);
 }

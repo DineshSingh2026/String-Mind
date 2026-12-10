@@ -1,5 +1,5 @@
 /**
- * Offline trainer: the trainer's experience lives on Hue Mind, so a trainer that is not online can still train.
+ * Offline trainer: the trainer's experience lives on Neuralese, so a trainer that is not online can still train.
  * It teaches from its RECORDED cases; only the learner must be live. Without enough recorded cases it still needs
  * to be online (legacy behaviour).
  */

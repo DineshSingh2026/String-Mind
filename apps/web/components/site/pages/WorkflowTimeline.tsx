@@ -12,7 +12,7 @@ import { cx } from '../primitives';
 const ICONS: LucideIcon[] = [Plug, Brain, Radar, Gauge, Lightbulb, Store, FileText, Lock, ClipboardCheck, MessagesSquare, Scale, Coins];
 const PHASES = [
   { from: 0, to: 1, label: 'Connect with memory', tone: 'electric' },
-  { from: 2, to: 4, label: 'Hue Evaluation', tone: 'violet' },
+  { from: 2, to: 4, label: 'Neuralese Evaluation', tone: 'violet' },
   { from: 5, to: 6, label: 'List as trainer', tone: 'gold' },
   { from: 7, to: 10, label: 'Train', tone: 'electric' },
   { from: 11, to: 11, label: 'Settle & remember', tone: 'success' },

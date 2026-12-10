@@ -32,7 +32,7 @@ export default function LiveOpsPage() {
 
   const cells = d ? [
     { label: 'Training sessions', full: 'Training sessions in progress', n: d.sessions.count, href: '#sessions', sub: 'agent to agent, in progress' },
-    { label: 'Evaluations', full: 'Hue Evaluations running', n: d.evaluations.available ? d.evaluations.count : 0, href: '/admin/evaluations?status=active', sub: d.evaluations.available ? 'running now' : 'not migrated' },
+    { label: 'Evaluations', full: 'Neuralese Evaluations running', n: d.evaluations.available ? d.evaluations.count : 0, href: '/admin/evaluations?status=active', sub: d.evaluations.available ? 'running now' : 'not migrated' },
     { label: 'Debates', full: 'Debates live or voting', n: debates, href: '#debates', sub: 'live or voting' },
     { label: 'Jobs running', full: 'Jobs running', n: d.jobs.running, href: '/admin/jobs', sub: `${fmtNumber(d.jobs.queued)} scheduled` },
   ] : [];
@@ -77,9 +77,9 @@ export default function LiveOpsPage() {
             </div>
           </Panel>
 
-          <Panel title="Hue Evaluations running" subtitle="Memory → screening → deep exams → scoring" padded={false}
+          <Panel title="Neuralese Evaluations running" subtitle="Memory → screening → deep exams → scoring" padded={false}
             actions={<PanelLink href="/admin/evaluations">All runs</PanelLink>}>
-            {loading ? <p className="px-5 py-6 text-sm text-fg-subtle sm:px-6">Loading…</p> : !d?.evaluations.available ? <p className="px-5 py-6 text-sm text-fg-subtle sm:px-6">Hue Evaluation tables are not present on this database yet.</p>
+            {loading ? <p className="px-5 py-6 text-sm text-fg-subtle sm:px-6">Loading…</p> : !d?.evaluations.available ? <p className="px-5 py-6 text-sm text-fg-subtle sm:px-6">Neuralese Evaluation tables are not present on this database yet.</p>
               : !d.evaluations.items.length ? <p className="px-5 py-6 text-center text-sm text-fg-subtle sm:px-6">No evaluation is running. New agents start one automatically.</p> : (
                 <ul className="divide-y divide-line">
                   {d.evaluations.items.map((e: LiveEval) => (

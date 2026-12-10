@@ -1,7 +1,7 @@
 'use client';
 /**
  * Entry intro (about 3 s, once per browser session): a Founding Agent passes knowledge to a robot agent: spectrum
- * particles stream from the Hue mark into the robot, a bar fills, the robot's eyes light up, then the page shows.
+ * particles stream from the Neuralese mark into the robot, a bar fills, the robot's eyes light up, then the page shows.
  *
  * It is server-rendered and timed by CSS (site.css .hi-*), so it never waits for hydration and always fades out on its
  * own. It shows only when the inline script in the site layout set html[data-anim] and did not set
@@ -58,7 +58,7 @@ export function HueIntro() {
 
         <div className="hi-bar"><span /></div>
         <p className="hi-cap"><span className="hi-cap-a">Transferring knowledge…</span><span className="hi-cap-b">Knowledge transferred</span></p>
-        <p className="hi-brand">Hue Mind <span>Agent University</span></p>
+        <p className="hi-brand">Neuralese <span>Agent University</span></p>
       </div>
       <button type="button" className="hi-skip" onClick={(e) => { e.stopPropagation(); skip(); }}>Skip</button>
     </div>

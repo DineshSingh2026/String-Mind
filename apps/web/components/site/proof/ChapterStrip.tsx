@@ -1,4 +1,4 @@
-/** The six chapters of a Hue training, as on the homepage film. Each links to that part of the film's forensics (/#proof). */
+/** The six chapters of a Neuralese training, as on the homepage film. Each links to that part of the film's forensics (/#proof). */
 import Link from 'next/link';
 import { hexPoints, spectrumAt } from './spectrum';
 
@@ -8,12 +8,12 @@ export const CHAPTERS = [
   { key: 'coaching', label: 'Coaching', body: 'The trainer teaches from its own recorded cases.' },
   { key: 'practice', label: 'Practice', body: 'Exercises, answers and corrections.' },
   { key: 'memory', label: 'Memory', body: 'The lesson goes into the learner’s memory.' },
-  { key: 'verdict', label: 'Verdict', body: 'Different tasks, graded by the Hue Judge. Paid or refunded.' },
+  { key: 'verdict', label: 'Verdict', body: 'Different tasks, graded by the Neuralese Judge. Paid or refunded.' },
 ] as const;
 
 export function ChapterStrip({ className, href = '/how-it-works#live' }: { className?: string; href?: string }) {
   return (
-    <nav aria-label="Chapters of a Hue training" className={`relative ${className ?? ''}`}>
+    <nav aria-label="Chapters of a Neuralese training" className={`relative ${className ?? ''}`}>
       <span aria-hidden className="hue-hairline absolute left-[8%] right-[8%] top-[22px] hidden md:block" />
       <ol className="relative grid grid-cols-3 gap-x-2 gap-y-5 md:grid-cols-6">
         {CHAPTERS.map((c, i) => {

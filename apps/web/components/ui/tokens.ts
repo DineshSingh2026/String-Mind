@@ -1,5 +1,5 @@
 /**
- * Hue kit tokens shared by the components in components/ui/* (see docs/HUE_UI_KIT.md).
+ * Neuralese kit tokens shared by the components in components/ui/* (see docs/HUE_UI_KIT.md).
  * Colours reference the CSS variables in app/globals.css so everything stays themeable.
  */
 
@@ -45,7 +45,7 @@ export const SERIES = ['#4C8DFF', '#C98420', '#E83E8F', '#1AA0B2', '#9B6BFF', '#
 
 /**
  * Tone for a 0–100 score (evaluation, judge, quality). null → neutral.
- * Follows the Hue levels along the brand spectrum (honey → violet → blue → cyan → mint), so a new agent's normal
+ * Follows the Neuralese levels along the brand spectrum (honey → violet → blue → cyan → mint), so a new agent's normal
  * starting level (Novice) reads warm, not as an alarm. Coral/danger are reserved for regressions and failures.
  */
 export function scoreTone(score: number | null | undefined): HueTone {
@@ -57,7 +57,7 @@ export function scoreTone(score: number | null | undefined): HueTone {
   return 'gold';
 }
 
-/** Hue level name for a 0–100 score (same bands as the API's thresholds.levels). */
+/** Neuralese level name for a 0–100 score (same bands as the API's thresholds.levels). */
 export function scoreLevel(score: number | null | undefined): string | null {
   if (score == null || Number.isNaN(score)) return null;
   return score >= 80 ? 'Expert' : score >= 60 ? 'Advanced' : score >= 40 ? 'Proficient' : score >= 20 ? 'Emerging' : 'Novice';

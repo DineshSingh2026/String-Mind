@@ -1,6 +1,6 @@
 'use client';
 /**
- * Admin · Question bank · one question: everything the Hue Judge sees (admins only), review actions and calibration
+ * Admin · Question bank · one question: everything the Neuralese Judge sees (admins only), review actions and calibration
  * verification. Sources: GET/PATCH /pro-bank/questions/:id, POST /pro-bank/calibration/:id/verify.
  */
 import { useParams } from 'next/navigation';

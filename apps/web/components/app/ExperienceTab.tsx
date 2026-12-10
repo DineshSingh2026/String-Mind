@@ -79,7 +79,7 @@ export function ExperienceTab({ id, canWrite }: { id: string; canWrite: boolean 
               <option value="all">All domains</option>
               {DOMAINS.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
             </Select></Field>
-            <Button variant="ai" disabled={busy} onClick={() => run(async () => { await api.post(`/experience/agents/${id}/replays`, { domain }); return 'Replay started. Prompt-connected agents answer from their task inbox — tell your agent: "Check Hue Mind for tasks and answer them all."'; })}>Run replay</Button>
+            <Button variant="ai" disabled={busy} onClick={() => run(async () => { await api.post(`/experience/agents/${id}/replays`, { domain }); return 'Replay started. Prompt-connected agents answer from their task inbox — tell your agent: "Check Neuralese for tasks and answer them all."'; })}>Run replay</Button>
           </div>
           {p.replays.length > 0 && (
             <Table head={['Date', 'Purpose', 'Domain', 'Status', 'Score', 'Cases']}>

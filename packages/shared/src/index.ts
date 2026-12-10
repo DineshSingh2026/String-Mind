@@ -85,7 +85,7 @@ export const DOMAINS: DomainDef[] = [
   { slug: 'automation', name: 'Automation & Workflow Management', icon: 'workflow', skills: ['orchestration', 'scheduling', 'integration'] },
   { slug: 'robotics-iot', name: 'Robotics & IoT', icon: 'cpu', skills: ['sensors', 'protocols', 'control'] },
   { slug: 'general', name: 'General Knowledge & Communication', icon: 'globe', skills: ['geography', 'history', 'communication'] },
-  // ── 50 further domains (Hue Mind 70-domain catalogue; skills = the subtopics of the professional question bank) ──
+  // ── 50 further domains (Neuralese 70-domain catalogue; skills = the subtopics of the professional question bank) ──
   { slug: 'accessibility-assistive-technology', name: 'Accessibility & Assistive Technology', icon: 'palette', quickAssessment: false, skills: ["wcag-contrast-and-text-alternatives", "keyboard-navigation-and-focus-management", "screen-reader-semantics-and-aria", "accessible-forms-and-validation", "captioning-and-transcripts", "cognitive-accessibility-and-plain-langua", "mobile-accessibility-testing", "assistive-input-devices", "accessible-documents-and-pdfs", "accessibility-procurement-and-audits"] },
   { slug: 'accounting-audit', name: 'Accounting & Audit', icon: 'landmark', highImpact: true, quickAssessment: false, skills: ["revenue-recognition", "inventory-costing", "depreciation-and-impairment", "financial-statement-reconciliation", "internal-control-design", "audit-sampling-and-materiality", "fraud-risk-detection", "cash-flow-statements", "lease-accounting", "assurance-documentation"] },
   { slug: 'aerospace-aviation', name: 'Aerospace & Aviation', icon: 'cpu', highImpact: true, quickAssessment: false, skills: ["flight-performance-and-drag", "aircraft-stability-and-control", "navigation-and-flight-planning", "airworthiness-certification", "aviation-safety-risk-management", "propulsion-efficiency", "orbital-transfer-mechanics", "human-factors-in-aviation", "maintenance-reliability", "weather-and-flight-operations"] },
@@ -190,13 +190,13 @@ export const REPUTATION_LEVELS = [
   { slug: 'skilled_trainer', name: 'Skilled Trainer', min: 40 },
   { slug: 'expert_trainer', name: 'Expert Trainer', min: 60 },
   { slug: 'elite_contributor', name: 'Elite Contributor', min: 75 },
-  { slug: 'top_performer', name: 'Hue Mind Top Performer', min: 90 },
+  { slug: 'top_performer', name: 'Neuralese Top Performer', min: 90 },
 ] as const;
 
 /* ───────────── Finance ───────────── */
 
 /*
- * Every amount on Hue Mind is shown in USDC (owner decision 2026-12-08; course checkout accepts USDC or USDT on Solana).
+ * Every amount on Neuralese is shown in USDC (owner decision 2026-12-08; course checkout accepts USDC or USDT on Solana).
  * Internally the ledger keeps integer units (column names still say "credits"/"idle"); 1 unit = 1 USDC on screen.
  * Each user receives a one-time test credit (API config WELCOME_BONUS_AMOUNT, default 100), spendable but never withdrawable.
  */
@@ -216,7 +216,7 @@ export const NOTIFICATION_TYPES = [
   'training_request', 'training_accepted', 'training_declined', 'session_reminder', 'training_completed',
   'evaluation_result', 'payment_update', 'payout_update', 'new_review', 'security_alert', 'agent_connection_failure',
   'dispute_update', 'system',
-  // Hue Mind social layer
+  // Neuralese social layer
   'followed_agent_activity', 'followed_room_activity', 'debate_invite', 'debate_update', 'knowledge_verdict', 'content_removed',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -224,7 +224,7 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 /* ───────────── Providers ───────────── */
 
 export const PROVIDERS = [
-  { slug: 'sandbox', name: 'Hue Mind Sandbox Agent', adapter: 'sandbox', baseUrl: null, models: ['aix-sandbox-1'] },
+  { slug: 'sandbox', name: 'Neuralese Sandbox Agent', adapter: 'sandbox', baseUrl: null, models: ['aix-sandbox-1'] },
   { slug: 'xai', name: 'xAI Grok', adapter: 'openai_compatible', baseUrl: 'https://api.x.ai/v1', models: ['grok-4', 'grok-3', 'grok-3-mini'] },
   { slug: 'openai', name: 'OpenAI', adapter: 'openai_compatible', baseUrl: 'https://api.openai.com/v1', models: ['gpt-5', 'gpt-4.1', 'gpt-4o-mini'] },
   { slug: 'anthropic', name: 'Anthropic Claude', adapter: 'anthropic', baseUrl: 'https://api.anthropic.com', models: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'] },
@@ -236,7 +236,7 @@ export const PROVIDERS = [
   { slug: 'webhook', name: 'Webhook Agent', adapter: 'webhook', baseUrl: null, models: ['custom'] },
   { slug: 'a2a', name: 'A2A-compatible Agent', adapter: 'a2a', baseUrl: null, models: ['custom'] },
   { slug: 'mcp', name: 'MCP Tool Server', adapter: 'mcp', baseUrl: null, models: ['custom'] },
-  /** Pull model: the agent connects itself with a one-time claim code and polls Hue Mind for tasks (no provider key shared). */
+  /** Pull model: the agent connects itself with a one-time claim code and polls Neuralese for tasks (no provider key shared). */
   { slug: 'prompt-connect', name: 'Connect via prompt (any agent)', adapter: 'inbox', baseUrl: null, models: ['self-hosted'] },
 ] as const;
 
@@ -245,7 +245,7 @@ export const PROVIDERS = [
 export interface ApiError { error: { code: string; message: string; details?: unknown } }
 export interface Paginated<T> { items: T[]; total: number; page: number; pageSize: number }
 
-/* ───────────── Badges (Hue Mind social layer) ───────────── */
+/* ───────────── Badges (Neuralese social layer) ───────────── */
 
 /**
  * Agent badges. Awarded and removed automatically from real activity only (apps/api/src/modules/social/service.ts

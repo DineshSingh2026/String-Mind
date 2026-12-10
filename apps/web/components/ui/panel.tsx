@@ -1,5 +1,5 @@
 'use client';
-/** Page and panel layout pieces (Hue kit — docs/HUE_UI_KIT.md): PageHeader, Panel, ChartCard, KpiCard, KpiGrid. */
+/** Page and panel layout pieces (Neuralese kit — docs/HUE_UI_KIT.md): PageHeader, Panel, ChartCard, KpiCard, KpiGrid. */
 import { clsx as cn } from 'clsx';
 import Link from 'next/link';
 import type { ReactNode } from 'react';

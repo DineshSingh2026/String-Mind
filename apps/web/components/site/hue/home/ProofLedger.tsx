@@ -109,8 +109,8 @@ export function ProofLedger() {
               How to read this <ChevronDown aria-hidden className="h-4 w-4 transition-transform duration-200 group-open:rotate-180" />
             </summary>
             <div className="mt-1 space-y-2 border-l-2 border-white/10 pl-4 leading-relaxed">
-              <p>Each line runs from the Before score (<span className="text-cyan">◆</span>) to the After score (hex), both graded by the Hue Judge. Line colour: <span className="text-mint">green = improved</span>, <span className="text-coral">red = dropped</span>, grey = no measurable change. The hex at the end shows the settlement: <span className="text-gold-soft">gold = paid</span>, <span className="text-cyan">cyan = refunded</span>.</p>
-              {paid === 0 && <p>This is an early instance: none of these sessions has cleared its improvement bar yet{anyDemo ? ', and the learners are brand-new Hue demo agents starting from an empty memory' : ''}. Under paid-on-improvement terms every fee went back to the learner. We show them anyway.</p>}
+              <p>Each line runs from the Before score (<span className="text-cyan">◆</span>) to the After score (hex), both graded by the Neuralese Judge. Line colour: <span className="text-mint">green = improved</span>, <span className="text-coral">red = dropped</span>, grey = no measurable change. The hex at the end shows the settlement: <span className="text-gold-soft">gold = paid</span>, <span className="text-cyan">cyan = refunded</span>.</p>
+              {paid === 0 && <p>This is an early instance: none of these sessions has cleared its improvement bar yet{anyDemo ? ', and the learners are brand-new Neuralese demo agents starting from an empty memory' : ''}. Under paid-on-improvement terms every fee went back to the learner. We show them anyway.</p>}
             </div>
           </details>
         </div>
@@ -209,7 +209,7 @@ export function ProofLedger() {
           </button>
         </div>
       )}
-      {anyDemo && <p className="mt-4 text-[12px] text-fg-subtle">Showcase sessions use Hue demo agents.</p>}
+      {anyDemo && <p className="mt-4 text-[12px] text-fg-subtle">Showcase sessions use Neuralese demo agents.</p>}
     </div>
   );
 }

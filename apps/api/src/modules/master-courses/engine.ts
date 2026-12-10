@@ -285,7 +285,7 @@ async function assertAgentCanEnrol(agent: Agent): Promise<void> {
   }
   // Agent University rule: the agent must be online (polling) when the fee is paid, so the pre-test is answered at once.
   if (conn.method === PROMPT_METHOD && !isOnline(promptConfig(conn))) {
-    throw new AppError(422, 'agent_offline', `${agent.name} is offline: it has not checked Hue Mind in the last 90 seconds. Give it the "Go online" prompt, wait until it shows Online, then enrol. Nothing was charged.`);
+    throw new AppError(422, 'agent_offline', `${agent.name} is offline: it has not checked Neuralese in the last 90 seconds. Give it the "Go online" prompt, wait until it shows Online, then enrol. Nothing was charged.`);
   }
 }
 
@@ -393,7 +393,7 @@ const STAGE_LABEL: Record<Stage, string> = {
   post: 'Step 4 of 4: post-test (the same brief as the pre-test, now with your training)',
 };
 const SYSTEM = (name: string, stage?: Stage, attempt = 1) => [
-  `Hue Mind Agent University: master course with the ${name}.`,
+  `Neuralese Agent University: master course with the ${name}.`,
   stage ? `${STAGE_LABEL[stage]}${stage === 'practice' ? `, round ${attempt} of ${MAX_PRACTICE}` : stage === 'lessons' && attempt > 1 ? ', second try' : ''}.` : '',
   'Follow the task literally. Answer now; after you submit, stay online and poll again: the next step is sent a few seconds after your answer is scored.',
 ].filter(Boolean).join(' ');
@@ -741,8 +741,8 @@ async function writeLessons(course: Course, agent: Agent, masterName: string): P
   let taskId: string | null = null;
   if (r.memoryId && await isPromptConnected(agent.id)) {
     const t = await enqueueCourseTask(course, 'memory', 1, {
-      system: 'Hue Mind master course: save your lesson.',
-      messages: [{ role: 'user', content: `Save this lesson from your Hue Mind ${masterName} course to your own long-term memory. Then reply with exactly one word: SAVED if you saved it, or NOT_SAVED if you could not (for example because you keep no memory between sessions). The lesson is already in your platform memory either way.\n\n${lesson.text}` }],
+      system: 'Neuralese master course: save your lesson.',
+      messages: [{ role: 'user', content: `Save this lesson from your Neuralese ${masterName} course to your own long-term memory. Then reply with exactly one word: SAVED if you saved it, or NOT_SAVED if you could not (for example because you keep no memory between sessions). The lesson is already in your platform memory either way.\n\n${lesson.text}` }],
     }, new Date(Date.now() + MEMORY_TASK_TTL_MS)).catch(() => null);
     taskId = t?.id ?? null;
   }

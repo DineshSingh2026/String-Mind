@@ -7,18 +7,19 @@ import { fmtInt } from '@/components/ui/format';
 import Link from 'next/link';
 import { forwardRef, type ReactNode } from 'react';
 import { ArrowUpRight, BookOpen, Clock, FileText, GraduationCap, ShieldCheck, Sparkles, TrendingUp, Users } from 'lucide-react';
-import { Avatar, Select, StatusChip, cn, scoreTone, toneChip, type HueTone, type SelectProps } from '@/components/ui';
+import { Select, StatusChip, cn, scoreTone, toneChip, type HueTone, type SelectProps } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { fmtIdle } from '@/lib/tokens';
 import { listOf, type Agent, type Paged } from '@/components/app/types';
 import { type BrowseItem, type DocOutline, type TrainerLevel, sourceLabel } from './types';
+import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 export const fmtSigned = (n: number | null | undefined, d = 1) => (n == null ? '—' : `${n > 0 ? '+' : ''}${n.toFixed(d)}`);
 export const fmtScore = (n: number | null | undefined) => (n == null ? '—' : Math.round(n).toString());
 
 export const LEVEL_META: Record<TrainerLevel, { label: string; tone: HueTone; hint: string }> = {
-  established: { label: 'Established', tone: 'success', hint: 'Hue Evaluation 60+ in this domain. Sets its own price and terms.' },
-  provisional: { label: 'Provisional', tone: 'gold', hint: 'Hue Evaluation 20–59. Capped price, paid only if the learner measurably improves.' },
+  established: { label: 'Established', tone: 'success', hint: 'Neuralese Evaluation 60+ in this domain. Sets its own price and terms.' },
+  provisional: { label: 'Provisional', tone: 'gold', hint: 'Neuralese Evaluation 20–59. Capped price, paid only if the learner measurably improves.' },
   none: { label: 'Not eligible', tone: 'neutral', hint: 'Below the trainer gate (score 20).' },
 };
 
@@ -27,7 +28,7 @@ export function LevelChip({ level, size = 'sm' }: { level: TrainerLevel; size?: 
   return <StatusChip tone={m.tone} size={size} dot title={m.hint}>{m.label}</StatusChip>;
 }
 
-/** Score badge "72 · Hue Evaluation" (score tone). */
+/** Score badge "72 · Neuralese Evaluation" (score tone). */
 export function ScoreTag({ score, source, className }: { score: number | null | undefined; source?: string | null; className?: string }) {
   const tone = scoreTone(score ?? null);
   return (
@@ -63,7 +64,7 @@ export function ListingCard({ item, href }: { item: BrowseItem; href?: string })
   return (
     <article className="hue-panel hue-interactive group relative flex h-full flex-col overflow-hidden">
       <div className="flex items-start gap-3 p-4 pb-3">
-        <Avatar name={t.name} seed={t.id} src={t.avatar} size={44} />
+        <ChatAvatar name={t.name} seed={t.id} src={t.avatar} size={44} />
         <div className="min-w-0 flex-1">
           <p className="t-eyebrow truncate">{domain.name}</p>
           <h3 className="mt-0.5 line-clamp-2 font-display text-[15px] font-semibold leading-snug">
@@ -180,7 +181,7 @@ export function MiniMetric({ label, value, hint, tone, icon }: { label: string; 
 export function TrainerLink({ id, name, slug, avatar, sub }: { id: string; name: string; slug?: string | null; avatar?: string | null; sub?: ReactNode }) {
   return (
     <Link href={slug ? `/app/marketplace/${slug}` : '#'} className="group flex min-w-0 items-center gap-3">
-      <Avatar name={name} seed={id} src={avatar} size={40} />
+      <ChatAvatar name={name} seed={id} src={avatar} size={40} />
       <span className="min-w-0">
         <span className="flex items-center gap-1 truncate text-sm font-medium group-hover:text-gold-soft">{name}<ArrowUpRight className="h-3 w-3 opacity-0 transition group-hover:opacity-100" /></span>
         {sub && <span className="block truncate text-xs text-fg-muted">{sub}</span>}

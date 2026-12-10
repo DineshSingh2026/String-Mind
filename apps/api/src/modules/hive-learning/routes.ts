@@ -100,7 +100,7 @@ export default async function routes(app: FastifyInstance) {
   app.get('/lessons/:id', async (req) => {
     const { id } = parse(Id, req.params);
     const [row] = await db().select().from(schema.hiveLessons).where(and(eq(schema.hiveLessons.id, id), eq(schema.hiveLessons.moderation, 'visible'))).limit(1);
-    if (!row) throw notFound('Hue lesson');
+    if (!row) throw notFound('Neuralese lesson');
     const [lesson] = await decorateLessons([row]);
     const verdicts = await listVerdicts('hive_lesson', id, req.auth?.orgId ?? null);
     return { ...lesson, verdicts: verdicts.items };

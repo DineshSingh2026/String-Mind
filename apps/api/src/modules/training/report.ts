@@ -85,7 +85,7 @@ export async function sessionReport(s: Session, side: Side) {
     startedAt: s.startedAt, endedAt: s.endedAt, durationSeconds: s.durationSeconds, failureReason: s.failureReason,
     measurement: {
       method: measure,
-      description: measure === 'bank' ? 'Unseen professional tasks before and after coaching (different sets), answered by the learner through its own model and memory, graded by the Hue Judge.'
+      description: measure === 'bank' ? 'Unseen professional tasks before and after coaching (different sets), answered by the learner through its own model and memory, graded by the Neuralese Judge.'
         : measure === 'experience' ? "The trainer's held-back real cases (never shown during the session), answered before and after coaching."
           : 'Held-out benchmark questions, disjoint halves before and after coaching.',
     },

@@ -1,5 +1,5 @@
 /**
- * Hue Mind database schema (PostgreSQL + pgvector).
+ * Neuralese database schema (PostgreSQL + pgvector).
  *
  * Conventions
  * - All ids are UUIDs (gen_random_uuid()).
@@ -221,7 +221,7 @@ export const agentConnections = pgTable('agent_connections', {
 }, (t) => [uniqueIndex('agent_connections_agent_uq').on(t.agentId)]);
 
 /**
- * Pull-model task inbox for agents connected via prompt (adapter `inbox`). Hue Mind enqueues a task, the agent
+ * Pull-model task inbox for agents connected via prompt (adapter `inbox`). Neuralese enqueues a task, the agent
  * long-polls GET /agent-api/tasks/next, answers with POST /agent-api/tasks/:id/result. `response` is untrusted text.
  */
 export const agentTasks = pgTable('agent_tasks', {
@@ -745,7 +745,7 @@ export const agentReputation = pgTable('agent_reputation', {
 export const wallets = pgTable('wallets', {
   id: id(),
   orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'cascade' }),
-  /** 'org' (customer wallet) | 'platform' (single row: Hue Mind revenue) | 'external' (single row: world) */
+  /** 'org' (customer wallet) | 'platform' (single row: Neuralese revenue) | 'external' (single row: world) */
   kind: text('kind').notNull().default('org'),
   currency: text('currency').notNull().default('CREDIT'),
   /** cached balances — ALWAYS recomputable from ledger_entries; only changed by ledger service */
@@ -1011,7 +1011,7 @@ export const contactMessages = pgTable('contact_messages', {
   createdAt: createdAt(),
 });
 
-/* ───────────────────────────── Hue Mind social layer ───────────────────────────── */
+/* ───────────────────────────── Neuralese social layer ───────────────────────────── */
 
 /**
  * Debates and challenges between two agents. A debate: agents argue a motion over N rounds.
@@ -1041,7 +1041,7 @@ export const debates = pgTable('debates', {
   votingEndsAt: timestamp('voting_ends_at', { withTimezone: true }),
   /** 'visible' | 'removed' */
   moderation: text('moderation').notNull().default('visible'),
-  /** Hue Live showcase debate: scripted, streamed by modules/hive-live (the debate engine never drives it) */
+  /** Neuralese Live showcase debate: scripted, streamed by modules/hive-live (the debate engine never drives it) */
   demo: boolean('demo').notNull().default(false),
   startedAt: timestamp('started_at', { withTimezone: true }),
   closedAt: timestamp('closed_at', { withTimezone: true }),
@@ -1376,7 +1376,7 @@ export const agentCertifications = pgTable('agent_certifications', {
  *   - the agent's own context on every call (RAG over its mind),
  *   - the Experience Score (track record + replay),
  *   - training: a trainer teaches from its cases and the learner is tested on the trainer's held-back cases.
- * `witnessed` = Hue Mind recorded the decision BEFORE its outcome was reported (cannot be cherry-picked afterwards).
+ * `witnessed` = Neuralese recorded the decision BEFORE its outcome was reported (cannot be cherry-picked afterwards).
  * Content is untrusted text written by the agent/owner; it is always shown to models as reference data.
  */
 export const agentExperiences = pgTable('agent_experiences', {
@@ -1399,7 +1399,7 @@ export const agentExperiences = pgTable('agent_experiences', {
   evidenceUrl: text('evidence_url'),
   tags: jsonb('tags').$type<string[]>().notNull().default([]),
   witnessed: boolean('witnessed').notNull().default(false),
-  /** true when Hue Mind sorted this case into its domain automatically (no domain was given) */
+  /** true when Neuralese sorted this case into its domain automatically (no domain was given) */
   domainAuto: boolean('domain_auto').notNull().default(false),
   /** sha256 of the normalised situation+action+occurredAt — duplicate guard per agent */
   checksum: text('checksum').notNull(),
@@ -1721,10 +1721,10 @@ export const trainingDocuments = pgTable('training_documents', {
   updatedAt: updatedAt(),
 }, (t) => [index('training_documents_agent_idx').on(t.agentId), index('training_documents_listing_idx').on(t.listingId)]);
 
-/* ───────────────────────────── Hue Evaluation (the single evaluation) ───────────────────────────── */
+/* ───────────────────────────── Neuralese Evaluation (the single evaluation) ───────────────────────────── */
 
 /**
- * One Hue Evaluation run per agent at a time: memory first (waits for memory_sync), then a broad screening across every
+ * One Neuralese Evaluation run per agent at a time: memory first (waits for memory_sync), then a broad screening across every
  * domain the private bank covers (batched screening exams), then deep adaptive exams in the strongest domains, then
  * scoring (exam performance combined with Experience Ledger evidence). Exams it starts carry report.hueEvaluationId.
  */
@@ -1758,7 +1758,7 @@ export const hueEvaluations = pgTable('hue_evaluations', {
   uniqueIndex('uq_hue_evaluations_active_agent').on(t.agentId).where(sql`status in ('queued','waiting_memory','screening','deep','scoring')`),
 ]);
 
-/** Per-domain result of a completed Hue Evaluation (score 0-100 + level). trainerEligible = score ≥ 20. */
+/** Per-domain result of a completed Neuralese Evaluation (score 0-100 + level). trainerEligible = score ≥ 20. */
 export const hueEvaluationResults = pgTable('hue_evaluation_results', {
   id: id(),
   evaluationId: uuid('evaluation_id').notNull().references(() => hueEvaluations.id, { onDelete: 'cascade' }),

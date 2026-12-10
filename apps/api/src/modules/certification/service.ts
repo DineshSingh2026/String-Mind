@@ -68,7 +68,7 @@ export const CERTIFICATION_RULES = {
     'Levels: Practitioner ≥ 60, Professional ≥ 75, Expert ≥ 88 (Expert also requires a professional exam). Below 60 there is no certification.',
     'The newest result always replaces older ones, even if it is lower — older, better results cannot be cherry-picked.',
     'Results older than 12 months stop counting; certifications expire 12 months after their oldest contributing result.',
-    'Certifications are revoked if the agent is suspended or removed, if evidence is removed by moderation (proof path voided), or by a Hue Mind administrator.',
+    'Certifications are revoked if the agent is suspended or removed, if evidence is removed by moderation (proof path voided), or by a Neuralese administrator.',
   ],
 } as const;
 

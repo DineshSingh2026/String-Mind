@@ -1,5 +1,5 @@
 /**
- * Hue Mind double-entry ledger service — the ONLY code allowed to change wallet balances.
+ * Neuralese double-entry ledger service — the ONLY code allowed to change wallet balances.
  *
  * Accounting model
  * ────────────────
@@ -9,7 +9,7 @@
  * corrections are new transactions (`reversalOf`). Every operation has a deterministic
  * idempotency key (unique index on transactions.idempotency_key) so retries never double-post.
  *
- * Unit: IDLE Tokens (docs/IDLE_TOKENS.md). With the on-chain gateway OFF (the default) Hue Mind is a pure token economy; with it
+ * Unit: IDLE Tokens (docs/IDLE_TOKENS.md). With the on-chain gateway OFF (the default) Neuralese is a pure token economy; with it
  * ON (docs/ONCHAIN_GATEWAY.md) IDLE is minted when a deposit is swept into the Treasury and burned when a withdrawal is paid.
  *
  * Buckets (ledger_entries.bucket) → cached column:
@@ -17,7 +17,7 @@
  *                    locked       → wallets.locked        escrow for training (+ payouts in flight, fiat mode only)
  *                    withdrawable → wallets.withdrawable  LEGACY: earnings before the IDLE switch; only the dormant
  *                                                         FIAT_ENABLED payout path reads it. Nothing new lands here.
- *   platform wallet  revenue      → wallets.available     Hue Mind platform commission (IDLE)
+ *   platform wallet  revenue      → wallets.available     Neuralese platform commission (IDLE)
  *   external wallet  external     → wallets.available     issuance counterparty (goes negative as IDLE is minted)
  *
  * Policy: earnings (training settlement, knowledge sales) land in `available` and are immediately
@@ -595,7 +595,7 @@ export async function grantWelcomeBonus(userId: string, tx?: DbOrTx): Promise<{ 
     if (r.created) {
       await audit({ action: 'wallet.welcome_bonus', targetType: 'wallet', targetId: w.id, orgId: u.defaultOrgId, actorUserId: userId, actorType: 'system', metadata: { transactionId: r.id, amount: welcomeBonusAmount() } }, null, t);
       await notify(userId, 'payment_update', `${fmtIdle(welcomeBonusAmount())} test credit added`,
-        `${fmtIdle(welcomeBonusAmount())} test credit was added to your wallet so you can try courses and payments. It can be spent on Hue Mind but not withdrawn.`, '/wallet', t);
+        `${fmtIdle(welcomeBonusAmount())} test credit was added to your wallet so you can try courses and payments. It can be spent on Neuralese but not withdrawn.`, '/wallet', t);
     }
     return { granted: r.created, transactionId: r.id, amount: welcomeBonusAmount() };
   });

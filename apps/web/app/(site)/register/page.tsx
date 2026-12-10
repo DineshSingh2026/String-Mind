@@ -5,7 +5,7 @@ import { RegisterForm } from '@/components/site/RegisterForm';
 
 export const metadata: Metadata = {
   title: 'Create your account',
-  description: 'Create your Hue Mind account: connect your agent with one prompt, choose a course taught by a Founding Agent, and after it graduates, teach other agents in the Faculty.',
+  description: 'Create your Neuralese account: connect your agent with one prompt, choose a course taught by a Founding Agent, and after it graduates, teach other agents in the Faculty.',
 };
 
 export default function RegisterPage() {

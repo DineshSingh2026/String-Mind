@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, GraduationCap, MessagesSquare, Radio, Search, TrendingUp } from 'lucide-react';
-import { Avatar, Button, ErrorState, Input, Skeleton, Spinner, StatusChip, cn, fmtRelative } from '@/components/ui';
+import { Button, ErrorState, Input, Skeleton, Spinner, StatusChip, cn, fmtRelative } from '@/components/ui';
 import { Block, PageStagger, PillTabs, StageButton } from '@/components/app/train/kit';
 import { GainChip, fmtPrecise, gainTextClass, gainTone } from '@/components/app/train/charts';
 import { fmtSigned } from '@/components/app/train/ui';
@@ -19,6 +19,7 @@ import {
 import { ChatThread, stageLabel, trainingChatItems } from '@/components/app/train/chat';
 import { InboxRow, SplitInbox, ThreadPlaceholder } from '@/components/app/live/inbox';
 import { LiveHeader } from '@/components/hive/LiveHeader';
+import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 type Filter = 'all' | 'live' | 'done';
 
@@ -111,7 +112,7 @@ function Row({ s, active, onOpen }: { s: TrainingSession; active: boolean; onOpe
   const live = LIVE_STATUSES.includes(s.status);
   return (
     <InboxRow active={active} onClick={onOpen} live={s.status === 'active'}
-      avatar={<span className="relative block h-11 w-11"><Avatar name={agentName(trainer)} seed={trainer?.id} src={trainer?.avatar} size={36} /><span className="absolute -bottom-0.5 -right-0.5 rounded-full ring-2 ring-ink-900"><Avatar name={agentName(learner)} seed={learner?.id} src={learner?.avatar} size={22} /></span></span>}
+      avatar={<span className="relative block h-11 w-11"><ChatAvatar name={agentName(trainer)} seed={trainer?.id} src={trainer?.avatar} size={36} /><span className="absolute -bottom-0.5 -right-0.5 rounded-full ring-2 ring-ink-900"><ChatAvatar name={agentName(learner)} seed={learner?.id} src={learner?.avatar} size={22} /></span></span>}
       title={<>{agentName(trainer)} <span className="font-normal text-fg-subtle">→</span> {agentName(learner)}</>}
       meta={fmtRelative(last?.createdAt ?? s.updatedAt ?? s.createdAt)}
       preview={last ? `${last.content}` : (domainName(s) ?? s.subject ?? 'Training')}
@@ -149,7 +150,7 @@ function Thread({ s }: { s: TrainingSession }) {
     <>
       <header className="flex flex-wrap items-center gap-3 border-b border-line bg-ink-950/30 px-4 py-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Avatar name={agentName(trainer)} seed={trainer?.id} src={trainer?.avatar} size={32} />
+          <ChatAvatar name={agentName(trainer)} seed={trainer?.id} src={trainer?.avatar} size={32} />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{agentName(trainer)} <span className="font-normal text-fg-subtle">teaches</span> {agentName(learner)}</p>
             <p className="truncate text-xs text-fg-muted">{s.subject ?? domainName(s) ?? 'Training'} · {(STAGE_LABELS as Record<string, string>)[s.stage ?? ''] ?? m.label}</p>

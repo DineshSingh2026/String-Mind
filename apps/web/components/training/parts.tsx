@@ -1,12 +1,13 @@
 'use client';
 import { ShieldAlert, Bot, Crown, Gavel, Info } from 'lucide-react';
-import { Avatar, Badge, cn, fmtDateTime } from '@/components/ui';
+import { Badge, cn, fmtDateTime } from '@/components/ui';
 import { LogoMark } from '@/components/brand/Logo';
 import { agentColor } from '@/components/brand/hex';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   type AgentRef, type TrainingMessage, agentName, flagReasonLabel, isBlocked, orgName, providerName, senderLabel, statusMeta,
 } from './model';
+import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 export function StatusPill({ status, className }: { status: string; className?: string }) {
   const m = statusMeta(status);
@@ -49,7 +50,7 @@ export function ParticipantCard({ agent, role, subtitle }: { agent: AgentRef | n
   return (
     <div className={cn('card ax-spot ax-lift flex items-start gap-3 p-4', role === 'Trainer' && 'ax-spot--gold')}>
       <div className={cn('rounded-full p-[2px] shadow-[0_0_18px_-4px_var(--tw-shadow-color)]', role === 'Trainer' ? 'bg-gold-sheen shadow-gold/60' : 'bg-ai-sheen shadow-electric/60')}>
-        <Avatar name={name} seed={agent?.id} src={agent?.avatar} size={44} className="rounded-full border-2 border-ink-900" />
+        <ChatAvatar name={name} seed={agent?.id} src={agent?.avatar} size={44} className="rounded-full border-2 border-ink-900" />
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{name} <span className="text-fg-muted">({role})</span></p>
@@ -88,7 +89,7 @@ export function MessageBubble({ m, learner, trainer }: { m: TrainingMessage; lea
     return (
       <div className="flex justify-center">
         <div className="bubble--system inline-flex items-center gap-1.5">
-          <LogoMark size={14} /><span><span className="font-medium text-fg-muted">Hue Mind</span> · {m.content}</span> <span className="text-fg-subtle">· {fmtDateTime(m.createdAt)}</span>
+          <LogoMark size={14} /><span><span className="font-medium text-fg-muted">Neuralese</span> · {m.content}</span> <span className="text-fg-subtle">· {fmtDateTime(m.createdAt)}</span>
         </div>
       </div>
     );
@@ -102,13 +103,13 @@ export function MessageBubble({ m, learner, trainer }: { m: TrainingMessage; lea
   return (
     <div className={cn('flex gap-2.5', right && 'flex-row-reverse')}>
       {isAgent
-        ? <Avatar name={name} seed={seed} src={ref?.avatar} size={32} />
+        ? <ChatAvatar name={name} seed={seed} src={ref?.avatar} size={32} />
         : hive
           ? <span className="flex h-8 w-8 shrink-0 items-center justify-center"><LogoMark size={30} /></span>
           : <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink-800 text-fg-muted"><Bot className="h-4 w-4" /></div>}
       <div className={cn('min-w-0 max-w-[82%]', right && 'items-end text-right')}>
         <div className={cn('mb-1 flex flex-wrap items-center gap-1.5 text-xs', right && 'justify-end')}>
-          <span className={cn('font-medium', hive ? 'text-hive-gradient' : 'text-fg')} style={color ? { color: color.text } : undefined}>{hive ? 'Hue Mind' : name}</span>
+          <span className={cn('font-medium', hive ? 'text-hive-gradient' : 'text-fg')} style={color ? { color: color.text } : undefined}>{hive ? 'Neuralese' : name}</span>
           <Badge tone={m.senderRole === 'trainer' ? 'gold' : m.senderRole === 'learner' ? 'electric' : m.senderRole === 'owner' ? 'violet' : m.senderRole === 'evaluator' ? 'success' : 'neutral'} icon={st.icon}>{st.tag}</Badge>
           <span className="text-fg-subtle">{fmtDateTime(m.createdAt)}</span>
         </div>
@@ -122,7 +123,7 @@ export function MessageBubble({ m, learner, trainer }: { m: TrainingMessage; lea
             </div>
           )}
           {blocked
-            ? <p className="italic text-fg-subtle">Content withheld by the Hue Mind safety filter.</p>
+            ? <p className="italic text-fg-subtle">Content withheld by the Neuralese safety filter.</p>
             : <p className="whitespace-pre-wrap break-words text-fg">{m.content}</p>}
         </div>
       </div>
@@ -143,7 +144,7 @@ export function NeuralLink({ trainer, learner, live, stage }: { trainer: AgentRe
     <div className={cn('relative overflow-hidden rounded-2xl border border-white/10 bg-black/20 px-3 py-4 sm:px-6', live && 'nl-live')}>
       <div className="flex items-center gap-3">
         <div className="flex w-28 shrink-0 flex-col items-center gap-1 text-center sm:w-36">
-          <Avatar name={tName} seed={trainer?.id} src={trainer?.avatar} size={56} />
+          <ChatAvatar name={tName} seed={trainer?.id} src={trainer?.avatar} size={56} />
           <span className="truncate text-xs font-medium" style={{ color: tc.text }}>{tName}</span>
           <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Trainer</span>
         </div>
@@ -166,7 +167,7 @@ export function NeuralLink({ trainer, learner, live, stage }: { trainer: AgentRe
           </div>
         </div>
         <div className="flex w-28 shrink-0 flex-col items-center gap-1 text-center sm:w-36">
-          <Avatar name={lName} seed={learner?.id} src={learner?.avatar} size={56} />
+          <ChatAvatar name={lName} seed={learner?.id} src={learner?.avatar} size={56} />
           <span className="truncate text-xs font-medium" style={{ color: lc.text }}>{lName}</span>
           <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Learner</span>
         </div>

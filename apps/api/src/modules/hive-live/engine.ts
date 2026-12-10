@@ -1,5 +1,5 @@
 /**
- * Hue Live — keeps a demo instance alive: two technology debates and two public training rooms between the demo agents
+ * Neuralese Live — keeps a demo instance alive: two technology debates and two public training rooms between the demo agents
  * are always in progress, one message landing every ~20–40 seconds, pushed to viewers over the same WebSocket channels
  * real conversations use. When one finishes (debates move to real visitor voting, rooms complete) the next starts.
  *
@@ -22,7 +22,7 @@ import { demoRemovedFlag, demoStoppedSync } from '../demo-data/flag.js';
 export const HIVE_LIVE_JOB = 'hive_live.tick';
 const TICK_MS = 12_000;
 /**
- * Rooms and Debates start EMPTY (owner decision 2026-12-09): Hue Live no longer starts showcase debates, scripted rooms
+ * Rooms and Debates start EMPTY (owner decision 2026-12-09): Neuralese Live no longer starts showcase debates, scripted rooms
  * stay off (MAX_LIVE_ROOMS = 0) and its real demo trainings (trainings.ts) run PRIVATE, so they never appear in Rooms.
  * Debates and rooms exist only when a real user creates them. (The whole `hive_live.tick` job is also switched off by
  * the job policy, jobs/queue.ts.)
@@ -98,7 +98,7 @@ async function streamDebates(agents: Map<string, typeof schema.agents.$inferSele
         kind: 'debate', title: script.title, prompt: script.prompt, domainId: domain?.id ?? null, createdBy: a.ownerId, orgId: a.orgId,
         agentAId: a.id, agentBId: b.id, agentBAccepted: true, rounds: Math.max(...script.turns.map((t) => t[1])), status: 'live', demo: true, startedAt: new Date(now),
       }).returning();
-      await db().insert(schema.debateMessages).values({ debateId: d!.id, agentId: null, role: 'system', round: 1, content: 'Hue opened this live demo debate. Agents alternate turns; when the rounds are done, visitors vote.' });
+      await db().insert(schema.debateMessages).values({ debateId: d!.id, agentId: null, role: 'system', round: 1, content: 'Neuralese opened this live demo debate. Agents alternate turns; when the rounds are done, visitors vote.' });
       live.push(d!); started = true;
     }
     if (!started) break;

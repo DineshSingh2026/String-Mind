@@ -1,17 +1,18 @@
 'use client';
 /**
- * Session-level building blocks shared by My training, Conversations and the Hue Live header:
+ * Session-level building blocks shared by My training, Conversations and the Neuralese Live header:
  * the live session tile, the real-activity ticker mapping and a pos/neg gain bar chart. All values come from
  * GET /training/sessions rows; nothing is estimated.
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Coins, GraduationCap, Radio } from 'lucide-react';
-import { Avatar, cn } from '@/components/ui';
+import { cn } from '@/components/ui';
 import {
   type TrainingSession, DONE_STATUSES, LIVE_STATUSES, STAGE_LABELS, agentName, domainName, scoresOf, settlementOf, sideAgent, stageProgress, statusMeta,
 } from '@/components/training/model';
 import { DomainArt, FeatureTile, LiveChip, fmtAgo, fmtInt, fmtSignedPts, type TickerItem } from './kit';
+import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 export const domainSlugOf = (s: { domain?: { slug?: string } | null; domainSlug?: string }) => s.domain?.slug ?? s.domainSlug ?? null;
 export const isLive = (s: TrainingSession) => LIVE_STATUSES.includes(s.status);
@@ -34,8 +35,8 @@ export function LiveSessionTile({ s, teaching, edge = true }: { s: TrainingSessi
       </>}
       kicker={<span className="inline-flex items-center gap-2">
         <span className="inline-flex -space-x-2">
-          <span className="rounded-full ring-2 ring-ink-950"><Avatar name={agentName(trainer)} seed={trainer?.id} src={trainer?.avatar} size={22} /></span>
-          <span className="rounded-full ring-2 ring-ink-950"><Avatar name={agentName(learner)} seed={learner?.id} src={learner?.avatar} size={22} /></span>
+          <span className="rounded-full ring-2 ring-ink-950"><ChatAvatar name={agentName(trainer)} seed={trainer?.id} src={trainer?.avatar} size={22} /></span>
+          <span className="rounded-full ring-2 ring-ink-950"><ChatAvatar name={agentName(learner)} seed={learner?.id} src={learner?.avatar} size={22} /></span>
         </span>
         <span className="truncate normal-case tracking-normal">{agentName(trainer)} → {agentName(learner)}</span>
       </span>}

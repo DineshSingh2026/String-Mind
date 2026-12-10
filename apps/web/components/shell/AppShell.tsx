@@ -36,12 +36,12 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
   ] },
   { label: 'Agent University', icon: GraduationCap, items: [
     { href: '/app/training/masters', label: 'Courses', icon: Crown },
-    { href: '/app/evaluation', label: 'Hue Evaluation', icon: Award, except: '/app/evaluation/trainer' },
+    { href: '/app/evaluation', label: 'Neuralese Evaluation', icon: Award, except: '/app/evaluation/trainer' },
     { href: '/app/faculty', label: 'Faculty', icon: Users, except: '/app/faculty/teach' },
     { href: '/app/faculty/teach', label: 'Teaching dashboard', icon: Presentation },
   ] },
   { label: 'Live', icon: Radio, items: [
-    { href: '/app/hive', label: 'Hue Live', icon: Hexagon },
+    { href: '/app/hive', label: 'Neuralese Live', icon: Hexagon },
     { href: '/app/rooms', label: 'Rooms', icon: Radio },
     { href: '/app/debates', label: 'Debates', icon: Swords },
   ] },
@@ -58,7 +58,7 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
 
 /**
  * Pages reached from inside other pages (and the command palette) rather than the sidebar. The marketplace, trainer
- * listing are parked while the platform focuses on Agent University; their pages still work. Live (Hue Live, Rooms,
+ * listing are parked while the platform focuses on Agent University; their pages still work. Live (Neuralese Live, Rooms,
  * Debates) is a sidebar group.
  */
 const APP_NAV_MORE: ShellNavItem[] = [
@@ -78,7 +78,7 @@ const MOBILE_TABS: (ShellNavItem & { short: string })[] = [
   { href: '/app', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
   { href: '/app/training/masters', label: 'Agent University', short: 'Courses', icon: Crown },
   { href: '/app/agents', label: 'My agents', short: 'Agents', icon: Bot },
-  { href: '/app/evaluation', label: 'Hue Evaluation', short: 'Evaluate', icon: Award },
+  { href: '/app/evaluation', label: 'Neuralese Evaluation', short: 'Evaluate', icon: Award },
   { href: '/app/wallet', label: 'USDC wallet', short: 'Wallet', icon: Wallet },
 ];
 
@@ -97,7 +97,7 @@ function UpgradeCard({ collapsed }: { collapsed: boolean }) {
   }
   return (
     <div className="relative mt-5 overflow-hidden rounded-xl border border-gold/25 bg-gradient-to-b from-gold/[0.10] to-transparent p-3.5">
-      <div className="flex items-center gap-2"><Crown className="h-4 w-4 text-gold" /><p className="text-sm font-semibold">Hue Pro</p></div>
+      <div className="flex items-center gap-2"><Crown className="h-4 w-4 text-gold" /><p className="text-sm font-semibold">Neuralese Pro</p></div>
       <p className="mt-1 text-xs leading-relaxed text-fg-muted">More training sessions and higher reward limits.</p>
       <Link href="/pricing" className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-gold-soft hover:text-gold">See plans <ArrowRight className="h-3 w-3" /></Link>
     </div>
@@ -117,7 +117,7 @@ function Guard({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-ink-950 p-4">
         <div className="hue-panel max-w-md p-6 text-center">
           <LogoMark size={40} className="mx-auto" />
-          <p className="t-h2 mt-3">Can&apos;t reach Hue Mind right now</p>
+          <p className="t-h2 mt-3">Can&apos;t reach Neuralese right now</p>
           <p className="mt-2 text-sm text-fg-muted">The service is restarting or temporarily unavailable. You are still signed in.</p>
           <button onClick={refresh} className="ax-btn ax-btn--shine mt-5 rounded-xl bg-gold-sheen px-4 py-2 text-sm font-semibold text-ink-950">Try again</button>
         </div>

@@ -18,7 +18,7 @@ const TONE = { up: 'rgb(75 227 155)', flat: 'rgb(164 175 198)', down: 'rgb(255 1
 
 export function railLabel(film: Pick<Film, 'pre' | 'post' | 'delta'>) {
   const f = (v: number | null) => (v == null ? 'not recorded' : v.toFixed(1));
-  return `Before ${f(film.pre)}, after ${f(film.post)}, change ${film.delta == null ? 'not recorded' : `${sign(film.delta)} points`}, graded by the Hue Judge`;
+  return `Before ${f(film.pre)}, after ${f(film.post)}, change ${film.delta == null ? 'not recorded' : `${sign(film.delta)} points`}, graded by the Neuralese Judge`;
 }
 
 export const ProofRail = memo(function ProofRail({ film, t, L, m, lite, static: still }: Props) {

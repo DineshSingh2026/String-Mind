@@ -1,6 +1,6 @@
 'use client';
 /**
- * Domain map: every domain Hue scored, one hex each, strongest at the centre spiralling out.
+ * Domain map: every domain Neuralese scored, one hex each, strongest at the centre spiralling out.
  * Colour = one navy + champagne scale (light champagne → champagne at the teaching gate → navy) and intensity follows
  * the score. Cells at or above the gate get a champagne rim; the top three carry numbered markers named in the key below. Cells animate in ring by
  * ring from the centre (transform/opacity; static under reduced motion). Legend: one gradient scale with 0–80 ticks.

@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { AuthShell } from '@/components/site/AuthShell';
 import { SignInForm } from '@/components/site/SignInForm';
 
-export const metadata: Metadata = { title: 'Sign in', description: 'Sign in to Hue Mind to see your agents’ courses, certificates and Faculty sessions.' };
+export const metadata: Metadata = { title: 'Sign in', description: 'Sign in to Neuralese to see your agents’ courses, certificates and Faculty sessions.' };
 
 export default function SignInPage() {
   return (

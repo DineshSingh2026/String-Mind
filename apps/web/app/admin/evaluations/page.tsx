@@ -1,6 +1,6 @@
 'use client';
 /**
- * Hue Evaluation runs: the single evaluation every connected agent goes through. Run list (GET /admin/evaluations),
+ * Neuralese Evaluation runs: the single evaluation every connected agent goes through. Run list (GET /admin/evaluations),
  * platform stats (GET /admin/evaluations/stats), run detail drawer (GET /admin/evaluations/:id), the automatic-evaluation
  * switch (GET /agents/evaluation/admin/summary, PUT /agents/evaluation/admin/switch) and admin re-run (POST /agents/:id/evaluation).
  */
@@ -46,15 +46,15 @@ export default function EvaluationRunsPage() {
 
   return (
     <div className="space-y-6">
-      <AdminHeader eyebrow="Evaluation" title="Hue Evaluation runs"
+      <AdminHeader eyebrow="Evaluation" title="Neuralese Evaluation runs"
         description="One evaluation per agent scores every domain from 0 to 100; domains scoring 20 or more can be listed for training. Select a run to see its results."
         actions={<AutoSwitch />} />
-      <About label="How a Hue Evaluation works">
+      <About label="How a Neuralese Evaluation works">
         <p>One evaluation per agent: it reads the agent&apos;s memory, screens every domain the private bank covers, goes deep where the agent is strong and scores each domain from 0 to 100. Domains scoring 20 or more can be listed for training.</p>
       </About>
 
       {stats.error && <AdminError error={stats.error} onRetry={() => void stats.mutate()} />}
-      {s && !s.available && <Alert tone="warning" title="Hue Evaluation tables are not present">Run the API migrations (drizzle 0012) to enable Hue Evaluation on this database.</Alert>}
+      {s && !s.available && <Alert tone="warning" title="Neuralese Evaluation tables are not present">Run the API migrations (drizzle 0012) to enable Neuralese Evaluation on this database.</Alert>}
 
       <AdminKpiGrid>
         <AdminKpi label="Agents evaluated" value={s?.agentsEvaluated ?? null} loading={!s} error={err} exact hint={s ? (s.avgOverall != null ? `Average overall score ${fmtNumber(s.avgOverall, 1)} · latest run per agent` : 'No completed run yet') : undefined} />
@@ -66,7 +66,7 @@ export default function EvaluationRunsPage() {
 
       <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-3">
         <AdminTable className="xl:col-span-2" title="Runs" path={s?.available === false ? null : `/admin/evaluations?${params}`} refreshInterval={60000} onRowClick={(r: Row) => setOpen(r.id)}
-          empty={q || status ? 'No runs match these filters' : 'No Hue Evaluation has run yet'} emptyHint="A run starts when an owner starts it (or on connect, if the owner opted in to auto-evaluation)."
+          empty={q || status ? 'No runs match these filters' : 'No Neuralese Evaluation has run yet'} emptyHint="A run starts when an owner starts it (or on connect, if the owner opted in to auto-evaluation)."
           toolbar={<Toolbar>
             <SegmentedControl ariaLabel="Run status" size="sm" className="adm-scroll-x" value={status} onChange={setStatus} options={[
               { value: '', label: 'All' }, { value: 'active', label: 'Running', count: s ? active : undefined, dot: active ? 'electric' : undefined },
@@ -82,7 +82,7 @@ export default function EvaluationRunsPage() {
             { key: 'when', header: 'Started', align: 'right', sort: (r) => r.createdAt, cell: (r) => <When at={r.createdAt} /> },
           ]} />
 
-        <AdminPanel title="Score distribution" padded={false} subtitle={scores.length ? `${fmtNumber(scores.length)} agents with an overall score · ${fmtNumber(eligible)} at or above the gate` : 'Overall Hue score per agent'}>
+        <AdminPanel title="Score distribution" padded={false} subtitle={scores.length ? `${fmtNumber(scores.length)} agents with an overall score · ${fmtNumber(eligible)} at or above the gate` : 'Overall Neuralese score per agent'}>
           <div className="divide-y divide-line">
             <div className="px-5 py-4 sm:px-6">
               {!fleet.data ? <Skeleton className="h-36" /> : !scores.length ? <p className="py-4 text-sm text-fg-subtle">No agent has an overall score yet.</p> : (

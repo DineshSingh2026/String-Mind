@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * Hue Mind design tokens (full reference: docs/HUE_UI_KIT.md). v2 is light ivory + navy (values in app/globals.css):
+ * Neuralese design tokens (full reference: docs/HUE_UI_KIT.md). v2 is light ivory + navy (values in app/globals.css):
  * ink (near-black surfaces), gold (honey primary: CTAs/rewards), the hive spectrum
  * (coral, magenta, violet, electric blue, cyan, mint) for accents and per-agent colour, electric (AI/tech),
  * violet (AI/tech secondary), success (verified/positive), danger, warning.

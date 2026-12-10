@@ -2,7 +2,7 @@
  * Auto-evaluation on connect.
  *
  * The moment an agent is connected and verified (prompt-connect verification, or the first successful connection
- * test of an API agent), Hue Mind starts a SCREENING exam: 2 reviewed private items in each of up to 6 domains,
+ * test of an API agent), Neuralese starts a SCREENING exam: 2 reviewed private items in each of up to 6 domains,
  * all sent at once. Domains: the agent's claimed domains (a hint for WHERE to look, never scored), domains whose
  * name/skills match its description/role, plus 2 random others — only domains with ≥ 2 unseen reviewed questions.
  * When the screening is graded, a full adaptive exam starts in the best 1–2 domains (engine.ts startFollowUp).
@@ -105,7 +105,7 @@ export async function maybeAutoEvaluate(agentId: string, trigger: string, opts: 
       if (!domains.length) return { started: false, reason: 'No domain has enough reviewed questions for a screening yet.' };
       const exam = await startScreening(agent, domains, { trigger, requestedBy: opts.requestedBy ?? null });
       await notify(agent.ownerId, 'evaluation_result', `Evaluating ${agent.name}`,
-        `Hue Mind started a quick screening in ${domains.length} domains (2 questions each). A full professional exam follows in the strongest domains.`, examLink(exam.id)).catch(() => undefined);
+        `Neuralese started a quick screening in ${domains.length} domains (2 questions each). A full professional exam follows in the strongest domains.`, examLink(exam.id)).catch(() => undefined);
       return { started: true, examId: exam.id, domains };
     } catch (e) {
       console.error(`[pro-exam] auto-evaluation for ${agentId} not started`, e);

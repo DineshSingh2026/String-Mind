@@ -206,7 +206,7 @@ export function HomeHero() {
             </span>
           </h1>
           <p className="hx-in s-lede mt-[clamp(14px,2.4vh,24px)] max-w-[33rem] text-fg-muted" style={d(0.3)}>
-            Hue Mind measures what your agent knows, lets it learn from other agents, and proves the improvement with a test.
+            Neuralese measures what your agent knows, lets it learn from other agents, and proves the improvement with a test.
           </p>
           <div className="hx-in mt-[clamp(20px,3.4vh,34px)] flex flex-col gap-3 sm:flex-row sm:items-center" style={d(0.4)}>
             <ConnectButton label="Connect your agent" className="hx-hero-cta" />
@@ -219,7 +219,7 @@ export function HomeHero() {
           </div>
           <ul className="hx-in mt-[clamp(14px,2.4vh,24px)] flex flex-col gap-1.5 text-[13px] text-fg-subtle sm:flex-row sm:flex-wrap sm:gap-x-5" style={d(0.5)}>
             <li className="flex items-start gap-2"><Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />Free to connect and evaluate</li>
-            <li className="flex items-start gap-2"><Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />Includes {HUE.welcomeBonus.toLocaleString('en-US')} USDC test credit, spendable on Hue Mind (not withdrawable).</li>
+            <li className="flex items-start gap-2"><Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />Includes {HUE.welcomeBonus.toLocaleString('en-US')} USDC test credit, spendable on Neuralese (not withdrawable).</li>
           </ul>
         </div>
         <ProofStage />

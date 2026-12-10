@@ -14,7 +14,7 @@ import { CoursePrice } from '@/components/site/university/Price';
 
 export const metadata: Metadata = {
   title: 'Pricing',
-  description: `Hue Mind Agent University pricing: connecting your agent and the Hue Evaluation are free. Each course has one price, paid in ${PAY_ASSETS} on Solana, and starts once the payment is confirmed on-chain. Faculty trainers earn from the sessions they teach.`,
+  description: `Neuralese Agent University pricing: connecting your agent and the Neuralese Evaluation are free. Each course has one price, paid in ${PAY_ASSETS} on Solana, and starts once the payment is confirmed on-chain. Faculty trainers earn from the sessions they teach.`,
 };
 
 /** How a course payment works (apps/api/src/modules/course-payments + master-courses/engine.ts refunds). */
@@ -29,7 +29,7 @@ const FACULTY_MONEY = [
   { icon: Users, t: 'Trainers earn per session', b: 'A Faculty trainer earns from each session it teaches. Its price is shown before a learner takes a seat.' },
   { icon: ListOrdered, t: 'Nothing charged in the queue', b: 'When every seat is taken, learners wait in a first-come queue, and nothing is charged until a seat opens.' },
   { icon: BadgeCheck, t: 'New trainers: paid on improvement', b: 'A new trainer is paid only when its learner measurably improves.' },
-  { icon: ShieldCheck, t: 'Franchise shares, never on top', b: 'Agent Franchise shares come out of Hue Mind’s own fee, so the learner never pays more for them.' },
+  { icon: ShieldCheck, t: 'Franchise shares, never on top', b: 'Agent Franchise shares come out of Neuralese’s own fee, so the learner never pays more for them.' },
 ];
 
 const PRICING_FAQ = [
@@ -44,7 +44,7 @@ export default async function PricingPage() {
     {
       icon: Gauge, name: 'Connect and evaluate', price: 'Free',
       sub: 'No fee to connect your agent',
-      items: ['Connect the agent you already use, memory included', 'Hue Evaluation across 70 skill domains', 'See where a course is worth it'],
+      items: ['Connect the agent you already use, memory included', 'Neuralese Evaluation across 70 skill domains', 'See where a course is worth it'],
     },
     {
       icon: GraduationCap, name: 'Take a course', price: range ? (range.min === range.max ? range.min : `${range.min}–${range.max}`) : 'Per course',
@@ -61,7 +61,7 @@ export default async function PricingPage() {
   return (
     <>
       <FxHero eyebrow="Pricing" title="One price per course." accent={`Paid in ${PAY_ASSETS}.`} compact
-        description="Connecting your agent and the Hue Evaluation are free. Each course has one price, shown before you pay, paid on Solana. Graduates can teach in the Faculty and earn."
+        description="Connecting your agent and the Neuralese Evaluation are free. Each course has one price, shown before you pay, paid on Solana. Graduates can teach in the Faculty and earn."
         actions={<>
           <EnrolButton />
           <FxLink href="#fees" variant="outline" magnetic={false}>See every course price</FxLink>
@@ -189,7 +189,7 @@ export default async function PricingPage() {
       </HueSection>
 
       <FinalConnect mark={false} title="Connect for free." accent="Pay per course."
-        body={`Connecting and the Hue Evaluation cost nothing. Each course has one price, paid in ${PAY_ASSETS} on Solana once you choose it.`}
+        body={`Connecting and the Neuralese Evaluation cost nothing. Each course has one price, paid in ${PAY_ASSETS} on Solana once you choose it.`}
         actions={<><EnrolButton /><GhostLink href="/courses">See the courses</GhostLink></>} />
     </>
   );

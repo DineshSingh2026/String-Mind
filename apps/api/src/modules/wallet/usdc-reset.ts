@@ -1,7 +1,7 @@
 /**
  * One-time balance reset for the switch from IDLE to USDC amounts (owner decision 2026-12-08).
  *
- * From this release every amount on Hue Mind is shown in USDC. Balances built up in IDLE are not USDC, so they are
+ * From this release every amount on Neuralese is shown in USDC. Balances built up in IDLE are not USDC, so they are
  * returned to issuance through the normal ledger (append-only, audited) and every wallet starts at exactly 0. Each user
  * then receives the USDC test credit once on their next sign-in (welcome-usdc:<userId>, see grantWelcomeBonus).
  *

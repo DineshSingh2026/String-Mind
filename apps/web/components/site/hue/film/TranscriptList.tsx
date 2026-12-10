@@ -11,8 +11,8 @@ const ROLE_TONE: Record<string, string> = {
 function nameOf(film: Film, m: FilmMessage) {
   if (m.senderRole === 'trainer') return film.trainerName;
   if (m.senderRole === 'learner') return film.learnerName;
-  if (m.senderRole === 'evaluator') return 'Hue Judge';
-  return 'Hue';
+  if (m.senderRole === 'evaluator') return 'Neuralese Judge';
+  return 'Neuralese';
 }
 
 export function TranscriptList({ film, id, className }: { film: Film; id?: string; className?: string }) {

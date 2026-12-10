@@ -45,7 +45,7 @@ html[data-intro-seen] .sm-intro { display: none !important; }
 @keyframes sm-intro-letter { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes sm-intro-caption { to { opacity: 1; letter-spacing: 0.24em; } }
 
-/* ───────────── Hue public site (2026-11) ───────────── */
+/* ───────────── Neuralese public site (2026-11) ───────────── */
 /* v2: emphasis is one solid colour; the spectrum stays in the logo */
 .hue-spectrum-bg { background: rgb(var(--gold)); }
 .hue-spectrum-text { color: rgb(var(--gold)); }
@@ -376,10 +376,11 @@ html body, html body.overflow-x-hidden { overflow-x: clip; }
     linear-gradient(180deg, #fdfbf6 0%, #faf7ef 70%, rgb(var(--ink-950)) 100%);
 }
 .uh-hero-grid { grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding-top: clamp(16px, 3vh, 36px); padding-bottom: clamp(32px, 5vh, 64px); }
-@media (min-width: 1024px) { .uh-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: 24px; min-height: min(calc(100vh - 80px), 680px); } }
+@media (min-width: 1024px) { .uh-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: 24px; min-height: min(calc(100svh - 80px), 680px); padding-top: clamp(8px, 1.6vh, 24px); padding-bottom: clamp(16px, 3vh, 40px); } }
 .uh-display { font-size: clamp(40px, min(1.4rem + 3.4vw, .9rem + 7vh), 74px); line-height: 1.03; letter-spacing: -0.02em !important; }
 .uh-hero-art { width: 100%; max-width: 640px; margin-inline: auto; }
-@media (min-width: 1024px) { .uh-hero-art { margin-right: -2vw; max-width: 700px; } }
+/* The art (600×640) is capped to the window height so the whole hero, CTAs included, fits on first view. */
+@media (min-width: 1024px) { .uh-hero-art { margin-right: -2vw; max-width: min(700px, calc((100svh - 112px) * 0.9375)); } }
 
 /* HeroScene: one SVG (600 × 640); the motion is a JS timeline that writes transforms (see HeroScene.tsx) */
 .uh-scene { aspect-ratio: 600 / 640; overflow: hidden; }
@@ -441,11 +442,56 @@ html[data-anim]:not([data-intro="skip"]) .hi-overlay {
 @keyframes hi-show { to { opacity: 1; } }
 @media (max-width: 480px) { .hi-ring { width: 92px; height: 92px; } .hi-ring svg { width: 60px; height: 60px; } .hi-robot, .hi-robot svg { height: 112px; width: 90px; } .hi-node figcaption { font-size: 11px; } }
 
-/* ───────────── Faculty seat board + lineage ladder (university/Faculty.tsx) ───────────── */
+/* ───────────── Faculty classroom + lineage tree (university/Faculty.tsx) ───────────── */
 .fy-hex { fill: rgb(var(--ink-900)); stroke: rgb(var(--champagne) / .6); stroke-width: 1.4; }
+.fy-hex--on { fill: rgb(var(--champagne) / .16); stroke: rgb(var(--champagne) / .75); }
+.fy-hex--open { fill: transparent; stroke: rgb(var(--champagne) / .7); stroke-dasharray: 4 4; }
+.fy-beam { background: linear-gradient(180deg, rgb(var(--champagne) / .9), rgb(var(--champagne) / 0)); }
+.fy-trainer::before { content: ""; position: absolute; inset: -10px; border-radius: 999px; background: radial-gradient(circle, rgb(var(--champagne) / .45), transparent 70%); z-index: -1; }
+.ln-tree { color: rgb(var(--fg)); }
+.ln-tag { font-size: 12.5px; font-weight: 700; letter-spacing: .16em; font-family: var(--font-sans), system-ui, sans-serif; }
+.ln-t { font-size: 16px; font-weight: 600; font-family: var(--font-sans), system-ui, sans-serif; }
+@media (max-width: 639.98px) { .ln-tag { font-size: 21px; letter-spacing: .05em; } .ln-t { display: none; } }
+.fy-seat .fy-learner { width: 66% !important; height: 66% !important; }
+.fy-seat .fy-learner svg { width: 100%; height: 100%; }
+.ln-flow { stroke-dasharray: .1 16; opacity: .9; }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-anim] .fy-seat .fy-hex { animation: fy-seat 6s ease-in-out infinite; animation-delay: calc(var(--i) * .3s); }
-  html[data-anim] .fy-rung { animation: fy-rung 7s ease-in-out infinite; animation-delay: calc(var(--i) * .9s); }
+  html[data-anim] .fy-seat .fy-hex--open { animation: fy-open 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * .25s); }
+  html[data-anim] .fy-post { animation: fy-grow 4s cubic-bezier(.4,0,.2,1) infinite; transform-origin: left; }
+  html[data-anim] .fy-beam { animation: fy-beam 2s ease-in-out infinite; }
+  html[data-anim] .ln-flow { animation: ln-flow 1.6s linear infinite; animation-delay: calc(var(--i) * -.23s); }
+  html[data-anim] .ln-glow { animation: ln-glow 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  html[data-anim] .ln-coin { animation: ln-coin 2.4s ease-in-out infinite; }
 }
-@keyframes fy-seat { 0%, 12%, 100% { fill: rgb(var(--ink-900)); } 4%, 8% { fill: rgb(var(--champagne) / .35); } }
-@keyframes fy-rung { 0%, 18%, 100% { border-color: rgb(255 255 255 / .1); } 6%, 12% { border-color: rgb(var(--champagne) / .7); } }
+@keyframes fy-open { 0%, 100% { stroke-opacity: .45; } 50% { stroke-opacity: 1; } }
+@keyframes fy-grow { 0% { transform: scaleX(.5); } 40%, 100% { transform: scaleX(1); } }
+@keyframes fy-beam { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+/* paths run parent → child; a positive offset moves the dots back up towards the parent (shares flow up) */
+@keyframes ln-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 16.1; } }
+@keyframes ln-glow { 0%, 100% { opacity: .55; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes ln-coin { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+
+/* ───────────── Learn → Teach → Earn → Evolve card scenes (university/PillarArt.tsx) ───────────── */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-anim] .pa-arrow { animation: pa-arrow 1.8s ease-in-out infinite; }
+  html[data-anim] .pa-pop { animation: pa-pop 2.8s ease-in-out infinite; }
+  html[data-anim] .pa-nod { animation: pa-nod 2.4s ease-in-out infinite; animation-delay: calc(var(--k) * .3s); }
+  html[data-anim] .pa-coin { animation: pa-coin 3s ease-in-out infinite; animation-delay: calc(var(--k) * .25s); }
+  html[data-anim] .pa-float { animation: pa-float 3s ease-in-out infinite; }
+}
+@keyframes pa-arrow { 0%, 100% { transform: translateX(-2px); opacity: .6; } 50% { transform: translateX(3px); opacity: 1; } }
+@keyframes pa-pop { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.12) rotate(-8deg); } }
+@keyframes pa-nod { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes pa-coin { 0%, 20%, 100% { transform: translateY(0); } 10% { transform: translateY(-3px); } }
+@keyframes pa-float { 0% { transform: translateY(8px); opacity: 0; } 30%, 70% { opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
+
+/* ───────────── Evolve loop (university/EvolveLoop.tsx) ───────────── */
+.el-core .el-avatar { width: clamp(80px, 24vw, 128px) !important; height: clamp(80px, 24vw, 128px) !important; }
+.el-core .el-avatar svg { width: 100%; height: 100%; }
+.el-core::before { content: ""; position: absolute; inset: -18%; border-radius: 999px; background: radial-gradient(circle, rgb(124 92 240 / .22), transparent 70%); z-index: -1; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-anim] .el-arc { animation: el-spin 6s linear infinite; }
+  html[data-anim] .el-beat > span:first-child { animation: el-beat 6s ease-in-out infinite; animation-delay: calc(var(--i) * 1.5s); }
+}
+@keyframes el-spin { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+@keyframes el-beat { 0%, 20%, 100% { transform: none; } 8% { transform: translateY(-4px) scale(1.08); } }

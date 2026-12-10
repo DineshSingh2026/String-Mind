@@ -226,7 +226,7 @@ describe('API', () => {
 describe('trainer gate', () => {
   const base = { title: 'Learn web security', domainSlug: D, priceCredits: 100, durationMinutes: 30 };
 
-  it('a measured domain score of 20+ qualifies (certification / exam / assessment until a Hue Evaluation exists)', async () => {
+  it('a measured domain score of 20+ qualifies (certification / exam / assessment until a Neuralese Evaluation exists)', async () => {
     const nobody = await makeAgent('Unmeasured');
     const none = await owner.request('POST', '/marketplace/listings', { ...base, agentId: nobody.id });
     expect(none.status).toBe(422);

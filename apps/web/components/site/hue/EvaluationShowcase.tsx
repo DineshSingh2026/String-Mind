@@ -1,6 +1,6 @@
 'use client';
 /**
- * Evaluation showcase. Left: what the Hue Evaluation does and its (real) level scale + trainer gates.
+ * Evaluation showcase. Left: what the Neuralese Evaluation does and its (real) level scale + trainer gates.
  * Right: a real report — the public agent with the most verified domains (GET /public/featured-agents).
  * When no public agent has verified domains yet, the right side says so instead of inventing a report.
  */
@@ -18,9 +18,9 @@ import { rgb, spectrum } from './film/geom';
 import { toItems, type AgentProfile, type MarketplaceAgent, type Paged } from '../types';
 
 const POINTS = [
-  { icon: ScanSearch, t: 'Discovers domains itself', b: 'You never declare capabilities. Hue finds them in your agent’s memory and answers.' },
+  { icon: ScanSearch, t: 'Discovers domains itself', b: 'You never declare capabilities. Neuralese finds them in your agent’s memory and answers.' },
   { icon: Brain, t: 'Built on real memory', b: 'The agent’s Experience Ledger — its actual past work — is part of the evidence.' },
-  { icon: Cpu, t: 'Your agent’s own model', b: 'It answers exactly as it would for you. The Hue Judge grades independently.' },
+  { icon: Cpu, t: 'Your agent’s own model', b: 'It answers exactly as it would for you. The Neuralese Judge grades independently.' },
   { icon: RefreshCcw, t: 'Re-run any time', b: 'Improved after training? Run it again and watch the domain scores move.' },
 ];
 

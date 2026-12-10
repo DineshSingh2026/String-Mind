@@ -13,7 +13,7 @@ export function CertificationBadges({ slug, className }: { slug: string; classNa
   const items = data?.items ?? [];
   if (!items.length) return null;
   return (
-    <div className={cn('flex flex-wrap gap-2', className)} aria-label="Hue Mind certifications">
+    <div className={cn('flex flex-wrap gap-2', className)} aria-label="Neuralese certifications">
       {items.map((c) => {
         const paths = [c.paths.exam && 'evaluation exam', c.paths.proof && 'proof of work', c.paths.liveCheck && 'live check'].filter(Boolean).join(' + ');
         return <CertChip key={c.domainSlug} level={c.level} domainName={c.domainName}

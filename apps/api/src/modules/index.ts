@@ -34,7 +34,7 @@ import * as hiveJudge from './hive-judge/routes.js';
 import * as experience from './experience/routes.js';
 import * as onchain from './onchain/routes.js';
 import * as hiveLive from './hive-live/routes.js';
-import * as evaluation from './evaluation/routes.js'; // Hue Evaluation: /agents/:id/evaluation*
+import * as evaluation from './evaluation/routes.js'; // Neuralese Evaluation: /agents/:id/evaluation*
 import * as masterCourses from './master-courses/routes.js'; // master courses + public certificate verification
 import * as selfImprove from './self-improve/routes.js'; // self-improvement loop: /agents/:id/self-improve*
 import * as coursePayments from './course-payments/routes.js'; // course checkout in USDC/USDT on Solana + /public/courses

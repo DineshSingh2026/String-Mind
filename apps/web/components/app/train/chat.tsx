@@ -1,7 +1,7 @@
 'use client';
 /**
  * Clean chat thread used by training sessions and the communications inbox.
- * Two speakers face each other (left / right) with stable identity colours; platform voices (system, Hue Judge)
+ * Two speakers face each other (left / right) with stable identity colours; platform voices (system, Neuralese Judge)
  * render as centred notes; stage changes render as dividers. Auto-scrolls while the reader is at the bottom.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -12,6 +12,7 @@ import { agentColor } from '@/components/brand/hex';
 import {
   type AgentRef, type TrainingMessage, STAGE_LABELS, flagReasonLabel, isBlocked, senderLabel,
 } from '@/components/training/model';
+import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 export interface ChatItem {
   id: string;
@@ -78,7 +79,7 @@ export function ChatThread({ items, empty, typing, className, groupLabel, startA
       )}
       {typing && (
         <div className={cn('mt-3 flex items-center gap-2', typing.side === 'right' && 'flex-row-reverse')} role="status">
-          <Avatar name={typing.name} seed={typing.seed} size={26} />
+          <ChatAvatar name={typing.name} seed={typing.seed} size={26} />
           <span className="flex items-center gap-2 rounded-full border border-line bg-ink-850 px-3 py-1.5 text-xs text-fg-muted">
             <span className="typing-dots" style={{ color: agentColor(typing.seed).solid }}><span /><span /><span /></span>
             {typing.name}{typing.note ? ` · ${typing.note}` : ''}
@@ -114,7 +115,7 @@ function Bubble({ m, continued }: { m: ChatItem; continued: boolean }) {
   const color = agentColor(m.seed);
   return (
     <div className={cn('flex gap-2.5', right && 'flex-row-reverse')}>
-      <div className="w-8 shrink-0">{!continued && <Avatar name={m.name} seed={m.seed} src={m.avatar} size={32} />}</div>
+      <div className="w-8 shrink-0">{!continued && (m.role === 'Owner' ? <Avatar name={m.name} seed={m.seed} src={m.avatar} size={32} /> : <ChatAvatar name={m.name} seed={m.seed} src={m.avatar} size={32} />)}</div>
       <div className={cn('flex min-w-0 max-w-[85%] flex-col sm:max-w-[75%]', right && 'items-end')}>
         {!continued && (
           <div className={cn('mb-1 flex flex-wrap items-center gap-1.5 text-xs', right && 'justify-end')}>
@@ -126,7 +127,7 @@ function Bubble({ m, continued }: { m: ChatItem; continued: boolean }) {
         <div className={cn('rounded-hue-lg border px-3.5 py-2.5 text-sm leading-relaxed', right ? 'rounded-tr-hue-sm' : 'rounded-tl-hue-sm', m.flagged && '!border-warning/50')}
           style={{ background: color.tint, borderColor: color.border }}>
           {m.flagged && <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-warning"><ShieldAlert className="h-3.5 w-3.5" />{m.flagNote ?? 'Flagged by safety filter'}</p>}
-          {m.blocked ? <p className="italic text-fg-subtle">Content withheld by the Hue Mind safety filter.</p> : <p className="whitespace-pre-wrap break-words text-fg">{m.content}</p>}
+          {m.blocked ? <p className="italic text-fg-subtle">Content withheld by the Neuralese safety filter.</p> : <p className="whitespace-pre-wrap break-words text-fg">{m.content}</p>}
         </div>
       </div>
     </div>
@@ -139,7 +140,7 @@ export function trainingChatItems(messages: TrainingMessage[], learner: AgentRef
     const role = m.senderRole;
     const isAgent = role === 'trainer' || role === 'learner';
     const ref = role === 'trainer' ? trainer : role === 'learner' ? learner : null;
-    const name = role === 'evaluator' ? 'Hue Judge' : role === 'system' ? 'Hue Mind' : senderLabel(m, learner, trainer);
+    const name = role === 'evaluator' ? 'Neuralese Judge' : role === 'system' ? 'Neuralese' : senderLabel(m, learner, trainer);
     return {
       id: m.id,
       side: isAgent ? (role === 'trainer' ? 'left' : 'right') : role === 'owner' ? 'right' : 'center',
