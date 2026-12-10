@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Neuralese: The Hive Learns to Speak, variations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink:#0d1529; --ink2:#141f3b; --line:#26355c; --cream:#f7f3e9; --fg:#f4f1ea; --muted:#97a2bd;
+    --c1:#FFB547; --c2:#FF4FA3; --c3:#9B6BFF; --c5:#2ED3E6; }
+  body[data-pal="electric"] { --c1:#2ED3E6; --c2:#4C8DFF; --c3:#8B6BFF; --c5:#D06BFF; }
+  body[data-pal="aurora"]   { --c1:#4BE39B; --c2:#2ED3E6; --c3:#4C8DFF; --c5:#9B6BFF; }
+  body[data-pal="gold"]     { --c1:#F6E3B4; --c2:#E0C082; --c3:#C49E5C; --c5:#9A7640; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ink); color:var(--fg); font-family:Inter,system-ui,sans-serif; }
+  .wrap { max-width:1240px; margin:0 auto; padding:0 32px; }
+  header { padding:44px 0 6px; }
+  .eyebrow { font:600 11px Inter; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); }
+  h1 { font:700 32px Sora; letter-spacing:-.025em; margin:8px 0 10px; }
+  header p { color:var(--muted); max-width:760px; line-height:1.6; margin:0; font-size:15px; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; margin-top:20px; }
+  .bar button { background:var(--ink2); color:var(--fg); border:1px solid var(--line); border-radius:999px; padding:8px 14px; font:600 13px Inter; cursor:pointer; display:flex; gap:8px; align-items:center; }
+  .bar button.on { border-color:var(--c2); box-shadow:0 0 0 1px var(--c2) inset; }
+  .sw { width:30px; height:9px; border-radius:6px; display:inline-block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(560px,1fr)); gap:20px; padding:26px 0 30px; }
+  .card { background:var(--ink2); border:1px solid var(--line); border-radius:20px; overflow:hidden; display:flex; flex-direction:column; }
+  .card.picked { border-color:var(--c2); box-shadow:0 0 0 2px var(--c2); }
+  .row1 { display:grid; grid-template-columns:200px 1fr; }
+  .hero { background:radial-gradient(110% 110% at 30% 20%,#1d2d58,#090f20); display:flex; align-items:center; justify-content:center; height:200px; }
+  .info { padding:20px 22px; display:flex; flex-direction:column; }
+  .num { font:700 11.5px 'JetBrains Mono'; color:var(--c2); letter-spacing:.1em; }
+  .info h3 { font:700 18px Sora; margin:5px 0 8px; letter-spacing:-.015em; }
+  .info p { color:var(--muted); font-size:13.5px; line-height:1.55; margin:0; }
+  .info .acts { margin-top:auto; padding-top:12px; display:flex; gap:12px; align-items:center; }
+  .pick { background:transparent; border:1px solid var(--line); color:var(--fg); border-radius:10px; padding:8px 14px; font:600 12.5px Inter; cursor:pointer; }
+  .picked .pick { background:var(--c2); border-color:var(--c2); color:#0d1529; }
+  .row2 { display:flex; gap:14px; align-items:center; padding:16px 18px; border-top:1px solid var(--line); background:#101a33; }
+  .icon { width:72px; height:72px; flex-shrink:0; border-radius:18px; background:linear-gradient(160deg,#1c2b55,#0a1124); display:flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); }
+  .icon.lighticon { background:#fff; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); }
+  .favs { display:flex; gap:8px; align-items:flex-end; background:#e9e5dc; border-radius:10px; padding:9px 10px; color:#15213f; flex-shrink:0; }
+  .lock { flex:1; background:var(--cream); border-radius:12px; padding:12px 16px; display:flex; align-items:center; gap:12px; color:#15213f; min-width:0; }
+  footer { text-align:center; color:var(--muted); padding:10px 0 60px; font-size:14px; }
+  #choice { color:var(--fg); font-weight:700; }
+  @media (prefers-reduced-motion:no-preference) {
+    .hero .pulse { animation:pulse 2.6s linear infinite; }
+    @keyframes pulse { from { stroke-dashoffset:var(--len); } to { stroke-dashoffset:0; } }
+    .hero .breathe { animation:breathe 3s ease-in-out infinite; }
+    @keyframes breathe { 0%,100% { opacity:.22; } 50% { opacity:.5; } }
+  }
+</style>
+</head>
+<body data-pal="spectrum">
+<div class="wrap">
+<header>
+  <div class="eyebrow">Concept 01 · variations</div>
+  <h1>The Hive Learns to Speak</h1>
+  <p>The seven Hue Mind cells become neurons, with a signal running through five of them in the shape of an N. Here are twelve ways to draw it: different weights, cell shapes and amounts of detail. Each one is shown moving, as an app icon, as favicons, and in the site header. Try the colour buttons too.</p>
+  <div class="bar" id="pals"></div>
+</header>
+<main class="grid" id="grid"></main>
+<footer>Your pick: <span id="choice">none yet</span><br/>Tell me the letter and the palette, or mix them (for example “B with D's frame”).</footer>
+</div>
+
+<script>
+const PALS = [
+  ['spectrum','Spectrum (today\'s colours)',['#FFB547','#FF4FA3','#9B6BFF','#2ED3E6']],
+  ['electric','Electric',['#2ED3E6','#4C8DFF','#8B6BFF','#D06BFF']],
+  ['aurora','Aurora',['#4BE39B','#2ED3E6','#4C8DFF','#9B6BFF']],
+  ['gold','Champagne gold',['#F6E3B4','#E0C082','#C49E5C','#9A7640']],
+];
+const SPECTRUM = ['#FFB547','#FF6B6B','#FF4FA3','#9B6BFF','#4C8DFF','#2ED3E6','#4BE39B'];
+let uid = 0;
+const gradDef = (G, x1=4, y1=4, x2=44, y2=44) => `<linearGradient id="${G}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" gradientUnits="userSpaceOnUse">
+  <stop offset="0" style="stop-color:var(--c1)"/><stop offset=".35" style="stop-color:var(--c2)"/><stop offset=".7" style="stop-color:var(--c3)"/><stop offset="1" style="stop-color:var(--c5)"/></linearGradient>`;
+const hexPts = (cx, cy, r, rot = -90) => [0,1,2,3,4,5].map(k => { const a = (60*k+rot)*Math.PI/180; return `${(cx+r*Math.cos(a)).toFixed(2)},${(cy+r*Math.sin(a)).toFixed(2)}`; }).join(' ');
+
+// Pointy-top honeycomb (today's logo). Index: 0 centre, 1 right, 2 bottom-right, 3 bottom-left, 4 left, 5 top-left, 6 top-right
+const S = 13.2;
+const HC = [[24,24],[37.2,24],[30.6,35.43],[17.4,35.43],[10.8,24],[17.4,12.57],[30.6,12.57]];
+const ON = [3,5,0,2,6];               // N order: bottom-left → top-left → centre → bottom-right → top-right
+const OFF = [1,4];
+const N = 'M17.4 35.43L17.4 12.57L24 24L30.6 35.43L30.6 12.57';
+const NLEN = 72.1;
+const pulse = (hero, w = 3) => hero ? `<path class="pulse" style="--len:${NLEN + 6}" d="${N}" stroke="#fff" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 ${NLEN + 1}"/>` : '';
+const sideCls = hero => hero ? 'class="breathe"' : '';
+
+const V = [
+  { name:'Original', desc:'As shown in round 2: small hexagon nodes joined by a gradient line, with white cores. Balanced and clear.',
+    m:(G,h) => { let s = `<path d="${N}" stroke="url(#${G})" stroke-width="2.8" stroke-linejoin="round" opacity=".9"/>${pulse(h)}`;
+      HC.forEach(([x,y],i) => { const off = OFF.includes(i);
+        s += `<polygon ${off ? sideCls(h) : ''} points="${hexPts(x,y,5.6)}" fill="url(#${G})" ${off ? 'opacity=".3"' : ''}/>`;
+        if (!off) s += `<polygon points="${hexPts(x,y,2)}" fill="#fff" opacity=".9"/>`; }); return s; } },
+
+  { name:'Solid Hive', desc:'All seven cells touch like today\'s logo. The five N cells glow, the other two stay dim, and a fine white signal runs through. Closest to Hue Mind.',
+    m:(G,h) => { let s = '';
+      HC.forEach(([x,y],i) => { const off = OFF.includes(i); s += `<polygon ${off ? sideCls(h) : ''} points="${hexPts(x,y,6.9)}" fill="url(#${G})" ${off ? 'opacity=".22"' : ''} stroke-linejoin="round"/>`; });
+      s += `<path d="${N}" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>${pulse(h, 2.2)}`; return s; } },
+
+  { name:'Line Art', desc:'Outlined cells and a single line. Light and technical, and works well in one colour on documents and certificates.',
+    m:(G,h) => { let s = `<path d="${N}" stroke="url(#${G})" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${pulse(h,2.4)}`;
+      HC.forEach(([x,y],i) => { const off = OFF.includes(i);
+        s += `<polygon ${off ? sideCls(h) : ''} points="${hexPts(x,y,5.4)}" fill="var(--bgc,#0d1529)" fill-opacity="${off ? 0 : 1}" stroke="url(#${G})" stroke-width="2" stroke-linejoin="round" ${off ? 'opacity=".35"' : ''}/>`;
+        if (!off) s += `<circle cx="${x}" cy="${y}" r="1.5" fill="url(#${G})"/>`; }); return s; } },
+
+  { name:'In a Hex Frame', desc:'The network sits inside one large hexagon, like a badge or seal. Strong as an app icon and on certificates.',
+    m:(G,h) => { let s = `<polygon points="${hexPts(24,24,22.5)}" fill="url(#${G})" opacity=".1"/><polygon points="${hexPts(24,24,22.5)}" stroke="url(#${G})" stroke-width="2" stroke-linejoin="round"/>`;
+      const k = .72, t = ([x,y]) => [24+(x-24)*k, 24+(y-24)*k];
+      const pts = HC.map(t); const n = ON.map(i => pts[i]);
+      s += `<path d="M${n.map(p => p.join(' ')).join('L')}" stroke="url(#${G})" stroke-width="2.4" stroke-linejoin="round"/>`;
+      if (h) s += `<path class="pulse" style="--len:58" d="M${n.map(p => p.join(' ')).join('L')}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 54"/>`;
+      pts.forEach(([x,y],i) => { const off = OFF.includes(i);
+        s += `<polygon ${off ? sideCls(h) : ''} points="${hexPts(x,y,4.2)}" fill="url(#${G})" ${off ? 'opacity=".3"' : ''}/>`;
+        if (!off) s += `<polygon points="${hexPts(x,y,1.5)}" fill="#fff"/>`; }); return s; } },
+
+  { name:'Agent Colours', desc:'Each cell keeps its own colour from the spectrum, the way every agent on the platform has its own colour. The signal joins them.',
+    m:(G,h) => { let s = `<path d="${N}" stroke="url(#${G})" stroke-width="2.8" stroke-linejoin="round" opacity=".85"/>${pulse(h)}`;
+      const cols = [SPECTRUM[3], SPECTRUM[6], SPECTRUM[4], SPECTRUM[0], SPECTRUM[5], SPECTRUM[1], SPECTRUM[2]];
+      HC.forEach(([x,y],i) => { const off = OFF.includes(i);
+        s += `<polygon ${off ? sideCls(h) : ''} points="${hexPts(x,y,5.8)}" fill="${cols[i]}" ${off ? 'opacity=".28"' : ''}/>`;
+        if (!off) s += `<polygon points="${hexPts(x,y,2)}" fill="#fff" opacity=".92"/>`; }); return s; } },
+
+  { name:'Bold Signal', desc:'A thick N carries the weight, with the cells as joints along it. Reads best at very small sizes such as favicons.',
+    m:(G,h) => { let s = `<path d="${N}" stroke="url(#${G})" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>${pulse(h,3.4)}`;
+      HC.forEach(([x,y],i) => { const off = OFF.includes(i);
+        s += off ? `<polygon ${sideCls(h)} points="${hexPts(x,y,5.4)}" fill="url(#${G})" opacity=".25"/>`
+                 : `<polygon points="${hexPts(x,y,6.4)}" fill="url(#${G})"/><polygon points="${hexPts(x,y,2.2)}" fill="#fff"/>`; }); return s; } },
+
+  { name:'Full Network', desc:'All seven cells are joined in a faint web, and the N is the bright path through it: one message travelling through the whole hive.',
+    m:(G,h) => { let s = '';
+      const edges = [[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,2],[2,3],[3,4],[4,5],[5,6],[6,1]];
+      edges.forEach(([a,b]) => s += `<line x1="${HC[a][0]}" y1="${HC[a][1]}" x2="${HC[b][0]}" y2="${HC[b][1]}" stroke="url(#${G})" stroke-width="1.2" opacity=".3"/>`);
+      s += `<path d="${N}" stroke="url(#${G})" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${pulse(h)}`;
+      HC.forEach(([x,y],i) => { const off = OFF.includes(i);
+        s += `<polygon ${off ? sideCls(h) : ''} points="${hexPts(x,y,off ? 4 : 5)}" fill="url(#${G})" ${off ? 'opacity=".45"' : ''}/>`;
+        if (!off) s += `<polygon points="${hexPts(x,y,1.8)}" fill="#fff"/>`; }); return s; } },
+
+  { name:'Soft Cells', desc:'Rounded hexagons with a soft glow behind them. Friendlier and more premium, and matches the light v2 look.',
+    m:(G,h) => { const F = 'f' + G; let s = `<defs><filter id="${F}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+      <polygon points="${hexPts(24,24,14)}" fill="url(#${G})" opacity=".45" filter="url(#${F})"/>
+      <path d="${N}" stroke="url(#${G})" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${pulse(h)}`;
+      HC.forEach(([x,y],i) => { const off = OFF.includes(i);
+        s += `<polygon ${off ? sideCls(h) : ''} points="${hexPts(x,y,4.4)}" fill="url(#${G})" stroke="url(#${G})" stroke-width="3" stroke-linejoin="round" ${off ? 'opacity=".28"' : ''}/>`;
+        if (!off) s += `<circle cx="${x}" cy="${y}" r="1.9" fill="#fff"/>`; }); return s; } },
+
+  { name:'Neurons in the Hive', desc:'Round neurons sit inside faint hexagon cells: the hive is still there, but what lives in it now is a brain.',
+    m:(G,h) => { let s = '';
+      HC.forEach(([x,y]) => s += `<polygon points="${hexPts(x,y,7.2)}" stroke="url(#${G})" stroke-width="1" opacity=".35" stroke-linejoin="round"/>`);
+      s += `<path d="${N}" stroke="url(#${G})" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>${pulse(h,2.6)}`;
+      HC.forEach(([x,y],i) => { const off = OFF.includes(i);
+        s += `<circle ${off ? sideCls(h) : ''} cx="${x}" cy="${y}" r="${off ? 2.6 : 4.2}" fill="url(#${G})" ${off ? 'opacity=".4"' : ''}/>`;
+        if (!off) s += `<circle cx="${x}" cy="${y}" r="1.5" fill="#fff"/>`; }); return s; } },
+
+  { name:'Cut-out Tile', desc:'A solid hexagon tile with the N network cut out of it. Simple and confident as an app icon or social avatar.',
+    m:(G,h) => { const M = 'k' + G; let s = `<defs><mask id="${M}"><rect width="48" height="48" fill="#fff"/>
+        <path d="${N}" stroke="#000" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+        ${ON.map(i => `<polygon points="${hexPts(HC[i][0],HC[i][1],4.6)}" fill="#000"/>`).join('')}
+        ${OFF.map(i => `<polygon points="${hexPts(HC[i][0],HC[i][1],3.4)}" fill="#000" opacity=".55"/>`).join('')}</mask></defs>
+        <polygon points="${hexPts(24,24,23)}" fill="url(#${G})" mask="url(#${M})" stroke="url(#${G})" stroke-width="2" stroke-linejoin="round"/>`;
+      if (h) s += `<path class="pulse" style="--len:${NLEN + 6}" d="${N}" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 ${NLEN + 1}"/>`;
+      return s; } },
+
+  { name:'Wide Hive', desc:'The honeycomb is turned so the cells lie flat. The N becomes wider and calmer, and the shape sits better beside the wordmark.',
+    m:(G,h) => { const P = [[24,24],[35.43,30.6],[24,37.2],[12.57,30.6],[12.57,17.4],[24,10.8],[35.43,17.4]];
+      const on = [3,4,0,1,6], off = [2,5];
+      const d = 'M' + on.map(i => P[i].join(' ')).join('L');
+      let s = `<path d="${d}" stroke="url(#${G})" stroke-width="2.8" stroke-linejoin="round"/>`;
+      if (h) s += `<path class="pulse" style="--len:60" d="${d}" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 55"/>`;
+      P.forEach(([x,y],i) => { const o = off.includes(i);
+        s += `<polygon ${o ? sideCls(h) : ''} points="${hexPts(x,y,5.6,0)}" fill="url(#${G})" ${o ? 'opacity=".3"' : ''}/>`;
+        if (!o) s += `<polygon points="${hexPts(x,y,2,0)}" fill="#fff" opacity=".9"/>`; }); return s; } },
+
+  { name:'Monochrome', desc:'One colour, no gradient. This is the version for print, stamps, embossing, and anywhere colour isn\'t possible. Every option above needs one of these.',
+    mono:true,
+    m:(G,h) => { let s = `<path d="${N}" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>${pulse(h)}`;
+      HC.forEach(([x,y],i) => { const off = OFF.includes(i);
+        s += `<polygon ${off ? sideCls(h) : ''} points="${hexPts(x,y,5.6)}" fill="currentColor" ${off ? 'opacity=".28"' : ''}/>`;
+        if (!off) s += `<polygon points="${hexPts(x,y,2)}" fill="var(--bgc,#0d1529)"/>`; }); return s; } },
+];
+
+/* Neural Script wordmark (same as round 2) */
+const LETTERS = { n:{w:18,d:'M2 20V4M2 11a7 7 0 0 1 14 0v9'}, e:{w:20,d:'M2 12h16A8 8 0 1 0 15.66 17.66'}, u:{w:18,d:'M2 4v9a7 7 0 0 0 14 0M16 4v16'},
+  r:{w:13,d:'M2 4v16M2 13a9 9 0 0 1 9-9'}, a:{w:20,d:'M18 4v16M10 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16'}, l:{w:6,d:'M3 -3V20',node:true},
+  s:{w:18,d:'M15.5 7C13.5 3.5 2.5 3.5 2.5 8c0 4.5 13.5 3 13.5 8c0 5-12 5-14 1'} };
+function wordmark(h, mono) { const G = 'w' + (uid++); let x = 0, body = '', defs = '';
+  [...'neuralese'].forEach((ch, i) => { const L = LETTERS[ch]; const LG = G + 'l' + i; defs += gradDef(LG, -x, 0, 112 - x, 0);
+    const col = (i < 6 && !mono) ? `url(#${LG})` : '#15213f';
+    body += `<g transform="translate(${x} 0)"><path d="${L.d}" stroke="${col}" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (L.node) body += `<circle cx="3" cy="-8" r="3.4" fill="${mono ? '#15213f' : `url(#${LG})`}"/><circle cx="3" cy="-8" r="1.3" fill="#fff"/>`;
+    body += `</g>`; x += L.w + 3.4; });
+  return `<svg height="${h}" viewBox="-2 -14 ${x + 2} 37" fill="none">${'<defs>' + defs + '</defs>'}${body}</svg>`; }
+
+function mark(v, size, hero = false, color = '#f4f1ea', bg = '#0d1529') {
+  const G = 'm' + (uid++);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" style="color:${color};--bgc:${bg}"><defs>${gradDef(G)}</defs>${v.m(G, hero)}</svg>`;
+}
+
+const grid = document.getElementById('grid');
+V.forEach((v, i) => { const L = String.fromCharCode(65 + i);
+  const el = document.createElement('section'); el.className = 'card';
+  el.innerHTML = `<div class="row1"><div class="hero">${mark(v, 150, true)}</div>
+      <div class="info"><div class="num">VARIATION ${L}</div><h3>${v.name}</h3><p>${v.desc}</p>
+      <div class="acts"><button class="pick">Pick ${L}</button></div></div></div>
+    <div class="row2">
+      <div class="icon">${mark(v, 52)}</div>
+      <div class="icon lighticon">${mark(v, 52, false, '#15213f', '#ffffff')}</div>
+      <div class="favs">${mark(v, 32, false, '#15213f', '#e9e5dc')}${mark(v, 16, false, '#15213f', '#e9e5dc')}</div>
+      <div class="lock">${mark(v, 34, false, '#15213f', '#f7f3e9')}${wordmark(24, v.mono)}</div>
+    </div>`;
+  el.querySelector('.pick').onclick = () => { document.querySelectorAll('.card').forEach(x => x.classList.remove('picked')); el.classList.add('picked'); upd(); };
+  grid.appendChild(el); });
+
+const bar = document.getElementById('pals');
+PALS.forEach(([k, label, cols]) => { const b = document.createElement('button');
+  b.innerHTML = `<i class="sw" style="background:linear-gradient(90deg,${cols.join(',')})"></i>${label}`;
+  if (k === 'spectrum') b.classList.add('on');
+  b.onclick = () => { document.body.dataset.pal = k; bar.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); upd(); };
+  bar.appendChild(b); });
+function upd() { const i = [...document.querySelectorAll('.card')].findIndex(x => x.classList.contains('picked'));
+  const p = PALS.find(x => x[0] === document.body.dataset.pal)[1];
+  document.getElementById('choice').textContent = i < 0 ? 'none yet' : `Variation ${String.fromCharCode(65 + i)}: ${V[i].name}, ${p} palette`; }
+</script>
+</body>
+</html>
