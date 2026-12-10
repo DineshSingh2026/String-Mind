@@ -7,7 +7,7 @@
  */
 import Link from 'next/link';
 import { ArrowRight, Bot } from 'lucide-react';
-import { AgentAvatar, type AgentPersona } from '@/components/brand/AgentAvatar';
+import { MemberAgentAvatar, type AgentPersona } from '@/components/brand/AgentAvatar';
 import { COST, HEAD_TO_HEAD, RECORD } from './data';
 
 const GOLD = '#B8862F', BLUE = '#2F4FA8';
@@ -20,7 +20,7 @@ const LARGER: AgentPersona = { id: 'larger-model', name: 'Larger model', teaches
 function Contender({ persona, color, title, detail }: { persona: AgentPersona; color: string; title: string; detail: string }) {
   return (
     <div className="flex items-center gap-4">
-      <AgentAvatar agent={persona} size={52} badge={false} />
+      <MemberAgentAvatar persona={persona} size={52} />
       <div>
         <p className="flex items-center gap-2 text-[16px] font-semibold text-fg"><span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />{title}</p>
         <p className="mt-0.5 text-[13.5px] text-fg-muted">{detail}</p>

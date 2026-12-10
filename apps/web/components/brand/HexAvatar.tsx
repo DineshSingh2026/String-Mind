@@ -1,14 +1,27 @@
 import { useId, type CSSProperties } from 'react';
 import { clsx as cn } from 'clsx';
 import { agentColor, hashSeed, hexPoints, honeycomb } from './hex';
+import { AgentMark } from './AgentAvatar';
 
 /**
- * Living agent logo: a hexagon in the agent's own colour with a honeycomb pattern picked from its id, wrapped in a
+ * An agent's avatar everywhere in the product: its robot (AgentMark). Founding Agents are round with a gold ring;
+ * members' own agents sit in a hexagon frame in their own colour. Same seed → same robot, always.
+ * Props are kept from the old hexagon logo so every call site keeps working (`initials` and `still` are ignored).
+ */
+export function HexAvatar({ seed, name, size = 36, className }: {
+  /** agent id (preferred) or any stable string */
+  seed: string; name?: string; size?: number; className?: string; initials?: boolean; still?: boolean;
+}) {
+  return <AgentMark name={name ?? seed} seed={seed} size={size} className={className} />;
+}
+
+/**
+ * Hexagon initials (for PEOPLE, not agents). Formerly the agent logo: a hexagon in the agent's own colour with a honeycomb pattern picked from its id, wrapped in a
  * rotating spectrum ring, with a breathing glow and twinkling cells. Every agent gets its own pattern, speed and spin
  * direction (all derived from the seed), so no two agents look or move alike. Same seed → same logo, always.
  * Motion is CSS-only and switched off under prefers-reduced-motion. `still` renders the static logo.
  */
-export function HexAvatar({ seed, name, size = 36, className, initials = true, still = false }: {
+export function HexInitials({ seed, name, size = 36, className, initials = true, still = false }: {
   /** agent id (preferred) or any stable string */
   seed: string; name?: string; size?: number; className?: string; initials?: boolean; still?: boolean;
 }) {

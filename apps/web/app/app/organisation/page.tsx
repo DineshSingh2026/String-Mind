@@ -104,7 +104,7 @@ function Members() {
             const self = m.userId === me?.user.id;
             return (
               <tr key={m.userId}>
-                <Td><div className="flex items-center gap-3"><Avatar name={m.name} size={32} className="rounded-full" /><div className="min-w-0"><p className="truncate font-medium">{m.name}{self && <span className="text-fg-subtle"> (you)</span>}</p><p className="truncate text-xs text-fg-subtle">{m.email}</p></div></div></Td>
+                <Td><div className="flex items-center gap-3"><Avatar person name={m.name} size={32} className="rounded-full" /><div className="min-w-0"><p className="truncate font-medium">{m.name}{self && <span className="text-fg-subtle"> (you)</span>}</p><p className="truncate text-xs text-fg-subtle">{m.email}</p></div></div></Td>
                 <Td>{manage && !self && m.role !== 'owner' ? (
                   <Select aria-label={`Role for ${m.name}`} value={m.role} className="h-9 w-36 text-xs" disabled={busy === m.userId}
                     onChange={async (e) => { await run(m.userId, () => api.patch(`/orgs/current/members/${m.userId}`, { role: e.target.value }), 'Role updated'); mutate(); }}>

@@ -54,7 +54,7 @@ function Profile() {
   return (
     <Row id="profile" title="Profile" help="Your name and picture as other members see them.">
       <div className="mb-5 flex items-center gap-4">
-        <Avatar name={me?.user.name ?? 'You'} size={48} className="rounded-full" />
+        <Avatar person name={me?.user.name ?? 'You'} size={48} className="rounded-full" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-semibold text-fg">{me?.user.name}</p>
           <p className="truncate text-[13px] text-fg-muted">{me?.user.email}</p>

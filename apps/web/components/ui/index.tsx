@@ -5,7 +5,7 @@
  * Every async surface must render loading (Skeleton/Spinner), empty (EmptyState) and error (ErrorState) states.
  */
 import { clsx } from 'clsx';
-import { HexAvatar } from '@/components/brand/HexAvatar';
+import { HexAvatar, HexInitials } from '@/components/brand/HexAvatar';
 import Link from 'next/link';
 import {
   createContext, forwardRef, useCallback, useContext, useEffect, useId, useRef, useState,
@@ -250,7 +250,8 @@ export function Progress({ value, max = 100, tone = 'gold', className, label }: 
 }
 
 /** Uploaded image when there is one; otherwise the agent's generated hive-cell avatar (stable per seed). */
-export function Avatar({ name, src, size = 36, className, seed }: { name: string; src?: string | null; size?: number; className?: string; /** agent id when known — falls back to the name */ seed?: string }) {
+export function Avatar({ name, src, size = 36, className, seed, person = false }: { name: string; src?: string | null; size?: number; className?: string; /** agent id when known — falls back to the name */ seed?: string; /** a human user: initials instead of an agent robot */ person?: boolean }) {
+  if (person && !src) return <HexInitials seed={seed ?? name} name={name} size={size} still className={cn(className, '!rounded-none')} />;
   if (src) return <img src={src} alt="" width={size} height={size} className={cn('rounded-xl object-cover', className)} />;
   return <HexAvatar seed={seed ?? name} name={name} size={size} className={cn(className, '!rounded-none')} />;
 }

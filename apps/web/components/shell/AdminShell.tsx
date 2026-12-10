@@ -89,7 +89,7 @@ async function adminSearch(q: string) {
   ]);
   return [
     ...u.items.map((x) => ({ id: `u-${x.id}`, group: 'Users', label: x.name || x.email || 'User', hint: [x.email, x.status !== 'active' ? x.status : null, x.platformRole !== 'user' ? x.platformRole?.replace('_', ' ') : null].filter(Boolean).join(' · '),
-      icon: <Avatar name={x.name ?? x.email ?? '?'} size={22} className="rounded-full" />, href: `/admin/users?q=${encodeURIComponent(x.email ?? x.name ?? '')}` })),
+      icon: <Avatar person name={x.name ?? x.email ?? '?'} size={22} className="rounded-full" />, href: `/admin/users?q=${encodeURIComponent(x.email ?? x.name ?? '')}` })),
     ...a.items.map((x) => ({ id: `g-${x.id}`, group: 'Agents', label: x.name || 'Agent', hint: [x.orgName, x.status !== 'active' ? x.status : x.health, x.overallScore != null ? `score ${Number.isInteger(x.overallScore) ? x.overallScore : x.overallScore.toFixed(1)}` : null].filter(Boolean).join(' · '),
       icon: <Avatar name={x.name ?? '?'} seed={x.id} size={22} className="rounded-md" />, href: `/admin/agents?q=${encodeURIComponent(x.name ?? '')}` })),
   ];

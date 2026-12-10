@@ -67,7 +67,7 @@ export default function AdminUsersPage() {
           </div>) : undefined}>
         {open && (
           <div className="space-y-5">
-            <div className="flex items-center gap-3"><Avatar name={open.name ?? open.email} size={48} className="rounded-full" /><div className="space-x-1.5"><Status value={open.status} /><Status value={open.platformRole} live={false} /></div></div>
+            <div className="flex items-center gap-3"><Avatar person name={open.name ?? open.email} size={48} className="rounded-full" /><div className="space-x-1.5"><Status value={open.status} /><Status value={open.platformRole} live={false} /></div></div>
             <DetailList items={[
               ['User ID', <IdCode key="i" id={open.id} chars={13} />], ['Persona', String(open.persona ?? '—').replace(/_/g, ' ')],
               ['Two-factor', open.mfaEnabled ? 'Enabled' : 'Not enabled'], ['Default organisation', <IdCode key="o" id={open.defaultOrgId} />],

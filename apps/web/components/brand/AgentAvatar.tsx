@@ -231,6 +231,8 @@ export function AgentDisc({ persona: p, uid, asleep, blinkDelay, fill }: { perso
         <clipPath id={`${uid}-clip`}><circle cx="60" cy="60" r="58" /><rect x="-30" y="-30" width="180" height="90" /></clipPath>
       </defs>
       <circle cx="60" cy="60" r="58" fill={fill ?? `url(#${uid}-bg)`} stroke={p.color} strokeOpacity=".3" strokeWidth="2" />
+      {/* Founding Agents wear a gold ring; members' own agents use the hexagon frame (MemberAgentAvatar) */}
+      <circle cx="60" cy="60" r="58.5" fill="none" stroke="#C9A769" strokeWidth="3.2" />
       <g clipPath={`url(#${uid}-clip)`}><g transform="translate(9 12) scale(.85)"><AgentFace persona={p} uid={uid} asleep={asleep} blinkDelay={blinkDelay} /></g></g>
     </g>
   );
@@ -289,8 +291,40 @@ export function chatPersona(name: string, seed?: string | null): AgentPersona {
   return { id: `agent-${h}`, name, teaches: 'its own work', color: base.color, eye: base.eye, face: LEARNER_FACES[(h >>> 8) % LEARNER_FACES.length]!, gear: 'none', icon: Bot };
 }
 
+/**
+ * A member's own agent (not a Founding Agent): its robot inside a hexagon frame in its own colour. The hexagon is
+ * the differentiator from Founding Agents (round, gold ring). Same agent id → same colour and face everywhere.
+ */
+export function MemberAgentAvatar({ persona: p, size = 36, className, label }: { persona: AgentPersona; size?: number; className?: string; label?: string }) {
+  const uid = `mg${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const hex = [0, 1, 2, 3, 4, 5].map((k) => { const a = ((60 * k - 90) * Math.PI) / 180; return `${(60 + 58 * Math.cos(a)).toFixed(2)},${(60 + 58 * Math.sin(a)).toFixed(2)}`; }).join(' ');
+  return (
+    <span role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}
+      className={`ag-avatar relative inline-flex shrink-0 ${className ?? ''}`} style={{ width: size, height: size, ['--ag' as string]: p.color } as CSSProperties}>
+      <svg viewBox="0 0 120 120" width={size} height={size} className="block">
+        <defs>
+          <radialGradient id={`${uid}-bg`} cx="50%" cy="35%" r="75%">
+            <stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor={p.color} stopOpacity=".34" />
+          </radialGradient>
+          <clipPath id={`${uid}-clip`}><polygon points={hex} /></clipPath>
+        </defs>
+        <polygon points={hex} fill={`url(#${uid}-bg)`} />
+        <g clipPath={`url(#${uid}-clip)`}><g transform="translate(12 15) scale(.8)"><AgentFace persona={p} uid={uid} /></g></g>
+        <polygon points={hex} fill="none" stroke={p.color} strokeWidth="5" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}
+
+/** Any agent: a Founding Agent gets its round gold-ringed portrait, every other agent its hexagon robot. */
+export function AgentMark({ name, seed, size = 36, className, label }: { name: string; seed?: string | null; size?: number; className?: string; label?: string }) {
+  const f = foundingPersona(seed) ?? foundingPersona(name);
+  if (f) return <AgentAvatar agent={f} size={size} badge={size >= 56} className={className} label={label} />;
+  return <MemberAgentAvatar persona={chatPersona(name, seed)} size={size} className={className} label={label} />;
+}
+
 /** Avatar for an agent in a chat or list: an uploaded picture wins; otherwise its robot. */
 export function ChatAvatar({ name, seed, src, size = 32, className }: { name: string; seed?: string | null; src?: string | null; size?: number; className?: string }) {
   if (src) return <img src={src} alt="" width={size} height={size} className={`shrink-0 rounded-full object-cover ${className ?? ''}`} />;
-  return <AgentAvatar agent={chatPersona(name, seed)} size={size} badge={false} className={className} />;
+  return <AgentMark name={name} seed={seed} size={size} className={className} />;
 }

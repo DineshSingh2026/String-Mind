@@ -89,7 +89,7 @@ export function UserMenu({ name, subtitle, email, avatarSeed, sections }: {
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}
         className="flex h-9 items-center gap-2 rounded-[10px] border border-transparent pl-1 pr-1 transition hover:border-line/70 hover:bg-ink-900/70 md:pr-2">
-        <span className="rounded-full bg-gradient-to-br from-gold/70 via-magenta/40 to-cyan/60 p-[1.5px]"><Avatar name={name} seed={avatarSeed} size={28} className="rounded-full" /></span>
+        <span className="rounded-full bg-gradient-to-br from-gold/70 via-magenta/40 to-cyan/60 p-[1.5px]"><Avatar person name={name} seed={avatarSeed} size={28} className="rounded-full" /></span>
         <span className="hidden min-w-0 max-w-[140px] text-left leading-tight 2xl:block"><span className="block truncate text-[13px] font-medium text-fg">{name}</span>{subtitle && <span className="block truncate text-[11px] text-fg-subtle">{subtitle}</span>}</span>
         <ChevronDown className={cn('hidden h-4 w-4 text-fg-subtle transition-transform md:block', open && 'rotate-180')} />
       </button>
