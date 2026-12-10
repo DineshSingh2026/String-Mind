@@ -1,120 +1,92 @@
 /**
- * Home page results section (server component): three visual cards, one number each, almost no text.
- * Every number comes from ./data.ts (which names the report); the means are computed from its rows.
- * Two series only: trained small model = gold #B8862F, the bigger untrained model = blue #2F4FA8
- * (pair validated with the dataviz validator on a light surface). Each bar is also labelled in text.
+ * Home page results section (server component): a quiet, open comparison of a compact model trained on Neuralese
+ * and a larger model without training, on the same tasks. No card, no oversized numbers.
+ * Every number comes from ./data.ts (which names the report); the averages are computed from its rows.
+ * Two series: trained compact model = gold #B8862F, larger model = blue #2F4FA8 (pair validated, light surface).
+ * Each bar carries its value in text and each series is named beside its avatar, so colour is never the only cue.
  */
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Bot } from 'lucide-react';
+import { AgentAvatar, type AgentPersona } from '@/components/brand/AgentAvatar';
 import { COST, HEAD_TO_HEAD, RECORD } from './data';
 
 const GOLD = '#B8862F', BLUE = '#2F4FA8';
 const mean = (k: 'trained' | 'sonnet') => HEAD_TO_HEAD.reduce((s, r) => s + r[k], 0) / HEAD_TO_HEAD.length;
 const fmt = (n: number) => n.toFixed(1);
 
-function hexPts(cx: number, cy: number, r: number) {
-  return [0, 1, 2, 3, 4, 5].map((k) => { const a = ((60 * k - 90) * Math.PI) / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const; });
-}
-const pts = (p: readonly (readonly [number, number])[]) => p.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+const COMPACT: AgentPersona = { id: 'trained-compact', name: 'Compact model', teaches: '', color: GOLD, eye: '#ffe9bf', face: 'happy', gear: 'cap', icon: Bot };
+const LARGER: AgentPersona = { id: 'larger-model', name: 'Larger model', teaches: '', color: BLUE, eye: '#cfe0ff', face: 'dot', gear: 'none', icon: Bot };
 
-function Card({ visual, value, label, delay }: { visual: ReactNode; value: ReactNode; label: string; delay: number }) {
+function Contender({ persona, color, title, detail }: { persona: AgentPersona; color: string; title: string; detail: string }) {
   return (
-    <li className="rx-card v2-card flex flex-col overflow-hidden rounded-[28px]" style={{ ['--d' as string]: `${delay}s` }}>
-      <div className="flex h-[220px] items-end justify-center bg-[radial-gradient(120%_100%_at_50%_0%,rgb(246_240_228),transparent_72%)] px-8 pb-7 pt-8">{visual}</div>
-      <div className="border-t border-line px-8 py-7 text-center">
-        <p className="v2-num text-[clamp(44px,2.4rem+1.4vw,60px)] leading-none tracking-[-0.02em] text-fg">{value}</p>
-        <p className="mt-3 text-[15px] font-medium text-fg-muted">{label}</p>
+    <div className="flex items-center gap-4">
+      <AgentAvatar agent={persona} size={52} badge={false} />
+      <div>
+        <p className="flex items-center gap-2 text-[16px] font-semibold text-fg"><span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />{title}</p>
+        <p className="mt-0.5 text-[13.5px] text-fg-muted">{detail}</p>
       </div>
-    </li>
+    </div>
   );
 }
 
-/** The tasks as hexagon cells: won = solid gold with a tick, tie = half gold, lost = outline. */
-function WinsVisual() {
-  const cells = [...Array(RECORD.wins).fill('win'), ...Array(RECORD.ties).fill('tie'), ...Array(RECORD.losses).fill('loss')] as ('win' | 'tie' | 'loss')[];
-  const r = 18, w = r * Math.sqrt(3) + 5, h = r * 1.5 + 5;
-  const W = w * 3.5 + 6, H = h * 2 + r * 2 + 6;
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-[160px] w-auto overflow-visible" role="img"
-      aria-label={`${RECORD.wins} tasks won, ${RECORD.ties} tied, ${RECORD.losses} lost, out of ${RECORD.briefs}`}>
-      {cells.map((c, i) => {
-        const row = Math.floor(i / 3), col = i % 3;
-        const cx = r + 3 + col * w + (row % 2 ? w / 2 : 0), cy = r + 3 + row * h;
-        const p = hexPts(cx, cy, r);
-        return (
-          <g key={i} className="rx-pop" style={{ ['--i' as string]: i }}>
-            <polygon points={pts(p)} fill={c === 'win' ? GOLD : c === 'tie' ? `${GOLD}26` : 'none'} stroke={GOLD} strokeWidth="2" strokeLinejoin="round" />
-            {c === 'tie' && <polygon points={pts([p[0]!, p[1]!, p[2]!, p[3]!])} fill={GOLD} />}
-            {c === 'win' && <path d={`M${cx - 6.5} ${cy + 0.5} l4.3 4.5 l8.7 -9.5`} stroke="#fff" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-/** Mean score out of 100: two columns on the same 0–100 scale, each labelled. */
-function ScoreVisual() {
-  const t = mean('trained'), s = mean('sonnet');
-  const Col = ({ v, color, name }: { v: number; color: string; name: string }) => (
-    <div className="flex h-full w-[72px] flex-col items-center justify-end gap-2">
-      <span className="relative w-full flex-1 overflow-hidden rounded-[12px] bg-ink-800/60">
-        <span className="rx-grow absolute inset-x-0 bottom-0 flex justify-center rounded-[12px] pt-2.5" style={{ height: `${v}%`, background: color }}>
-          <span className="text-[14px] font-semibold tabular-nums" style={{ color: "#fff" }}>{fmt(v)}</span>
-        </span>
+type Bar = { pct: number; value: string };
+function Metric({ label, note, compact, larger }: { label: string; note: string; compact: Bar; larger: Bar }) {
+  const Row = ({ b, color, name }: { b: Bar; color: string; name: string }) => (
+    <div className="grid grid-cols-[minmax(0,1fr)_92px] items-center gap-4" role="img" aria-label={`${label}, ${name}: ${b.value}`}>
+      <span className="block h-2 overflow-hidden rounded-full bg-ink-800/50">
+        <span className="rx-grow-x block h-full rounded-full" style={{ width: `${Math.max(b.pct, 1.5)}%`, background: color }} />
       </span>
-      <span className="whitespace-nowrap text-[12px] font-medium text-fg-subtle">{name}</span>
+      <span className="text-right text-[14px] font-medium tabular-nums text-fg">{b.value}</span>
     </div>
   );
   return (
-    <div className="flex h-full items-end gap-7" role="img" aria-label={`Average score out of 100: trained ${fmt(t)}, bigger model ${fmt(s)}`}>
-      <Col v={t} color={GOLD} name="Trained" />
-      <Col v={s} color={BLUE} name="Bigger model" />
-    </div>
-  );
-}
-
-/** Cost per task: the bigger model is the full bar; the trained model's bar is what remains after the saving. */
-function CostVisual() {
-  const Row = ({ v, color, name }: { v: number; color: string; name: string }) => (
-    <div>
-      <p className="mb-2 flex justify-between text-[12px] font-medium text-fg-subtle"><span>{name}</span></p>
-      <span className="block h-5 overflow-hidden rounded-full bg-ink-800/60">
-        <span className="rx-grow-x block h-full rounded-full" style={{ width: `${Math.max(v, 5)}%`, background: color }} />
-      </span>
-    </div>
-  );
-  return (
-    <div className="flex w-full max-w-[260px] flex-col gap-6 self-center" role="img" aria-label={`Cost per task: the trained agent costs ${COST.savingPct}% less than the bigger model`}>
-      <Row v={100} color={BLUE} name="Bigger model" />
-      <Row v={100 - COST.savingPct} color={GOLD} name="Trained" />
+    <div className="grid gap-x-10 gap-y-3 py-5 md:grid-cols-[220px_minmax(0,1fr)] md:items-center">
+      <div>
+        <p className="text-[15.5px] font-semibold text-fg">{label}</p>
+        <p className="mt-1 text-[13px] text-fg-subtle">{note}</p>
+      </div>
+      <div className="space-y-2">
+        <Row b={compact} color={GOLD} name="compact model, trained" />
+        <Row b={larger} color={BLUE} name="larger model, untrained" />
+      </div>
     </div>
   );
 }
 
 export function ResultsShowcase() {
+  const t = mean('trained'), s = mean('sonnet');
   return (
-    <div>
-      <div className="mx-auto max-w-2xl text-center">
+    <div className="mx-auto max-w-4xl">
+      <div className="text-center">
         <p className="text-[12px] font-semibold uppercase tracking-[0.22em] text-gold">Results</p>
-        <h2 id="results-title" className="v2-serif mt-3 text-[clamp(36px,1.4rem+2.6vw,60px)] leading-[1.04] tracking-[-0.015em] text-fg">
-          Small, trained, <span className="v2-accent">better.</span>
+        <h2 id="results-title" className="v2-serif mt-3 text-[clamp(30px,1.1rem+2vw,48px)] leading-[1.08] tracking-[-0.015em] text-fg">
+          A trained compact model <span className="v2-accent">outperformed a larger one.</span>
         </h2>
-        <p className="mt-4 text-[17px] text-fg-muted">A trained small agent against a bigger model, on the same tasks.</p>
+        <p className="mx-auto mt-3 max-w-xl text-[16px] leading-relaxed text-fg-muted">
+          Same {RECORD.briefs} tasks, assessed by the same automated evaluation.
+        </p>
       </div>
 
-      <ul className="mt-[clamp(36px,2rem+2vw,60px)] grid gap-5 md:grid-cols-3">
-        <Card delay={0} visual={<WinsVisual />} value={<>{RECORD.wins}<span className="text-fg-subtle"> / {RECORD.briefs}</span></>} label="tasks won" />
-        <Card delay={0.12} visual={<ScoreVisual />} value={<>+{fmt(mean('trained') - mean('sonnet'))}</>} label="points higher score" />
-        <Card delay={0.24} visual={<CostVisual />} value={<>−{COST.savingPct}%</>} label="cost per task" />
-      </ul>
+      <div className="mt-9 grid gap-5 sm:grid-cols-2 sm:gap-10">
+        <Contender persona={COMPACT} color={GOLD} title="Compact model, trained" detail="Claude Haiku, after a Neuralese course" />
+        <Contender persona={LARGER} color={BLUE} title="Larger model, untrained" detail="Claude Sonnet, without training" />
+      </div>
 
-      <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-7">
+      <div className="mt-6 divide-y divide-line border-y border-line">
+        <Metric label="Tasks with the higher score" note={`Out of ${RECORD.briefs}, with ${RECORD.ties} tie`}
+          compact={{ pct: (RECORD.wins / RECORD.briefs) * 100, value: `${RECORD.wins} of ${RECORD.briefs}` }}
+          larger={{ pct: (RECORD.losses / RECORD.briefs) * 100, value: `${RECORD.losses} of ${RECORD.briefs}` }} />
+        <Metric label="Average quality score" note="Automated assessment, out of 100"
+          compact={{ pct: t, value: fmt(t) }} larger={{ pct: s, value: fmt(s) }} />
+        <Metric label="Cost per task" note="Relative to the larger model"
+          compact={{ pct: 100 - COST.savingPct, value: `${COST.savingPct}% lower` }} larger={{ pct: 100, value: 'Baseline' }} />
+      </div>
+
+      <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-8">
         <Link href="/results" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-navy px-7 text-[15px] font-semibold text-paper transition hover:bg-navy-hover">
-          See full results<ArrowRight aria-hidden className="h-4 w-4" />
+          View the full results<ArrowRight aria-hidden className="h-4 w-4" />
         </Link>
-        <Link href="/results#method" className="text-[14px] font-semibold text-fg-muted underline-offset-4 hover:text-fg hover:underline">How we measured</Link>
+        <Link href="/results#method" className="text-[14px] font-semibold text-fg-muted underline-offset-4 hover:text-fg hover:underline">Methodology</Link>
       </div>
     </div>
   );

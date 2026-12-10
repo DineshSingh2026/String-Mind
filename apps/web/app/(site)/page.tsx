@@ -139,7 +139,7 @@ export default async function HomePage() {
 
       {/* measured results: every figure is from a test report (see components/site/results/data.ts) */}
       <section aria-labelledby="results-title" className="v2-ivory-glow relative isolate overflow-hidden">
-        <div className={`${wrap} s-sec`}><ResultsShowcase /></div>
+        <div className={`${wrap} py-[clamp(48px,2rem+3vw,80px)]`}><ResultsShowcase /></div>
       </section>
 
       {/* EVOLVE · the self-improvement loop */}
