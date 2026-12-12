@@ -57,7 +57,7 @@ export default async function routes(app: FastifyInstance) {
   app.put('/admin/fees', async (req) => {
     const me = requireAdmin(req);
     const { items } = parse(z.object({
-      items: z.array(z.object({ gameId: GameId, level: z.enum(LEVELS), fee: z.number().int().min(0).max(MAX_GAME_FEE).nullable() })).min(1).max(200),
+      items: z.array(z.object({ gameId: GameId, level: z.enum(LEVELS), fee: z.number().int().min(0).max(MAX_GAME_FEE).nullable() })).min(1).max(1000),
     }), req.body);
     items.forEach((i) => gameOrThrow(i.gameId));
     for (const i of items) await setFee(i.gameId, i.level, i.fee, me.user.id);

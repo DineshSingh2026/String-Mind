@@ -31,7 +31,7 @@ export default function AdminGamesPage() {
     setBusy(true);
     try {
       const items = Object.entries(edits).map(([k, v]) => { const [gameId, level] = k.split(':'); return { gameId, level, fee: v === '' ? null : Number(v) }; });
-      await api.put('/games/admin/fees', { items });
+      for (let i = 0; i < items.length; i += 150) await api.put('/games/admin/fees', { items: items.slice(i, i + 150) });
       await ov.mutate(); setEdits({});
       toast('success', 'Fees saved.');
     } catch (e) { toast('danger', errorMessage(e)); }
