@@ -54,11 +54,14 @@ const LETTERS = {
   a: { w: 20, d: 'M18 4v16M10 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16' },
   l: { w: 6, d: 'M3 -3V20', node: true },
   s: { w: 18, d: 'M15.5 7C13.5 3.5 2.5 3.5 2.5 8c0 4.5 13.5 3 13.5 8c0 5-12 5-14 1' },
+  '.': { w: 6, d: 'M3 18.2h0.01' },
+  A: { w: 20, d: 'M2 20L10 -3L18 20M5 12.5H15' },
+  I: { w: 6, d: 'M3 -3V20' },
 };
 /** Wordmark as an SVG group in its own units (x from -2, y from -14, height 37). Returns { defs, body, w }. */
 function wordmark(id, ese) {
   let x = 0, defs = '', body = '';
-  [...'Neuralease'].forEach((ch, i) => {
+  [...'Neuralease.AI'].forEach((ch, i) => {
     const L = LETTERS[ch], g = `${id}${i}`;
     if (i < 6) defs += `<linearGradient id="${g}" x1="${-x}" y1="0" x2="${116 - x}" y2="0" gradientUnits="userSpaceOnUse">${stops()}</linearGradient>`;
     const paint = i < 6 ? `url(#${g})` : ese;

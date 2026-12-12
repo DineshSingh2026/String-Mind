@@ -87,9 +87,12 @@ const LETTERS: Record<string, { w: number; d: string; node?: boolean }> = {
   a: { w: 20, d: 'M18 4v16M10 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16' },
   l: { w: 6, d: 'M3 -3V20', node: true },
   s: { w: 18, d: 'M15.5 7C13.5 3.5 2.5 3.5 2.5 8c0 4.5 13.5 3 13.5 8c0 5-12 5-14 1' },
+  '.': { w: 6, d: 'M3 18.2h0.01' },
+  A: { w: 20, d: 'M2 20L10 -3L18 20M5 12.5H15' },
+  I: { w: 6, d: 'M3 -3V20' },
 };
 const GAP = 3.4;
-const GLYPHS = (() => { let x = 0; return [...'Neuralease'].map((ch, i) => { const g = { ch, i, x, ...LETTERS[ch]! }; x += g.w + GAP; return g; }); })();
+const GLYPHS = (() => { let x = 0; return [...'Neuralease.AI'].map((ch, i) => { const g = { ch, i, x, ...LETTERS[ch]! }; x += g.w + GAP; return g; }); })();
 const WM_W = GLYPHS.reduce((s, g) => s + g.w + GAP, 0) + 2;
 const WM_H = 37;
 /** Gradient span in wordmark units: covers "neural"; "ease" is drawn in the text colour. */
@@ -103,7 +106,7 @@ export function Wordmark({ className, mono = false }: { className?: string; vari
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const scale = 1.15; // em per wordmark height
   return (
-    <svg viewBox={`-2 -14 ${WM_W} ${WM_H}`} role="img" aria-label="Neuralease" fill="none"
+    <svg viewBox={`-2 -14 ${WM_W} ${WM_H}`} role="img" aria-label="Neuralease.AI" fill="none"
       className={cn('inline-block shrink-0 text-fg', className)} style={{ height: `${scale}em`, width: `${(scale * WM_W) / WM_H}em`, verticalAlign: '-0.2em' }}>
       {!mono && (
         <defs>
@@ -145,7 +148,7 @@ export function Logo({ href = '/', compact, short, tag, size = 34, className }: 
   href?: string; compact?: boolean; short?: boolean; tag?: string; size?: number; className?: string;
 }) {
   return (
-    <Link href={href} className={cn('flex items-center gap-2.5', className)} aria-label="Neuralease — Agent Intelligence Exchange, home">
+    <Link href={href} className={cn('flex items-center gap-2.5', className)} aria-label="Neuralease.AI — Agent Intelligence Exchange, home">
       <LogoMark animate size={size} />
       <span className="flex flex-col leading-none">
         <span className="flex items-center gap-2">
