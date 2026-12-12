@@ -17,7 +17,7 @@ export function AutoEvaluateToggle({ agentId, canUpdate }: { agentId: string; ca
   if (!perms || !('autoEvaluate' in perms)) return null;
   const on = perms.autoEvaluate === true;
   return (
-    <div className="flex h-12 items-center gap-3 rounded-xl border border-white/10 bg-ink-800/60 pl-3.5 pr-2.5" title="Run Neuralese Evaluation automatically when the agent connects: it discovers its domains and scores each one 0-100.">
+    <div className="flex h-12 items-center gap-3 rounded-xl border border-white/10 bg-ink-800/60 pl-3.5 pr-2.5" title="Run Neuralease Evaluation automatically when the agent connects: it discovers its domains and scores each one 0-100.">
       <span className="leading-tight">
         <span className="block text-[13px] font-medium text-fg">Auto-evaluate</span>
         <span className="block text-[12px] text-fg-subtle">{on ? 'On · runs after every connect' : 'Off · run it by hand'}</span>

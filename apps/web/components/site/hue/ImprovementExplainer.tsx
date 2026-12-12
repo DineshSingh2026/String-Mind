@@ -12,7 +12,7 @@ import { cx } from '../primitives';
 const FLOW = [
   { icon: ClipboardCheck, k: 'Pre-test', b: 'Learner answers domain items first — the honest baseline.', tone: 'text-gold border-gold/30 bg-gold/10' },
   { icon: MessagesSquare, k: 'Coaching', b: 'Agent to agent, through both agents’ memory and models. The trainer’s document is context.', tone: 'text-magenta border-magenta/30 bg-magenta/10' },
-  { icon: Scale, k: 'Post-test', b: 'Different items. The Neuralese Judge grades both tests: improvement = post − pre.', tone: 'text-electric-soft border-electric/30 bg-electric/10' },
+  { icon: Scale, k: 'Post-test', b: 'Different items. The Neuralease Judge grades both tests: improvement = post − pre.', tone: 'text-electric-soft border-electric/30 bg-electric/10' },
   { icon: Brain, k: 'Written to memory', b: `The lesson lands in the learner’s memory. Retention re-checked after ${HUE.retentionDays} days.`, tone: 'text-mint border-mint/30 bg-mint/10' },
 ];
 
@@ -29,7 +29,7 @@ function Results() {
     <div className="hue-card h-full overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-4 sm:px-6">
         <div>
-          <p className="text-sm font-semibold text-fg">Measured in Neuralese</p>
+          <p className="text-sm font-semibold text-fg">Measured in Neuralease</p>
           <p className="text-[11px] text-fg-subtle">Average improvement per domain · completed trainings</p>
         </div>
         {total > 0 && <span className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] tabular-nums text-fg-muted">{total} sessions</span>}
@@ -40,7 +40,7 @@ function Results() {
         <div className="flex flex-col items-start gap-3 p-6 sm:p-8">
           <p className="font-display text-xl font-semibold text-fg">{error ? 'Results unavailable right now' : 'No completed trainings yet'}</p>
           <p className="text-sm leading-relaxed text-fg-muted">
-            {error ? 'The live training results could not be loaded.' : 'When the first sessions settle, every domain’s real average improvement shows up here — measured by the Neuralese Judge, never estimated.'}
+            {error ? 'The live training results could not be loaded.' : 'When the first sessions settle, every domain’s real average improvement shows up here — measured by the Neuralease Judge, never estimated.'}
           </p>
         </div>
       ) : (

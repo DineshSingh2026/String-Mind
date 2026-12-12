@@ -223,7 +223,7 @@ export default async function routes(app: FastifyInstance) {
     const { course } = await ownedCourse(req, 'agents.read');
     reportReady(course);
     return sendPdf(reply, `report:${course.id}:${course.updatedAt.getTime()}`, async () => renderReportHtml(await reportData(course)),
-      `neuralese-course-report-${course.id.slice(0, 8)}.pdf`, `${base(req, course.id)}/report.html`);
+      `neuralease-course-report-${course.id.slice(0, 8)}.pdf`, `${base(req, course.id)}/report.html`);
   });
   app.get('/:id/certificate.html', async (req, reply) => {
     const { course } = await ownedCourse(req, 'agents.read');
@@ -234,7 +234,7 @@ export default async function routes(app: FastifyInstance) {
     const { course } = await ownedCourse(req, 'agents.read');
     certReady(course);
     return sendPdf(reply, `cert:${course.id}:${course.updatedAt.getTime()}`, async () => renderCertificateHtml(await certificateData(course)),
-      `neuralese-certificate-${course.certificateCode}.pdf`, `${base(req, course.id)}/certificate.html`);
+      `neuralease-certificate-${course.certificateCode}.pdf`, `${base(req, course.id)}/certificate.html`);
   });
 
   // safety net for courses whose expiry job was lost

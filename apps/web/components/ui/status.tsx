@@ -1,5 +1,5 @@
 'use client';
-/** Status chips, live dots and delta chips (Neuralese kit — docs/HUE_UI_KIT.md). */
+/** Status chips, live dots and delta chips (Neuralease kit — docs/HUE_UI_KIT.md). */
 import { clsx as cn } from 'clsx';
 import type { ReactNode } from 'react';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';

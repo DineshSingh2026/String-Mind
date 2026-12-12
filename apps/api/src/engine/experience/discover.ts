@@ -1,5 +1,5 @@
 /**
- * Automatic topic discovery. After an agent's memory is connected (or on demand) Neuralese
+ * Automatic topic discovery. After an agent's memory is connected (or on demand) Neuralease
  *   1. sorts untagged cases into domains when they clearly match the agent's own tagged cases (engine/experience/domains.ts),
  *   2. starts a self replay in every domain with enough real cases (plus one across all domains),
  * so the owner sees "you can train in X, Y" without tagging, importing or replaying by hand.

@@ -7,10 +7,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import {
-  LayoutDashboard, Users, Bot, Plug, FlaskConical, GraduationCap, Crown, ShieldAlert, Landmark, Percent, CreditCard, Siren, Gavel,
-  ScrollText, Lock, Settings, Cog, HeartPulse, LogOut, ShieldX, Search, Sparkles, Scale, LibraryBig, Wallet, Radio, Gauge, Store, FileText, ArrowLeftRight, CircleDollarSign, Network,
-} from 'lucide-react';
+import { LayoutDashboard, Users, Bot, Plug, FlaskConical, GraduationCap, Crown, ShieldAlert, Landmark, Percent, CreditCard, Siren, Gavel, ScrollText, Lock, Settings, Cog, HeartPulse, LogOut, ShieldX, Search, Sparkles, Scale, LibraryBig, Wallet, Radio, Gauge, Store, FileText, ArrowLeftRight, CircleDollarSign, Gamepad2, Gift, Network, Coins } from 'lucide-react';
 import { Avatar, Button, Spinner, StatusChip } from '@/components/ui';
 import type { HueTone } from '@/components/ui/tokens';
 import { LogoMark } from '@/components/brand/Logo';
@@ -33,9 +30,9 @@ export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
     { href: '/admin/agents', label: 'Agents', icon: Bot },
   ] },
   { label: 'Evaluation', icon: Gauge, items: [
-    { href: '/admin/evaluations', label: 'Neuralese Evaluation runs', icon: Gauge },
+    { href: '/admin/evaluations', label: 'Neuralease Evaluation runs', icon: Gauge },
     { href: '/admin/question-bank', label: 'Question bank', icon: LibraryBig },
-    { href: '/admin/hive-judge', label: 'Neuralese Judge', icon: Scale },
+    { href: '/admin/hive-judge', label: 'Neuralease Judge', icon: Scale },
     { href: '/admin/benchmarks', label: 'Benchmarks', icon: FlaskConical },
   ] },
   { label: 'Training', icon: GraduationCap, items: [
@@ -44,13 +41,16 @@ export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
     { href: '/admin/faculty', label: 'Faculty & franchise', icon: Network },
     { href: '/admin/training', label: 'Sessions & outcomes', icon: GraduationCap },
     { href: '/admin/training-documents', label: 'Training documents', icon: FileText },
-    { href: '/admin/hive', label: 'Neuralese learning', icon: Sparkles },
+    { href: '/admin/hive', label: 'Neuralease learning', icon: Sparkles },
   ] },
   { label: 'Money', icon: Landmark, items: [
     { href: '/admin/finance', label: 'Economy', icon: Landmark },
     { href: '/admin/transactions', label: 'Transactions', icon: ArrowLeftRight },
     { href: '/admin/treasury', label: 'Treasury', icon: Wallet },
     { href: '/admin/course-payments', label: 'Course payments', icon: CircleDollarSign },
+    { href: '/admin/games', label: 'Game skills', icon: Gamepad2 },
+    { href: '/admin/genz', label: 'Genz players', icon: Gift },
+    { href: '/admin/idle-payments', label: 'IDLE payments', icon: Coins },
     { href: '/admin/commissions', label: 'Commissions', icon: Percent },
     { href: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
   ] },
@@ -212,7 +212,7 @@ function Guarded({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-ink-950 p-4">
         <div className="hue-panel max-w-md p-6 text-center">
           <LogoMark size={40} className="mx-auto" />
-          <p className="t-h2 mt-3">Can&apos;t reach the Neuralese API</p>
+          <p className="t-h2 mt-3">Can&apos;t reach the Neuralease API</p>
           <p className="mt-2 text-sm text-fg-muted">The service is restarting or temporarily unavailable.</p>
           <Button variant="primary" className="mt-5" onClick={refresh}>Try again</Button>
         </div>

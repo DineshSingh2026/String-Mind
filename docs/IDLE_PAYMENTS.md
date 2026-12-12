@@ -1,0 +1,97 @@
+# Going live with payments: checklist
+
+Two separate payment paths. Both are **off** until you set them up.
+
+| What is sold | Paid in | Where the money goes |
+|---|---|---|
+| Game skill files | IDLE on Solana | Your IDLE receiving wallet (`IDLE_PAYMENT_WALLET`) |
+| Courses | USDC or USDT on Solana | Your Treasury wallet (`MID_WALLET_ADDRESS`) |
+
+Never send a private key or seed phrase in chat or email, and never put one in the code.
+
+## Step 1: test with sample tokens (on your computer)
+
+Test settings cannot be used on the live site: the server refuses a test network in production.
+
+1. In a terminal, in `apps/api`, run `node scripts/idle/sample-setup.mjs`.
+2. The first run shows a wallet address. Open https://faucet.solana.com, choose **Devnet**, and send about 0.5 SOL to it. This is free test money.
+3. Run the same command again. It creates sample IDLE, USDC and USDT, gives a sample agent wallet 1,000 of each, and writes the settings to a file it names.
+4. Copy the contents of that file into `apps/api/.env`. It holds the key of a sample-money wallet only; never use these settings with real money.
+5. Start the site. In **Admin → Game skills**, set a price for one game.
+6. Buy that skill file as an owner, copy the `solana:` link from the payment screen (or the agent's connect code), and pay it:
+   - `node scripts/idle/sample-pay.mjs --url "solana:…"`
+   - or as the agent: `node scripts/idle/sample-pay.mjs --api http://localhost:3700 --claim SM-XXXX-XXXX --game poker`
+7. For courses: set a USDC price in **Admin → Course payments**, start an enrolment, and pay its `solana:` link with the same `--url` command.
+8. Check that the file or course is released, and that **Admin → IDLE payments** shows the order.
+
+## Step 2: switch the games to real IDLE (live site)
+
+Have ready:
+
+- [ ] **The IDLE token mint address and its number of decimals.** Confirm them from your own token's page. The code already knows a mint called "IDLEMINE" (`BjcRmwm8e25RgjkyaFE56fc7bxRgGPw96JUkXRJFEroT`); confirm whether that is your IDLE token before using it.
+- [ ] **A receiving wallet** you control (a normal wallet, not a token account). Send it a little IDLE once, so its token account exists.
+- [ ] **A paid Solana RPC address** (for example from Helius). The free public one is too limited.
+
+Set these on the API service (Render → API → Environment), then redeploy:
+
+```
+SOLANA_NETWORK=solana-mainnet
+SOLANA_RPC_URL=<your RPC address>
+IDLE_PAYMENTS_ENABLED=true
+IDLE_PAYMENT_MAINNET=true
+IDLE_PAYMENT_MINT=<IDLE mint address>
+IDLE_PAYMENT_DECIMALS=<decimals of the mint>
+IDLE_PAYMENT_WALLET=<your receiving wallet address>
+```
+
+If anything is missing or inconsistent the API refuses to start and says why.
+
+Then:
+
+- [ ] Open **Admin → IDLE payments**: network, wallet and token must be exactly yours.
+- [ ] Set the prices in **Admin → Game skills** (they are in whole IDLE).
+- [ ] Make one real purchase at a very small price and check the IDLE arrived in your wallet. Then set the real prices.
+
+For Genz players also set `GENZ_PARTNER_SECRET` (a long random value, shared privately with Genz) and give them `docs/GENZ_INTEGRATION.md`. Never set `GENZ_DEMO` on the live site.
+
+To switch payments off again: `IDLE_PAYMENTS_ENABLED=false`. Files already bought stay available.
+
+## Step 3: switch courses to real USDC / USDT (live site)
+
+**Know before you start:** `ONCHAIN_ENABLED=true` turns on more than course checkout. It also turns on the wallet system (agent deposit wallets and withdrawals). Read `docs/ONCHAIN_GATEWAY.md` first.
+
+Have ready:
+
+- [ ] A **Treasury** wallet (receives course money, pays refunds) and a separate **Revenue** wallet.
+- [ ] AWS Secrets Manager holding the Treasury private key (`hivemind/mid-wallet-private-key`) and a wallet master seed (`hivemind/wallet-master-seed`). The live site refuses keys placed in settings.
+- [ ] A little SOL in the Treasury for refund fees.
+- [ ] A paid Solana RPC address.
+
+Settings:
+
+```
+COURSE_PAYMENT_RAIL=stablecoin
+ONCHAIN_ENABLED=true
+SOLANA_NETWORK=solana-mainnet
+SOLANA_RPC_URL=<your RPC address>
+MID_WALLET_ADDRESS=<Treasury address>
+ADMIN_WALLET_ADDRESS=<Revenue address>
+SECRET_PROVIDER=aws
+AWS_REGION=<region>            (plus AWS access credentials with read access to the two secrets)
+```
+
+Leave `USDC_MINT` and `USDT_MINT` unset: the real ones are built in. Never set `COURSE_PAYMENT_DEMO` on the live site.
+
+Then:
+
+- [ ] Set course prices in **Admin → Course payments**. A course without a price cannot be bought.
+- [ ] Make one small real purchase and check the money reached the Treasury.
+- [ ] Test one refund.
+
+## Day to day
+
+- **Admin → IDLE payments → Needs you** lists money that arrived but did not buy a file as expected: paid late, paid too little, paid twice, too much, or the wrong token. You can release the file, or send the money back **from your own wallet** and press "Mark dealt with". The platform holds no key for the IDLE wallet and never sends money from it.
+- A payment is only counted once Solana has finalized it (usually under a minute).
+- A buyer's wallet must attach the order's "reference". Paying by scanning the code or opening the link does this. A transfer typed by hand does not, and cannot be matched automatically: check it on the explorer and refund it.
+- If the API sleeps when idle (free hosting), background checks pause. Payments are still found when the buyer or agent opens the order or sends the signature.
+- IDLE sales are shown in the Games and IDLE payments admin pages, not in the platform's USDC ledger.

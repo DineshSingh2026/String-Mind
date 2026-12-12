@@ -139,7 +139,10 @@ export class FakeChain {
       const payer = tx.feePayer!.toBase58(); this.lamports.set(payer, (this.lamports.get(payer) ?? 0n) - 5000n * BigInt(tx.signatures.length));
     } else { this.lamports = lam; this.tokens = toks; }
     const keys = [...new Set([...tx.compileMessage().accountKeys.map((k) => k.toBase58())])];
-    this.landed.set(signature, { signature, slot: ++this.slot, blockTime: Math.floor(Date.now() / 1000), err, keys, pre: keys.map((k) => preLam.get(k) ?? this.lamports.get(k) ?? 0n), post: keys.map((k) => this.lamports.get(k) ?? 0n), preTok: [], postTok: [] });
+    const bal = (k: string, t: TokenAcct) => ({ accountIndex: keys.indexOf(k), mint: t.mint, owner: t.owner, programId: TOKEN_PROGRAM_ID.toBase58(), uiTokenAmount: { amount: t.amount.toString(), decimals: this.decimals.get(t.mint) ?? 0 } });
+    const tokPre = [...preTok].map(([k, t]) => bal(k, t));
+    const tokPost = [...preTok.keys()].map((k) => bal(k, this.tokens.get(k) ?? preTok.get(k)!));
+    this.landed.set(signature, { signature, slot: ++this.slot, blockTime: Math.floor(Date.now() / 1000), err, keys, pre: keys.map((k) => preLam.get(k) ?? this.lamports.get(k) ?? 0n), post: keys.map((k) => this.lamports.get(k) ?? 0n), preTok: tokPre, postTok: tokPost });
     return signature;
   }
 
@@ -161,9 +164,13 @@ export class FakeChain {
         const t = this.landed.get(params[0]); if (!t) return null;
         return { slot: t.slot, blockTime: t.blockTime, meta: { err: t.err, preBalances: t.pre.map(Number), postBalances: t.post.map(Number), preTokenBalances: t.preTok, postTokenBalances: t.postTok }, transaction: { message: { accountKeys: t.keys.map((pubkey) => ({ pubkey })) } } };
       }
+      case 'getAccountInfo': {
+        const d = this.decimals.get(params[0]);
+        return { value: d === undefined ? null : { owner: TOKEN_PROGRAM_ID.toBase58(), data: { parsed: { type: 'mint', info: { decimals: d } } } } };
+      }
       case 'getBalance': return { value: Number(this.solBalance(params[0])) };
       case 'getTokenAccountBalance': { const a = this.tokens.get(params[0]); if (!a) throw new Error('could not find account'); return { value: { amount: a.amount.toString() } }; }
-      case 'getTokenAccountsByOwner': return { value: [...this.tokens.values()].filter((t) => t.owner === params[0]).map((t) => ({ account: { data: { parsed: { info: { mint: t.mint, tokenAmount: { amount: t.amount.toString() } } } } } })) };
+      case 'getTokenAccountsByOwner': return { value: [...this.tokens.values()].filter((t) => t.owner === params[0] && (!params[1]?.mint || t.mint === params[1].mint)).map((t) => ({ account: { data: { parsed: { info: { mint: t.mint, tokenAmount: { amount: t.amount.toString() } } } } } })) };
       case 'getSignaturesForAddress': {
         const target = params[0] as string;
         return [...this.landed.values()].filter((t) => t.keys.includes(target)).map((t) => ({ signature: t.signature, blockTime: t.blockTime, err: t.err })).reverse();

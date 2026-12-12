@@ -130,7 +130,7 @@ export async function moderateContent(req: FastifyRequest, type: Removable, id: 
     const what = LABEL[type] ?? 'content';
     for (const orgId of info.orgIds) {
       if (op === 'remove') {
-        await notifyOrg(orgId, 'content_removed', `A ${what} was removed by Neuralese moderators`,
+        await notifyOrg(orgId, 'content_removed', `A ${what} was removed by Neuralease moderators`,
           `“${clip(info.title, 120)}” was removed for breaking the community rules.${note ? ` Moderator note: ${clip(note, 500)}` : ''} Contact support if you think this is a mistake.`, '/app/support');
       } else {
         await notifyOrg(orgId, 'system', `A ${what} was restored`, `“${clip(info.title, 120)}” is visible again after moderator review.${note ? ` Note: ${clip(note, 500)}` : ''}`, info.link ?? undefined);

@@ -62,7 +62,7 @@ describe('Experience Score (pure)', () => {
     const withReplay = computeExperienceScore({ records: mk(40, true), replay: { id: 'x', score: 80, itemsGraded: 10, completedAt: new Date(now) }, now });
     expect(withReplay.score).toBeGreaterThan(witnessed.score);
     expect(withReplay.components.replay).toBe(24);
-    // decisions logged on Neuralese but never resolved count as misses after 90 days
+    // decisions logged on Neuralease but never resolved count as misses after 90 days
     const stale = [...mk(10, true), ...Array.from({ length: 10 }, () => ({ result: 'pending', witnessed: false, source: 'agent', occurredAt: new Date(now - 200 * 86_400_000), createdAt: new Date(now - 200 * 86_400_000) }))];
     expect(computeExperienceScore({ records: stale, replay: null, now }).successRate).toBe(0.5);
     expect(wilsonLower(0, 0)).toBe(0);
@@ -104,7 +104,7 @@ describe('import parsing', () => {
 });
 
 describe('scenario 1: a brand-new agent on a strong model', () => {
-  it('has Experience 0; under the Neuralese gate its measured domain score (not its experience) decides whether it can train', async () => {
+  it('has Experience 0; under the Neuralease gate its measured domain score (not its experience) decides whether it can train', async () => {
     const owner = await createUserDirect();
     const fresh = await makeAgent(owner, 'Fresh Predictor', { allowTraining: true });
     const [d] = await database.select().from(schema.capabilityDomains).where(eq(schema.capabilityDomains.slug, DOMAIN));

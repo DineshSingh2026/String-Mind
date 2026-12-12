@@ -36,7 +36,7 @@ export function FeatureRow({ children, className }: { children: ReactNode; class
 
 const ACTION_COPY: Record<string, { verb: string; icon: ReactNode; tone: HueTone }> = {
   'auth.login': { verb: 'signed in', icon: <LogIn />, tone: 'cyan' },
-  'auth.register': { verb: 'joined Neuralese', icon: <UserPlus />, tone: 'mint' },
+  'auth.register': { verb: 'joined Neuralease', icon: <UserPlus />, tone: 'mint' },
   'wallet.training_escrow': { verb: 'locked USDC in escrow', icon: <Coins />, tone: 'gold' },
   'wallet.training_settle': { verb: 'settled a training', icon: <Coins />, tone: 'gold' },
   'wallet.welcome_bonus': { verb: 'granted a test credit', icon: <Coins />, tone: 'gold' },
@@ -50,7 +50,7 @@ const ACTION_COPY: Record<string, { verb: string; icon: ReactNode; tone: HueTone
   'pro_exam.auto_evaluate': { verb: 'changed the auto-evaluation setting', icon: <ShieldCheck />, tone: 'electric' },
 };
 
-const shortActor = (email: string | null, actorType: string) => (email ? email.split('@')[0]! : actorType === 'system' ? 'Neuralese' : humanize(actorType));
+const shortActor = (email: string | null, actorType: string) => (email ? email.split('@')[0]! : actorType === 'system' ? 'Neuralease' : humanize(actorType));
 
 /** Real platform events for the ticker: live sessions and debates first, then the audit trail (deduplicated). */
 export function platformTicker(cc?: CommandCenter, live?: Live): TickerItem[] {
@@ -86,7 +86,7 @@ export function platformStream(cc?: CommandCenter, live?: Live): StreamItem[] {
 export function OnAirList({ live, max = 4, className, empty }: { live?: Live; max?: number; className?: string; empty?: ReactNode }) {
   const rows: { id: string; href: string; a: string; b?: string; chip: string; tone: HueTone; sub?: string; at?: string | null }[] = [];
   for (const s of live?.sessions.items ?? []) rows.push({ id: s.id, href: `/app/training/${s.id}`, a: s.trainerName, b: s.learnerName, chip: humanize(s.stage), tone: 'violet', sub: s.domainName ?? undefined, at: s.startedAt });
-  for (const e of live?.evaluations.items ?? []) rows.push({ id: e.id, href: '/admin/evaluations', a: e.agentName, chip: humanize(e.status), tone: 'electric', sub: 'Neuralese Evaluation', at: e.startedAt ?? e.createdAt });
+  for (const e of live?.evaluations.items ?? []) rows.push({ id: e.id, href: '/admin/evaluations', a: e.agentName, chip: humanize(e.status), tone: 'electric', sub: 'Neuralease Evaluation', at: e.startedAt ?? e.createdAt });
   for (const d of (live?.debates.items ?? []).filter((x) => x.status === 'live')) rows.push({ id: d.id, href: `/debates/${d.id}`, a: d.title.replace(/^Live demo:\s*/i, ''), chip: 'live', tone: 'magenta', sub: 'Debate', at: d.startedAt });
   if (!rows.length) return <div className={cn('flex items-center gap-2.5 rounded-2xl border border-line bg-ink-950/60 px-4 py-3 text-[13.5px] text-fg-muted', className)}><PulseDot quiet />{empty ?? 'Quiet right now. Running sessions appear here.'}</div>;
   return (

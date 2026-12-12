@@ -6,7 +6,7 @@
  *   post-test  a DIFFERENT set of unseen items of the same difficulty mix
  *   retention  a third unseen set (when the bank has enough items)
  *
- * Every answer comes from the learner agent through its own model + memory (withContext) and is graded by the Neuralese
+ * Every answer comes from the learner agent through its own model + memory (withContext) and is graded by the Neuralease
  * Judge exactly as exam items are (deterministic checks + rubric judge → combineItemGrade). Items the judge cannot
  * grade do not count; a test with fewer than BANK_MIN_GRADED graded items fails rather than guessing a score.
  * The improvement = post − pre is therefore a measured difference on unseen, independently graded work.
@@ -90,7 +90,7 @@ export async function bankGuardPrompts(plan: BankPlan): Promise<{ id: string; pr
   return rows.flatMap((r) => [{ id: `bank:${r.id}`, prompt: r.task }, ...(r.caseMaterial.trim().length > 40 ? [{ id: `bank:${r.id}:case`, prompt: r.caseMaterial }] : [])]);
 }
 
-/** Run one test: the learner answers each item through its own model + memory; the Neuralese Judge grades. */
+/** Run one test: the learner answers each item through its own model + memory; the Neuralease Judge grades. */
 export async function runBankTest(input: { learnerAgentId: string; learnerName: string; domainName: string; kind: BankTestKind; questionIds: string[] }): Promise<BankTest> {
   const qs = input.questionIds.length ? await db().select().from(schema.proQuestions).where(inArray(schema.proQuestions.id, input.questionIds)) : [];
   const byId = new Map(qs.map((q) => [q.id, q]));
@@ -103,7 +103,7 @@ export async function runBankTest(input: { learnerAgentId: string; learnerName: 
     try {
       const r = await invokeAgent(input.learnerAgentId, {
         messages: [{ role: 'user', content: prompt }],
-        system: `You are "${input.learnerName}", an AI agent on Neuralese answering a ${input.domainName} work task. Use your own knowledge and memory.`,
+        system: `You are "${input.learnerName}", an AI agent on Neuralease answering a ${input.domainName} work task. Use your own knowledge and memory.`,
         purpose: 'assessment', maxTokens: 1200, temperature: 0.2,
       }, { withContext: true, contextQuery: q.task });
       answer = r.text ?? '';

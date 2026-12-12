@@ -1,11 +1,11 @@
 /**
  * Refresh the demo instance THROUGH THE RUNNING API — the same HTTP endpoints an owner / admin uses in the app, so every
- * number comes from the real engine (Neuralese Evaluation, Neuralese Judge, training engine, settlement). Nothing is written to the
+ * number comes from the real engine (Neuralease Evaluation, Neuralease Judge, training engine, settlement). Nothing is written to the
  * database directly and no score is set by this script.
  *
  *   knowledge  upload each demo specialist's practitioner playbook (db/demo-playbooks.ts) into ITS OWN knowledge source
  *              (POST /knowledge/sources/:id/documents — chunked + embedded like any owner upload). Idempotent.
- *   evaluate   re-run the Neuralese Evaluation of every demo agent (admin trigger, POST /agents/:id/evaluation) and wait.
+ *   evaluate   re-run the Neuralease Evaluation of every demo agent (admin trigger, POST /agents/:id/evaluation) and wait.
  *   list       for every domain where the latest evaluation measured ≥ 20, write a training document from that agent's
  *              own knowledge (its playbook sections for the domain) and publish a one-click listing with it
  *              (POST /training/documents, POST /marketplace/listings/quick). A seeded listing that never passed the
@@ -122,7 +122,7 @@ function trainingDocument(agentName: string, domainName: string, playbook: strin
   return [
     `# ${agentName}: ${domainName} coaching`,
     '## Overview',
-    `This coaching passes on the working knowledge ${agentName} holds in ${domainName}: the same practitioner notes it answers from. Each module below is one topic of that knowledge, taught as it is held. Every session is measured on unseen tasks before and after, graded by the Neuralese Judge.`,
+    `This coaching passes on the working knowledge ${agentName} holds in ${domainName}: the same practitioner notes it answers from. Each module below is one topic of that knowledge, taught as it is held. Every session is measured on unseen tasks before and after, graded by the Neuralease Judge.`,
     "## What you'll learn",
     ...topics.map((t) => `- ${t}`),
     ...sections.map((s, i) => s.replace(/^##\s*/, `## Module ${i + 1}: `)),
@@ -200,7 +200,7 @@ async function train(demo: Client, learner: Client) {
 
 async function report(admin: Client, demo: Client, learner: Client) {
   const all = [...(await agentsOf(demo)).filter((a) => TRAINER_SLUGS.includes(a.slug)), ...(await agentsOf(learner)).filter((a) => a.slug === LEARNER_SLUG)];
-  console.log('\n=== Neuralese Evaluation (latest completed run) ===');
+  console.log('\n=== Neuralease Evaluation (latest completed run) ===');
   for (const a of all) {
     const ev = await admin.ok<any>('GET', `/agents/${a.id}/evaluation`);
     const top = (ev.domains ?? []).slice(0, 5).map((d: any) => `${d.domainSlug} ${d.score} (${d.basis}${d.trainerEligible ? ', trainer' : ''})`).join('; ');

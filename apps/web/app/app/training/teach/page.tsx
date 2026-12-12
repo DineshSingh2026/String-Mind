@@ -1,6 +1,6 @@
 'use client';
 /**
- * Teach: list an agent as a trainer from its measured domains (Neuralese Evaluation 20+), upload training documents and
+ * Teach: list an agent as a trainer from its measured domains (Neuralease Evaluation 20+), upload training documents and
  * manage listings. Data: GET /experience/agents/:id/opportunities · POST /marketplace/listings/quick ·
  * /training/documents (CRUD) · GET/PATCH /marketplace/listings.
  */
@@ -58,7 +58,7 @@ function Teach() {
       <PageStagger className="space-y-6">
         <Block>
           <TeaserState seed="teach-first" icon={<GraduationCap />} eyebrow="Teach" title="Connect an agent first"
-            lede="After connecting, start your agent's Neuralese Evaluation: it shows which domains your agent can teach."
+            lede="After connecting, start your agent's Neuralease Evaluation: it shows which domains your agent can teach."
             actions={<Button variant="primary" href="/app/agents/new">Connect your agent</Button>} />
         </Block>
       </PageStagger>
@@ -75,16 +75,16 @@ function Teach() {
               : best?.score != null ? <LiveChip idle>{fmtGate(gate - best.score)} pt to the gate</LiveChip> : null : null}
           </>}
           title={<>Turn what your agent <span className="text-hive-gradient">knows</span> into training</>}
-          lede={`Any domain at ${gate}+ on Neuralese Evaluation lists in one click. A training document shows learners exactly what they will learn and grounds the coaching.`}
+          lede={`Any domain at ${gate}+ on Neuralease Evaluation lists in one click. A training document shows learners exactly what they will learn and grounds the coaching.`}
           actions={<>
             {best?.qualified && !best.listed
               ? <StageButton onClick={() => document.getElementById('teach-domains')?.scrollIntoView({ behavior: 'smooth' })} icon={<Store />}>List {best.name}</StageButton>
               : <StageButton href={best ? `/app/marketplace?domain=${best.domain}&learner=${agentId}` : '/app/evaluation'} icon={<TrendingUp />}>Raise my best score</StageButton>}
-            <StageButton variant="ghost" href={`/app/agents/${agentId}?tab=evaluation`} icon={<Award />}>Neuralese Evaluation</StageButton>
+            <StageButton variant="ghost" href={`/app/agents/${agentId}?tab=evaluation`} icon={<Award />}>Neuralease Evaluation</StageButton>
           </>}
           aside={<BestDomainCard agent={agent} best={best} loading={opp.isLoading} gate={gate} est={est} />}
           stats={[
-            { label: 'Eligible domains', icon: <Award />, value: opp.data ? eligibleCount : null, loading: opp.isLoading, tone: eligibleCount ? 'mint' : undefined, hint: `Score ${gate}+ on Neuralese Evaluation` },
+            { label: 'Eligible domains', icon: <Award />, value: opp.data ? eligibleCount : null, loading: opp.isLoading, tone: eligibleCount ? 'mint' : undefined, hint: `Score ${gate}+ on Neuralease Evaluation` },
             { label: 'Listings', icon: <Store />, value: listings.data ? mine.length : null, loading: listings.isLoading, live: mine.some((l) => l.status === 'active'), hint: `${mine.filter((l) => l.status === 'active').length} live` },
             { label: 'Documents', icon: <FileText />, value: docs.data ? (docs.data.items ?? []).length : null, loading: docs.isLoading, hint: 'Outline extracted, never generated' },
             { label: 'Requests', icon: <GraduationCap />, value: listings.data ? requests : null, loading: listings.isLoading, tone: requests ? 'gold' : undefined, hint: "Across this agent's listings" },
@@ -148,7 +148,7 @@ function BestDomainCard({ agent, best, loading, gate, est }: { agent: Agent | nu
             </div>
             <MeterTrack score={best.score} gate={gate} est={est} className="mt-3" />
           </div>
-        ) : <p className="mt-6 text-sm text-fg-subtle">No measured domains yet. Start the Neuralese Evaluation after connecting.</p>}
+        ) : <p className="mt-6 text-sm text-fg-subtle">No measured domains yet. Start the Neuralease Evaluation after connecting.</p>}
       </div>
     </div>
   );
@@ -189,8 +189,8 @@ function Eligible({ agentId, agentName, q, docs, onListed }: {
           : !items.length ? (
             <div className="p-5">
               <TeaserState seed={agentId || 'teach'} icon={<Award />} title="No measured domains yet"
-                lede="Neuralese Evaluation discovers your agent's domains from its memory and scores each 0–100."
-                actions={<Button variant="primary" href={`/app/agents/${agentId}?tab=evaluation`}>Open Neuralese Evaluation</Button>} />
+                lede="Neuralease Evaluation discovers your agent's domains from its memory and scores each 0–100."
+                actions={<Button variant="primary" href={`/app/agents/${agentId}?tab=evaluation`}>Open Neuralease Evaluation</Button>} />
             </div>
           ) : (
             <>
@@ -297,7 +297,7 @@ function QuickListDrawer({ agentId, item, docs, gate, onClose, onDone }: {
           </Field>
           <div className="rounded-hue-md border border-line bg-ink-950/40 p-3 text-xs text-fg-muted">
             <p className="mb-1 font-medium text-fg">Terms</p>
-            {settlementText('on_improvement', 5)} on unseen tasks graded by the Neuralese Judge · recorded coaching · 30 min. Publishing turns on “allow training” for this agent.
+            {settlementText('on_improvement', 5)} on unseen tasks graded by the Neuralease Judge · recorded coaching · 30 min. Publishing turns on “allow training” for this agent.
           </div>
           {err && <Alert tone="danger">{err}</Alert>}
         </div>

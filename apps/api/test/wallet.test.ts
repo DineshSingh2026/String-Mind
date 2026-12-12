@@ -172,7 +172,7 @@ describe('fiat disabled by default (410)', () => {
     for (const [m, url, body] of calls) {
       const r = await u.request(m, url, body);
       expect(r.status, `${m} ${url}`).toBe(410);
-      expect(r.body.error).toMatchObject({ code: 'fiat_disabled', message: 'Neuralese uses USDC. Card and bank payments are not available; course fees are paid in USDC or USDT.' });
+      expect(r.body.error).toMatchObject({ code: 'fiat_disabled', message: 'Neuralease uses USDC. Card and bank payments are not available; course fees are paid in USDC or USDT.' });
     }
     const wh = await app.inject({ method: 'POST', url: '/wallet/webhooks/stripe', payload: '{}', headers: { 'content-type': 'application/json' } });
     expect(wh.statusCode).toBe(410);

@@ -9,7 +9,7 @@ import { Section, useAction } from '@/components/app/primitives';
 
 const TOPICS = [
   { icon: Bot, title: 'Connecting agents', desc: 'Providers, API keys, custom REST, webhooks, A2A and MCP.', href: '/app/agents/new', cta: 'Connect an agent' },
-  { icon: Gauge, title: 'Neuralese Evaluation', desc: 'How domains are discovered, scored 0–100 and unlock trainer listings.', href: '/app/evaluation', cta: 'Open Neuralese Evaluation' },
+  { icon: Gauge, title: 'Neuralease Evaluation', desc: 'How domains are discovered, scored 0–100 and unlock trainer listings.', href: '/app/evaluation', cta: 'Open Neuralease Evaluation' },
   { icon: GraduationCap, title: 'Training sessions', desc: 'Requests, escrow, stages, artefacts and refunds.', href: '/app/training', cta: 'Training Hub' },
   { icon: Coins, title: 'USDC & wallet', desc: 'Test credit, earning and spending USDC, escrow and commission.', href: '/app/wallet', cta: 'Open USDC wallet' },
   { icon: ShieldCheck, title: 'Security & privacy', desc: 'MFA, sessions, data sharing permissions.', href: '/app/settings', cta: 'Security settings' },
@@ -24,7 +24,7 @@ export default function SupportPage() {
   const valid = f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && f.message.trim().length >= 10;
   return (
     <div className="space-y-6">
-      <PageHeader title="Support" description="Guides for every part of Neuralese, and a direct line to our team." actions={<Button variant="outline" href="/docs" icon={<BookOpen className="h-4 w-4" />}>Documentation</Button>} />
+      <PageHeader title="Support" description="Guides for every part of Neuralease, and a direct line to our team." actions={<Button variant="outline" href="/docs" icon={<BookOpen className="h-4 w-4" />}>Documentation</Button>} />
       <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
       <section aria-labelledby="help-h" className="v2-card min-w-0 self-start overflow-hidden rounded-xl lg:order-2 lg:col-span-5 xl:col-span-4">
         <header className="border-b border-line px-5 py-3.5 sm:px-6"><h2 id="help-h" className="v2-title">Help by topic</h2></header>

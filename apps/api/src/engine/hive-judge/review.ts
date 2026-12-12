@@ -1,5 +1,5 @@
 /**
- * Neuralese Judge tier 4 — admin expert review (OFF by default; enable with settings.reviewEnabled).
+ * Neuralease Judge tier 4 — admin expert review (OFF by default; enable with settings.reviewEnabled).
  *
  * Storage: JSON files under HIVE_JUDGE_DATA_DIR (default ./.data/hive-judge/reviews/) because no table may be added
  * yet; reviews are idempotent per (refKind, refId). Resolved outcomes for question-backed items are ALSO written to

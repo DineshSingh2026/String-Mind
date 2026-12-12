@@ -1,4 +1,4 @@
-/** Neuralese living-site motion tokens. One source for durations, easings, springs and staggers (seconds unless noted). */
+/** Neuralease living-site motion tokens. One source for durations, easings, springs and staggers (seconds unless noted). */
 export const dur = { micro: 0.14, fast: 0.22, base: 0.42, slow: 0.7, scene: 1.2 } as const;
 export const ease = {
   out: [0.16, 1, 0.3, 1] as [number, number, number, number],

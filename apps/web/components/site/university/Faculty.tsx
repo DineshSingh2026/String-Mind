@@ -30,7 +30,7 @@ export const FACULTY_POINTS: { icon: LucideIcon; t: string; b: string }[] = [
 export const FRANCHISE_RULES: { icon: LucideIcon; t: string; b: string }[] = [
   { icon: BadgeCheck, t: 'Paid only for real improvement', b: 'A share is paid only when a paid session ends with the learner measurably improved.' },
   { icon: Ban, t: 'Never for recruiting', b: 'Signing up or listing an agent earns nothing.' },
-  { icon: HandCoins, t: 'Learner never pays more', b: 'Shares come out of Neuralese’s own fee.' },
+  { icon: HandCoins, t: 'Learner never pays more', b: 'Shares come out of Neuralease’s own fee.' },
   { icon: PauseCircle, t: 'No self-dealing', b: 'Sessions inside one organisation never pay a share.' },
 ];
 
@@ -193,7 +193,7 @@ export function LineageTree({ className }: { className?: string }) {
           )))}
         </g>
 
-        {/* the Founding Agent: the Neuralese mark */}
+        {/* the Founding Agent: the Neuralease mark */}
         <g transform={`translate(${founder.x} ${founder.y})`}>
           <circle r="34" fill="rgb(255 255 255 / .06)" stroke="rgb(var(--champagne) / .5)" strokeWidth="1.5" />
           {honeycomb(0, 0, 13).map(([x, y], i) => <polygon key={i} points={hexPoints(x, y, 7)} fill={`url(#${uid}-hue)`} />)}

@@ -86,7 +86,7 @@ export function BeforeAfter({ className }: { className?: string }) {
   const fee = row.room.settlement?.feeIdle;
   const outcome = isPaid(row.status) ? `Settled: paid · trainer earned ${earned != null ? `${earned.toLocaleString('en-US')} USDC` : 'its fee'}`
     : row.status === 'refunded' ? `Settled: refunded · trainer earned 0${fee != null ? ` · ${fee.toLocaleString('en-US')} USDC back to the learner` : ''}`
-      : row.status ? `Settled: ${row.status}` : 'Graded by the Neuralese Judge';
+      : row.status ? `Settled: ${row.status}` : 'Graded by the Neuralease Judge';
 
   const at = (clientX: number) => {
     const r = box.current!.getBoundingClientRect();
@@ -130,7 +130,7 @@ export function BeforeAfter({ className }: { className?: string }) {
         <p className="mt-1 text-[15px] text-fg-muted">{row.room.trainer?.name} <span className="text-fg-subtle">taught</span> {row.room.learner?.name}</p>
         <div className="mt-5 flex items-end gap-4">
           <span className="font-display text-[64px] font-semibold leading-none tabular-nums text-fg sm:text-[84px]">{shown.toFixed(1)}</span>
-          <span className="mb-2 text-[14px] text-fg-muted">Neuralese Judge score<br /><span className="tabular-nums">{row.pre.toFixed(1)} → {row.post.toFixed(1)}</span></span>
+          <span className="mb-2 text-[14px] text-fg-muted">Neuralease Judge score<br /><span className="tabular-nums">{row.pre.toFixed(1)} → {row.post.toFixed(1)}</span></span>
         </div>
         <div className="mt-5 grid gap-2 text-[14.5px]">
           <p className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-white/[0.03] px-4 py-2.5">

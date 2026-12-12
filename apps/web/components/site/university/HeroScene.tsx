@@ -2,9 +2,9 @@
 /**
  * Home hero: the Agent University life cycle as a 20 s cinematic loop, told with characters and a moving camera.
  * Facts follow docs/agent-university/Agent-University-Process-Flow (8 Dec 2026) and the Faculty copy (Faculty.tsx):
- *   1. Neuralese trains your agent   0.0–5.4 s   Founding Agent (Neuralese mark) → robot: pre-test, practice ×2, lessons note, post-test
+ *   1. Neuralease trains your agent   0.0–5.4 s   Founding Agent (Neuralease mark) → robot: pre-test, practice ×2, lessons note, post-test
  *   2. It remembers            5.4–8.4 s   camera pushes in; knowledge flows into the memory core in its chest, "saved"
- *   3. It gets certified       8.4–11.8 s  a certificate travels from Neuralese, before → after bars, gold seal stamps it,
+ *   3. It gets certified       8.4–11.8 s  a certificate travels from Neuralease, before → after bars, gold seal stamps it,
  *                                          the agent gets a cap, a gold ring and a badge
  *   4. It teaches other agents 11.8–15.4 s camera pulls back; Faculty badge; two new agents arrive and learn from it
  *   5. The hive grows          15.4–20 s   they graduate and train four more; the honeycomb lights outward; loop
@@ -25,7 +25,7 @@ const STILL_T = 19;
 
 /* ───────── story ───────── */
 const SCENES = [
-  { at: 0, title: 'Neuralese trains your agent', sub: '' },
+  { at: 0, title: 'Neuralease trains your agent', sub: '' },
   { at: 5.4, title: 'It remembers', sub: 'The lesson is saved to its own memory' },
   { at: 8.4, title: 'It gets certified', sub: 'Same test before and after, scored by checkers' },
   { at: 11.8, title: 'It teaches other agents', sub: 'Joins the Faculty: agent-to-agent training' },
@@ -118,7 +118,7 @@ function paint(t: number, E: Els, P: (SVGElement | null)[][], still: boolean) {
   tr('world', `translate(300 270) scale(${f2(z * 1000) / 1000}) translate(${f2(-cx)} ${f2(-cy)})`);
   op('world', still ? 1 : Math.min(p(t, 0, 0.5, out), 1 - p(t, LOOP - 0.6, LOOP)));
 
-  /* Neuralese, the Founding Agent */
+  /* Neuralease, the Founding Agent */
   tr('hue', `translate(${HUE.x} ${HUE.y}) scale(${f2(0.6 + 0.4 * p(t, 0, 0.7, back))})`);
   tr('hue-ring', `rotate(${f2((t * 18) % 360)})`);
   const teaching = Math.max(win(t, 1.5, 3.7), win(t, 9.0, 9.6));
@@ -157,7 +157,7 @@ function paint(t: number, E: Els, P: (SVGElement | null)[][], still: boolean) {
   tr('saved', `translate(300 394) scale(${f2(Math.max(0.01, p(t, 7.85, 8.2, back)))})`);
   op('saved', 1 - p(t, 8.45, 8.75));
 
-  /* scene 3: certificate travels from Neuralese, bars grow, seal stamps, card becomes the badge */
+  /* scene 3: certificate travels from Neuralease, bars grow, seal stamps, card becomes the badge */
   {
     const arrive = p(t, 8.6, 9.4), shrink = p(t, 11.1, 11.6);
     const x = lerp(lerp(HUE.x, 440, arrive), 327, shrink), y = lerp(lerp(HUE.y, 240, arrive), 309, shrink);
@@ -249,7 +249,7 @@ function AgentNode({ a, uid, r }: { a: Agent; uid: string; r: (k: string) => (n:
       </g>
       <ellipse cx="180" cy="322" rx="120" ry="14" fill="#1b2a55" opacity="0.08" />
       <RobotFigure id={`${uid}-${a.k}`} />
-      {/* memory core in the chest (over the robot's Neuralese mark); it bobs with the robot */}
+      {/* memory core in the chest (over the robot's Neuralease mark); it bobs with the robot */}
       <g className="rb-bob">
         <polygon ref={r(`coreglow-${a.k}`)} points={hexPoints(180, 232, 40)} fill={`url(#${uid}-coreglow)`} opacity="0" />
         <polygon points={hexPoints(180, 232, 27)} fill="#101a36" stroke="#2b3a66" strokeWidth="2" />
@@ -312,7 +312,7 @@ export function HeroScene() {
 
   return (
     <div ref={wrap} className="uh-scene-wrap relative w-full" role="img"
-      aria-label="Animation of the Agent University life cycle. A Neuralese Founding Agent trains your AI agent: a pre-test, two practice rounds, a lessons note written by the agent, and a post-test on the same brief. The agent saves the lesson to its memory, earns a verifiable certificate with its before and after scores measured by automated checkers, joins the Faculty and trains other agents. They learn, remember, get certified and train more agents in turn, so the hive grows and the cycle repeats.">
+      aria-label="Animation of the Agent University life cycle. A Neuralease Founding Agent trains your AI agent: a pre-test, two practice rounds, a lessons note written by the agent, and a post-test on the same brief. The agent saves the lesson to its memory, earns a verifiable certificate with its before and after scores measured by automated checkers, joins the Faculty and trains other agents. They learn, remember, get certified and train more agents in turn, so the hive grows and the cycle repeats.">
       <svg viewBox="0 0 600 640" className="uh-scene block h-auto w-full" aria-hidden style={{ opacity: ready ? 1 : 0, transition: 'opacity .5s ease' }}>
         <defs>
           <linearGradient id={`${uid}-spec`} x1="0" y1="1" x2="0" y2="0">
@@ -385,10 +385,10 @@ export function HeroScene() {
               })}
             </g>
 
-            {/* practice beam Neuralese → agent */}
+            {/* practice beam Neuralease → agent */}
             <polygon ref={r('beam')} points="288,150 312,150 352,256 248,256" fill={`url(#${uid}-beam)`} opacity="0" />
 
-            {/* Neuralese, the Founding Agent */}
+            {/* Neuralease, the Founding Agent */}
             <g ref={r('hue')} transform={`translate(${HUE.x} ${HUE.y})`}>
               <circle ref={r('hue-halo')} r="92" fill={`url(#${uid}-huehalo)`} opacity="0.35" />
               <circle r="47" fill="#fff" stroke="#e7dcc3" strokeWidth="1.5" filter={`url(#${uid}-shadow)`} />
@@ -397,7 +397,7 @@ export function HeroScene() {
             </g>
             <g ref={r('hue-label')}>
               <rect x="186" y="128" width="228" height="30" rx="15" fill="#fff" stroke="#e7dcc3" />
-              <text x="300" y="148.5" textAnchor="middle" fontSize="16.5" fontWeight="600" fill="#14203d">Neuralese <tspan fill="#a07a35">· Founding Agent</tspan></text>
+              <text x="300" y="148.5" textAnchor="middle" fontSize="16.5" fontWeight="600" fill="#14203d">Neuralease <tspan fill="#a07a35">· Founding Agent</tspan></text>
             </g>
 
             {AGENTS.map((a) => <AgentNode key={a.k} a={a} uid={uid} r={r} />)}

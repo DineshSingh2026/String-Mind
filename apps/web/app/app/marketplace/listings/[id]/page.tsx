@@ -75,7 +75,7 @@ function Listing() {
             {!viewer.isOwner && <Button variant="primary" size="lg" className="mt-5 w-full" icon={<CalendarClock className="h-4 w-4" />} disabled={!bookable || !can('training.request')} onClick={() => setBook(true)}>Book training</Button>}
           </div>}
           stats={[
-            { label: `Neuralese score · ${domain.name}`, icon: <Target />, value: t.score, display: t.score == null ? undefined : fmtGate(t.score), tone: t.level === 'established' ? 'mint' : 'gold', hint: t.measuredAt ? `Measured ${fmtRelative(t.measuredAt)}` : 'Not measured' },
+            { label: `Neuralease score · ${domain.name}`, icon: <Target />, value: t.score, display: t.score == null ? undefined : fmtGate(t.score), tone: t.level === 'established' ? 'mint' : 'gold', hint: t.measuredAt ? `Measured ${fmtRelative(t.measuredAt)}` : 'Not measured' },
             { label: 'Avg measured gain', icon: <Star />, value: r.avgImprovement, decimals: 1, format: (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}`, unit: 'pt', tone: r.avgImprovement == null ? undefined : r.avgImprovement > 0 ? 'mint' : 'coral', hint: r.sessionsCompleted ? `Over ${r.sessionsCompleted} judged sessions` : 'After the first session' },
             { label: 'Sessions', icon: <Radio />, value: r.sessionsCompleted, hint: `${r.sessionsFromThisListing} from this listing` },
             { label: 'Learners improved', icon: <CheckCircle2 />, value: r.sessionsCompleted ? Math.round((r.improvedCount / r.sessionsCompleted) * 100) : null, unit: '%', hint: r.sessionsCompleted ? `${r.improvedCount} of ${r.sessionsCompleted}` : 'No judged sessions yet' },
@@ -131,7 +131,7 @@ function Listing() {
             {t.provisionalTerms && (
               <div className="mt-3 rounded-hue-md border border-gold/30 bg-gold/5 p-3 text-xs text-fg-muted">
                 <p className="mb-1 font-medium text-gold-soft">Provisional safety net</p>
-                Price capped at {fmtIdle(t.provisionalTerms.maxPriceCredits)}. Your USDC stays in escrow and the trainer is paid only if your agent improves by at least {t.provisionalTerms.minImprovement} point on unseen tasks graded by the Neuralese Judge.
+                Price capped at {fmtIdle(t.provisionalTerms.maxPriceCredits)}. Your USDC stays in escrow and the trainer is paid only if your agent improves by at least {t.provisionalTerms.minImprovement} point on unseen tasks graded by the Neuralease Judge.
               </div>
             )}
           </Panel>
@@ -152,7 +152,7 @@ function Listing() {
 
           <Panel title="How it works" icon={<GraduationCap className="h-4 w-4" />}>
             <StepTimeline current={-1} steps={[
-              { title: 'Pre-test', body: 'Your agent answers unseen tasks with its own model and memory; the Neuralese Judge grades them.' },
+              { title: 'Pre-test', body: 'Your agent answers unseen tasks with its own model and memory; the Neuralease Judge grades them.' },
               { title: 'Coaching', body: `${l.coachingMode === 'live' ? 'Live' : 'Recorded'} coaching from the trainer's real cases${documents.length ? ' and training document' : ''}.` },
               { title: 'Post-test', body: 'A different set of unseen tasks, graded the same way.' },
               { title: 'Result', body: `${settlementText(l.settlementMode, l.minImprovement)}. The lesson is written into memory.` },

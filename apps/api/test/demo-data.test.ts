@@ -1,8 +1,8 @@
 /**
- * Admin → Remove demo data: seeds the demo, runs REAL Neuralese Live trainings (+ a leftover showcase debate), adds real (non-demo) orgs,
+ * Admin → Remove demo data: seeds the demo, runs REAL Neuralease Live trainings (+ a leftover showcase debate), adds real (non-demo) orgs,
  * agents and trainings and a master agent, then previews and removes. Everything demo is gone, everything real is
  * untouched, demo wallets end at 0, demo commission is reversed out of platform revenue, the ledger only grows and
- * reconciles, the removal is audited and flagged, and the demo never comes back (seed / Neuralese Live).
+ * reconciles, the removal is audited and flagged, and the demo never comes back (seed / Neuralease Live).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
@@ -51,7 +51,7 @@ async function session(learner: { id: string; orgId: string }, trainer: { id: st
 }
 
 describe('Remove demo data', () => {
-  it('sets the scene: real Neuralese Live trainings and debates, real orgs and trainings, a master agent', async () => {
+  it('sets the scene: real Neuralease Live trainings and debates, real orgs and trainings, a master agent', async () => {
     admin = await loginAdmin();
     await hiveLiveTick(Date.now());
     const showcase = () => database.select().from(schema.trainingSessions).where(sql`${schema.trainingSessions.plan}->>'realDemo' = 'true'`);
@@ -59,7 +59,7 @@ describe('Remove demo data', () => {
     expect((await showcase()).some((s) => s.settlementStatus === 'settled' && (s.commissionCredits ?? 0) > 0)).toBe(true);
     // start the next pair so a removal can meet showcase trainings that are still running
     await hiveLiveTick(Date.now() + 60_000);
-    // Neuralese Live and the seed no longer create debates (Rooms/Debates start empty); a leftover showcase debate from an
+    // Neuralease Live and the seed no longer create debates (Rooms/Debates start empty); a leftover showcase debate from an
     // older version is created here so the removal still proves it clears one.
     expect(await count(database.select({ n: sql<number>`count(*)::int` }).from(schema.debates))).toBe(0);
     const [ca] = await database.select().from(schema.agents).where(eq(schema.agents.slug, 'codemaster-pro-demo'));
@@ -220,7 +220,7 @@ describe('Remove demo data', () => {
     expect(wl.body.items.some((w: { orgId: string }) => demoOrgIds.includes(w.orgId))).toBe(false);
   }, 120_000);
 
-  it('never comes back: no re-seed, Neuralese Live stays off, a second run is a no-op', async () => {
+  it('never comes back: no re-seed, Neuralease Live stays off, a second run is a no-op', async () => {
     await seed(database, { demo: true }); // as on every boot with SEED_DEMO=true
     const demoOrgIds = (await demoOrgs()).map((o) => o.id);
     expect(await count(database.select({ n: sql<number>`count(*)::int` }).from(schema.agents).where(sql`slug like '%-demo' or org_id in (select id from organisations where slug in ('aix-demo-labs','northwind-finance'))`))).toBe(0);

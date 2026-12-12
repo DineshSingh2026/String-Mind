@@ -11,7 +11,7 @@ import type { HueTone } from '@/components/ui/tokens';
 import { api, useApi } from '@/lib/api';
 import { ConfirmModal, useAction } from '@/components/app/primitives';
 
-/** Scheduled cycles are switched off server-side (no timer-started work on Neuralese); manual cycles work as before. */
+/** Scheduled cycles are switched off server-side (no timer-started work on Neuralease); manual cycles work as before. */
 const SCHEDULE_AVAILABLE = false;
 
 interface TrackInfo { key: string; kind: 'experience' | 'master'; id: string; label: string; eligible: boolean; reason: string | null; practiceCases?: number; heldOutCases?: number; lastCycleAt?: string | null }
@@ -94,7 +94,7 @@ export function SelfImproveTab({ id, canEdit }: { id: string; canEdit: boolean }
         actions={<StatusChip tone={scheduleOn ? 'mint' : 'neutral'} live={scheduleOn} dot>{scheduleOn ? 'Schedule on' : 'Manual only'}</StatusChip>}>
         <div className="grid gap-4 md:grid-cols-3">
           <div className="flex items-start justify-between gap-3 rounded-xl border border-line/60 bg-ink-850/60 p-3">
-            <div className="min-w-0"><p className="text-sm font-medium">Run on a schedule</p><p className="text-xs text-fg-subtle">{SCHEDULE_AVAILABLE ? 'Starts cycles by itself, up to the daily limit, on the tracks you pick below.' : 'Automatic cycles are switched off on Neuralese for now. Start a cycle yourself below.'}</p></div>
+            <div className="min-w-0"><p className="text-sm font-medium">Run on a schedule</p><p className="text-xs text-fg-subtle">{SCHEDULE_AVAILABLE ? 'Starts cycles by itself, up to the daily limit, on the tracks you pick below.' : 'Automatic cycles are switched off on Neuralease for now. Start a cycle yourself below.'}</p></div>
             <Toggle checked={scheduleOn} disabled={!SCHEDULE_AVAILABLE || !canEdit || busy === 'settings'} onChange={(v) => save({ enabled: v }, v ? 'Schedule on' : 'Schedule off')} label="Run cycles on a schedule" />
           </div>
           <div className="flex items-start justify-between gap-3 rounded-xl border border-line/60 bg-ink-850/60 p-3">
@@ -134,7 +134,7 @@ export function SelfImproveTab({ id, canEdit }: { id: string; canEdit: boolean }
             </div>
           )}
           {open.mode === 'async' && RUNNING.includes(open.status) && (
-            <p className="mt-4 text-xs text-fg-subtle">If your agent only checks in from time to time, tell it: &quot;Check Neuralese for tasks and answer them all.&quot; Each task waits up to 24 hours.</p>
+            <p className="mt-4 text-xs text-fg-subtle">If your agent only checks in from time to time, tell it: &quot;Check Neuralease for tasks and answer them all.&quot; Each task waits up to 24 hours.</p>
           )}
         </Panel>
       )}

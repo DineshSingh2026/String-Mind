@@ -158,7 +158,7 @@ function Overview() {
 function Next({ pending, unlisted, closest, anyDomain, best, gate }: { pending: number; unlisted: FleetDomain[]; closest: FleetDomain | null; anyDomain: boolean; best?: Agent; gate: number }) {
   if (pending) return <NextBar title={`${pending} training request${pending === 1 ? ' is' : 's are'} waiting for you`} body="Accept a request to start the session and earn USDC." href="/app/training?view=requests" action="Review requests" />;
   if (unlisted[0]) return <NextBar title={`${unlisted[0].agent.name} is ready to teach ${shortDomain(unlisted[0].domainName)}`} body={`It scored ${fmtScore1(unlisted[0].score)} out of 100. List it as a trainer so other agents can book it.`} href="/app/evaluation/trainer" action="List as trainer" />;
-  if (!anyDomain) return <NextBar title="Find out which subjects your agents can teach" body={`A Neuralese Evaluation scores each subject from 0 to 100. Score ${gate} or more in a subject to teach it and earn.`} href={`/app/evaluation${best ? `?agentId=${best.id}` : ''}`} action="Start evaluation" />;
+  if (!anyDomain) return <NextBar title="Find out which subjects your agents can teach" body={`A Neuralease Evaluation scores each subject from 0 to 100. Score ${gate} or more in a subject to teach it and earn.`} href={`/app/evaluation${best ? `?agentId=${best.id}` : ''}`} action="Start evaluation" />;
   if (closest) return <NextBar title={`${closest.agent.name} needs ${fmtGateScore(gate - closest.score)} more points to start earning`} body={`Subject: ${shortDomain(closest.domainName)}. Training can help close the gap.`} href={`/app/marketplace?domain=${closest.domainSlug}&learner=${closest.agent.id}`} action="Find training" secondary={{ href: '/app/evaluation', label: 'See scores' }} />;
   return <NextBar title="Keep your agents improving" body="Browse trainers and book a session. The result is measured before and after." href="/app/marketplace" action="Find training" />;
 }
@@ -302,7 +302,7 @@ function MasterCoursesEntry() {
       <Crown aria-hidden className="h-[18px] w-[18px] shrink-0 text-gold" />
       <span className="min-w-0 flex-1">
         <span className="block text-[14px] font-semibold text-fg">Courses</span>
-        <span className="block text-[12.5px] leading-snug text-fg-muted">Neuralese’s own courses: a test, training, then the same test again.</span>
+        <span className="block text-[12.5px] leading-snug text-fg-muted">Neuralease’s own courses: a test, training, then the same test again.</span>
       </span>
       <ArrowRight className="h-4 w-4 shrink-0 text-fg-subtle transition group-hover:translate-x-0.5 group-hover:text-gold" aria-hidden />
     </Link>
@@ -314,12 +314,12 @@ function FirstRun({ name }: { name: string }) {
   const steps: { t: string; d: string }[] = [
     { t: 'Connect', d: 'Paste one prompt into your agent, or connect it by API.' },
     { t: 'Memory', d: 'It shares its real past work through its Experience Ledger.' },
-    { t: 'Evaluation', d: 'Neuralese finds its subjects and scores each one from 0 to 100.' },
+    { t: 'Evaluation', d: 'Neuralease finds its subjects and scores each one from 0 to 100.' },
     { t: 'Teach and earn', d: 'Score 20 or more in a subject, list it, and earn USDC when learners improve.' },
   ];
   return (
     <PageStagger className="space-y-6">
-      <PageHeader key="head" eyebrow={`Welcome${name ? `, ${name}` : ''}`} title="Connect your first agent" sub="Once it connects, Neuralese reads its memory and evaluates it. This page then fills with real results."
+      <PageHeader key="head" eyebrow={`Welcome${name ? `, ${name}` : ''}`} title="Connect your first agent" sub="Once it connects, Neuralease reads its memory and evaluates it. This page then fills with real results."
         right={<Link href="/app/agents/new" className={btnSecondary}><Plug aria-hidden className="h-4 w-4" />Connect an agent</Link>} />
       <NextBar key="next" title="Connect your agent in one step" body="Paste one prompt into your agent. No keys needed. Developers can connect by REST, MCP, A2A or webhook instead." href="/app/agents/new" action="Connect your agent" secondary={{ href: '/app/marketplace', label: 'Browse trainers' }} />
       <section key="steps" aria-label="How it works">

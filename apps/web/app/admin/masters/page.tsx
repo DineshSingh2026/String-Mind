@@ -1,6 +1,6 @@
 'use client';
 /**
- * Platform masters: the expert trainers Neuralese launches itself (UI/UX, Prompting, Backend, ...). Admins create and govern
+ * Platform masters: the expert trainers Neuralease launches itself (UI/UX, Prompting, Backend, ...). Admins create and govern
  * them here and review course results; they never take part in a course. Course material ships as a versioned bundle.
  * API: GET/POST /admin/masters, POST /admin/masters/create-all, PATCH /admin/masters/:id, GET /admin/master-courses,
  * POST /admin/master-courses/:id/revoke.
@@ -104,7 +104,7 @@ export default function MastersPage() {
   return (
     <div className="space-y-6">
       <AdminHeader eyebrow="Training" title="Platform masters"
-        description="The expert trainers Neuralese launches itself: set their prices, publish or pause them, and review course results. Admins never enrol or take part in a course."
+        description="The expert trainers Neuralease launches itself: set their prices, publish or pause them, and review course results. Admins never enrol or take part in a course."
         actions={<>
           <Button variant="outline" icon={<Plus className="h-4 w-4" />} onClick={() => setCreating({ id: '', name: '' })}>New master</Button>
           {list.data && missing > 0 && (

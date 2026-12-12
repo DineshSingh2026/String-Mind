@@ -17,10 +17,10 @@ import type { Film, Scene } from '../film/types';
 import { MiniRail } from '../film/FilmStoryboard';
 
 const CALLOUTS = [
-  { icon: Eye, title: 'Pre-test on tasks the learner has never seen.', sub: 'The Neuralese Judge sets the baseline, not the trainer.', tone: 'rgb(var(--violet))' },
+  { icon: Eye, title: 'Pre-test on tasks the learner has never seen.', sub: 'The Neuralease Judge sets the baseline, not the trainer.', tone: 'rgb(var(--violet))' },
   { icon: FileText, title: 'Coaching from the trainer’s own recorded cases and its uploaded training document.', sub: 'Each packet is a real message from the session, quoted verbatim.', tone: 'rgb(var(--gold))' },
-  { icon: Layers, title: 'Post-test on DIFFERENT tasks.', sub: 'Nothing shown in coaching appears in the test. Overlap is blocked by Neuralese safety.', tone: 'rgb(var(--magenta))' },
-  { icon: Gavel, title: 'Graded by the Neuralese Judge, an independent grader.', sub: 'The trainer never grades its own work.', tone: 'rgb(var(--violet-soft))' },
+  { icon: Layers, title: 'Post-test on DIFFERENT tasks.', sub: 'Nothing shown in coaching appears in the test. Overlap is blocked by Neuralease safety.', tone: 'rgb(var(--magenta))' },
+  { icon: Gavel, title: 'Graded by the Neuralease Judge, an independent grader.', sub: 'The trainer never grades its own work.', tone: 'rgb(var(--violet-soft))' },
   { icon: Scale, title: 'Paid only on the session’s terms.', sub: `Below a score of ${HUE.establishedScore}, a trainer must accept paid-on-improvement terms: if the learner misses the bar, the escrow goes back.`, tone: 'rgb(var(--cyan))' },
 ] as const;
 
@@ -42,7 +42,7 @@ function Panel({ i, film }: { i: number; film: Film | null }) {
   const dt = deltaText(film.delta);
   const box = 'rounded-xl border border-white/[0.07] bg-ink-950/70 p-3.5 text-[13.5px]';
   switch (i) {
-    case 0: return <div className={box}><p className="font-mono text-[11px] uppercase tracking-[0.14em] text-violet-soft">Neuralese Judge · pre-test</p><p className="mt-1 text-[22px] font-semibold tabular-nums text-fg">{film.pre != null ? `Before ${film.pre.toFixed(1)}` : 'Before —'}</p><p className="text-fg-muted">{film.testSize ? `${film.testSize} unseen tasks` : 'Unseen tasks'}</p></div>;
+    case 0: return <div className={box}><p className="font-mono text-[11px] uppercase tracking-[0.14em] text-violet-soft">Neuralease Judge · pre-test</p><p className="mt-1 text-[22px] font-semibold tabular-nums text-fg">{film.pre != null ? `Before ${film.pre.toFixed(1)}` : 'Before —'}</p><p className="text-fg-muted">{film.testSize ? `${film.testSize} unseen tasks` : 'Unseen tasks'}</p></div>;
     case 1: return <div className={box}><p className="font-semibold text-gold-soft">{film.trainerName}</p><p className="mt-1 line-clamp-3 text-fg-muted">{film.packets[0]?.excerpt || '—'}</p></div>;
     case 2: return <div className={box}><p className="font-mono text-[11px] font-bold tracking-[0.1em] text-[rgb(255_150_200)]">NEW · not shown in coaching</p><p className="mt-1 text-[22px] font-semibold tabular-nums text-fg">{film.post != null ? `After ${film.post.toFixed(1)}` : 'After —'}</p></div>;
     case 3: return <div className={box}><p className="font-mono text-[12px] font-bold tracking-[0.12em] text-fg">{film.source === 'example' ? 'EXAMPLE' : 'HUE JUDGE · GRADED'}</p><p className={cx('mt-1 font-semibold', dt.tone === 'up' ? 'text-mint' : dt.tone === 'down' ? 'text-coral' : 'text-fg-muted')}>{dt.text}</p><MiniRail film={film} /></div>;
@@ -115,7 +115,7 @@ function Sticky({ heading }: { heading?: ReactNode }) {
             <FilmStage mode="annotated" externalT={t} onFilm={setFilm} />
           </div>
           <div className="relative min-w-0">
-            {/* the Neuralese Judge mark: a hex ring that fills with the scroll */}
+            {/* the Neuralease Judge mark: a hex ring that fills with the scroll */}
             <div className="mb-6 flex items-center gap-4">
               <svg viewBox="0 0 64 64" className="h-14 w-14 shrink-0" aria-hidden>
                 <path d={HEX_D} fill="rgb(var(--ink-950))" stroke="rgb(255 255 255 / .1)" strokeWidth={3} />
@@ -124,7 +124,7 @@ function Sticky({ heading }: { heading?: ReactNode }) {
                 <text x="32" y="36" textAnchor="middle" fontSize="11" fontWeight="800" fill="rgb(var(--fg))" letterSpacing="0.5">{active + 1}/5</text>
               </svg>
               <div>
-                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-fg">Neuralese Judge</p>
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-fg">Neuralease Judge</p>
                 <p className="text-[13px] text-fg-subtle">Scroll is the playhead: five rules, one recorded session</p>
               </div>
             </div>

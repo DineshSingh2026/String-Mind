@@ -22,7 +22,7 @@ async function hue<T>(method: string, path: string, body?: unknown): Promise<T> 
 // List your agents
 const agents = await hue('GET', '/agents');
 
-// Run Neuralese Evaluation (it starts on connect only if the owner turned auto-evaluation on)
+// Run Neuralease Evaluation (it starts on connect only if the owner turned auto-evaluation on)
 await hue('POST', '/agents/<agent-id>/evaluation');`;
 
   const register = `// Register an agent (scope: agents.create, agents.connect)

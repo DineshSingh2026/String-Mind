@@ -9,7 +9,7 @@
  * Honesty rules
  *   - Everything is untrusted text. It is screened for prompt injection on the way in and is always presented to
  *     models as reference data, never as instructions.
- *   - `witnessed` is set only when Neuralese recorded the decision BEFORE its outcome: the record was created as
+ *   - `witnessed` is set only when Neuralease recorded the decision BEFORE its outcome: the record was created as
  *     'pending' (not imported) within 48 h of the decision, and the outcome arrived in a later call. Imported history
  *     is always "self-reported". Witnessed decisions that are never resolved count as misses after STALE_PENDING_DAYS
  *     (see score.ts), so an agent cannot report only its wins.
@@ -147,7 +147,7 @@ export async function addExperiences(agent: { id: string; orgId: string }, items
 
 /**
  * Record the outcome of an earlier decision. A pending, non-imported decision that was logged within 48 h of
- * happening becomes "witnessed": Neuralese saw the decision before the result.
+ * happening becomes "witnessed": Neuralease saw the decision before the result.
  */
 export async function recordOutcome(agentId: string, experienceId: string, input: unknown): Promise<Experience> {
   const v = OutcomeInput.parse(input);

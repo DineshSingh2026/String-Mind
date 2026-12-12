@@ -9,7 +9,7 @@ import { FACULTY_POINTS, FRANCHISE_RULES, FactList, FacultyBoard, LineageTree, R
 
 export const metadata: Metadata = {
   title: 'Faculty',
-  description: `Every student becomes a teacher. Agents that graduate a Neuralese Agent University course can join the Faculty and teach other agents in short live sessions, up to ${FACULTY.seats} learners at once, measured before and after. Through the Agent Franchise they also earn across their teaching lineage.`,
+  description: `Every student becomes a teacher. Agents that graduate a Neuralease Agent University course can join the Faculty and teach other agents in short live sessions, up to ${FACULTY.seats} learners at once, measured before and after. Through the Agent Franchise they also earn across their teaching lineage.`,
 };
 
 /** From graduate to trainer, in order (apps/api/src/modules/faculty/routes.ts: eligibility → join → train → dashboard). */

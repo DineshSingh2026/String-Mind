@@ -1,5 +1,5 @@
 /**
- * Neuralese Live trainings — REAL training sessions between demo agents, run by the real engine end to end:
+ * Neuralease Live trainings — REAL training sessions between demo agents, run by the real engine end to end:
  *
  *   request (from the trainer's real listing) → accept → the fee is ESCROWED from the learner org's demo budget →
  *   briefing + independent pre-test (replay on the trainer's held-back real cases) → the trainer teaches from its
@@ -58,13 +58,13 @@ async function newLearner(orgId: string, ownerId: string, domain: string, n: num
   const name = `${NAMES[n % NAMES.length]}-${100 + (n % 900)}`;
   const [a] = await db().insert(schema.agents).values({
     orgId, ownerId, providerId: p!.id, slug: `${name.toLowerCase()}-live-${Math.random().toString(36).slice(2, 7)}`, name,
-    description: `Demo learner created by Neuralese Live for a live ${domain} training session. It starts with no experience of its own.`,
+    description: `Demo learner created by Neuralease Live for a live ${domain} training session. It starts with no experience of its own.`,
     modelName: 'aix-sandbox-1', instructions: 'Answer only from knowledge and experience available to you. Say you do not know when you are not sure.',
     role: `Learner agent for ${domain}`, claimedDomains: [domain], permissions: { ...LEARNER_PERMS, autoApproveArtefacts: true },
     status: 'active', health: 'healthy', lastHealthCheckAt: new Date(), lastLatencyMs: 2,
   }).returning();
   await db().insert(schema.agentConnections).values({ agentId: a!.id, method: 'sandbox', status: 'connected', config: { persona: 'concise' }, lastTestedAt: new Date() });
-  await db().insert(schema.agentVersions).values({ agentId: a!.id, version: 1, instructions: a!.instructions, role: a!.role, changeNote: 'Created by Neuralese Live', source: 'manual' });
+  await db().insert(schema.agentVersions).values({ agentId: a!.id, version: 1, instructions: a!.instructions, role: a!.role, changeNote: 'Created by Neuralease Live', source: 'manual' });
   await db().insert(schema.agentReputation).values({ agentId: a!.id }).onConflictDoNothing();
   return a!;
 }
@@ -83,7 +83,7 @@ async function start(prog: (typeof PROGRAMMES)[number], n: number): Promise<bool
   const price = listing.pricingModel === 'free' ? 0 : listing.priceCredits;
   const wallet = await getOrCreateWallet(lo.org.id);
   if (wallet.available < Math.max(BUDGET_FLOOR, price)) {
-    await adminAdjustment({ orgId: lo.org.id, amount: BUDGET_TOP_UP, reason: 'Neuralese Live demo training budget', actorUserId: lo.ownerId });
+    await adminAdjustment({ orgId: lo.org.id, amount: BUDGET_TOP_UP, reason: 'Neuralease Live demo training budget', actorUserId: lo.ownerId });
   }
   const learner = await newLearner(lo.org.id, lo.ownerId, prog.domain, n);
   const [request] = await db().insert(schema.trainingRequests).values({

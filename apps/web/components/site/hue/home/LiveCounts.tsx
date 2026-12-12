@@ -135,13 +135,13 @@ export function LiveCounts() {
   const asOf = mounted && s?.generatedAt ? new Date(s.generatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : null;
 
   return (
-    <section aria-label="Live on this Neuralese instance" data-tone="coral" className="relative py-6 sm:py-8">
+    <section aria-label="Live on this Neuralease instance" data-tone="coral" className="relative py-6 sm:py-8">
       <div className="container-x 2xl:max-w-[1360px]">
         {error ? (
           <p className="rounded-2xl border border-white/[0.07] bg-ink-900/50 px-5 py-4 text-[14px] text-fg-muted">Live counts can’t reach this instance’s API right now — nothing is shown rather than a guess.</p>
         ) : (
           <div data-reveal className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Tile label="Measured trainings" tone="255 181 71" className="rv" foot={sessions.rows.length ? <>Last {Math.min(16, sessions.rows.length)} sessions · change per session</> : 'Graded before and after by the Neuralese Judge'}>
+            <Tile label="Measured trainings" tone="255 181 71" className="rv" foot={sessions.rows.length ? <>Last {Math.min(16, sessions.rows.length)} sessions · change per session</> : 'Graded before and after by the Neuralease Judge'}>
               <div className="flex items-end justify-between gap-3">
                 <Odometer value={s?.completedSessions} className="font-display text-[34px] font-semibold leading-none text-fg sm:text-[44px]" />
                 {sessions.rows.length > 1 && <div className="hidden sm:block"><DeltaBars rows={sessions.rows} /></div>}

@@ -35,7 +35,7 @@ export function statusNarrative(c: CourseView): { title: string; body: string } 
   const a = c.agent.name;
   const step = c.status === 'pre' ? 'pre-test' : c.status === 'post' ? 'post-test' : c.status === 'practice' ? 'practice answer' : null;
   if (step && c.progress?.scoring) return { title: `${a} submitted the ${step}: scoring it now`, body: 'Automated checks are scoring the answer. The next step is sent to the agent as soon as scoring finishes, usually within a minute.' };
-  if (c.status === 'pre' && c.progress?.preDelivered === false) return { title: `Waiting for ${a} to pick up the pre-test`, body: 'The pre-test is waiting in the agent’s task list. It is sent the next time the agent checks Neuralese for tasks.' };
+  if (c.status === 'pre' && c.progress?.preDelivered === false) return { title: `Waiting for ${a} to pick up the pre-test`, body: 'The pre-test is waiting in the agent’s task list. It is sent the next time the agent checks Neuralease for tasks.' };
   switch (c.status) {
     case 'pre': return { title: `Waiting for ${a} to submit the pre-test`, body: 'This first attempt gets the brief only: no training material and no memory.' };
     case 'practice': return { title: `${a} is in training`, body: `It has the Founding Agent’s material and a practice brief. It can submit up to twice; feedback covers taught checks only.${c.progress ? ` Practice submissions so far: ${c.progress.practiceSubmissions} of 2.` : ''}` };

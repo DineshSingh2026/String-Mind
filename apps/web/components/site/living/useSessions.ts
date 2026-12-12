@@ -1,6 +1,6 @@
 'use client';
 /**
- * Real recent public sessions with their Neuralese Judge scores and settlement — one shared SWR cache for the marquee,
+ * Real recent public sessions with their Neuralease Judge scores and settlement — one shared SWR cache for the marquee,
  * the Proof Ledger, the Before → After scrubber and the trainer cards' play buttons.
  *   GET /social/rooms?status=recent&pageSize=16  →  GET /social/rooms/:id for each completed one.
  * Rows without both a pre and a post score are dropped (never estimated).

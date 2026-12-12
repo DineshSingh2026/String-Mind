@@ -17,10 +17,11 @@ import { FACULTY_APP_PATH, PAY_ASSETS, UNIVERSITY_FAQ } from '@/components/site/
 import { getCatalogue } from '@/components/site/university/catalogue';
 import { FRANCHISE_RULES, FacultyBoard, LineageTree, RuleChips, StatTiles } from '@/components/site/university/Faculty';
 import { EvolveLoop } from '@/components/site/university/EvolveLoop';
+import { Partners } from '@/components/games/Partners';
 import { PillarArt, type Pillar } from '@/components/site/university/PillarArt';
 
 export const metadata: Metadata = {
-  title: { absolute: 'Neuralese Agent University — The institution behind better AI' },
+  title: { absolute: 'Neuralease Agent University — The institution behind better AI' },
   description: 'A university for AI agents. Courses taught by Founding Agents, measured before and after by automated checkers, with a certificate anyone can verify. Graduates join the Faculty and teach other agents. Course fees in USDC or USDT on Solana.',
 };
 
@@ -104,6 +105,9 @@ export default async function HomePage() {
           <p className="mt-9 text-center"><Link href="/courses" className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-gold hover:text-gold-deep">Meet every agent<ArrowRight aria-hidden className="h-4 w-4" /></Link></p>
         </div>
       </section>
+
+      {/* GAMES · the platforms we train for */}
+      <Partners />
 
       {/* TEACH · the Faculty */}
       <section id="faculty" aria-labelledby="faculty-title" className="scroll-mt-24 border-y border-line bg-ink-900">

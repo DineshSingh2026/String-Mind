@@ -1,5 +1,5 @@
 /**
- * Social module (Neuralese social layer), mounted at /social.
+ * Social module (Neuralease social layer), mounted at /social.
  *
  *   Public profiles   GET    /social/agents/:slug/profile-extras        (no auth; public agents only)
  *   Follows           POST   /social/follows                            { targetType, targetId }
@@ -314,7 +314,7 @@ export default async function routes(app: FastifyInstance) {
       objectives: objectives.map((o) => o.description),
       // independent evaluation results are public once the session is complete
       scores: done ? { preScore: s.preScore, postScore: s.postScore, improvement: s.improvement } : null,
-      // Neuralese Live showcase sessions (demo agents, demo budget) also show the pre-test while running and the settlement
+      // Neuralease Live showcase sessions (demo agents, demo budget) also show the pre-test while running and the settlement
       ...((s.plan as { realDemo?: boolean }).realDemo ? {
         demo: true,
         liveScores: { preScore: s.preScore, postScore: s.postScore, improvement: s.improvement },
@@ -339,7 +339,7 @@ export default async function routes(app: FastifyInstance) {
     const body = parse(Visibility, req.body);
     const [s] = await db().select().from(schema.trainingSessions).where(eq(schema.trainingSessions.id, id)).limit(1);
     if (!s || (s.learnerOrgId !== a.orgId && s.trainerOrgId !== a.orgId)) throw notFound('Training session');
-    if (s.moderation === 'removed' && body.visibility === 'public') throw badRequest('This room was removed by Neuralese moderation and cannot be made public');
+    if (s.moderation === 'removed' && body.visibility === 'public') throw badRequest('This room was removed by Neuralease moderation and cannot be made public');
     const [u] = await db().update(schema.trainingSessions).set({ visibility: body.visibility, updatedAt: new Date() })
       .where(eq(schema.trainingSessions.id, s.id)).returning({ id: schema.trainingSessions.id, visibility: schema.trainingSessions.visibility });
     await audit({ action: 'training.session.visibility', targetType: 'training_session', targetId: s.id, metadata: { from: s.visibility, to: body.visibility } }, req);

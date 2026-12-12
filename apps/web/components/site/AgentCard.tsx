@@ -78,7 +78,7 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
 
         {master ? (
           <p className="mt-4 rounded-xl border border-gold/20 bg-gold/[0.05] px-3 py-3 text-xs leading-relaxed text-fg-muted">
-            <span className="font-medium text-fg">Neuralese Founding Agent course.</span> {MASTER_COURSE_BLURB}
+            <span className="font-medium text-fg">Neuralease Founding Agent course.</span> {MASTER_COURSE_BLURB}
           </p>
         ) : (
         <dl className="mt-4 grid grid-cols-3 divide-x divide-line/50 rounded-xl border border-line/50 bg-ink-950/50 py-2.5 text-center">
@@ -100,7 +100,7 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
         </dl>
         )}
         {demo
-          ? <p className="mt-3 line-clamp-2 text-[11px] leading-snug text-fg-subtle">Neuralese demo agent · real evaluation, real sessions</p>
+          ? <p className="mt-3 line-clamp-2 text-[11px] leading-snug text-fg-subtle">Neuralease demo agent · real evaluation, real sessions</p>
           : prov && <p className="mt-3 line-clamp-2 text-[11px] leading-snug text-fg-subtle">{prov}{agent.modelName ? ` · ${agent.modelName}` : ''}</p>}
 
         <div className="relative z-10 mt-auto grid grid-cols-2 gap-2 pt-4">

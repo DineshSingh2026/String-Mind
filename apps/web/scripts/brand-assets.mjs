@@ -1,12 +1,12 @@
 /**
- * Generates every Neuralese logo file from one geometry (same as components/brand/Logo.tsx):
+ * Generates every Neuralease logo file from one geometry (same as components/brand/Logo.tsx):
  *   app/icon.svg                      favicon (dark tile + mark)
  *   app/apple-icon.png                180×180 iOS home-screen icon
  *   app/opengraph-image.png, public/og-hue.png   1200×630 link-preview image
  *   public/icons/icon-192.png, icon-512.png, icon-maskable-512.png   installable app icons
- *   public/brand/neuralese-mark.svg   icon on its own (transparent)
- *   public/brand/neuralese-logo.svg   lockup: mark + "neuralese" wordmark + tagline (for dark backgrounds)
- *   public/brand/neuralese-logo-light.svg   same lockup for light backgrounds
+ *   public/brand/neuralease-mark.svg   icon on its own (transparent)
+ *   public/brand/neuralease-logo.svg   lockup: mark + "neuralease" wordmark + tagline (for dark backgrounds)
+ *   public/brand/neuralease-logo-light.svg   same lockup for light backgrounds
  *   public/brand/hue-*.svg, hive-mind-*.svg   legacy file names, kept as copies so old links keep working
  * The SVG marks carry the same always-on SMIL motion as the site logo (PNGs show the first frame).
  * The wordmark is drawn as paths, so the PNGs need no fonts for it.
@@ -58,7 +58,7 @@ const LETTERS = {
 /** Wordmark as an SVG group in its own units (x from -2, y from -14, height 37). Returns { defs, body, w }. */
 function wordmark(id, ese) {
   let x = 0, defs = '', body = '';
-  [...'Neuralese'].forEach((ch, i) => {
+  [...'Neuralease'].forEach((ch, i) => {
     const L = LETTERS[ch], g = `${id}${i}`;
     if (i < 6) defs += `<linearGradient id="${g}" x1="${-x}" y1="0" x2="${116 - x}" y2="0" gradientUnits="userSpaceOnUse">${stops()}</linearGradient>`;
     const paint = i < 6 ? `url(#${g})` : ese;
@@ -97,10 +97,10 @@ const png = async (svg, rel) => out(rel, await sharp(Buffer.from(svg)).png().toB
 
 out('app/icon.svg', tile(48, { radius: 0.25, scale: 0.9 }));
 { const m = mark('g'); const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs>${m.defs}</defs>${m.body}</svg>`;
-  for (const f of ['neuralese-mark', 'hue-mind-mark', 'hive-mind-mark']) out(`public/brand/${f}.svg`, svg); }
+  for (const f of ['neuralease-mark', 'hue-mind-mark', 'hive-mind-mark']) out(`public/brand/${f}.svg`, svg); }
 { const dark = lockup('#F4F1EA', '#A0ACC4');
-  for (const f of ['neuralese-logo', 'hue-mind-logo', 'hue-logo', 'hive-mind-logo']) out(`public/brand/${f}.svg`, dark);
-  out('public/brand/neuralese-logo-light.svg', lockup('#15213F', '#5A6788')); }
+  for (const f of ['neuralease-logo', 'hue-mind-logo', 'hue-logo', 'hive-mind-logo']) out(`public/brand/${f}.svg`, dark);
+  out('public/brand/neuralease-logo-light.svg', lockup('#15213F', '#5A6788')); }
 
 await png(tile(180, { radius: 0, scale: 0.8 }), 'app/apple-icon.png');
 await png(tile(192, { scale: 0.82 }), 'public/icons/icon-192.png');

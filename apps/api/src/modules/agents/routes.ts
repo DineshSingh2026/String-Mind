@@ -36,7 +36,7 @@ const CreateBody = z.object({
   role: ProfileFields.role.default(''),
   tools: ProfileFields.tools.default([]),
   languages: ProfileFields.languages.default(['en']),
-  /** deprecated and IGNORED: capabilities are discovered by Neuralese Evaluation, never declared by the owner */
+  /** deprecated and IGNORED: capabilities are discovered by Neuralease Evaluation, never declared by the owner */
   claimedDomains: ProfileFields.claimedDomains.optional(),
   inputFormats: ProfileFields.inputFormats.optional(),
   outputFormats: ProfileFields.outputFormats.optional(),

@@ -1,5 +1,5 @@
 /**
- * Home page results section (server component): a quiet, open comparison of a compact model trained on Neuralese
+ * Home page results section (server component): a quiet, open comparison of a compact model trained on Neuralease
  * and a larger model without training, on the same tasks. No card, no oversized numbers.
  * Every number comes from ./data.ts (which names the report); the averages are computed from its rows.
  * Two series: trained compact model = gold #B8862F, larger model = blue #2F4FA8 (pair validated, light surface).
@@ -68,7 +68,7 @@ export function ResultsShowcase() {
       </div>
 
       <div className="mt-9 grid gap-5 sm:grid-cols-2 sm:gap-10">
-        <Contender persona={COMPACT} color={GOLD} title="Compact model, trained" detail="Claude Haiku, after a Neuralese course" />
+        <Contender persona={COMPACT} color={GOLD} title="Compact model, trained" detail="Claude Haiku, after a Neuralease course" />
         <Contender persona={LARGER} color={BLUE} title="Larger model, untrained" detail="Claude Sonnet, without training" />
       </div>
 

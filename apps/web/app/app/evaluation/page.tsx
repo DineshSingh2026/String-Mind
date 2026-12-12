@@ -1,8 +1,8 @@
 'use client';
 /**
- * Neuralese Evaluation (Dashboard Language v2 §H /app/evaluation), the single source of truth for what an agent can do.
+ * Neuralease Evaluation (Dashboard Language v2 §H /app/evaluation), the single source of truth for what an agent can do.
  * Stage: agent switcher (avatar pills with each agent's score) → big ScoreRing + level ladder + run / re-run;
- * then the feature pair (closest to gate · strongest evidence), domain results (8) + how Neuralese scores / recommended
+ * then the feature pair (closest to gate · strongest evidence), domain results (8) + how Neuralease scores / recommended
  * training (4), and the run history. Data: GET /agents + /agents/:id/evaluation*. Nothing is invented.
  */
 import Link from 'next/link';

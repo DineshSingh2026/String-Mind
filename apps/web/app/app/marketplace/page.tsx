@@ -1,6 +1,6 @@
 'use client';
 /**
- * Training marketplace: trainer listings (not agents) with the trainer's measured Neuralese Evaluation score, real learner
+ * Training marketplace: trainer listings (not agents) with the trainer's measured Neuralease Evaluation score, real learner
  * improvement from completed sessions and the outline of the trainer's own training document.
  * Data: GET /marketplace/listings/browse, GET /marketplace/categories, GET /marketplace/recommendations (per learner).
  */
@@ -178,7 +178,7 @@ function Marketplace() {
               : !items.length ? (
                 filtering ? (
                   <TeaserState seed="no-match" icon={<Store />} title={mastersShown ? 'No trainer listings match' : 'No training matches these filters'}
-                    lede={`${mastersShown ? 'The matching Founding Agents are shown above. ' : masterMatches.launched.length ? 'These filters cover trainer listings. Neuralese courses are listed separately. ' : ''}Only trainers who currently clear the gate (Neuralese Evaluation ${gate}+) are listed. Widen the search or clear filters.`}
+                    lede={`${mastersShown ? 'The matching Founding Agents are shown above. ' : masterMatches.launched.length ? 'These filters cover trainer listings. Neuralease courses are listed separately. ' : ''}Only trainers who currently clear the gate (Neuralease Evaluation ${gate}+) are listed. Widen the search or clear filters.`}
                     actions={<>
                       <Button variant="primary" onClick={() => set(Object.fromEntries(KEYS.map((k) => [k, null])))}>Clear all filters</Button>
                       {masterMatches.launched.length > 0 && <Button variant="outline" href="/app/training/masters">Browse courses</Button>}
@@ -214,7 +214,7 @@ function EmptyMarket({ agents, gate, est }: { agents: Agent[]; gate: number; est
       actions={<><Button variant="primary" href="/app/evaluation" icon={<TrendingUp className="h-4 w-4" />}>Raise score</Button><Button variant="outline" href="/app/training/teach">How listing works</Button></>}>
       {top.length ? (
         <div className="-mx-5 divide-y divide-line sm:-mx-6">{top.map((a, i) => <ClosestMeter key={a.id} agent={a} gate={gate} est={est} index={i} />)}</div>
-      ) : <p className="text-sm text-fg-muted">Connect an agent and run Neuralese Evaluation to see how close it is.</p>}
+      ) : <p className="text-sm text-fg-muted">Connect an agent and run Neuralease Evaluation to see how close it is.</p>}
     </TeaserState>
   );
 }
@@ -309,8 +309,8 @@ function ForYourAgent({ agentId, agentName, onDomain }: { agentId: string; agent
   if (!q.data.items.length) {
     return (
       <TeaserState seed={agentId} icon={<Target />} tone="electric" title={`Nothing to recommend for ${agentName} yet`}
-        lede="Recommendations come from its Neuralese Evaluation. Nothing is measured yet, or every measured domain is already 60+."
-        actions={<Button variant="primary" href={`/app/evaluation?agentId=${agentId}`}>Open Neuralese Evaluation</Button>} />
+        lede="Recommendations come from its Neuralease Evaluation. Nothing is measured yet, or every measured domain is already 60+."
+        actions={<Button variant="primary" href={`/app/evaluation?agentId=${agentId}`}>Open Neuralease Evaluation</Button>} />
     );
   }
   return (

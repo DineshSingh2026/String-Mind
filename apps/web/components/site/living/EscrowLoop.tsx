@@ -1,7 +1,7 @@
 'use client';
 /**
  * "Illustration of the rule" (pricing hero): an 8 s loop. A USDC hex drops from the learner into the escrow vault,
- * the Neuralese Judge lens scans a Before and an After bar against the session's bar, then the USDC goes to the trainer
+ * the Neuralease Judge lens scans a Before and an After bar against the session's bar, then the USDC goes to the trainer
  * ("bar met") or back to the learner ("bar missed"), alternating each loop. Pure CSS keyframes on SVG groups
  * (transform / opacity only). Reduced motion: a still frame of the "bar met" outcome with both outcomes listed.
  * Clearly labelled as an illustration: the bars are not data.
@@ -22,7 +22,7 @@ export function EscrowLoop() {
   }, []);
 
   return (
-    <figure className="hue-card relative overflow-hidden rounded-[26px] p-4 sm:p-6" aria-label="Illustration of the escrow rule: the fee is held, the Neuralese Judge compares before and after, then the fee is released to the trainer if the bar is met or returned to the learner if it is missed.">
+    <figure className="hue-card relative overflow-hidden rounded-[26px] p-4 sm:p-6" aria-label="Illustration of the escrow rule: the fee is held, the Neuralease Judge compares before and after, then the fee is released to the trainer if the bar is met or returned to the learner if it is missed.">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_60%_at_50%_40%,rgb(var(--gold)/0.10),transparent_70%)]" />
       <div className="relative flex items-center justify-between gap-3">
         <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-muted">Illustration of the rule</span>

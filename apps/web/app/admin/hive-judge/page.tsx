@@ -1,5 +1,5 @@
 'use client';
-/** Neuralese Judge: the local grader behind every evaluation and training post-test. Honest held-out accuracy, retrain, review queue. */
+/** Neuralease Judge: the local grader behind every evaluation and training post-test. Honest held-out accuracy, retrain, review queue. */
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { About, Notice, TabBar, useHashTab } from '@/components/admin/ops/parts';
@@ -40,7 +40,7 @@ export default function HueJudgePage() {
         done = !!st && !st.training && (st.model?.version ?? 0) > before;
       }
       await metrics.mutate();
-      toast(done ? 'success' : 'info', done ? 'Neuralese Judge retrained' : 'Still training: refresh in a minute');
+      toast(done ? 'success' : 'info', done ? 'Neuralease Judge retrained' : 'Still training: refresh in a minute');
     } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(false); }
   };
   const rows: GroupRow[] = m ? [
@@ -51,14 +51,14 @@ export default function HueJudgePage() {
 
   return (
     <div className="space-y-6">
-      <AdminHeader eyebrow="Evaluation" title="Neuralese Judge"
-        description="The local, CPU-only grader behind Neuralese Evaluation and every training post-test. Retrain it after new calibration answers arrive."
+      <AdminHeader eyebrow="Evaluation" title="Neuralease Judge"
+        description="The local, CPU-only grader behind Neuralease Evaluation and every training post-test. Retrain it after new calibration answers arrive."
         meta={m ? <><Status value="active" label={`Model v${m.version}`} live={false} /><span className="text-fg-subtle">trained <When at={m.trainedAt} /></span></> : undefined}
         actions={<Button variant="primary" icon={<RefreshCw />} loading={busy} onClick={train}>Retrain now</Button>} />
 
       {m && <Notice tone="warning" title={m.label}>Accuracy is cross-validated on held-out calibration answers and describes only that data.</Notice>}
 
-      <About label="How the Neuralese Judge grades">
+      <About label="How the Neuralease Judge grades">
         <p>Deterministic checks, a calibrated rubric scorer, an optional local model, then optional expert review.</p>
       </About>
 
@@ -69,7 +69,7 @@ export default function HueJudgePage() {
         <AdminKpi label="Red-flag recall" value={o?.redFlagRecall ?? null} unit="%" loading={metrics.isLoading} hint={m?.cv.method ?? m?.cv.note ?? 'Dangerous answers caught'} />
       </AdminKpiGrid>
 
-      <TabBar label="Neuralese Judge sections" value={tab} onChange={setTab} tabs={[
+      <TabBar label="Neuralease Judge sections" value={tab} onChange={setTab} tabs={[
         { value: 'accuracy', label: 'Accuracy by group', count: rows.length || undefined },
         { value: 'reviews', label: 'Expert review queue', count: reviews.data ? reviews.data.reviews.length : undefined },
         { value: 'calibration', label: 'Calibration data' },

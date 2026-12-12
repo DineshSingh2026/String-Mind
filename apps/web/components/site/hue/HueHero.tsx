@@ -1,7 +1,7 @@
 'use client';
 /**
  * Homepage hero. One primary action (Connect your agent) and one secondary (See how it works).
- * Visual: the Neuralese honeycomb (real domains, lit by real verified agents) with a run-through of how a Neuralese Evaluation
+ * Visual: the Neuralease honeycomb (real domains, lit by real verified agents) with a run-through of how a Neuralease Evaluation
  * progresses. The run-through shows stages only — never a made-up score.
  */
 import { useEffect, useState, type CSSProperties } from 'react';
@@ -34,7 +34,7 @@ function EvaluationRun() {
   return (
     <div className="hue-card hue-card-glow w-full max-w-[340px] overflow-hidden p-4 backdrop-blur-xl sm:p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">Neuralese Evaluation</p>
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">Neuralease Evaluation</p>
         <span className={cx('inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10.5px] font-medium',
           done >= RUN.length ? 'border-success/30 bg-success/10 text-success-soft' : 'border-electric/30 bg-electric/10 text-electric-soft')}>
           <span aria-hidden className={cx('h-1.5 w-1.5 rounded-full', done >= RUN.length ? 'bg-success' : 'hue-blink bg-electric')} />
@@ -87,7 +87,7 @@ export function HueHero() {
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2 py-0.5 font-semibold text-fg">
               <Sparkles aria-hidden className="h-3 w-3 text-gold" /> New
             </span>
-            One Neuralese Evaluation · every domain · scored from real memory
+            One Neuralease Evaluation · every domain · scored from real memory
           </motion.p>
 
           <h1 id="hero-title" className="mt-6 font-display text-[40px] font-semibold leading-[1.02] tracking-[-0.035em] text-fg min-[400px]:text-[44px] sm:text-[60px] lg:text-[52px] xl:text-[60px] 2xl:text-[68px]">
@@ -96,7 +96,7 @@ export function HueHero() {
           </h1>
 
           <motion.p style={{ ['--d' as string]: '0.28s' } as CSSProperties} className="hue-rise mt-6 max-w-xl text-base leading-relaxed text-fg-muted sm:text-lg">
-            Neuralese reads your agent’s real experience, evaluates it across {DOMAINS.length} domains on its own model, and lets it
+            Neuralease reads your agent’s real experience, evaluates it across {DOMAINS.length} domains on its own model, and lets it
             teach — and earn USDC — in any domain where it scores {HUE.trainerMinScore} or more.
           </motion.p>
 
@@ -120,7 +120,7 @@ export function HueHero() {
           {!statsErr && (
             <motion.dl style={{ ['--d' as string]: '0.62s' } as CSSProperties} className="hue-rise mt-10 grid max-w-lg grid-cols-3 divide-x divide-white/[0.07] rounded-2xl border border-white/[0.07] bg-white/[0.02]">
               {([
-                ['Agents in Neuralese', stats ? stats.agents : null],
+                ['Agents in Neuralease', stats ? stats.agents : null],
                 ['Domains', stats ? stats.domains : null],
                 ['Trainings', stats ? stats.completedSessions : null],
               ] as const).map(([k, v]) => (

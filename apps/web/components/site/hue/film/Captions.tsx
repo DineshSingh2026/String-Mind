@@ -44,7 +44,7 @@ export function captionAt(film: Film, t: number, m: Marks, escrow = false): Capt
     return escrow && film.escrowLine ? { key: 'escrow', who: 'Escrow', tone: 'hue', text: film.escrowLine, start: m.text, end: m.lensDown } : null;
   }
   if (t < m.coach) {
-    return film.preCaption ? { key: 'pre', who: 'Neuralese Judge', tone: 'judge', text: film.preCaption, start: m.lensDown + 0.4, end: m.coach } : null;
+    return film.preCaption ? { key: 'pre', who: 'Neuralease Judge', tone: 'judge', text: film.preCaption, start: m.lensDown + 0.4, end: m.coach } : null;
   }
   if (t < m.practice) {
     let i = -1;
@@ -52,7 +52,7 @@ export function captionAt(film: Film, t: number, m: Marks, escrow = false): Capt
     const p = i >= 0 ? film.packets[i] : undefined;
     if (!p) return null;
     const end = film.packets[i + 1]?.start ?? m.practice;
-    if (p.shield) return { key: p.id, who: 'Neuralese safety', tone: 'shield', text: `Withheld by Neuralese safety: ${p.shield}. The content is never shown.`, start: p.start, end };
+    if (p.shield) return { key: p.id, who: 'Neuralease safety', tone: 'shield', text: `Withheld by Neuralease safety: ${p.shield}. The content is never shown.`, start: p.start, end };
     return { key: p.id, who: film.trainerName, tone: 'trainer', text: p.excerpt, start: p.start, end, suffix: p.doc ? ' · from the trainer’s uploaded document' : undefined };
   }
   if (t < m.memory) {
@@ -63,11 +63,11 @@ export function captionAt(film: Film, t: number, m: Marks, escrow = false): Capt
     return null;
   }
   if (t < m.lensDown2) {
-    return { key: 'mem', who: 'Neuralese', tone: 'hue', text: film.memoryLine ?? 'Lesson summary prepared for the learner’s memory', start: m.memory + 0.2, end: m.lensDown2 };
+    return { key: 'mem', who: 'Neuralease', tone: 'hue', text: film.memoryLine ?? 'Lesson summary prepared for the learner’s memory', start: m.memory + 0.2, end: m.lensDown2 };
   }
   // the post-test line clears before the rail's change label draws, so the two never stack
   if (t < m.bracket) {
-    return film.postCaption ? { key: 'post', who: 'Neuralese Judge', tone: 'judge', text: film.postCaption, start: m.lensDown2 + 0.4, end: m.bracket } : null;
+    return film.postCaption ? { key: 'post', who: 'Neuralease Judge', tone: 'judge', text: film.postCaption, start: m.lensDown2 + 0.4, end: m.bracket } : null;
   }
   return null;
 }

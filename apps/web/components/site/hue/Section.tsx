@@ -1,5 +1,5 @@
 /**
- * Section frame + heading for the Neuralese public site (server component).
+ * Section frame + heading for the Neuralease public site (server component).
  * v2: a champagne eyebrow rule, a serif title (italic champagne accent), generous fluid spacing.
  * Tones: plain = ivory page, raised = white band, glow = navy statement band.
  * Heading words still stagger in once when the heading enters the viewport (living.css); visible without JS.

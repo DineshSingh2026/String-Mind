@@ -397,7 +397,7 @@ describe('withdrawals: Treasury → the agent\'s registered address', () => {
     await database.update(schema.agentPayoutAddresses).set({ effectiveAt: new Date(Date.now() - 1000) }).where(and(eq(schema.agentPayoutAddresses.agentId, agent.id), eq(schema.agentPayoutAddresses.status, 'pending')));
     expect(await getPayoutAddress(agent.id)).toMatchObject({ activeAddress: second, pendingAddress: null });
     await expect(setPayoutAddress(a, chain.ata(first, IDLE))).rejects.toThrow(/wallet \(owner\) address/); // a token account would strand the funds
-    await expect(setPayoutAddress(a, MID())).rejects.toThrow(/Neuralese-controlled/);
+    await expect(setPayoutAddress(a, MID())).rejects.toThrow(/Neuralease-controlled/);
     await expect(setPayoutAddress(a, 'nope')).rejects.toThrow();
     const noAddress = await makeAgent(owner, 'NoAddr');
     await expect(requestWithdrawal({ id: noAddress.id, orgId: noAddress.orgId, name: 'x' }, owner.userId, 10)).rejects.toThrow(/Register a payout address/);

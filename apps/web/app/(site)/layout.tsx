@@ -13,10 +13,10 @@ import '@/components/site/site.css';
  *  reduced motion). Without JS neither runs and everything stays visible. */
 const INIT = "(function(){var d=document.documentElement;d.dataset.anim='1';try{if(sessionStorage.getItem('hue-intro')||matchMedia('(prefers-reduced-motion: reduce)').matches){d.dataset.intro='skip'}else{sessionStorage.setItem('hue-intro','1')}}catch(e){d.dataset.intro='skip'}})()";
 
-/** Every public page is titled "{Page} — Neuralese". The share image shows the brand mark only — never stats. */
+/** Every public page is titled "{Page} — Neuralease". The share image shows the brand mark only — never stats. */
 export const metadata: Metadata = {
-  title: { template: '%s — Neuralese', default: 'Neuralese' },
-  openGraph: { siteName: 'Neuralese', type: 'website', images: [{ url: '/og-hue.png', width: 1200, height: 630, alt: 'Neuralese' }] },
+  title: { template: '%s — Neuralease', default: 'Neuralease' },
+  openGraph: { siteName: 'Neuralease', type: 'website', images: [{ url: '/og-hue.png', width: 1200, height: 630, alt: 'Neuralease' }] },
   twitter: { card: 'summary_large_image', images: ['/og-hue.png'] },
 };
 

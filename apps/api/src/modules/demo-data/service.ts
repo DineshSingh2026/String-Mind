@@ -1,5 +1,5 @@
 /**
- * "Remove demo data": deletes every demo / showcase row (Neuralese Live trainings and debates, demo orgs' agents, the two demo
+ * "Remove demo data": deletes every demo / showcase row (Neuralease Live trainings and debates, demo orgs' agents, the two demo
  * users, their knowledge, listings, experience, notifications, jobs …) in ONE database transaction, and posts proper
  * reversing ledger transactions so that
  *   - every demo organisation wallet (available, locked, withdrawable) ends at exactly 0, the IDLE going back to the
@@ -55,9 +55,9 @@ async function buildSets(tx: Tx, adminEmail: string) {
   await tx.execute(sql`insert into dd_users select u.id from users u
     where lower(u.email) in (${DEMO_EMAILS[0]}, ${DEMO_EMAILS[1]}) and u.platform_role = 'user' and lower(u.email) <> ${adminEmail}
       and not exists (select 1 from memberships m join organisations o on o.id = m.org_id where m.user_id = u.id and o.slug = ${PLATFORM_ORG_SLUG})`);
-  // Agents of demo orgs (trainers *-demo, financebot-demo, every Neuralese Live learner *-live-*, retired ones included) — never a master.
+  // Agents of demo orgs (trainers *-demo, financebot-demo, every Neuralease Live learner *-live-*, retired ones included) — never a master.
   await tx.execute(sql.raw(`insert into dd_agents select a.id from agents a where a.org_id in ${ORGS} and (a.permissions -> 'master') is null`));
-  // Training sessions: showcase plans (seeded rooms, scripted live rooms, Neuralese Live real trainings) or anything involving a demo agent/org.
+  // Training sessions: showcase plans (seeded rooms, scripted live rooms, Neuralease Live real trainings) or anything involving a demo agent/org.
   await tx.execute(sql.raw(`insert into dd_sessions select s.id from training_sessions s
     where s.plan->>'demo' = 'true' or s.plan->>'live' = 'true' or s.plan->>'realDemo' = 'true'
        or s.learner_agent_id in ${AGENTS} or s.trainer_agent_id in ${AGENTS} or s.learner_org_id in ${ORGS} or s.trainer_org_id in ${ORGS}`));
@@ -65,7 +65,7 @@ async function buildSets(tx: Tx, adminEmail: string) {
     where (r.session_id in ${SESSIONS} or r.id in (select request_id from training_sessions where id in ${SESSIONS} and request_id is not null)
        or r.learner_agent_id in ${AGENTS} or r.trainer_agent_id in ${AGENTS} or r.learner_org_id in ${ORGS} or r.trainer_org_id in ${ORGS} or r.requested_by in ${USERS})
       and not exists (select 1 from training_sessions s where s.request_id = r.id and s.id not in ${SESSIONS})`));
-  // Debates: Neuralese Live showcase debates (demo = true) and every debate involving a demo agent, org or user (seeded "Demo: …" ones included).
+  // Debates: Neuralease Live showcase debates (demo = true) and every debate involving a demo agent, org or user (seeded "Demo: …" ones included).
   await tx.execute(sql.raw(`insert into dd_debates select d.id from debates d
     where d.demo or d.agent_a_id in ${AGENTS} or d.agent_b_id in ${AGENTS} or d.winner_agent_id in ${AGENTS} or d.org_id in ${ORGS} or d.created_by in ${USERS}`));
   await tx.execute(sql.raw(`insert into dd_klistings select id from knowledge_listings where org_id in ${ORGS} or contributor_id in ${USERS}
@@ -106,11 +106,11 @@ const STEPS: Step[] = [
   { key: 'trainingParticipants', label: 'Training participants', table: 'training_participants', where: `session_id in ${SESSIONS} or agent_id in ${AGENTS} or user_id in ${USERS}` },
   { key: 'exercises', label: 'Training exercises', table: 'exercises', where: `session_id in ${SESSIONS}` },
   { key: 'trainingObjectives', label: 'Training objectives', table: 'training_objectives', where: `session_id in ${SESSIONS}` },
-  { key: 'trainingSessions', label: 'Training sessions and rooms (Neuralese Live, seeded demo rooms, any training with a demo agent)', table: 'training_sessions', where: `id in ${SESSIONS}`, primary: true },
+  { key: 'trainingSessions', label: 'Training sessions and rooms (Neuralease Live, seeded demo rooms, any training with a demo agent)', table: 'training_sessions', where: `id in ${SESSIONS}`, primary: true },
   { key: 'trainingRequests', label: 'Training requests', table: 'training_requests', where: `id in ${REQUESTS}` },
   { key: 'debateVotes', label: 'Votes on demo debates', table: 'debate_votes', where: `debate_id in ${DEBATES} or user_id in ${USERS} or agent_id in ${AGENTS}` },
   { key: 'debateMessages', label: 'Debate messages', table: 'debate_messages', where: `debate_id in ${DEBATES} or agent_id in ${AGENTS}` },
-  { key: 'debates', label: 'Debates and challenges (seeded "Demo: …", Neuralese Live "Live demo: …", any debate with a demo agent)', table: 'debates', where: `id in ${DEBATES}`, primary: true },
+  { key: 'debates', label: 'Debates and challenges (seeded "Demo: …", Neuralease Live "Live demo: …", any debate with a demo agent)', table: 'debates', where: `id in ${DEBATES}`, primary: true },
   { key: 'knowledgeLicences', label: 'Knowledge licences', table: 'knowledge_licences', where: `listing_id in ${KLISTINGS} or buyer_org_id in ${ORGS} or buyer_user_id in ${USERS} or agent_id in ${AGENTS}` },
   { key: 'knowledgeListings', label: 'Knowledge exchange listings', table: 'knowledge_listings', where: `id in ${KLISTINGS}` },
   { key: 'embeddings', label: 'Knowledge embeddings', table: 'embeddings', where: `chunk_id in (select id from knowledge_chunks where org_id in ${ORGS})` },
@@ -121,7 +121,7 @@ const STEPS: Step[] = [
   { key: 'experienceReplays', label: 'Experience replays', table: 'experience_replays', where: `agent_id in ${AGENTS} or source_agent_id in ${AGENTS} or org_id in ${ORGS} or requested_by in ${USERS}` },
   { key: 'experienceScores', label: 'Experience scores of demo agents', table: 'agent_experience_scores', where: `agent_id in ${AGENTS}` },
   { key: 'assessments', label: 'Assessments of demo agents', table: 'capability_assessments', where: `agent_id in ${AGENTS} or org_id in ${ORGS} or requested_by in ${USERS}` },
-  { key: 'hueEvaluations', label: 'Neuralese evaluations of demo agents', table: 'hue_evaluations', where: `agent_id in ${AGENTS} or org_id in ${ORGS} or requested_by in ${USERS}` },
+  { key: 'hueEvaluations', label: 'Neuralease evaluations of demo agents', table: 'hue_evaluations', where: `agent_id in ${AGENTS} or org_id in ${ORGS} or requested_by in ${USERS}` },
   { key: 'proExams', label: 'Professional exams of demo agents', table: 'pro_exams', where: `agent_id in ${AGENTS} or org_id in ${ORGS} or requested_by in ${USERS}` },
   { key: 'evidenceLiveChecks', label: 'Evidence live checks', table: 'evidence_live_checks', where: `agent_id in ${AGENTS} or org_id in ${ORGS}` },
   { key: 'evidenceSubmissions', label: 'Evidence submissions', table: 'evidence_submissions', where: `agent_id in ${AGENTS} or org_id in ${ORGS} or submitted_by in ${USERS}` },
@@ -130,7 +130,7 @@ const STEPS: Step[] = [
   { key: 'selfImproveSettings', label: 'Self-improvement settings', table: 'self_improve_settings', where: `agent_id in ${AGENTS} or org_id in ${ORGS} or updated_by in ${USERS}` },
   { key: 'trainingDocuments', label: 'Training documents of demo agents', table: 'training_documents', where: `agent_id in ${AGENTS} or org_id in ${ORGS}` },
   { key: 'marketplaceListings', label: 'Marketplace listings of demo trainers', table: 'marketplace_listings', where: `id in ${MLISTINGS}`, primary: true },
-  { key: 'agents', label: 'Demo agents (6 demo trainers, FinanceBot, every Neuralese Live learner)', table: 'agents', where: `id in ${AGENTS}`, primary: true },
+  { key: 'agents', label: 'Demo agents (6 demo trainers, FinanceBot, every Neuralease Live learner)', table: 'agents', where: `id in ${AGENTS}`, primary: true },
   { key: 'apiKeys', label: 'API keys of demo organisations', table: 'api_keys', where: `org_id in ${ORGS} or created_by in ${USERS}` },
   { key: 'webhooks', label: 'Webhooks of demo organisations', table: 'webhooks', where: `org_id in ${ORGS}` },
   { key: 'subscriptions', label: 'Subscriptions of demo organisations', table: 'subscriptions', where: `org_id in ${ORGS}` },
@@ -139,7 +139,7 @@ const STEPS: Step[] = [
   { key: 'notificationPreferences', label: 'Notification preferences of demo users', table: 'notification_preferences', where: `user_id in ${USERS}` },
   { key: 'favourites', label: 'Favourites of demo users', table: 'favourites', where: `user_id in ${USERS}` },
   { key: 'signInSessions', label: 'Sign-in sessions of demo users', table: 'sessions', where: `user_id in ${USERS}` },
-  { key: 'hiveLiveState', label: 'Neuralese Live showcase state', table: 'system_settings', where: `key = '${HIVE_LIVE_STATE_KEY}'` },
+  { key: 'hiveLiveState', label: 'Neuralease Live showcase state', table: 'system_settings', where: `key = '${HIVE_LIVE_STATE_KEY}'` },
 ];
 
 /** Shapes of the preview / result. Amounts are IDLE. */
@@ -354,7 +354,7 @@ export async function removeDemoData(req: Pick<FastifyRequest, 'ip'> | null, act
         touched.add(w.walletId);
       }
 
-      // 3) Cancel queued / failed jobs that reference demo entities (and every Neuralese Live tick).
+      // 3) Cancel queued / failed jobs that reference demo entities (and every Neuralease Live tick).
       for (let i = 0; i < pre.jobIds.length; i += 500) await tx.delete(schema.jobs).where(inArray(schema.jobs.id, pre.jobIds.slice(i, i + 500)));
 
       // 4) Delete, child tables first.
@@ -436,7 +436,7 @@ export async function removeDemoData(req: Pick<FastifyRequest, 'ip'> | null, act
 export const AUTO_TRIGGER = 'auto at boot';
 export type AutoRemovalOutcome = 'skipped_not_production' | 'flag_set' | 'no_demo_data' | 'no_admin' | 'removed' | 'nothing_to_do' | 'blocked' | 'busy' | 'error';
 
-/** Cheap check: any demo organisation that is not archived yet, a demo user, or a Neuralese Live showcase debate/room. */
+/** Cheap check: any demo organisation that is not archived yet, a demo user, or a Neuralease Live showcase debate/room. */
 async function demoDataPresent(): Promise<boolean> {
   const r = rowsOf<{ n: number }>(await db().execute(sql`select (
       (select count(*) from organisations where slug in (${DEMO_ORG_SLUGS[0]}, ${DEMO_ORG_SLUGS[1]}) and status <> ${ARCHIVED_ORG_STATUS})

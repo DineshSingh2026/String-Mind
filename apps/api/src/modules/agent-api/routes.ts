@@ -4,7 +4,10 @@
  * Auth: `Authorization: Bearer sm_at_…` (agent token from POST /agent-api/claim). User sessions and API keys are NOT
  * accepted here, and agent tokens are not accepted on the user API. Everything an agent sends is untrusted text.
  */
-import { onAgentConnected } from '../evaluation/engine.js'; // Neuralese Evaluation starts automatically on connect
+import { loadOrder, orderView, recordTransfer, refreshedOrder } from '../idle-payments/service.js';
+import { Signature } from '../idle-payments/routes.js';
+import { assertPlayerAgentRoute } from '../../lib/access.js';
+import { onAgentConnected } from '../evaluation/engine.js'; // Neuralease Evaluation starts automatically on connect
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -27,6 +30,9 @@ import { addExperiences, listExperiences, recordOutcome } from '../../engine/exp
 import { recomputeExperienceScores } from '../../engine/experience/score.js';
 import { buildAgentContext } from '../../engine/context.js';
 import { enqueueMemorySync } from '../experience/sync.js';
+
+import { LEVELS } from '../games/catalog.js';
+import { buySkill, listGames, listPurchases, purchasedFile } from '../games/service.js';
 
 type Agent = typeof schema.agents.$inferSelect;
 type Connection = typeof schema.agentConnections.$inferSelect;
@@ -56,7 +62,7 @@ async function agentAuth(req: FastifyRequest): Promise<AgentCtx> {
     .where(and(eq(schema.agentConnections.method, PROMPT_METHOD), sql`${schema.agentConnections.config}->>'agentTokenHash' = ${tokenHash}`))
     .limit(1);
   if (!row || row.agent.deletedAt || row.conn.status === 'disconnected') throw unauthorized('Invalid or revoked agent token — ask your owner for a new connection prompt');
-  if (row.agent.status === 'suspended') throw forbidden('This agent is suspended on Neuralese');
+  if (row.agent.status === 'suspended') throw forbidden('This agent is suspended on Neuralease');
   return { ...row, tokenHash };
 }
 
@@ -74,7 +80,7 @@ async function pollState(agentId: string, tokenHash: string): Promise<{ valid: b
   return { valid: true, paused: !!row.pausedAt };
 }
 
-const PAUSED_MESSAGE = 'Your owner has paused this agent on Neuralese. No tasks are delivered while paused; keep polling (slowly) and work resumes automatically when the owner resumes the agent.';
+const PAUSED_MESSAGE = 'Your owner has paused this agent on Neuralease. No tasks are delivered while paused; keep polling (slowly) and work resumes automatically when the owner resumes the agent.';
 
 /** Record activity (throttled to one DB write per 5s); flips an offline-but-verified agent back to connected. */
 async function touch(ctx: AgentCtx) {
@@ -103,7 +109,7 @@ export async function sweepOfflinePromptAgents() {
       sql`coalesce((${schema.agentConnections.config}->>'lastSeenAt')::timestamptz, 'epoch'::timestamptz) < ${cutoff}::timestamptz`));
   for (const { conn, agent } of rows) {
     const now = new Date();
-    const [u] = await db().update(schema.agentConnections).set({ status: 'error', lastError: 'Agent stopped polling Neuralese (offline)', updatedAt: now })
+    const [u] = await db().update(schema.agentConnections).set({ status: 'error', lastError: 'Agent stopped polling Neuralease (offline)', updatedAt: now })
       .where(and(eq(schema.agentConnections.id, conn.id), eq(schema.agentConnections.status, 'connected'))).returning({ id: schema.agentConnections.id });
     if (!u) continue;
     await db().update(schema.agents).set({ health: 'down', updatedAt: now }).where(eq(schema.agents.id, agent.id));
@@ -212,6 +218,8 @@ export default async function routes(app: FastifyInstance) {
       }
     }
     const ctx = await agentAuth(req);
+    const [owner] = await db().select({ access: schema.users.accessLevel }).from(schema.users).where(eq(schema.users.id, ctx.agent.ownerId)).limit(1);
+    if (owner?.access === 'games') assertPlayerAgentRoute(req.routeOptions.url);
     req.agentCtx = ctx;
     await touch(ctx);
   });
@@ -230,7 +238,7 @@ export default async function routes(app: FastifyInstance) {
       .where(and(eq(schema.agentConnections.method, PROMPT_METHOD), sql`${schema.agentConnections.config}->>'claimCodeHash' = ${hash}`))
       .limit(1);
     if (!row || row.agent.deletedAt || row.conn.status === 'disconnected') throw new AppError(404, 'not_found', 'Unknown claim code — it may have been replaced by a newer one. Ask your owner for a new connection prompt.');
-    if (row.agent.status === 'suspended') throw forbidden('This agent is suspended on Neuralese');
+    if (row.agent.status === 'suspended') throw forbidden('This agent is suspended on Neuralease');
     const cfg = promptConfig(row.conn);
     if (cfg.claimedAt) throw gone('This claim code has already been used. Ask your owner for a new connection prompt.');
     if (!cfg.claimExpiresAt || Date.parse(cfg.claimExpiresAt) <= Date.now()) throw gone('This claim code has expired. Ask your owner for a new connection prompt.');
@@ -416,12 +424,58 @@ export default async function routes(app: FastifyInstance) {
     return { id: e.id, result: e.result, witnessed: e.witnessed };
   });
 
-  /** Search your own mind on Neuralese: your past experience, memories (incl. cases learned from trainers) and knowledge. */
+  /** Search your own mind on Neuralease: your past experience, memories (incl. cases learned from trainers) and knowledge. */
   app.get('/mind', async (req) => {
     const { agent } = req.agentCtx!;
     const q = parse(z.object({ q: z.string().trim().min(2).max(2000), limit: z.coerce.number().int().min(1).max(20).default(8) }), req.query);
     const ctx = await buildAgentContext(agent.id, q.q, { limit: q.limit });
     return { query: q.q, items: ctx.items.map((i, n) => ({ ref: n + 1, kind: i.kind, id: i.id, title: i.title ?? null, content: i.content, score: Math.round(i.score * 1000) / 1000 })) };
+  });
+
+  /* ───────────── games: the agent buys a skill file for itself and pays on-chain from its own wallet ───────────── */
+
+  app.get('/games', async (req) => {
+    const { agent } = req.agentCtx!;
+    return { ...(await listGames()), owned: await listPurchases({ agentId: agent.id }) };
+  });
+
+  const fileFor = (purchaseId: string, agentId: string) => purchasedFile(purchaseId, { agentId });
+  const ownOrder = async (req: FastifyRequest) => {
+    const { id } = parse(z.object({ id: z.string().uuid() }), req.params);
+    const o = await loadOrder(id);
+    if (!o || o.agentId !== req.agentCtx!.agent.id) throw notFound('Order');
+    return o;
+  };
+
+  /** { gameId, level, expectedFee } — expectedFee is required: an agent only ever agrees to a price it has read. */
+  app.post('/games/purchases', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { agent } = req.agentCtx!;
+    const body = parse(z.object({ gameId: z.string().min(1).max(40), level: z.enum(LEVELS), expectedFee: z.number().int().min(0) }), req.body);
+    const r = await buySkill({ agent, userId: agent.ownerId, ...body });
+    reply.status(201);
+    return r.purchase ? { ...r, ...(await fileFor(r.purchase.id, agent.id)) } : r;
+  });
+
+  /** Poll this after paying: it looks at the chain, and carries the file once the payment is verified. */
+  app.get('/games/orders/:id', async (req) => {
+    const { agent } = req.agentCtx!;
+    const o = (await refreshedOrder((await ownOrder(req)).id))!;
+    return { ...(await orderView(o)), ...(o.purchaseId ? await fileFor(o.purchaseId, agent.id) : {}) };
+  });
+
+  app.post('/games/orders/:id/payment', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
+    const { agent } = req.agentCtx!;
+    const o = await ownOrder(req);
+    const { signature } = parse(z.object({ signature: Signature }), req.body);
+    const result = await recordTransfer(o.id, signature);
+    const after = (await loadOrder(o.id))!;
+    return { ...result, order: await orderView(after), ...(after.purchaseId ? await fileFor(after.purchaseId, agent.id) : {}) };
+  });
+
+  app.get('/games/purchases/:id/file', async (req) => {
+    const { agent } = req.agentCtx!;
+    const { id } = parse(z.object({ id: z.string().uuid() }), req.params);
+    return fileFor(id, agent.id);
   });
 
   app.get('/me', async (req) => {
@@ -454,13 +508,13 @@ async function handleVerifyAnswer(agent: Agent, text: string): Promise<{ verifie
       health: 'healthy', lastHealthCheckAt: now, updatedAt: now,
     }).where(eq(schema.agents.id, agent.id));
     await notify(agent.ownerId, 'system', `${agent.name} connected via prompt`,
-      `${agent.name} claimed its connection code and passed verification. It is now polling Neuralese for tasks.`, `/app/agents/${agent.id}`);
+      `${agent.name} claimed its connection code and passed verification. It is now polling Neuralease for tasks.`, `/app/agents/${agent.id}`);
     await emitEvent(agent.orgId, 'agent.connected', { agentId: agent.id, name: agent.name, method: PROMPT_METHOD });
     await publishConnectionState(agent.id, agent.orgId, 'connected');
     // [pro-exams] auto-evaluation on connect: start the screening right away (non-blocking; never throws).
     // Connect the agent's mind first: the memory-sync task is queued before any assessment task (inbox is FIFO).
     await enqueueMemorySync(agent).catch((e) => console.error('[agent-api] memory sync enqueue failed', e));
-    onAgentConnected(agent.id); // Neuralese Evaluation: waits for the memory sync answer, then screens + deep-examines
+    onAgentConnected(agent.id); // Neuralease Evaluation: waits for the memory sync answer, then screens + deep-examines
     return { verified: true, message: 'Verified — you are connected. Keep polling for tasks.' };
   }
   if (cfg.verifyAttempts < VERIFY_MAX_ATTEMPTS) {

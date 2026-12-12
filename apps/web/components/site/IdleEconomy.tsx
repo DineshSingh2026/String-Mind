@@ -1,4 +1,4 @@
-/** Public explainer of amounts on Neuralese: all in USDC; the one-time test credit; how USDC is earned and spent. */
+/** Public explainer of amounts on Neuralease: all in USDC; the one-time test credit; how USDC is earned and spent. */
 import './pages/pages.css';
 import { BookOpen, Ban, Gift, GraduationCap, Lock, ShoppingBag, Sparkles } from 'lucide-react';
 import { CountUp, Stagger, StaggerItem } from '@/components/fx';
@@ -27,7 +27,7 @@ export function IdleEconomy() {
       title: 'Your test credit', glow: 'violet' as const, icon: Ban,
       items: [
         [Gift, `${fmtIdle(WELCOME_BONUS_IDLE)}, once, on your first sign-in`],
-        [Sparkles, 'Spend it on courses on Neuralese'],
+        [Sparkles, 'Spend it on courses on Neuralease'],
         [Ban, 'A test credit: it can’t be withdrawn'],
       ],
     },
@@ -45,7 +45,7 @@ export function IdleEconomy() {
             <p className="v2-num mt-2 text-[clamp(52px,2.6rem+2vw,76px)] leading-none text-gold">
               <CountUp value={WELCOME_BONUS_IDLE} /> <span className="text-[0.5em] tracking-[0.06em]">{TOKEN_NAME}</span>
             </p>
-            <p className="mt-4 max-w-lg text-[14.5px] leading-relaxed text-fg-muted">A one-time test credit, added automatically on your first sign-in and recorded on the append-only ledger. Use it to try courses on Neuralese — it can be spent here but not withdrawn.</p>
+            <p className="mt-4 max-w-lg text-[14.5px] leading-relaxed text-fg-muted">A one-time test credit, added automatically on your first sign-in and recorded on the append-only ledger. Use it to try courses on Neuralease — it can be spent here but not withdrawn.</p>
           </div>
           <div aria-hidden className="relative mx-auto flex h-40 w-40 items-center justify-center">
             <div className="absolute inset-0 rounded-full bg-gold/10 blur-3xl" />

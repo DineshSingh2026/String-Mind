@@ -1,5 +1,5 @@
 'use client';
-/** Drawer / sheet (Neuralese kit — docs/HUE_UI_KIT.md). For centred dialogs use Modal from '@/components/ui'. */
+/** Drawer / sheet (Neuralease kit — docs/HUE_UI_KIT.md). For centred dialogs use Modal from '@/components/ui'. */
 import { clsx as cn } from 'clsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';

@@ -1,14 +1,14 @@
 /**
  * Admin command-centre insights: READ-ONLY aggregates for the redesigned admin console. Every figure is a live
  * aggregate of real rows — nothing is estimated, back-filled or simulated. Tables that a given database may not have
- * yet (Neuralese Evaluation, training documents, on-chain gateway) are detected with to_regclass and reported as null.
+ * yet (Neuralease Evaluation, training documents, on-chain gateway) are detected with to_regclass and reported as null.
  *
  *   GET /admin/pulse?period=24h|7d|30d|90d     KPI values (current vs previous period) + bucketed series
  *   GET /admin/live                             what is happening right now (sessions, evaluations, debates, jobs, tasks)
- *   GET /admin/evaluations                      Neuralese Evaluation runs (paged; ?status=&q=)
+ *   GET /admin/evaluations                      Neuralease Evaluation runs (paged; ?status=&q=)
  *   GET /admin/evaluations/stats                run status mix, levels, per-domain averages (latest completed run per agent)
  *   GET /admin/evaluations/:id                  one run with its per-domain results
- *   GET /admin/trainers                         trainer listings with the agent's Neuralese score + tier + session outcomes
+ *   GET /admin/trainers                         trainer listings with the agent's Neuralease score + tier + session outcomes
  *   GET /admin/training-documents               uploaded trainer curricula (paged; ?q=)
  *   GET /admin/training-documents/:id           one document: outline + text excerpt
  *   GET /admin/training-outcomes?period=        measured before/after results of completed sessions
@@ -133,7 +133,7 @@ export default async function insights(app: FastifyInstance) {
     };
   });
 
-  /* ───────────── Neuralese Evaluation runs ───────────── */
+  /* ───────────── Neuralease Evaluation runs ───────────── */
   app.get('/evaluations/stats', async () => {
     const t = await tables();
     if (!t.hue) return { available: false };

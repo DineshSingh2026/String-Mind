@@ -1,6 +1,6 @@
 'use client';
 /**
- * DataTable (Neuralese kit — docs/HUE_UI_KIT.md). A real <table> from `cardsBelow` up; below it each row becomes a
+ * DataTable (Neuralease kit — docs/HUE_UI_KIT.md). A real <table> from `cardsBelow` up; below it each row becomes a
  * card (primary column as the title, the rest as label/value pairs) so the page never scrolls sideways.
  * Client-side sorting on columns that define `sort`. Loading → skeleton rows, no rows → empty state.
  */

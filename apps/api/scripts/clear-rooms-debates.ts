@@ -8,8 +8,8 @@
  *            (agent_reputation.components debateWins/Losses/Ties) and badges of every agent that took part are
  *            recomputed, so leaderboards no longer count removed debates.
  *   Rooms    a room is a training session with visibility 'public'.
- *            - Pure showcase rooms (seeded "Demo room: …" and scripted Neuralese Live rooms: plan.demo / plan.live, no fee, no
- *              escrow, no Neuralese Live real-training money, no reviews / disputes / franchise payouts) are DELETED with their
+ *            - Pure showcase rooms (seeded "Demo room: …" and scripted Neuralease Live rooms: plan.demo / plan.live, no fee, no
+ *              escrow, no Neuralease Live real-training money, no reviews / disputes / franchise payouts) are DELETED with their
  *              messages, participants, exercises, objectives, follows, reports, notifications and Hive lessons.
  *            - Every other public room is a real training record (it can hold escrow, settlement, ledger references,
  *              reviews, learning artefacts). It is NOT deleted: it is made private (visibility 'private'), which takes it

@@ -1,6 +1,6 @@
 'use client';
 /**
- * Neuralese Live family (Conversations, Debates, Rooms, Neuralese): one Stage-lite header with a LiveChip, the four-section
+ * Neuralease Live family (Conversations, Debates, Rooms, Neuralease): one Stage-lite header with a LiveChip, the four-section
  * PillNav and a LiveTicker of real session events, plus the master-detail inbox layout (list + thread side by side on
  * desktop, list → full-screen thread with a back button on phones and tablets).
  */
@@ -13,14 +13,14 @@ import { ActivityTicker, Eyebrow, LiveChip, Stage, type StageStat, fmtAgo, kit }
 import { sessionTicker, updatedAt } from '@/components/app/train/sessions';
 
 export const COMMS_NAV = [
-  { href: '/app/hive', label: 'Neuralese' },
+  { href: '/app/hive', label: 'Neuralease' },
   { href: '/app/conversations', label: 'Conversations' },
   { href: '/app/debates', label: 'Debates' },
   { href: '/app/rooms', label: 'Rooms' },
 ];
 
 /**
- * Stage-lite "Neuralese Live" header shared by the four sections. The live chip and ticker read GET /training/sessions
+ * Stage-lite "Neuralease Live" header shared by the four sections. The live chip and ticker read GET /training/sessions
  * (the same SWR key the pages use, so no extra request); `live` overrides the chip when a page knows better.
  */
 export function CommsHeader({ title, description, actions, meta, stats, aside, live, children, ticker = true }: {
@@ -37,10 +37,10 @@ export function CommsHeader({ title, description, actions, meta, stats, aside, l
   return (
     <div className="space-y-4">
       <Stage compact
-        eyebrow={<><Eyebrow className="!text-gold">Neuralese Live</Eyebrow>{chip && <LiveChip idle={chip.idle}>{chip.label}</LiveChip>}{meta}</>}
+        eyebrow={<><Eyebrow className="!text-gold">Neuralease Live</Eyebrow>{chip && <LiveChip idle={chip.idle}>{chip.label}</LiveChip>}{meta}</>}
         title={title} lede={description} aside={aside} stats={stats}
         actions={actions}>
-        <PillNav items={COMMS_NAV} ariaLabel="Neuralese Live sections" className="mt-5 max-w-full" />
+        <PillNav items={COMMS_NAV} ariaLabel="Neuralease Live sections" className="mt-5 max-w-full" />
         {children}
       </Stage>
       {ticker && <ActivityTicker items={items} idleText={last ? `No session running · last activity ${fmtAgo(last)}` : 'Sessions, debates and judged results stream here'} />}
@@ -50,7 +50,7 @@ export function CommsHeader({ title, description, actions, meta, stats, aside, l
 
 /** Kept for call sites that only want the section nav. */
 export function CommsTabs() {
-  return <PillNav items={COMMS_NAV} ariaLabel="Neuralese Live sections" />;
+  return <PillNav items={COMMS_NAV} ariaLabel="Neuralease Live sections" />;
 }
 
 /**

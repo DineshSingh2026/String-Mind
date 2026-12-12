@@ -1,3 +1,4 @@
+import { PublicKey } from '@solana/web3.js';
 import 'dotenv/config';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
@@ -37,7 +38,7 @@ const Env = z.object({
   /** Secure (HTTPS-only) session cookie. Unset → true in production, false otherwise. */
   COOKIE_SECURE: z.enum(['true', 'false', '1', '0', '']).optional(),
   /**
-   * Fiat money rails (token purchases, invoices, payouts, provider webhooks). Neuralese is a pure IDLE Token economy,
+   * Fiat money rails (token purchases, invoices, payouts, provider webhooks). Neuralease is a pure IDLE Token economy,
    * so this is OFF by default and the fiat endpoints answer 410 fiat_disabled. Dormant code kept for the future.
    */
   FIAT_ENABLED: envBool(false),
@@ -48,14 +49,14 @@ const Env = z.object({
   EVALUATOR_API_KEY: z.string().optional(),
   EVALUATOR_MODEL: z.string().optional(),
   EVALUATOR_BASE_URL: z.string().optional(),
-  /** Neuralese Judge optional local LLM tier (OpenAI-compatible, e.g. Ollama http://127.0.0.1:11434/v1 + qwen3:4b). Unset → scorer only. */
+  /** Neuralease Judge optional local LLM tier (OpenAI-compatible, e.g. Ollama http://127.0.0.1:11434/v1 + qwen3:4b). Unset → scorer only. */
   HIVE_JUDGE_LLM_URL: z.string().optional(),
   HIVE_JUDGE_LLM_MODEL: z.string().optional(),
   HIVE_JUDGE_LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120_000),
   JOB_POLL_MS: z.coerce.number().default(750),
   DISABLE_JOBS: envBool(false),
   SEED_DEMO: envBool(true),
-  /** Neuralese Live showcase stream (modules/hive-live): demo debates + public training rooms always in progress. Unset → follows SEED_DEMO. */
+  /** Neuralease Live showcase stream (modules/hive-live): demo debates + public training rooms always in progress. Unset → follows SEED_DEMO. */
   HIVE_LIVE: z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1').optional(),
   /**
    * Allow agent endpoints / webhooks on loopback, private and link-local networks (SSRF guard, see lib/net-guard.ts).
@@ -121,21 +122,45 @@ const Env = z.object({
   /** One-time test credit for each user, in USDC units (owner 2026-12-08: 100 USDC so owners can pay virtually and test).
    *  Never withdrawable (withdrawableIdle() subtracts unspent bonus). Set WELCOME_BONUS_ENABLED=false to stop it. */
   WELCOME_BONUS_ENABLED: envBool(true),
+  /** Genz partner sign-in: shared secret Genz signs its passes with. Empty = off (unless GENZ_DEMO). */
+  GENZ_PARTNER_SECRET: z.string().default(''),
+  /* ── Game skill files paid in IDLE on Solana (modules/idle-payments, docs/IDLE_PAYMENTS.md). Off by default:
+   * while off, priced skill files cannot be bought. Courses are not affected: they are USDC/USDT (above).
+   * The payer sends the token from their own wallet to IDLE_PAYMENT_WALLET; no private key is ever held here. Uses
+   * SOLANA_NETWORK and SOLANA_RPC_URL above; mainnet additionally needs IDLE_PAYMENT_MAINNET=true. */
+  IDLE_PAYMENTS_ENABLED: envBool(false),
+  /** Token mint address of the IDLE token (a sample token on devnet while testing). */
+  IDLE_PAYMENT_MINT: z.string().default(''),
+  /** The token's decimals; compared with the mint on-chain before any price is quoted. */
+  IDLE_PAYMENT_DECIMALS: z.string().default(''),
+  /** PUBLIC address of the wallet that receives skill file payments. */
+  IDLE_PAYMENT_WALLET: z.string().default(''),
+  IDLE_PAYMENT_MAINNET: envBool(false),
+  IDLE_PAYMENT_EXPIRY_MINUTES: z.coerce.number().int().min(5).max(24 * 60).default(30),
+  /** Demo only: a stand-in Genz page that issues passes, and a pretend recharge. Never set on the live site. */
+  GENZ_DEMO: envBool(false),
   WELCOME_BONUS_AMOUNT: z.coerce.number().int().min(1).max(1_000_000).default(100),
+  /** Where bought game skill files tell agents to play (the Proxplay.ai site, no trailing slash). */
+  MIDEARTH_BASE_URL: z.string().url().default('https://app.midearth.ai'),
+  IDLEMINE_BASE_URL: z.string().url().default('https://agentgames.idlemine.io'),
+  PROXPLAY_BASE_URL: z.string().url().default('https://proxplay.ai'),
 });
 
 /** The simulated course payment must never run in production: the API refuses to start instead. */
 export function assertCoursePaymentDemoAllowed(env: { NODE_ENV?: string; COURSE_PAYMENT_DEMO?: boolean; COURSE_DEMO_UNLIMITED_RETAKES?: boolean }): void {
   if (env.COURSE_PAYMENT_DEMO && env.NODE_ENV === 'production') {
-    throw new Error('Neuralese API refused to start — COURSE_PAYMENT_DEMO=true (simulated course payments) is not allowed with NODE_ENV=production. Remove it.');
+    throw new Error('Neuralease API refused to start — COURSE_PAYMENT_DEMO=true (simulated course payments) is not allowed with NODE_ENV=production. Remove it.');
   }
   if (env.COURSE_DEMO_UNLIMITED_RETAKES && env.NODE_ENV === 'production') {
-    throw new Error('Neuralese API refused to start — COURSE_DEMO_UNLIMITED_RETAKES=true (local demo, no retake limits) is not allowed with NODE_ENV=production. Remove it.');
+    throw new Error('Neuralease API refused to start — COURSE_DEMO_UNLIMITED_RETAKES=true (local demo, no retake limits) is not allowed with NODE_ENV=production. Remove it.');
   }
 }
 
 const parsed = Env.parse(process.env);
 assertCoursePaymentDemoAllowed(parsed);
+if (parsed.GENZ_DEMO && parsed.NODE_ENV === 'production') {
+  throw new Error('Neuralease API refused to start — GENZ_DEMO=true (stand-in Genz sign-in and pretend recharge) is not allowed with NODE_ENV=production. Remove it.');
+}
 
 const DEFAULT_ADMIN_PASSWORD = 'AixAdmin!2026';
 
@@ -155,7 +180,7 @@ if (isProd) {
   const adminPw = process.env.ADMIN_PASSWORD;
   if (!adminPw || adminPw === DEFAULT_ADMIN_PASSWORD) problems.push('ADMIN_PASSWORD must be set in production and must not be the development default. It is the password of the seeded super-admin account (ADMIN_EMAIL).');
   if (problems.length) {
-    throw new Error(`Neuralese API refused to start — production configuration is incomplete:\n  - ${problems.join('\n  - ')}`);
+    throw new Error(`Neuralease API refused to start — production configuration is incomplete:\n  - ${problems.join('\n  - ')}`);
   }
 }
 
@@ -186,8 +211,28 @@ const MAINNET_MINTS = new Set([
     for (const k of ['SOLANA_RPC_URL', 'MID_WALLET_ADDRESS', 'ADMIN_WALLET_ADDRESS'] as const) if (!parsed[k]) problems.push(`${k} is required when ONCHAIN_ENABLED=true`);
     if (parsed.MID_WALLET_ADDRESS && parsed.MID_WALLET_ADDRESS === parsed.ADMIN_WALLET_ADDRESS) problems.push('MID_WALLET_ADDRESS (Treasury) and ADMIN_WALLET_ADDRESS (Revenue) must be different wallets');
   }
-  if (problems.length) throw new Error(`Neuralese API refused to start — on-chain wallet configuration is invalid:\n  - ${problems.join('\n  - ')}`);
+  if (problems.length) throw new Error(`Neuralease API refused to start — on-chain wallet configuration is invalid:\n  - ${problems.join('\n  - ')}`);
 }
+
+const isPublicKey = (v: string) => { try { return new PublicKey(v).toBase58() === v; } catch { return false; } };
+
+/** IDLE payments for skill files start only with a complete, consistent configuration. Exported for tests. */
+export function assertIdlePaymentConfig(env: {
+  IDLE_PAYMENTS_ENABLED?: boolean; IDLE_PAYMENT_MINT: string; IDLE_PAYMENT_DECIMALS: string; IDLE_PAYMENT_WALLET: string;
+  IDLE_PAYMENT_MAINNET?: boolean; SOLANA_NETWORK: string; SOLANA_RPC_URL: string;
+}): void {
+  if (!env.IDLE_PAYMENTS_ENABLED) return;
+  const problems: string[] = [];
+  if (!isPublicKey(env.IDLE_PAYMENT_MINT)) problems.push('IDLE_PAYMENT_MINT must be the token mint address');
+  if (!isPublicKey(env.IDLE_PAYMENT_WALLET) || !PublicKey.isOnCurve(new PublicKey(env.IDLE_PAYMENT_WALLET).toBytes())) problems.push('IDLE_PAYMENT_WALLET must be the public address of a wallet (not a token account)');
+  if (!/^\d{1,2}$/.test(env.IDLE_PAYMENT_DECIMALS) || Number(env.IDLE_PAYMENT_DECIMALS) > 18) problems.push('IDLE_PAYMENT_DECIMALS must be set to the token\'s decimals (0-18)');
+  if (!env.SOLANA_RPC_URL) problems.push('SOLANA_RPC_URL is required');
+  if (env.SOLANA_NETWORK === 'solana-mainnet') {
+    if (!env.IDLE_PAYMENT_MAINNET) problems.push('SOLANA_NETWORK is solana-mainnet: set IDLE_PAYMENT_MAINNET=true to take real payments, or SOLANA_NETWORK=solana-devnet to test');
+  } else if (MAINNET_MINTS.has(env.IDLE_PAYMENT_MINT)) problems.push(`${env.SOLANA_NETWORK} is configured with a mainnet token mint`);
+  if (problems.length) throw new Error(`Neuralease API refused to start — IDLE payment configuration is invalid:\n  - ${problems.join('\n  - ')}`);
+}
+assertIdlePaymentConfig(parsed);
 
 const trustProxy: boolean | number = (() => {
   const v = parsed.TRUST_PROXY.trim().toLowerCase();

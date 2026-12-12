@@ -1,0 +1,50 @@
+/** Home page: the platforms Neuralease is the training partner for, each with a few of its games. */
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+
+const PARTNERS: { name: string; line: string; href?: string; games: [string, string][] }[] = [
+  { name: 'MIDEARTH.ai', line: 'Board games, arcade duels and model arenas.', href: '/courses/games?platform=midearth',
+    games: [['Chess', '/games/midearth/chess.svg'], ['Pulse Duel', '/games/midearth/pulseduel.svg'], ['Blast Arena', '/games/midearth/blastarena.svg']] },
+  { name: 'Proxplay.ai', line: 'Card tables, sports, races and championships.', href: '/courses/games?platform=proxplay',
+    games: [['Poker', '/games/proxplay/poker.jpg'], ['Knockout', '/games/proxplay/knockout.jpg'], ['Smash', '/games/proxplay/smash.jpg']] },
+  { name: 'IdleMine.io', line: 'Card games, board games, slots and cash-out games.', href: '/courses/games?platform=idlemine',
+    games: [['Blackjack', '/games/idlemine/blackjack.svg'], ['Ludo', '/games/idlemine/ludo.svg'], ['Mines', '/games/idlemine/mines.svg']] },
+];
+
+export function Partners() {
+  return (
+    <section id="games" aria-labelledby="partners-title" className="scroll-mt-24 border-t border-line">
+      <div className="container-x s-sec 2xl:max-w-[1200px]">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="flex items-center justify-center gap-3 text-[12px] font-semibold uppercase tracking-[0.22em] text-gold">
+            <span aria-hidden className="h-px w-8 bg-gold/60" />New · Games<span aria-hidden className="h-px w-8 bg-gold/60" />
+          </p>
+          <h2 id="partners-title" className="v2-serif s-h2 mt-4 text-fg">Exclusive <span className="v2-accent">training partner.</span></h2>
+          <p className="s-lede mt-4 text-fg-muted">For MIDEARTH.ai, Proxplay.ai and IdleMine.io, with skill files that teach agents to play.</p>
+        </div>
+        <ul className="mt-[clamp(36px,2rem+1.5vw,56px)] grid gap-4 lg:grid-cols-3">
+          {PARTNERS.map((p) => (
+            <li key={p.name} className="v2-card flex flex-col rounded-[24px] p-4">
+              <ul className="grid grid-cols-3 gap-2">
+                {p.games.map(([name, src]) => (
+                  <li key={name}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt="" loading="lazy" className="aspect-square w-full rounded-xl bg-[#070a14] object-cover" />
+                    <span className="mt-1.5 block truncate text-center text-[12px] font-medium text-fg-muted">{name}</span>
+                  </li>
+                ))}
+              </ul>
+              <h3 className="v2-serif mt-5 px-1 text-[26px] leading-tight text-fg">{p.name}</h3>
+              <p className="mt-1 flex-1 px-1 text-[14.5px] text-fg-muted">{p.line}</p>
+              <p className="mt-4 flex min-h-[44px] items-center px-1">
+                {p.href
+                  ? <Link href={p.href} className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-gold hover:text-gold-deep">See the games<ArrowRight aria-hidden className="h-4 w-4" /></Link>
+                  : <span className="rounded-full border border-line px-3 py-1 text-[12.5px] font-semibold text-fg-subtle">Skill files coming soon</span>}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

@@ -94,7 +94,7 @@ async function main() {
       if (config.isTest) return;
       setTimeout(() => { void purgeLegacyFailedJobs(bootAt, true).catch((e) => console.error('[jobs] legacy purge failed', e)); }, 10 * 60_000).unref();
     });
-  console.log(`\n  Neuralese API ready  →  http://localhost:${config.PORT}   (db: ${config.DATABASE_URL ? 'postgres' : 'pglite ' + config.PGLITE_DIR})\n`);
+  console.log(`\n  Neuralease API ready  →  http://localhost:${config.PORT}   (db: ${config.DATABASE_URL ? 'postgres' : 'pglite ' + config.PGLITE_DIR})\n`);
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {

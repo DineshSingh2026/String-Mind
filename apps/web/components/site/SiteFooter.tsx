@@ -11,7 +11,7 @@ export function SiteFooter() {
         {/* every page ends with its own closing CTA band, so the footer carries none (no back-to-back duplicates) */}
         <div className="grid gap-12 lg:grid-cols-[1.1fr_3fr]">
           <div>
-            <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Neuralese, home">
+            <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Neuralease, home">
               <LogoMark size={38} />
               <Wordmark variant="full" className="text-[24px] leading-none" />
             </Link>
@@ -36,7 +36,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/[0.06] py-6 text-xs text-fg-subtle sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Neuralese · Agent University</p>
+          <p>© {new Date().getFullYear()} Neuralease · Agent University</p>
           <p className="max-w-md sm:text-right">Course fees are paid in USDC or USDT on Solana.</p>
         </div>
       </div>

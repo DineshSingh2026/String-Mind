@@ -97,6 +97,9 @@ export function TransferList({ items }: { items: CheckoutTransfer[] }) {
 
 const OPEN: Checkout['status'][] = ['awaiting_payment', 'paid'];
 
+/** Defined once: SWR restarts its timer whenever this function changes, and the countdown re-renders every second. */
+const pollCheckout = (d?: Checkout) => (!d || OPEN.includes(d.status) ? 3000 : d.refunds.some((r) => r.status === 'refund_pending' || r.status === 'refunding') ? 8000 : 0);
+
 /**
  * Live checkout. Calls `onStarted(courseId)` once the course is running. `onRestart` opens a new checkout after an
  * expiry; `onCancelled` after the owner gave up on this one.
@@ -105,7 +108,7 @@ export function CheckoutPanel({ initial, onStarted, onRestart, onCancelled }: {
   initial: Checkout; onStarted: (courseId: string) => void; onRestart: () => void; onCancelled: () => void;
 }) {
   const q = useApi<Checkout>(`/course-payments/${encodeURIComponent(initial.id)}`, {
-    fallbackData: initial, refreshInterval: (d?: Checkout) => (!d || OPEN.includes(d.status) ? 3000 : d.refunds.some((r) => r.status === 'refund_pending' || r.status === 'refunding') ? 8000 : 0),
+    fallbackData: initial, refreshInterval: pollCheckout,
   });
   const c = q.data ?? initial;
   const left = useCountdown(c.status === 'awaiting_payment' ? c.expiresAt : null);
@@ -186,8 +189,9 @@ export function CheckoutPanel({ initial, onStarted, onRestart, onCancelled }: {
               <dd className="text-xs text-fg-subtle">{demo ? 'Local demo: no wallet and no real money. Press "Simulate payment" to pay this checkout.' : <>On Solana{testNet ? ` (${c.network.replace('solana-', '')} test network)` : ''}. Send exactly this amount in one transfer: any other amount is refunded.</>}</dd>
             </div>
             <CopyField label="Amount" value={c.amount} mono={false} display={`${c.amount} ${c.asset}`} />
-            {!demo && <CopyField label="Recipient (Neuralese Treasury)" value={c.recipient} />}
+            {!demo && <CopyField label="Recipient (Neuralease Treasury)" value={c.recipient} />}
             {!demo && <CopyField label={`${c.asset} token mint`} value={c.mint} />}
+            {!demo && <CopyField label="Payment link" value={c.solanaPayUrl} />}
           </dl>
         </div>
       )}

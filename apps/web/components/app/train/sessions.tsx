@@ -1,6 +1,6 @@
 'use client';
 /**
- * Session-level building blocks shared by My training, Conversations and the Neuralese Live header:
+ * Session-level building blocks shared by My training, Conversations and the Neuralease Live header:
  * the live session tile, the real-activity ticker mapping and a pos/neg gain bar chart. All values come from
  * GET /training/sessions rows; nothing is estimated.
  */

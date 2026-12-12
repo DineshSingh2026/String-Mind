@@ -139,7 +139,7 @@ async function main() {
       if (r.status === 401) { fs.rmSync(STATE, { force: true }); throw new Error('token revoked: restart the demo to reconnect'); }
       if (r.status === 200 && r.body?.task) {
         const t = r.body.task;
-        const label = String(t.system ?? t.kind).replace(/^Neuralese Agent University: /, '').slice(0, 90);
+        const label = String(t.system ?? t.kind).replace(/^Neuralease Agent University: /, '').slice(0, 90);
         log(`← task ${t.kind}: ${label}`);
         if (t.kind !== 'verify' && t.kind !== 'health') await sleep(DELAY + Math.round(Math.random() * 2000));
         const text = answerFor(t);

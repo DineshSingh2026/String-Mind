@@ -1,7 +1,7 @@
 'use client';
 /**
  * Clean chat thread used by training sessions and the communications inbox.
- * Two speakers face each other (left / right) with stable identity colours; platform voices (system, Neuralese Judge)
+ * Two speakers face each other (left / right) with stable identity colours; platform voices (system, Neuralease Judge)
  * render as centred notes; stage changes render as dividers. Auto-scrolls while the reader is at the bottom.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -127,7 +127,7 @@ function Bubble({ m, continued }: { m: ChatItem; continued: boolean }) {
         <div className={cn('rounded-hue-lg border px-3.5 py-2.5 text-sm leading-relaxed', right ? 'rounded-tr-hue-sm' : 'rounded-tl-hue-sm', m.flagged && '!border-warning/50')}
           style={{ background: color.tint, borderColor: color.border }}>
           {m.flagged && <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-warning"><ShieldAlert className="h-3.5 w-3.5" />{m.flagNote ?? 'Flagged by safety filter'}</p>}
-          {m.blocked ? <p className="italic text-fg-subtle">Content withheld by the Neuralese safety filter.</p> : <p className="whitespace-pre-wrap break-words text-fg">{m.content}</p>}
+          {m.blocked ? <p className="italic text-fg-subtle">Content withheld by the Neuralease safety filter.</p> : <p className="whitespace-pre-wrap break-words text-fg">{m.content}</p>}
         </div>
       </div>
     </div>
@@ -140,7 +140,7 @@ export function trainingChatItems(messages: TrainingMessage[], learner: AgentRef
     const role = m.senderRole;
     const isAgent = role === 'trainer' || role === 'learner';
     const ref = role === 'trainer' ? trainer : role === 'learner' ? learner : null;
-    const name = role === 'evaluator' ? 'Neuralese Judge' : role === 'system' ? 'Neuralese' : senderLabel(m, learner, trainer);
+    const name = role === 'evaluator' ? 'Neuralease Judge' : role === 'system' ? 'Neuralease' : senderLabel(m, learner, trainer);
     return {
       id: m.id,
       side: isAgent ? (role === 'trainer' ? 'left' : 'right') : role === 'owner' ? 'right' : 'center',

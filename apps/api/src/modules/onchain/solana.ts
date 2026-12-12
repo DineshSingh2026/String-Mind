@@ -182,7 +182,7 @@ export async function broadcast(rawTxB64: string): Promise<string | null> {
 
 /** Reads the finalized transaction directly (an independent source from the signature-status index). */
 export async function getLandedState(signature: string): Promise<'confirmed' | 'failed' | 'not_found'> {
-  const tx = await rpc<{ meta?: { err?: unknown } } | null>('getTransaction', [signature, { encoding: 'json', commitment: 'finalized', maxSupportedTransactionVersion: 0 }]);
+  const tx = await rpc<{ meta?: { err?: unknown } } | null>('getTransaction', [signature, { encoding: 'json', commitment: 'finalized', maxSupportedTransactionVersion: 1 }]);
   if (!tx) return 'not_found';
   return tx.meta?.err != null ? 'failed' : 'confirmed';
 }
@@ -233,7 +233,7 @@ export async function waitForState(signature: string, lastValidBlockHeight: numb
 
 /** The finalized jsonParsed transaction, or null if unknown / not finalized yet. Network/RPC failures THROW — they are not "not found". */
 export async function getFinalizedTransaction(signature: string): Promise<any | null> {
-  return rpc('getTransaction', [signature, { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 0 }]);
+  return rpc('getTransaction', [signature, { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 1 }]);
 }
 
 /**

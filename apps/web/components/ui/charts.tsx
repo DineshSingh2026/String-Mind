@@ -1,6 +1,6 @@
 'use client';
 /**
- * Lightweight inline-SVG charts for the Neuralese kit (no chart library). docs/HUE_UI_KIT.md
+ * Lightweight inline-SVG charts for the Neuralease kit (no chart library). docs/HUE_UI_KIT.md
  *  - Sparkline: tiny trend inside KPI cards (line | area | bars)
  *  - TrendChart: responsive multi-series line/area chart with crosshair + tooltip and one y-axis
  *  - BarChart: responsive vertical bars with per-bar hover

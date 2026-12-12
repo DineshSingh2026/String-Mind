@@ -21,7 +21,7 @@ async function fetchDoc(url: string) {
   try {
     return await fetchWithRetry(url, { credentials: 'include', headers: org ? { 'x-aix-org': org } : {} });
   } catch {
-    throw new Error('Cannot reach the Neuralese API.');
+    throw new Error('Cannot reach the Neuralease API.');
   }
 }
 async function failure(res: Response) {
@@ -51,7 +51,7 @@ export function DownloadButtons({ courseId, kinds, pdfAvailable }: { courseId: s
     if (!res.ok) throw await failure(res);
     const href = URL.createObjectURL(await res.blob());
     const a = document.createElement('a');
-    a.href = href; a.download = `neuralese-${kind}-${courseId.slice(0, 8)}.pdf`;
+    a.href = href; a.download = `neuralease-${kind}-${courseId.slice(0, 8)}.pdf`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(href), 4000);
   }

@@ -1,5 +1,5 @@
 'use client';
-/** Selection controls (Neuralese kit — docs/HUE_UI_KIT.md): SegmentedControl and PillNav. */
+/** Selection controls (Neuralease kit — docs/HUE_UI_KIT.md): SegmentedControl and PillNav. */
 import { clsx as cn } from 'clsx';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';

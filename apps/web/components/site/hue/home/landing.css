@@ -154,7 +154,7 @@
 .lh-typewrap { display: grid; }
 .lh-typewrap > * { grid-area: 1 / 1; }
 
-/* ───────────── Neuralese Live (HueLive.tsx) ───────────── */
+/* ───────────── Neuralease Live (HueLive.tsx) ───────────── */
 .hl-frame { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid rgb(255 255 255 / .09);
   background: linear-gradient(180deg, rgb(20 22 32 / .92), rgb(10 11 18 / .92));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 60px 120px -50px rgb(0 0 0 / .9), 0 0 0 1px rgb(0 0 0 / .25);

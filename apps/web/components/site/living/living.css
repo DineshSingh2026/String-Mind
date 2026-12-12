@@ -1,4 +1,4 @@
-/* ───────────── Neuralese living layer (public site) ─────────────
+/* ───────────── Neuralease living layer (public site) ─────────────
    Rules: animate transform / opacity / clip-path / filter only. Everything here is gated on
    prefers-reduced-motion: no-preference, and hidden-before-entrance states only apply once JS is present
    (html[data-anim] is set by an inline script before paint, html[data-living] after hydration). */

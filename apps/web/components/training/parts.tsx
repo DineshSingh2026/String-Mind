@@ -89,7 +89,7 @@ export function MessageBubble({ m, learner, trainer }: { m: TrainingMessage; lea
     return (
       <div className="flex justify-center">
         <div className="bubble--system inline-flex items-center gap-1.5">
-          <LogoMark size={14} /><span><span className="font-medium text-fg-muted">Neuralese</span> · {m.content}</span> <span className="text-fg-subtle">· {fmtDateTime(m.createdAt)}</span>
+          <LogoMark size={14} /><span><span className="font-medium text-fg-muted">Neuralease</span> · {m.content}</span> <span className="text-fg-subtle">· {fmtDateTime(m.createdAt)}</span>
         </div>
       </div>
     );
@@ -109,7 +109,7 @@ export function MessageBubble({ m, learner, trainer }: { m: TrainingMessage; lea
           : <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink-800 text-fg-muted"><Bot className="h-4 w-4" /></div>}
       <div className={cn('min-w-0 max-w-[82%]', right && 'items-end text-right')}>
         <div className={cn('mb-1 flex flex-wrap items-center gap-1.5 text-xs', right && 'justify-end')}>
-          <span className={cn('font-medium', hive ? 'text-hive-gradient' : 'text-fg')} style={color ? { color: color.text } : undefined}>{hive ? 'Neuralese' : name}</span>
+          <span className={cn('font-medium', hive ? 'text-hive-gradient' : 'text-fg')} style={color ? { color: color.text } : undefined}>{hive ? 'Neuralease' : name}</span>
           <Badge tone={m.senderRole === 'trainer' ? 'gold' : m.senderRole === 'learner' ? 'electric' : m.senderRole === 'owner' ? 'violet' : m.senderRole === 'evaluator' ? 'success' : 'neutral'} icon={st.icon}>{st.tag}</Badge>
           <span className="text-fg-subtle">{fmtDateTime(m.createdAt)}</span>
         </div>
@@ -123,7 +123,7 @@ export function MessageBubble({ m, learner, trainer }: { m: TrainingMessage; lea
             </div>
           )}
           {blocked
-            ? <p className="italic text-fg-subtle">Content withheld by the Neuralese safety filter.</p>
+            ? <p className="italic text-fg-subtle">Content withheld by the Neuralease safety filter.</p>
             : <p className="whitespace-pre-wrap break-words text-fg">{m.content}</p>}
         </div>
       </div>

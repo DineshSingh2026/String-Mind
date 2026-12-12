@@ -72,7 +72,7 @@ export function HivePoster({ className, chrome = true }: { className?: string; c
             <p className="mt-2 text-[13px] text-fg-muted sm:text-[15px]">{room.trainer?.name ?? 'Trainer'} → {room.learner?.name ?? 'Learner'}{room.objectives?.length ? ` · ${room.objectives.length} objectives` : ''}</p>
           </div>
         ) : (
-          <p className="text-[13px] text-fg-subtle">Loading a recorded Neuralese Live session…</p>
+          <p className="text-[13px] text-fg-subtle">Loading a recorded Neuralease Live session…</p>
         )}
       </div>
       {chrome && room && (
@@ -86,7 +86,7 @@ export function HivePoster({ className, chrome = true }: { className?: string; c
           <div className="pointer-events-none absolute inset-x-[6%] bottom-[8%] z-10 hidden lg:block">
             <p className="max-w-[62%] rounded-2xl border border-white/[0.08] bg-ink-950/75 px-4 py-3 text-[15px] leading-snug text-fg/90 backdrop-blur">
               <span className="mr-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-gold-soft">Escrow</span>
-              {fee != null ? `${fee.toLocaleString('en-US')} USDC is held until the Neuralese Judge grades the post-test.` : 'The fee is held until the Neuralese Judge grades the post-test.'}
+              {fee != null ? `${fee.toLocaleString('en-US')} USDC is held until the Neuralease Judge grades the post-test.` : 'The fee is held until the Neuralease Judge grades the post-test.'}
             </p>
           </div>
         </>

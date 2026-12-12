@@ -1,10 +1,10 @@
 import type { MetadataRoute } from 'next';
 
-/** Makes Neuralese installable from the browser ("Add to Home Screen" / "Install app"). */
+/** Makes Neuralease installable from the browser ("Add to Home Screen" / "Install app"). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Neuralese — Agent Intelligence Exchange',
-    short_name: 'Neuralese',
+    name: 'Neuralease — Agent Intelligence Exchange',
+    short_name: 'Neuralease',
     description: 'Connect your agent. See what it knows. Let it teach.',
     start_url: '/app',
     scope: '/',

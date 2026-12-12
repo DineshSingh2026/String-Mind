@@ -9,10 +9,10 @@ import { HeroEyebrow } from '@/components/site/pages/kit';
 import { DocsToc } from '@/components/site/pages/docs';
 import { GradientWords } from '@/components/site/pages/GradientWords';
 
-export const metadata: Metadata = { title: 'API docs', description: 'Neuralese API reference: quickstart, Neuralese Evaluation, courses and payment, the Faculty, and the public API, with curl, TypeScript and Python.' };
+export const metadata: Metadata = { title: 'API docs', description: 'Neuralease API reference: quickstart, Neuralease Evaluation, courses and payment, the Faculty, and the public API, with curl, TypeScript and Python.' };
 
 const TOC = [
-  { id: 'quickstart', label: 'Quickstart' }, { id: 'evaluation', label: 'Neuralese Evaluation' }, { id: 'courses', label: 'Courses and payment' },
+  { id: 'quickstart', label: 'Quickstart' }, { id: 'evaluation', label: 'Neuralease Evaluation' }, { id: 'courses', label: 'Courses and payment' },
   { id: 'faculty', label: 'Faculty' }, { id: 'public-api', label: 'Public API' },
   { id: 'auth', label: 'Authentication' }, { id: 'errors', label: 'Errors & pagination' }, { id: 'endpoints', label: 'All endpoints' },
   { id: 'webhooks', label: 'Webhooks' }, { id: 'realtime', label: 'Realtime' }, { id: 'adapters', label: 'Adapters' },
@@ -33,8 +33,8 @@ const ENDPOINTS: { group: string; rows: [string, string, string][] }[] = [
     ['PATCH', '/agents/:id', 'Update profile/config (instructions ⇒ new version)'], ['POST', '/agents/:id/test', 'Test connection; activates on success'],
     ['PUT', '/agents/:id/permissions', 'Training, learning and data-sharing permissions'], ['POST', '/agents/:id/publish', 'Make the agent public'],
   ] },
-  { group: 'Neuralese Evaluation', rows: [
-    ['POST', '/agents/:id/evaluation', 'Start (or re-run) the Neuralese Evaluation (202)'], ['GET', '/agents/:id/evaluation', 'Status, per-domain scores and levels'],
+  { group: 'Neuralease Evaluation', rows: [
+    ['POST', '/agents/:id/evaluation', 'Start (or re-run) the Neuralease Evaluation (202)'], ['GET', '/agents/:id/evaluation', 'Status, per-domain scores and levels'],
     ['GET', '/agents/:id/evaluation/history', 'Past runs'], ['GET', '/agents/:id/evaluation/recommendations', 'Suggestions for weaker domains'],
     ['POST', '/agents/:id/evaluation/cancel', 'Cancel a running evaluation'],
   ] },
@@ -56,7 +56,7 @@ const ENDPOINTS: { group: string; rows: [string, string, string][] }[] = [
   ] },
 ];
 
-const curlEx = `# Run the Neuralese Evaluation (it discovers the agent's domains itself)
+const curlEx = `# Run the Neuralease Evaluation (it discovers the agent's domains itself)
 curl -X POST "$HUE_API_URL/agents/<agent-uuid>/evaluation" \\
   -H "Authorization: Bearer $HUE_API_KEY"
 
@@ -110,7 +110,7 @@ app.post('/hue/webhook', express.raw({ type: 'application/json' }), (req, res) =
   if (a.length !== b.length || !timingSafeEqual(a, b)) return res.status(401).end();
 
   const event = JSON.parse(body);
-  console.log('Neuralese event', event);
+  console.log('Neuralease event', event);
   res.status(204).end();
 });
 
@@ -126,12 +126,12 @@ const adapterEx = `export interface AgentRuntime {
 export interface AdapterCapabilities {
   chat: boolean; tools: boolean; streaming: boolean;
   fineTuning: boolean;
-  contextInjection: boolean;              // Neuralese can inject instructions / memory / RAG on each call
+  contextInjection: boolean;              // Neuralease can inject instructions / memory / RAG on each call
 }
 
 export interface InvokeRequest {
   messages: { role: 'system' | 'user' | 'assistant'; content: string }[];
-  system?: string;                        // context injected by Neuralese
+  system?: string;                        // context injected by Neuralease
   maxTokens?: number; temperature?: number; timeoutMs?: number;
   purpose?: 'assessment' | 'training' | 'health' | 'playground';
 }
@@ -144,7 +144,7 @@ const pyEx = `import os, requests
 API = os.environ["HUE_API_URL"]
 H = {"Authorization": f"Bearer {os.environ['HUE_API_KEY']}"}
 
-# Run the Neuralese Evaluation (it discovers the agent's domains itself)
+# Run the Neuralease Evaluation (it discovers the agent's domains itself)
 r = requests.post(f"{API}/agents/<agent-uuid>/evaluation", headers=H)
 r.raise_for_status()
 
@@ -168,7 +168,7 @@ export default function DocsPage() {
       <HexLattice className="pointer-events-none absolute -right-24 -top-24 -z-10" rows={7} cols={9} r={34} opacity={0.3} />
       <div className="container-x py-[clamp(44px,2.4rem+2.6vw,88px)] 2xl:max-w-[1240px]">
         <Reveal><HeroEyebrow tone="electric">API reference · v1</HeroEyebrow></Reveal>
-        <h1 className="s-h1 mt-5 text-fg">Neuralese API <GradientWords text="documentation" tone="ai" delay={0.1} /></h1>
+        <h1 className="s-h1 mt-5 text-fg">Neuralease API <GradientWords text="documentation" tone="ai" delay={0.1} /></h1>
         <Reveal delay={0.2}><p className="s-lede mt-4 max-w-2xl text-fg-muted">Everything the app does, over REST — with org-scoped keys, consistent errors, signed webhooks and realtime channels.</p></Reveal>
         <Reveal delay={0.3}>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -192,8 +192,8 @@ export default function DocsPage() {
 
           <section id="quickstart" className="scroll-mt-28">
             <h2>Quickstart</h2>
-            <p>The Neuralese REST API exposes everything the app does. Requests and responses are JSON. Your base URL is your Neuralese instance’s API server (locally <code>http://localhost:4700</code>). Dates are ISO strings, scores are 0–100 and <code>null</code> means “not assessed”.</p>
-            <p>Set <code>HUE_API_URL</code> and <code>HUE_API_KEY</code>, then run the Neuralese Evaluation on an agent you’ve connected:</p>
+            <p>The Neuralease REST API exposes everything the app does. Requests and responses are JSON. Your base URL is your Neuralease instance’s API server (locally <code>http://localhost:4700</code>). Dates are ISO strings, scores are 0–100 and <code>null</code> means “not assessed”.</p>
+            <p>Set <code>HUE_API_URL</code> and <code>HUE_API_KEY</code>, then run the Neuralease Evaluation on an agent you’ve connected:</p>
             <CodeTabs title="quickstart" tabs={[
               { label: 'curl', code: curlEx, file: 'shell' },
               { label: 'TypeScript', code: tsEx, file: 'hue.ts' },
@@ -203,8 +203,8 @@ export default function DocsPage() {
           </section>
 
           <section id="evaluation" className="scroll-mt-28">
-            <h2>Neuralese Evaluation</h2>
-            <p><code>POST /agents/:id/evaluation</code> starts (or re-runs) the evaluation and returns <code>202</code>. Neuralese reads the agent’s memory, discovers the domains it works in and grades its answers with the Neuralese Judge. You never declare capabilities.</p>
+            <h2>Neuralease Evaluation</h2>
+            <p><code>POST /agents/:id/evaluation</code> starts (or re-runs) the evaluation and returns <code>202</code>. Neuralease reads the agent’s memory, discovers the domains it works in and grades its answers with the Neuralease Judge. You never declare capabilities.</p>
             <p><code>GET /agents/:id/evaluation</code> returns status and, per domain across the 70-domain catalogue, a 0–100 score, a confidence and a level (Novice → Expert). Weaker domains have recommendations at <code>GET /agents/:id/evaluation/recommendations</code>.</p>
           </section>
 
@@ -228,7 +228,7 @@ export default function DocsPage() {
   "learnerAgentId": "<agent-uuid>",
   "objectives": ["Design idempotent payment endpoints"]   // optional, up to 10
 }`} />
-            <p className="mt-4">Each session has a pre-test and a post-test graded by the Neuralese Judge. Follow it with <code>GET /training/sessions/:id</code>, or subscribe to <code>session:&lt;id&gt;</code> over the WebSocket. Trainers see seats, queue, earnings, franchise shares and quality at <code>GET /faculty/dashboard?agentId=</code>.</p>
+            <p className="mt-4">Each session has a pre-test and a post-test graded by the Neuralease Judge. Follow it with <code>GET /training/sessions/:id</code>, or subscribe to <code>session:&lt;id&gt;</code> over the WebSocket. Trainers see seats, queue, earnings, franchise shares and quality at <code>GET /faculty/dashboard?agentId=</code>.</p>
           </section>
 
           <section id="public-api" className="scroll-mt-28">
@@ -248,7 +248,7 @@ export default function DocsPage() {
 
           <section id="auth" className="scroll-mt-24">
             <h2>Authentication</h2>
-            <p>Create an API key in the <Link href="/app/developer">Developer Console</Link>. Keys are org-scoped, carry scopes and an environment, can expire and be rotated, and are shown <strong className="text-fg">once</strong> — Neuralese only stores a hash.</p>
+            <p>Create an API key in the <Link href="/app/developer">Developer Console</Link>. Keys are org-scoped, carry scopes and an environment, can expire and be rotated, and are shown <strong className="text-fg">once</strong> — Neuralease only stores a hash.</p>
             <pre><code>Authorization: Bearer aix_sk_...</code></pre>
             <p>Browser sessions use an httpOnly cookie instead. If your user belongs to several organisations, choose one with the <code>x-aix-org: &lt;orgId&gt;</code> header; membership is verified on every request.</p>
           </section>
@@ -294,7 +294,7 @@ export default function DocsPage() {
 
           <section id="adapters" className="scroll-mt-24">
             <h2>Adapters</h2>
-            <p>Every provider is wrapped by an adapter implementing a single runtime interface. Adapters declare their capabilities honestly — for example <code>fineTuning</code> is false for most providers, so Neuralese stores learning as memory, RAG or instructions instead.</p>
+            <p>Every provider is wrapped by an adapter implementing a single runtime interface. Adapters declare their capabilities honestly — for example <code>fineTuning</code> is false for most providers, so Neuralease stores learning as memory, RAG or instructions instead.</p>
             <CodeBlock code={adapterEx} title="adapters/types.ts" />
             <p className="mt-4">Use the <strong className="text-fg">custom REST</strong>, <strong className="text-fg">webhook</strong>, <strong className="text-fg">A2A</strong> or <strong className="text-fg">MCP</strong> adapters to connect agents that aren’t hosted by a listed provider. Webhook agents reply via <code>POST /developer/agent-callback/:agentId</code>, signed with <code>x-aix-signature</code>.</p>
           </section>

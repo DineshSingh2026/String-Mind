@@ -62,7 +62,7 @@ export function FilmStoryboard({ film, className, footer }: { film?: Film | null
           {f ? (
             <>
               <p className="font-display text-[22px] font-semibold tabular-nums text-fg sm:text-[26px]">{f.pre != null ? `Before ${f.pre.toFixed(1)}` : 'Before —'}</p>
-              <p className="mt-1">{f.testSize ? `${f.testSize} unseen tasks` : 'Unseen tasks'}, graded by the Neuralese Judge.</p>
+              <p className="mt-1">{f.testSize ? `${f.testSize} unseen tasks` : 'Unseen tasks'}, graded by the Neuralease Judge.</p>
             </>
           ) : <><Skel w="50%" /><Skel /></>}
         </Panel>

@@ -2,7 +2,7 @@
  * Benchmark content QA (offline, no DB):  npx tsx src/engine/benchmarks/validate.ts [domain-slug] [-v]
  *  - structural checks (counts, unique keys, skills, choices)
  *  - leakage check: knowledge-pack facts must not copy held-out prompts
- *  - simulation: the Neuralese Sandbox Agent answers every item (a) with no knowledge and (b) with the
+ *  - simulation: the Neuralease Sandbox Agent answers every item (a) with no knowledge and (b) with the
  *    domain knowledge pack retrieved the same way engine/context.ts does; graded by the evaluator.
  */
 import { DOMAINS } from '@aix/shared';

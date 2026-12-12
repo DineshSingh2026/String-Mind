@@ -19,7 +19,7 @@ export function MeterRow({ name, score, gate = 20, established = 60, level, sub,
   name: ReactNode; score: number | null | undefined; gate?: number; established?: number; level?: string | null; sub?: ReactNode;
   right?: ReactNode; href?: string; index?: number; dense?: boolean; icon?: ReactNode; tone?: HueTone; className?: string;
   onClick?: () => void; selected?: boolean;
-  /** explicit fill colour (e.g. the Neuralese score ramp); overrides `tone` */
+  /** explicit fill colour (e.g. the Neuralease score ramp); overrides `tone` */
   color?: string;
 }) {
   const reduce = useReducedMotion();
@@ -60,7 +60,7 @@ export function MeterRow({ name, score, gate = 20, established = 60, level, sub,
 
 /* ───────── ScoreRing ───────── */
 /**
- * 0–100 ring: track white/.06, a stroke in the agent's Neuralese level colour (Novice honey, Emerging violet, Proficient
+ * 0–100 ring: track white/.06, a stroke in the agent's Neuralease level colour (Novice honey, Emerging violet, Proficient
  * blue, Advanced cyan, Expert mint) up to the score, the trainer gate as a small dot ON the track, the score in the
  * centre with a "/100" scale (≥56px) and, when asked, the level chip. Animates once from 0 when it enters the viewport.
  * `score=null` renders "—".

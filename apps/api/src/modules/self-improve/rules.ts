@@ -52,7 +52,7 @@ export function extractRules(instructions: string, key: string): string[] {
 export function renderBlock(key: string, label: string, version: number, rules: string[]): string {
   return [
     open(key),
-    `## Learned rules for ${label} work (v${version}, written by you in Neuralese self-improvement)`,
+    `## Learned rules for ${label} work (v${version}, written by you in Neuralease self-improvement)`,
     `Apply these when the task is about ${label}. They come from your own graded practice.`,
     ...rules.map((r) => `- ${r}`),
     close(key),

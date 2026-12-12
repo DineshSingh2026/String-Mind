@@ -1,5 +1,5 @@
 /**
- * Neuralese Evaluation — the single evaluation of an agent (replaces the quick assessment, the separate professional exam
+ * Neuralease Evaluation — the single evaluation of an agent (replaces the quick assessment, the separate professional exam
  * and the proof path as the user-facing evaluation; those engines keep working underneath / for other code).
  *
  * One run per agent at a time:
@@ -9,7 +9,7 @@
  *                    private questions is a candidate; memory (Experience Ledger counts/scores + text of real cases) and
  *                    the agent's own profile text set the ORDER and give 2 items instead of 1 where memory points.
  *   3. screening   : a broad screening across all candidates, in batches of HUE_EVAL_SCREEN_BATCH domains (one screening
- *                    exam per batch, all items of a batch sent at once). Graded by the local Neuralese Judge.
+ *                    exam per batch, all items of a batch sent at once). Graded by the local Neuralease Judge.
  *   4. deep        : full adaptive exams (certification when the pool allows, else practice) in the strongest
  *                    HUE_EVAL_DEEP_DOMAINS domains, one after another.
  *   5. scoring     : per-domain score 0-100 + level (see scoring.ts) → hue_evaluation_results; overall rating on the run.
@@ -101,7 +101,7 @@ async function openMemorySync(agentId: string): Promise<boolean> {
 
 /** Whether the owner may (re-)run now, and when otherwise. */
 export async function rerunState(agent: Pick<Agent, 'id'>): Promise<{ canRun: boolean; reason: string | null; nextRunAt: Date | null }> {
-  if (!(await globalAutoEnabled())) return { canRun: false, reason: 'Neuralese Evaluation is switched off by the administrator.', nextRunAt: null };
+  if (!(await globalAutoEnabled())) return { canRun: false, reason: 'Neuralease Evaluation is switched off by the administrator.', nextRunAt: null };
   const active = await db().select({ id: schema.hueEvaluations.id }).from(schema.hueEvaluations)
     .where(and(eq(schema.hueEvaluations.agentId, agent.id), inArray(schema.hueEvaluations.status, ACTIVE_RUN))).limit(1);
   if (active.length) return { canRun: false, reason: 'An evaluation is already running for this agent.', nextRunAt: null };
@@ -126,7 +126,7 @@ async function bankHasQuestions(): Promise<boolean> {
 export type StartResult = { started: true; evaluationId: string; status: string } | { started: false; reason: string; code: string };
 
 /**
- * Start a Neuralese Evaluation run. Never throws (safe from connect hooks); the caller maps { started: false } to an error.
+ * Start a Neuralease Evaluation run. Never throws (safe from connect hooks); the caller maps { started: false } to an error.
  *   connect / memory_sync : automatic — respects the admin switch, per-agent opt-out, and skips when a run started in the last 24 h.
  *   manual                : owner — admin switch + re-run cooldown after the last completed run.
  *   admin                 : bypasses the switch and the cooldown (never a second concurrent run).
@@ -137,7 +137,7 @@ export async function startHueEvaluation(agentId: string, opts: { trigger: Trigg
       const auto = opts.trigger === 'connect' || opts.trigger === 'memory_sync';
       const [agent] = await db().select().from(schema.agents).where(eq(schema.agents.id, agentId)).limit(1);
       if (!agent || agent.deletedAt) return { started: false, reason: 'Agent not found.', code: 'not_found' };
-      if (opts.trigger !== 'admin' && !(await globalAutoEnabled())) return { started: false, reason: 'Neuralese Evaluation is switched off by the administrator.', code: 'disabled' };
+      if (opts.trigger !== 'admin' && !(await globalAutoEnabled())) return { started: false, reason: 'Neuralease Evaluation is switched off by the administrator.', code: 'disabled' };
       if (auto && !agentAutoEnabled(agent)) return { started: false, reason: 'Automatic evaluation is switched off for this agent.', code: 'opted_out' };
       try { await assertAgentActive(agentId); } catch (e) { return { started: false, reason: e instanceof Error ? e.message : String(e), code: 'inactive' }; }
       const conn = await isConnected(agent);
@@ -176,10 +176,10 @@ export async function startHueEvaluation(agentId: string, opts: { trigger: Trigg
       if (waitMemory) await enqueue(HUE_EVAL_STEP_JOB, { evaluationId: run!.id }, { delayMs: cfg.memoryWaitMs() + 1000, maxAttempts: 3 });
       await ensureHueSweepScheduled().catch(() => undefined);
       publish(channelOfAgent(agentId), 'started', { evaluationId: run!.id, status: run!.status });
-      await notify(agent.ownerId, 'evaluation_result', `Neuralese Evaluation started: ${agent.name}`,
+      await notify(agent.ownerId, 'evaluation_result', `Neuralease Evaluation started: ${agent.name}`,
         waitMemory
-          ? `Neuralese is reading ${agent.name}'s memory first, then it screens every domain the question bank covers and runs deep exams in its strongest ones.`
-          : `Neuralese is screening ${agent.name} across every domain the question bank covers, then running deep exams in its strongest ones.`,
+          ? `Neuralease is reading ${agent.name}'s memory first, then it screens every domain the question bank covers and runs deep exams in its strongest ones.`
+          : `Neuralease is screening ${agent.name} across every domain the question bank covers, then running deep exams in its strongest ones.`,
         evaluationLink(agentId)).catch(() => undefined);
       return { started: true, evaluationId: run!.id, status: run!.status };
     } catch (e) {
@@ -308,7 +308,7 @@ async function failRun(run: Run, reason: string, opts: { notifyOwner?: boolean }
   publish(channelOfAgent(run.agentId), 'failed', { evaluationId: run.id, reason });
   if (opts.notifyOwner !== false) {
     const [agent] = await db().select({ ownerId: schema.agents.ownerId, name: schema.agents.name }).from(schema.agents).where(eq(schema.agents.id, run.agentId)).limit(1);
-    if (agent) await notify(agent.ownerId, 'evaluation_result', `Neuralese Evaluation stopped: ${agent.name}`, reason, evaluationLink(run.agentId)).catch(() => undefined);
+    if (agent) await notify(agent.ownerId, 'evaluation_result', `Neuralease Evaluation stopped: ${agent.name}`, reason, evaluationLink(run.agentId)).catch(() => undefined);
   }
 }
 
@@ -518,7 +518,7 @@ async function scoreRun(run: Run, agent: Agent) {
   publish(channelOfAgent(agent.id), 'completed', { evaluationId: run.id, overallScore: overall?.score ?? null, overallLevel: overall?.level ?? null, domains: results.length + carried.length });
   const top = results.slice(0, 3).map((x) => `${domainName(x.d.domainSlug)} ${x.d.score}`).join(', ');
   const eligible = results.filter((x) => x.d.trainerEligible).length + carried.filter((c) => c.trainerEligible).length;
-  await notify(agent.ownerId, 'evaluation_result', `Neuralese Evaluation complete: ${agent.name}`,
+  await notify(agent.ownerId, 'evaluation_result', `Neuralease Evaluation complete: ${agent.name}`,
     `${overall ? `Overall ${overall.score}/100. ` : 'No exam-measured domain yet, so no overall rating. '}Strongest: ${top}. ${eligible} domain(s) can be listed for training.`,
     evaluationLink(agent.id)).catch(() => undefined);
 }

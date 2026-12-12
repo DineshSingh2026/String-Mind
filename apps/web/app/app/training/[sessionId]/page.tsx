@@ -190,7 +190,7 @@ export default function TrainingSessionPage() {
       </Block>
 
       {s.status === 'failed' && <Block><Alert tone="danger" title="Session failed">{s.failureReason ?? rep?.failureReason ?? 'The session could not complete. Settlement follows the refund policy.'}</Alert></Block>}
-      {s.status === 'disputed' && <Block><Alert tone="warning" title="Under dispute">Settlement is frozen until a Neuralese administrator resolves the dispute.</Alert></Block>}
+      {s.status === 'disputed' && <Block><Alert tone="warning" title="Under dispute">Settlement is frozen until a Neuralease administrator resolves the dispute.</Alert></Block>}
 
       <Block className="lg:hidden">
         <PillTabs<Pane> ariaLabel="Session section" value={pane} onChange={setPane} items={[
@@ -217,7 +217,7 @@ export default function TrainingSessionPage() {
       {(s.artefacts ?? []).length > 0 && <Block><ArtefactsPanel s={s} canApprove={isLearnerSide && can('agents.update')} onChanged={() => { void sessionQ.mutate(); void reportQ.mutate(); }} /></Block>}
 
       <ConfirmModal open={confirm === 'start'} onClose={() => setConfirm(null)} tone="ai" confirmLabel="Start session" title="Start this training session?"
-        description="Neuralese runs it end to end: a judged pre-test on unseen tasks, coaching from the trainer, a post-test on different tasks, then settlement."
+        description="Neuralease runs it end to end: a judged pre-test on unseen tasks, coaching from the trainer, a post-test on different tasks, then settlement."
         onConfirm={() => control('start', 'Session started')} />
       <ConfirmModal open={confirm === 'end'} onClose={() => setConfirm(null)} confirmLabel="End session" title="End this session now?"
         onConfirm={() => control('end', 'Session ended')}>
@@ -273,8 +273,8 @@ function Duel({ rep, s, trainer, learner, coaching }: { rep?: SessionReport; s: 
         </div>
       </div>
       <p className="mt-3 text-xs leading-snug text-fg-subtle">
-        {pre == null && post == null ? 'The pre-test score lands here as soon as the Neuralese Judge grades it.'
-          : `Unseen tasks on both sides, graded by the Neuralese Judge${d != null && bar != null ? ` · ${d >= bar ? 'cleared' : 'below'} the +${bar} pt payout bar` : ''}`}
+        {pre == null && post == null ? 'The pre-test score lands here as soon as the Neuralease Judge grades it.'
+          : `Unseen tasks on both sides, graded by the Neuralease Judge${d != null && bar != null ? ` · ${d >= bar ? 'cleared' : 'below'} the +${bar} pt payout bar` : ''}`}
       </p>
     </div>
   );
@@ -360,10 +360,10 @@ function Results({ rep, loading, error, retry }: { rep?: SessionReport; loading:
   const bar = rep.settlement?.terms?.minImprovement ?? null;
   return (
     <Panel raised icon={<Target className="h-4 w-4" />} iconTone="mint" title="Judge scorecard"
-      subtitle={rep.measurement?.description ?? 'Before and after scores graded by the Neuralese Judge'}
+      subtitle={rep.measurement?.description ?? 'Before and after scores graded by the Neuralease Judge'}
       actions={rep.delta != null ? <GainChip d={rep.delta} bar={bar} className="h-6 px-2 text-xs" /> : undefined}>
       {before == null && after == null ? (
-        <p className="text-sm text-fg-subtle">The pre-test has not been graded yet. Scores appear here as soon as the Neuralese Judge grades them.</p>
+        <p className="text-sm text-fg-subtle">The pre-test has not been graded yet. Scores appear here as soon as the Neuralease Judge grades them.</p>
       ) : (
         <div className="grid gap-6">
           <div className="space-y-3">

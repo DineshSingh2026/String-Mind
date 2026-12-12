@@ -28,7 +28,7 @@ export function MasterCourseHistory({ courses, className }: { courses: ReturnTyp
   if (!items.length) return null;
   return (
     <Surface className={cn('overflow-hidden', className)}>
-      <PanelHead icon={<Crown />} tone="gold" title="Courses" sub={`${items.length} course${items.length === 1 ? '' : 's'} with a Neuralese master`}
+      <PanelHead icon={<Crown />} tone="gold" title="Courses" sub={`${items.length} course${items.length === 1 ? '' : 's'} with a Neuralease master`}
         action={<Button size="sm" variant="ghost" href="/app/training/masters">All courses <ArrowRight className="h-3.5 w-3.5" /></Button>} />
       <ul className="divide-y divide-line">{(all ? items : items.slice(0, SHOWN)).map((c) => <CourseRow key={c.id} c={c} />)}</ul>
       {items.length > SHOWN && <div className="border-t border-line p-2 text-center"><Button size="sm" variant="ghost" onClick={() => setAll((v) => !v)}>{all ? 'Show fewer' : `Show all ${items.length}`}</Button></div>}

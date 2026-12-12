@@ -77,7 +77,7 @@ const agentReq = async (token: string, method: string, url: string, body?: unkno
   return { status: r.statusCode, body: parsed };
 };
 
-/** A verified, online prompt-connected agent (inserted directly: no claim flow, so no Neuralese Evaluation tasks). */
+/** A verified, online prompt-connected agent (inserted directly: no claim flow, so no Neuralease Evaluation tasks). */
 async function promptAgent(owner: Owner, name: string, permissions: Record<string, unknown> = {}) {
   const [p] = await database.select().from(schema.agentProviders).where(eq(schema.agentProviders.slug, 'prompt-connect'));
   const [a] = await database.insert(schema.agents).values({
@@ -238,7 +238,7 @@ describe('master courses', () => {
 
     // follow-up task: save the lesson in the agent's own memory
     const t = await courseTask(a1.token);
-    expect(t.messages[0]!.content).toMatch(/^Save this lesson from your Neuralese Backend API Master course/);
+    expect(t.messages[0]!.content).toMatch(/^Save this lesson from your Neuralease Backend API Master course/);
     expect(t.messages[0]!.content).toContain('NOT_SAVED');
     expect((await owner.request('GET', `/master-courses/${courseId}`)).body.lessons.agentMemory).toBe('waiting');
     await answer(a1.token, t.id, '**SAVED.**');

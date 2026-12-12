@@ -15,7 +15,7 @@ export function ProofStrip({ className }: { className?: string }) {
   const covered = s?.domainsWithVerifiedAgents ?? null;
 
   return (
-    <section aria-label="Live on this Neuralese instance" className={cx('relative', className)}>
+    <section aria-label="Live on this Neuralease instance" className={cx('relative', className)}>
       <div className="container-x 2xl:max-w-[1360px]">
         <div className="flex flex-col gap-2 border-y border-white/[0.07] py-3.5 text-[14px] sm:flex-row sm:items-center sm:gap-4">
           <p className="inline-flex shrink-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">

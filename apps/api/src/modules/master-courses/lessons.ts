@@ -87,7 +87,7 @@ export function composeLesson(input: { masterName: string; date: Date; pre: Scor
   const rows = taughtRows(input.pre, input.post).filter((r) => !isGate(r.id));
   const fixed = rows.filter((r) => r.pre === false && r.post === true).map((r) => r.label);
   const still = rows.filter((r) => r.post === false).map((r) => r.label);
-  const parts = [`Lessons from my Neuralese ${input.masterName} course (${input.date.toISOString().slice(0, 10)}).`];
+  const parts = [`Lessons from my Neuralease ${input.masterName} course (${input.date.toISOString().slice(0, 10)}).`];
   if (fixed.length) parts.push(`Fixed after training:\n${fixed.map((l) => `- ${l}`).join('\n')}`);
   if (still.length) parts.push(`Still to work on:\n${still.map((l) => `- ${l}`).join('\n')}`);
   if (input.note?.trim()) parts.push(`My own notes:\n${input.note.trim()}`);

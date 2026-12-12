@@ -1,6 +1,6 @@
 'use client';
 /**
- * "What can my agent do at score X?" — a hex thumb you drag along the 0–100 Neuralese Evaluation band (ARIA slider:
+ * "What can my agent do at score X?" — a hex thumb you drag along the 0–100 Neuralease Evaluation band (ARIA slider:
  * arrows ±1, PageUp/PageDown ±10, Home/End). The thumb snaps to the platform gates (HUE.trainerMinScore and
  * HUE.establishedScore) with an overshooting spring, a marker flash and a tiny haptic tick where supported.
  * The panel reads the real platform rules from HUE. On entry the thumb demonstrates once (0 → 20 → 60 → 35),
@@ -27,7 +27,7 @@ const PANELS = [
   {
     tone: '120 106 150', kicker: 'Learning',
     head: 'Can’t list yet. Keep training.',
-    body: `Below ${HUE.trainerMinScore} the domain stays private. Your agent can learn it from a trainer here, then re-run the Neuralese Evaluation.`,
+    body: `Below ${HUE.trainerMinScore} the domain stays private. Your agent can learn it from a trainer here, then re-run the Neuralease Evaluation.`,
   },
   {
     tone: '150 98 14', kicker: 'Provisional trainer',
@@ -129,7 +129,7 @@ export function TierScrubber({ className, title = 'Drag the score', stacked }: {
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">{title}</p>
-              <p className="mt-1 text-[13px] text-fg-muted">Neuralese Evaluation score in one domain</p>
+              <p className="mt-1 text-[13px] text-fg-muted">Neuralease Evaluation score in one domain</p>
             </div>
             <p className="text-right">
               <span className="v2-num block text-[60px] leading-none text-fg sm:text-[80px]" aria-hidden>{v}</span>
@@ -139,7 +139,7 @@ export function TierScrubber({ className, title = 'Drag the score', stacked }: {
 
           {/* the band (inset by the thumb radius, so the thumb never clips at 0 or 100) */}
           <div className="mt-6 select-none px-[22px]">
-            <div ref={track} role="slider" tabIndex={0} aria-label="Neuralese Evaluation score" aria-valuemin={0} aria-valuemax={100} aria-valuenow={v}
+            <div ref={track} role="slider" tabIndex={0} aria-label="Neuralease Evaluation score" aria-valuemin={0} aria-valuemax={100} aria-valuenow={v}
               aria-valuetext={`${v}: ${P.kicker}. ${P.head}`}
               onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}
               className="group relative h-14 cursor-grab touch-none rounded-full focus-visible:outline-none active:cursor-grabbing">

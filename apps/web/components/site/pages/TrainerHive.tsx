@@ -1,7 +1,7 @@
 'use client';
 /**
- * The marketplace hero visual: the 70 Neuralese Evaluation domains as one honeycomb. A cell lights in its spectrum hue when
- * GET /public/network reports a verified trainer there (brightness = best Neuralese score), and the featured trainer who
+ * The marketplace hero visual: the 70 Neuralease Evaluation domains as one honeycomb. A cell lights in its spectrum hue when
+ * GET /public/network reports a verified trainer there (brightness = best Neuralease score), and the featured trainer who
  * holds it is labelled on a glass chip (GET /public/featured-agents). Everything else stays a faint, tinted open seat.
  * Real data only: with nothing verified yet, every cell is open and the caption says so.
  * Motion: cells rise in column by column, lit cells breathe, chips float (CSS; still under reduced motion).

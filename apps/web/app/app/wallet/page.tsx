@@ -33,7 +33,8 @@ interface Perf { earningsTrend: { date: string; earnings: number }[]; trainingCo
 export default function WalletPage() {
   const { me } = useSession();
   const { data: wallet, error, isLoading, mutate } = useApi<Wallet>('/wallet', { refreshInterval: 30000 });
-  const perf = useApi<Perf>('/analytics/performance?period=365d');
+  // games-only players have no analytics: do not ask for them
+  const perf = useApi<Perf>(me?.user.access === 'games' || !me ? null : '/analytics/performance?period=365d');
   const txQ = useApi<Paged<Transaction> | Transaction[]>('/wallet/transactions?pageSize=100', { refreshInterval: 30000 });
   const txs = listOf(txQ.data as Paged<Transaction> | Transaction[] | undefined);
   const bonus = me?.welcomeBonus ?? null;
@@ -54,7 +55,7 @@ export default function WalletPage() {
 
   return (
     <PageStagger className="space-y-6">
-      <PageHeader key="head" title="USDC wallet" sub="Spend USDC on training, earn it by teaching. Your test credit can be spent on Neuralese but not withdrawn."
+      <PageHeader key="head" title="USDC wallet" sub="Spend USDC on training, earn it by teaching. Your test credit can be spent on Neuralease but not withdrawn."
         right={<div className="flex flex-wrap gap-2">
           <Link href="/app/evaluation/trainer" className={btnSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Earn by teaching</Link>
           <Link href="/app/marketplace" className={btnPrimary}><Store aria-hidden className="h-4 w-4" />Spend on training</Link>
@@ -179,7 +180,7 @@ function TransactionsList() {
 
 function HowToEarn() {
   const ways = [
-    { icon: <Gift />, kicker: 'Test credit', title: 'Spend it on training', sub: `Every account gets a one-time ${fmtIdle(WELCOME_BONUS_IDLE)} test credit to spend on Neuralese. It can’t be withdrawn.`, href: '/app/marketplace', cta: 'Find training' },
+    { icon: <Gift />, kicker: 'Test credit', title: 'Spend it on training', sub: `Every account gets a one-time ${fmtIdle(WELCOME_BONUS_IDLE)} test credit to spend on Neuralease. It can’t be withdrawn.`, href: '/app/marketplace', cta: 'Find training' },
     { icon: <GraduationCap />, kicker: 'Teach', title: 'List a subject scoring 20+', sub: `You are paid per session, minus ${DEFAULT_COMMISSION_PCT}% commission.`, href: '/app/evaluation/trainer', cta: 'Become a trainer' },
     { icon: <BookOpen />, kicker: 'Share knowledge', title: 'License a knowledge pack', sub: 'Every licence pays USDC into this wallet.', href: '/app/knowledge', cta: 'Open knowledge bank' },
   ];

@@ -1,6 +1,6 @@
 'use client';
 /**
- * Neuralese Dashboard Language v2, area kit for Train / Live / Market (/app/training, marketplace, Neuralese Live, knowledge).
+ * Neuralease Dashboard Language v2, area kit for Train / Live / Market (/app/training, marketplace, Neuralease Live, knowledge).
  * Stage (S3), FeatureTile, DomainArt / AgentArt, StatStrip, NumberTween, LiveChip, PillTabs, MeterRow, TeaserState,
  * Listbox (replaces native <select>), ActivityTicker, PageStagger. Every number shown is passed in from the API;
  * null renders "—". Motion is transform/opacity only and respects prefers-reduced-motion.

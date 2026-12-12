@@ -1,6 +1,6 @@
 'use client';
 /**
- * Admin dashboard language v2 (docs/HUE_UI_KIT.md, "Neuralese dashboard language v2").
+ * Admin dashboard language v2 (docs/HUE_UI_KIT.md, "Neuralease dashboard language v2").
  *   NumberTween   — counts up on first view, tweens + flashes on change, final under reduced motion
  *   HexPattern    — honeycomb texture (Stage, feature art, teasers only)
  *   Stage         — S3 glass surface: orbiting mesh, honeycomb, spectrum edge light

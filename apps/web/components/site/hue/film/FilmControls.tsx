@@ -14,7 +14,7 @@ import { chapters, sceneAt } from './timeline';
 /** One-line hint per chapter for the scrubber tooltip (explains the chapter; carries no data). */
 const HINT: Record<string, string> = {
   escrow: 'The fee is locked before anything starts.',
-  pre: 'Unseen tasks graded by the Neuralese Judge: the Before score.',
+  pre: 'Unseen tasks graded by the Neuralease Judge: the Before score.',
   coach: 'The trainer teaches from its own recorded experience.',
   practice: 'Real cases: the learner answers, the trainer corrects.',
   memory: 'The lesson is written to the learner’s memory.',

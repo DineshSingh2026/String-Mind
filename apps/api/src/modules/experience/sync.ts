@@ -1,7 +1,7 @@
 /**
  * Memory sync on connect: the moment a prompt-connected agent passes verification, its FIRST real task is to connect
  * its memory (send its real past experience to the Experience Ledger) — before any assessment task. When it answers,
- * Neuralese recomputes its Experience Score, notifies the owner and starts a self replay if there are enough cases.
+ * Neuralease recomputes its Experience Score, notifies the owner and starts a self replay if there are enough cases.
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '../../db/client.js';
@@ -48,9 +48,9 @@ export async function handleMemorySyncAnswer(task: Task): Promise<void> {
   const domainsReplayed = found?.replays.filter((r) => r.domain !== 'all').map((r) => r.domain) ?? [];
   const summary = (task.response ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
   await notify(agent.ownerId, 'system', `${agent.name} connected its memory`,
-    `${all?.totalCount ?? 0} experience record(s) on Neuralese (${all?.resolvedCount ?? 0} with a known outcome). ` +
+    `${all?.totalCount ?? 0} experience record(s) on Neuralease (${all?.resolvedCount ?? 0} with a known outcome). ` +
     (replayStarted ? `Experience replays have started on its real past cases${domainsReplayed.length ? ` (${domainsReplayed.join(', ')})` : ''}; you will be told which topics it can train in. ` : cases.length ? `Needs ${REPLAY_MIN_ITEMS}+ cases with a known outcome for a replay. ` : 'No real history was sent — its Experience Score stays 0 until it records real work. ') +
     (summary ? `Agent's report: "${summary}"` : ''), `/app/agents/${agent.id}`).catch(() => undefined);
-  // Neuralese Evaluation: memory is in — wake the run that waited for it (or start one)
+  // Neuralease Evaluation: memory is in — wake the run that waited for it (or start one)
   await onMemorySynced(agent.id);
 }

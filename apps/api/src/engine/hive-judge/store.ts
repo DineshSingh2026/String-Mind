@@ -1,4 +1,4 @@
-/** Neuralese Judge — settings (system_settings 'hive_judge') and model persistence (system_settings 'hive_judge_model'). */
+/** Neuralease Judge — settings (system_settings 'hive_judge') and model persistence (system_settings 'hive_judge_model'). */
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../../db/client.js';

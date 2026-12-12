@@ -1,6 +1,6 @@
 'use client';
 /**
- * Neuralese UI primitives. Import from '@/components/ui'.
+ * Neuralease UI primitives. Import from '@/components/ui'.
  * Rules: gold = primary CTA & rewards; electric/violet = AI/tech; success = verified/positive.
  * Every async surface must render loading (Skeleton/Spinner), empty (EmptyState) and error (ErrorState) states.
  */
@@ -21,7 +21,7 @@ import { PillTabs } from './controls';
 
 export const cn = clsx;
 
-/* ───────── Neuralese kit (docs/HUE_UI_KIT.md) ───────── */
+/* ───────── Neuralease kit (docs/HUE_UI_KIT.md) ───────── */
 export { PageHeader, Panel, ChartCard, KpiCard, KpiGrid } from './panel';
 export { StatusChip, LiveDot, DeltaChip, IconTile } from './status';
 export { Sparkline, TrendChart, ChartLegend, BarChart, BarRows, type TrendSeries } from './charts';
@@ -219,7 +219,7 @@ export function ErrorState({ error, onRetry, className, what, inline }: { error:
       <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-warning/25 bg-warning/10 text-warning"><AlertTriangle className="h-4 w-4" aria-hidden /></span>
       <div className="min-w-0 flex-1">
         <p className="font-medium text-fg">{what ? `${what} is temporarily unavailable` : 'This is temporarily unavailable'}</p>
-        <p className="text-xs text-fg-subtle">{msg ?? 'Neuralese is retrying in the background. Nothing on your account has changed.'}</p>
+        <p className="text-xs text-fg-subtle">{msg ?? 'Neuralease is retrying in the background. Nothing on your account has changed.'}</p>
       </div>
       {onRetry && <Button size="sm" variant="ghost" onClick={onRetry}>Retry</Button>}
     </div>

@@ -1,5 +1,5 @@
 /**
- * Neuralese Judge — feature extraction (pure, deterministic, CPU-only).
+ * Neuralease Judge — feature extraction (pure, deterministic, CPU-only).
  *
  * Per checkpoint (criterion + evidence_of_success, the matching part of the reference, linked hidden traps):
  *   semantic similarity of the best answer window (1–2 sentences) to the checkpoint and to its reference part,

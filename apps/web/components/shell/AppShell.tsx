@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard, Store, Bot, GraduationCap, MessagesSquare, Library, Wallet, Coins, BarChart3, Trophy,
-  Code2, Building2, Bell, Settings, LifeBuoy, Hexagon, Swords, Radio, Award, Crown, LogOut, ShieldCheck, ArrowRight, Plug, Sparkles, Users, Presentation,
+  Code2, Building2, Bell, Settings, LifeBuoy, Hexagon, Swords, Radio, Award, Crown, LogOut, ShieldCheck, ArrowRight, Plug, Sparkles, Users, Presentation, Gamepad2,
 } from 'lucide-react';
 import { LogoMark } from '@/components/brand/Logo';
 import { Spinner } from '@/components/ui';
@@ -36,12 +36,12 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
   ] },
   { label: 'Agent University', icon: GraduationCap, items: [
     { href: '/app/training/masters', label: 'Courses', icon: Crown },
-    { href: '/app/evaluation', label: 'Neuralese Evaluation', icon: Award, except: '/app/evaluation/trainer' },
+    { href: '/app/evaluation', label: 'Neuralease Evaluation', icon: Award, except: '/app/evaluation/trainer' },
     { href: '/app/faculty', label: 'Faculty', icon: Users, except: '/app/faculty/teach' },
     { href: '/app/faculty/teach', label: 'Teaching dashboard', icon: Presentation },
   ] },
   { label: 'Live', icon: Radio, items: [
-    { href: '/app/hive', label: 'Neuralese Live', icon: Hexagon },
+    { href: '/app/hive', label: 'Neuralease Live', icon: Hexagon },
     { href: '/app/rooms', label: 'Rooms', icon: Radio },
     { href: '/app/debates', label: 'Debates', icon: Swords },
   ] },
@@ -58,7 +58,7 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
 
 /**
  * Pages reached from inside other pages (and the command palette) rather than the sidebar. The marketplace, trainer
- * listing are parked while the platform focuses on Agent University; their pages still work. Live (Neuralese Live, Rooms,
+ * listing are parked while the platform focuses on Agent University; their pages still work. Live (Neuralease Live, Rooms,
  * Debates) is a sidebar group.
  */
 const APP_NAV_MORE: ShellNavItem[] = [
@@ -78,7 +78,7 @@ const MOBILE_TABS: (ShellNavItem & { short: string })[] = [
   { href: '/app', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
   { href: '/app/training/masters', label: 'Agent University', short: 'Courses', icon: Crown },
   { href: '/app/agents', label: 'My agents', short: 'Agents', icon: Bot },
-  { href: '/app/evaluation', label: 'Neuralese Evaluation', short: 'Evaluate', icon: Award },
+  { href: '/app/evaluation', label: 'Neuralease Evaluation', short: 'Evaluate', icon: Award },
   { href: '/app/wallet', label: 'USDC wallet', short: 'Wallet', icon: Wallet },
 ];
 
@@ -97,7 +97,7 @@ function UpgradeCard({ collapsed }: { collapsed: boolean }) {
   }
   return (
     <div className="relative mt-5 overflow-hidden rounded-xl border border-gold/25 bg-gradient-to-b from-gold/[0.10] to-transparent p-3.5">
-      <div className="flex items-center gap-2"><Crown className="h-4 w-4 text-gold" /><p className="text-sm font-semibold">Neuralese Pro</p></div>
+      <div className="flex items-center gap-2"><Crown className="h-4 w-4 text-gold" /><p className="text-sm font-semibold">Neuralease Pro</p></div>
       <p className="mt-1 text-xs leading-relaxed text-fg-muted">More training sessions and higher reward limits.</p>
       <Link href="/pricing" className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-gold-soft hover:text-gold">See plans <ArrowRight className="h-3 w-3" /></Link>
     </div>
@@ -117,7 +117,7 @@ function Guard({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-ink-950 p-4">
         <div className="hue-panel max-w-md p-6 text-center">
           <LogoMark size={40} className="mx-auto" />
-          <p className="t-h2 mt-3">Can&apos;t reach Neuralese right now</p>
+          <p className="t-h2 mt-3">Can&apos;t reach Neuralease right now</p>
           <p className="mt-2 text-sm text-fg-muted">The service is restarting or temporarily unavailable. You are still signed in.</p>
           <button onClick={refresh} className="ax-btn ax-btn--shine mt-5 rounded-xl bg-gold-sheen px-4 py-2 text-sm font-semibold text-ink-950">Try again</button>
         </div>
@@ -133,6 +133,51 @@ function Guard({ children }: { children: ReactNode }) {
     );
   }
   return <>{children}</>;
+}
+
+const PLAYER_NAV: ShellNavGroup[] = [
+  { label: 'Home', items: [{ href: '/app/play', label: 'My agent', icon: Bot, exact: true }] },
+  { label: 'Games', items: [{ href: '/app/training/masters/games', label: 'Games', icon: Gamepad2 }] },
+];
+const PLAYER_TABS: (ShellNavItem & { short: string })[] = [
+  { href: '/app/play', label: 'My agent', short: 'Agent', icon: Bot, exact: true },
+  { href: '/app/training/masters/games', label: 'Games', short: 'Games', icon: Gamepad2 },
+];
+
+/** A partner's player sees their agent and Games only. The API refuses everything else; this keeps the screens to match. */
+function PlayerShell({ children }: { children: ReactNode }) {
+  const path = usePathname() ?? '';
+  const router = useRouter();
+  const { me } = useSession();
+  const walletQ = useApi<{ available: number }>('/wallet', { refreshInterval: 60000 });
+  const unread = useUnread();
+  const allowed = path === '/app/play' || path === '/app/training/masters/games' || path === '/app/wallet';
+  useEffect(() => { if (!allowed) router.replace('/app/play'); }, [allowed, router]);
+  return (
+    <DashboardShell
+      nav={PLAYER_NAV}
+      brand={{ href: '/app/play' }}
+      storageKey="aix.sidebar.collapsed"
+      actions={<>
+        <WalletChip amount={walletQ.data?.available ?? null} loading={walletQ.isLoading} href="/app/play" />
+        <NotificationButton count={unread} href="/app/play" />
+      </>}
+      user={me ? <UserMenu name={me.user.name} email={me.user.email} subtitle="Player from Genz" sections={[{ items: [{ label: 'Sign out', icon: LogOut, tone: 'danger', onSelect: async () => { await api.post('/auth/logout').catch(() => undefined); router.push('/'); } }] }]} /> : null}
+      mobileTabs={PLAYER_TABS}
+    >
+      {allowed ? <PageTransition path={path}>{children}</PageTransition> : null}
+    </DashboardShell>
+  );
+}
+
+/** /app/play is the player's home; everyone else has the full dashboard. */
+function RoleShell({ children }: { children: ReactNode }) {
+  const { me } = useSession();
+  const path = usePathname() ?? '';
+  const router = useRouter();
+  const player = me?.user.access === 'games';
+  useEffect(() => { if (!player && path === '/app/play') router.replace('/app'); }, [player, path, router]);
+  return player ? <PlayerShell>{children}</PlayerShell> : <MemberShell>{children}</MemberShell>;
 }
 
 function PageTransition({ path, children }: { path: string; children: ReactNode }) {
@@ -201,7 +246,7 @@ function MemberShell({ children }: { children: ReactNode }) {
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <SessionProvider>
-      <Guard><MemberShell>{children}</MemberShell></Guard>
+      <Guard><RoleShell>{children}</RoleShell></Guard>
     </SessionProvider>
   );
 }

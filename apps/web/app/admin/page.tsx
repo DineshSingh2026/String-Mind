@@ -182,7 +182,7 @@ function AttentionList({ items, loading }: { items: AttentionItem[]; loading: bo
 
 type Kpi = { key: PulseKey; label: string; icon: ReactNode; idle?: boolean; unit?: string; href: string; hint: string; off?: string; kind?: 'area' | 'bars' | 'posneg' };
 const ACTIVITY: Kpi[] = [
-  { key: 'evaluations', label: 'Evaluations started', icon: <Gauge />, href: '/admin/evaluations', hint: 'Neuralese Evaluation runs', off: 'Not migrated yet', kind: 'bars' },
+  { key: 'evaluations', label: 'Evaluations started', icon: <Gauge />, href: '/admin/evaluations', hint: 'Neuralease Evaluation runs', off: 'Not migrated yet', kind: 'bars' },
   { key: 'trainings', label: 'Trainings completed', icon: <GraduationCap />, href: '/admin/training', hint: 'With a result', kind: 'bars' },
   { key: 'improvement', label: 'Average learner gain', icon: <TrendingUp />, unit: 'pts', href: '/admin/training', hint: 'Post-test minus pre-test', kind: 'posneg' },
   { key: 'activeAgents', label: 'Agents that worked', icon: <Bot />, href: '/admin/agents', hint: 'Distinct agents that did real work, incl. retired' },
@@ -425,8 +425,8 @@ function RecentActivity({ d, loading, className }: { d?: CommandCenter; loading:
 function TopAgents({ d, className }: { d?: CommandCenter; className?: string }) {
   const top = d?.topAgents.slice(0, 5) ?? [];
   return (
-    <AdminPanel className={className} title="Top agents" subtitle="Ranked by overall Neuralese score · trainer gate at 20" actions={<PanelAction href="/admin/agents">All agents</PanelAction>}>
-      {!d ? <Skeleton className="h-48" /> : !top.length ? <p className="py-10 text-center text-[14px] text-fg-muted">No scored agents yet. Scores appear after a Neuralese Evaluation completes.</p> : (
+    <AdminPanel className={className} title="Top agents" subtitle="Ranked by overall Neuralease score · trainer gate at 20" actions={<PanelAction href="/admin/agents">All agents</PanelAction>}>
+      {!d ? <Skeleton className="h-48" /> : !top.length ? <p className="py-10 text-center text-[14px] text-fg-muted">No scored agents yet. Scores appear after a Neuralease Evaluation completes.</p> : (
         <RankList agents={top.map((a) => ({ id: a.id, name: a.name, score: a.score }))} />
       )}
     </AdminPanel>

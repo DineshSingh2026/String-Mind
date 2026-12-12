@@ -30,7 +30,7 @@ export default function JobsPage() {
   const pause = usePause();
   return (
     <div className="space-y-6">
-      <AdminHeader eyebrow="System" title="Jobs" description="Durable background work: Neuralese Evaluation steps, training orchestration, memory sync, webhooks and health checks. Fix the cause, then retry failed jobs."
+      <AdminHeader eyebrow="System" title="Jobs" description="Durable background work: Neuralease Evaluation steps, training orchestration, memory sync, webhooks and health checks. Fix the cause, then retry failed jobs."
         actions={pause.data ? <PauseButton {...pause} /> : undefined} />
       {pause.data && <PauseNotice paused={pause.data.paused} />}
       <QueueLanes j={j} active={status} onPick={setStatus} />

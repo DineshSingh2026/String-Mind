@@ -1,7 +1,7 @@
 /**
  * Durable "demo data removed" flag (system_settings 'demo.removed' = { at, by, byEmail }).
  *
- * Once the owner removes the demo/showcase data, it must never come back: seed() skips the demo seeders and Neuralese Live
+ * Once the owner removes the demo/showcase data, it must never come back: seed() skips the demo seeders and Neuralease Live
  * (the showcase stream) stays off even when SEED_DEMO / HIVE_LIVE are still "true" in the environment.
  *
  * `demoStoppedSync()` is the cheap in-process check (used by the synchronous hiveLiveEnabled()); it is primed at boot by

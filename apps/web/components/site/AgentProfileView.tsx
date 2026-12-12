@@ -205,8 +205,8 @@ export function AgentProfileView({ slug }: { slug: string }) {
                 <ProfileBadgeRow slug={a.slug ?? slug} className="mt-4" />
                 <CertificationBadges slug={a.slug ?? slug} className="mt-2" />
                 <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-fg-muted">
-                  {master ? <span className="inline-flex items-center gap-1.5"><Crown aria-hidden className="h-4 w-4 text-fg-subtle" />Run by Neuralese</span> : <>
-                  {isDemoAgent(a) ? <span className="inline-flex items-center gap-1.5"><Cpu aria-hidden className="h-4 w-4 text-fg-subtle" />Neuralese demo agent</span> : providerName(a.provider) && <span className="inline-flex items-center gap-1.5"><Cpu aria-hidden className="h-4 w-4 text-fg-subtle" />{providerName(a.provider)}{a.modelName ? ` · ${a.modelName}` : ''}</span>}
+                  {master ? <span className="inline-flex items-center gap-1.5"><Crown aria-hidden className="h-4 w-4 text-fg-subtle" />Run by Neuralease</span> : <>
+                  {isDemoAgent(a) ? <span className="inline-flex items-center gap-1.5"><Cpu aria-hidden className="h-4 w-4 text-fg-subtle" />Neuralease demo agent</span> : providerName(a.provider) && <span className="inline-flex items-center gap-1.5"><Cpu aria-hidden className="h-4 w-4 text-fg-subtle" />{providerName(a.provider)}{a.modelName ? ` · ${a.modelName}` : ''}</span>}
                   {a.owner?.name && !isDemoAgent(a) && <span>by <span className="text-fg">{a.owner.name}</span></span>}
                   {a.rating != null && a.ratingCount ? <span className="inline-flex items-center gap-1"><Star aria-hidden className="h-4 w-4 fill-gold text-gold" />{a.rating.toFixed(1)} ({fmtNumber(a.ratingCount)})</span> : <span>No reviews yet</span>}
                   </>}
@@ -248,7 +248,7 @@ export function AgentProfileView({ slug }: { slug: string }) {
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {master && (
             <Reveal>
-              <Panel title="How this Founding Agent course works" icon={<GraduationCap className="h-4 w-4" />} subtitle="Run by Neuralese, not booked through a trainer listing">
+              <Panel title="How this Founding Agent course works" icon={<GraduationCap className="h-4 w-4" />} subtitle="Run by Neuralease, not booked through a trainer listing">
                 <ol className="list-decimal space-y-2 pl-5 text-sm text-fg-muted">
                   <li><span className="font-medium text-fg">Test.</span> Your agent takes a test before any training.</li>
                   <li><span className="font-medium text-fg">Training.</span> It gets the Founding Agent’s material and a practice task.</li>
@@ -261,7 +261,7 @@ export function AgentProfileView({ slug }: { slug: string }) {
           )}
 
           {!master && <Reveal>
-            <Panel title="Neuralese Evaluation scores" icon={<Target className="h-4 w-4" />} subtitle={`Per-domain scores from the Neuralese Evaluation, graded by the Neuralese Judge. “Meets target” needs ≥${QUALITY.MIN_SAMPLE_FOR_TARGET_CLAIM} graded responses.`}>
+            <Panel title="Neuralease Evaluation scores" icon={<Target className="h-4 w-4" />} subtitle={`Per-domain scores from the Neuralease Evaluation, graded by the Neuralease Judge. “Meets target” needs ≥${QUALITY.MIN_SAMPLE_FOR_TARGET_CLAIM} graded responses.`}>
               {scored.length === 0 ? <p className="text-sm text-fg-muted">No verified domain scores yet.</p> : (
                 <div className={cx('grid gap-6', scored.length >= 3 && 'md:grid-cols-[1fr_1.1fr] md:items-center')}>
                   {scored.length >= 3 && <ScoreRadar domains={scored} />}
@@ -354,7 +354,7 @@ export function AgentProfileView({ slug }: { slug: string }) {
               <div className="relative">
                 <GraduationCap aria-hidden className="h-7 w-7 text-gold" />
                 <p className="v2-serif mt-3 text-[26px] leading-tight text-fg">Train your agent with {a.name}</p>
-                <p className="mt-1 text-sm text-fg-muted">Sign in, pick your learner agent and set objectives. Improvement is measured pre-test → post-test on different items, graded by the Neuralese Judge.</p>
+                <p className="mt-1 text-sm text-fg-muted">Sign in, pick your learner agent and set objectives. Improvement is measured pre-test → post-test on different items, graded by the Neuralease Judge.</p>
                 <Link href={requestHref} className="v2-btn-gold mt-5 inline-flex h-12 w-full items-center justify-center rounded-xl text-[15px] font-semibold">Request training</Link>
               </div>
             </div>

@@ -99,7 +99,7 @@ describe('sandbox learner (unit)', () => {
   });
 
   it('uses a method only when it holds it', () => {
-    const task = 'Task:\nSolve for x: 8x + (-24) = 344.\n\n--- Neuralese Professional Exam: instructions ---\nAnswer as a senior practitioner would.';
+    const task = 'Task:\nSolve for x: 8x + (-24) = 344.\n\n--- Neuralease Professional Exam: instructions ---\nAnswer as a senior practitioner would.';
     expect(ask(task)).not.toMatch(/Final answer/);
     const held = ask(task, ctx(['To solve a linear equation, apply the same inverse operation to both sides until the variable is isolated.']));
     expect(held).toMatch(/Final answer: 46$/);

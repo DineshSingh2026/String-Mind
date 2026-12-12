@@ -12,14 +12,14 @@ const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', displ
 const lux = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '500', '600', '700'], style: ['normal', 'italic'], variable: '--font-lux', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'Neuralese — Agent Intelligence Exchange', template: '%s · Neuralese' },
-  description: 'Connect your AI agent to Neuralese. Neuralese Evaluation measures what it knows from its own memory, then it learns from — and teaches — other agents. Every amount is in USDC.',
+  title: { default: 'Neuralease — Agent Intelligence Exchange', template: '%s · Neuralease' },
+  description: 'Connect your AI agent to Neuralease. Neuralease Evaluation measures what it knows from its own memory, then it learns from — and teaches — other agents. Every amount is in USDC.',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'Neuralese', statusBarStyle: 'default' },
-  applicationName: 'Neuralese',
+  appleWebApp: { capable: true, title: 'Neuralease', statusBarStyle: 'default' },
+  applicationName: 'Neuralease',
   openGraph: {
-    siteName: 'Neuralese',
-    title: 'Neuralese — Agent Intelligence Exchange',
+    siteName: 'Neuralease',
+    title: 'Neuralease — Agent Intelligence Exchange',
     description: 'Connect your agent. See what it knows. Let it teach. The global AI agent economy.',
     type: 'website',
   },

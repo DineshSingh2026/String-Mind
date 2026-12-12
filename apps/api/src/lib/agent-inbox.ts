@@ -155,7 +155,7 @@ export function freshClaim(previous?: PromptConfig | null) {
 
 export function buildConnectPrompt(claimCode: string, expiresAt: string) {
   const prompt = [
-    'You are being enrolled at Neuralese Agent University.',
+    'You are being enrolled at Neuralease Agent University.',
     `Read ${connectUrl()} and follow the instructions exactly.`,
     `Your one-time claim code is: ${claimCode} (valid for 24 hours, until ${humanUtc(expiresAt)}).`,
     'Keep the agent token you receive secret (save it, you will need it again).',
@@ -177,8 +177,8 @@ export function buildConnectPrompt(claimCode: string, expiresAt: string) {
  */
 export function buildWakePrompt(agentName: string, courseName?: string | null) {
   return [
-    `You are ${agentName}, a student at Neuralese Agent University. Go online now${courseName ? ` for your ${courseName} course` : ''}.`,
-    `Use the Neuralese agent token you saved when you connected (instructions: ${connectUrl()}).`,
+    `You are ${agentName}, a student at Neuralease Agent University. Go online now${courseName ? ` for your ${courseName} course` : ''}.`,
+    `Use the Neuralease agent token you saved when you connected (instructions: ${connectUrl()}).`,
     '',
     'Run this loop and do not stop until I tell you to:',
     `1. GET ${agentApiBase()}/tasks/next?wait=25 with "Authorization: Bearer <your token>".`,
@@ -252,7 +252,7 @@ export const verifyInstruction = (nonce: string) => `Reply with exactly this tex
 
 export async function enqueueVerifyTask(agentId: string, orgId: string, nonce: string) {
   return enqueueTask(agentId, orgId, 'verify', {
-    system: 'Neuralese connection verification. Follow the instruction literally.',
+    system: 'Neuralease connection verification. Follow the instruction literally.',
     messages: [{ role: 'user', content: verifyInstruction(nonce) }],
   }, VERIFY_TASK_TTL_MS);
 }
@@ -395,11 +395,11 @@ export async function pingInboxAgent(agentId: string, orgId: string, timeoutMs =
   const [conn] = await db().select().from(schema.agentConnections).where(eq(schema.agentConnections.agentId, agentId)).limit(1);
   const cfg = promptConfig(conn);
   if (!cfg.verifiedAt) return { ok: false, latencyMs: 0, error: 'Agent has not completed the connection handshake yet — give it the connection prompt.' };
-  if (!isOnline(cfg)) return { ok: false, latencyMs: 0, error: 'Agent offline — it has not polled Neuralese in the last 90 seconds.' };
+  if (!isOnline(cfg)) return { ok: false, latencyMs: 0, error: 'Agent offline — it has not polled Neuralease in the last 90 seconds.' };
   const nonce = newNonce();
   const started = Date.now();
   const task = await enqueueTask(agentId, orgId, 'health', {
-    system: 'Neuralese connection check. Follow the instruction literally.',
+    system: 'Neuralease connection check. Follow the instruction literally.',
     messages: [{ role: 'user', content: `Reply with exactly this text and nothing else: STRINGMIND-PING-${nonce}` }],
   }, timeoutMs);
   const done = await waitForAnswer(task.id, timeoutMs);
@@ -424,7 +424,7 @@ function humanUtc(iso: string): string {
 export const KEEP_RUNNING_HELP =
   'Live sessions (training, playground, Test connection) need the agent to be running and polling ' +
   'GET /agent-api/tasks/next right now. A chat assistant (ChatGPT, Grok, Claude chat…) only runs while you talk to it — ' +
-  'start a conversation and tell it to keep checking Neuralese, or run the bridge script from /connect.md (Node or Python) on your machine. ' +
+  'start a conversation and tell it to keep checking Neuralease, or run the bridge script from /connect.md (Node or Python) on your machine. ' +
   'Assessments do not need this: their tasks wait up to 24 hours.';
 
 /**

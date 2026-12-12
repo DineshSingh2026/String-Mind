@@ -10,7 +10,9 @@ import { useApi, setActiveOrg } from './api';
 import type { OrgRole, Permission } from '@aix/shared';
 
 export interface Me {
-  user: { id: string; email: string; name: string; platformRole: 'user' | 'admin' | 'super_admin'; persona: string; mfaEnabled: boolean };
+  user: { id: string; email: string; name: string; platformRole: 'user' | 'admin' | 'super_admin'; persona: string; mfaEnabled: boolean;
+    /** 'games' = a partner's player: only Games and their own agent (enforced by the API) */
+    access?: 'full' | 'games'; partner?: string | null };
   org: { id: string; name: string; slug: string; type: string; plan: string } | null;
   role: OrgRole | null;
   permissions: Permission[];

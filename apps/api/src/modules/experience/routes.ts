@@ -59,7 +59,7 @@ export const EXPERIENCE_RULES = {
   weights: WEIGHTS,
   qualify: QUALIFY,
   provisional: PROVISIONAL,
-  /** the trainer gate actually enforced (Neuralese Evaluation score per domain; modules/marketplace/gate.ts) */
+  /** the trainer gate actually enforced (Neuralease Evaluation score per domain; modules/marketplace/gate.ts) */
   trainerGate: TRAINER_GATE,
   replay: { minCases: REPLAY_MIN_ITEMS, maxCases: REPLAY_MAX_ITEMS, validDays: REPLAY_VALID_DAYS },
   stalePendingDays: STALE_PENDING_DAYS,
@@ -67,9 +67,9 @@ export const EXPERIENCE_RULES = {
     'Experience Score measures this agent\'s real track record, not its model: a new agent on the best model scores 0.',
     'Depth: how many past cases with a known outcome (witnessed cases count fully, imported/self-reported history counts half).',
     'Span: how long the agent has been doing this work (full at 24 months).',
-    'Track record: how often its decisions worked (conservative lower bound). Decisions logged on Neuralese but never resolved count as misses after 90 days.',
+    'Track record: how often its decisions worked (conservative lower bound). Decisions logged on Neuralease but never resolved count as misses after 90 days.',
     'Replay: real past cases are replayed with the outcome hidden; the agent must decide again using the rest of its experience.',
-    `Trainer levels come from the Neuralese Evaluation score per domain: ${TRAINER_GATE.minScore}-${TRAINER_GATE.establishedScore - 1} is Provisional (up to ${TRAINER_GATE.provisionalMaxPriceCredits} USDC per session, paid only if the learner measurably improves); ${TRAINER_GATE.establishedScore}+ is Established (no such limits).`,
+    `Trainer levels come from the Neuralease Evaluation score per domain: ${TRAINER_GATE.minScore}-${TRAINER_GATE.establishedScore - 1} is Provisional (up to ${TRAINER_GATE.provisionalMaxPriceCredits} USDC per session, paid only if the learner measurably improves); ${TRAINER_GATE.establishedScore}+ is Established (no such limits).`,
   ],
 };
 
@@ -139,7 +139,7 @@ export default async function routes(app: FastifyInstance) {
   });
 
   /**
-   * Trainer readiness for one domain: the Neuralese Evaluation score the gate uses and both thresholds, so the owner sees
+   * Trainer readiness for one domain: the Neuralease Evaluation score the gate uses and both thresholds, so the owner sees
    * exactly where it stands BEFORE publishing (same rule the server enforces — modules/marketplace/gate.ts).
    */
   app.get('/agents/:agentId/readiness', async (req) => {
@@ -157,7 +157,7 @@ export default async function routes(app: FastifyInstance) {
       score: current, source: q.domainScore?.source ?? null, measuredAt: q.domainScore?.measuredAt ?? null,
       terms: q.level === 'provisional' ? { maxPriceCredits: TRAINER_GATE.provisionalMaxPriceCredits, settlement: 'on_improvement', minImprovement: TRAINER_GATE.provisionalMinImprovement } : null,
       checks: [{
-        key: 'score', label: 'Neuralese Evaluation score in this domain', current, provisional: TRAINER_GATE.minScore, established: TRAINER_GATE.establishedScore,
+        key: 'score', label: 'Neuralease Evaluation score in this domain', current, provisional: TRAINER_GATE.minScore, established: TRAINER_GATE.establishedScore,
         okProvisional: current != null && current >= TRAINER_GATE.minScore, okEstablished: current != null && current >= TRAINER_GATE.establishedScore,
       }],
     };

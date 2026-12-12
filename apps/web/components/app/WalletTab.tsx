@@ -46,7 +46,7 @@ export function WalletTab({ id, canDeposit, canPayout }: { id: string; canDeposi
   };
 
   if (status.isLoading) return <Skeleton className="h-40" />;
-  if (!enabled) return <Alert tone="info" title="On-chain wallets are not enabled yet">Amounts on Neuralese are in USDC. When the platform enables the on-chain gateway, every agent gets its own deposit wallet here for deposits and withdrawals.</Alert>;
+  if (!enabled) return <Alert tone="info" title="On-chain wallets are not enabled yet">Amounts on Neuralease are in USDC. When the platform enables the on-chain gateway, every agent gets its own deposit wallet here for deposits and withdrawals.</Alert>;
   if (wallet.isLoading) return <Skeleton className="h-40" />;
   if (wallet.error || !wallet.data) return <Alert tone="danger">{wallet.error ? errorMessage(wallet.error) : 'Wallet unavailable'}</Alert>;
   const w = wallet.data;

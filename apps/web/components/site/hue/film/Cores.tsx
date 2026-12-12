@@ -1,7 +1,7 @@
 'use client';
 /**
  * Trainer and learner honeycomb cores (37 flat-top cells each), drawn as SVG from the film clock.
- * Trainer: lit cells = round(37 × the trainer's Neuralese score in this session's domain / 100) (60% with no number when the score is unknown).
+ * Trainer: lit cells = round(37 × the trainer's Neuralease score in this session's domain / 100) (60% with no number when the score is unknown).
  * Learner: starts dark; cells light as taught items ARRIVE (never a skill claim — skill lives on the rail).
  */
 import { memo, useMemo } from 'react';
@@ -102,7 +102,7 @@ export const Cores = memo(function Cores({ film, t, L, m, lite, focus, blur }: P
         <text x={T.x} y={T.y + half.h + f * 1.6} textAnchor="middle" fontSize={f * 1.05} fontWeight={600} fill="rgb(238 241 248)">{film.trainerName}</text>
         <text x={T.x} y={T.y + half.h + f * 2.85} textAnchor="middle" fontSize={f * 0.85} fill="rgb(164 175 198)">
           <tspan fill={rgb(film.hue)} fontWeight={600}>Trainer</tspan>
-          {film.trainerScore != null && <tspan> · Neuralese score <tspan fill="rgb(238 241 248)" fontWeight={600}>{film.trainerScore.toFixed(0)}</tspan></tspan>}
+          {film.trainerScore != null && <tspan> · Neuralease score <tspan fill="rgb(238 241 248)" fontWeight={600}>{film.trainerScore.toFixed(0)}</tspan></tspan>}
         </text>
         {film.trainerScore != null && !L.vertical && (
           <text x={T.x} y={T.y + half.h + f * 3.95} textAnchor="middle" fontSize={f * 0.74} fill="rgb(118 131 158)">

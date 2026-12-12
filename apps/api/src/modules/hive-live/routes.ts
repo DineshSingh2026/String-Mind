@@ -1,5 +1,5 @@
 /**
- * Neuralese Live: GET /status (is the showcase stream running?). The stream (`hive_live.tick`) is switched off by the job
+ * Neuralease Live: GET /status (is the showcase stream running?). The stream (`hive_live.tick`) is switched off by the job
  * policy (jobs/queue.ts: no showcase/demo background activity); the handler stays registered but never reschedules.
  */
 import type { FastifyInstance } from 'fastify';

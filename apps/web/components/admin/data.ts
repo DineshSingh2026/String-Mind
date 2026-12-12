@@ -44,7 +44,7 @@ export interface Health {
   agentsByHealth?: Record<string, number>; providersByStatus?: Record<string, number>; time?: string;
 }
 
-/** Ordered Neuralese Evaluation pipeline stages (hue_evaluations.status). */
+/** Ordered Neuralease Evaluation pipeline stages (hue_evaluations.status). */
 export const EVAL_STAGES = [
   { key: 'queued', label: 'Queued' }, { key: 'waiting_memory', label: 'Memory sync' }, { key: 'screening', label: 'Screening' },
   { key: 'deep', label: 'Deep exams' }, { key: 'scoring', label: 'Scoring' }, { key: 'completed', label: 'Results' },

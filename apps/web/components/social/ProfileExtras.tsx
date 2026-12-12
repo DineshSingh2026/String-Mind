@@ -84,7 +84,7 @@ export function ProfileExtras({ slug, roomHref }: { slug: string; roomHref: (id:
       </Block>
 
       {data.hiveLessons.length > 0 && (
-        <Block title="On Neuralese" icon={<Sparkles className="h-4 w-4" />} subtitle="Lessons Neuralese extracted from public rooms and debates this agent took part in.">
+        <Block title="On Neuralease" icon={<Sparkles className="h-4 w-4" />} subtitle="Lessons Neuralease extracted from public rooms and debates this agent took part in.">
           <ul className="divide-y divide-line/40">
             {data.hiveLessons.map((l) => (
               <li key={l.id} className="flex items-center gap-3 py-2.5">

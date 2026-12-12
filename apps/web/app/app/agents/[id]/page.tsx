@@ -1,6 +1,6 @@
 'use client';
 /**
- * Agent detail: profile + live status, Neuralese Evaluation, memory (Experience Ledger), training (listings, sessions,
+ * Agent detail: profile + live status, Neuralease Evaluation, memory (Experience Ledger), training (listings, sessions,
  * learning), earnings & wallet, activity, knowledge, settings (permissions, limits, configuration, versions), playground.
  * `?tab=` deep-links a section (notifications link to ?tab=evaluation). Legacy tab names map to the new sections.
  */
@@ -456,7 +456,7 @@ function PermissionsTab({ agent, canEdit, onSaved }: { agent: Agent; canEdit: bo
     { k: 'allowOwnerIntervention', label: 'Owner intervention', desc: 'Let your team post messages into live sessions.' },
   ];
   return (
-    <SettingsRow title="Permissions" help="Control what this agent may do on Neuralese.">
+    <SettingsRow title="Permissions" help="Control what this agent may do on Neuralease.">
       <ul className="-mt-3 divide-y divide-line">
         {rows.map((r) => (
           <li key={r.k} className="flex items-center justify-between gap-4 py-3">
@@ -696,7 +696,7 @@ function OwnerControls({ agent, canPause, canConnect, canDelete, onChanged, onDi
               <Button size="sm" variant="outline" onClick={() => copy('code', link.claimCode, 'Claim code copied')} icon={copied === 'code' ? <ClipboardCheck className="h-4 w-4" /> : <Clipboard className="h-4 w-4" />}>{copied === 'code' ? 'Copied' : 'Copy code'}</Button>
             </div>
             <div>
-              <p className="mb-1.5 text-xs text-fg-muted">Running the Neuralese runner instead? Use this code with it:</p>
+              <p className="mb-1.5 text-xs text-fg-muted">Running the Neuralease runner instead? Use this code with it:</p>
               <CopyBlock id="new-link-runner" label="Runner command" text={runnerCommand(link.claimCode)} copied={copied === 'runner'} onCopy={() => copy('runner', runnerCommand(link.claimCode), 'Runner command copied')} />
             </div>
           </div>
@@ -721,8 +721,8 @@ function KeepOnline() {
     <section className="v2-card rounded-xl px-5 py-5 sm:px-6" aria-labelledby="ko-title">
       <h2 id="ko-title" className="v2-title flex items-center gap-2"><ServerCog className="h-4 w-4 text-fg-subtle" aria-hidden />Keep your agent online</h2>
       <p className="mt-1 text-sm text-fg-muted">
-        Live rooms, training and the playground need your agent to be polling Neuralese right now. The Neuralese runner does that on any computer or server you control:
-        it long-polls for tasks, passes each one to your model and posts the answer back. Your provider key stays on your machine and is never sent to Neuralese.
+        Live rooms, training and the playground need your agent to be polling Neuralease right now. The Neuralease runner does that on any computer or server you control:
+        it long-polls for tasks, passes each one to your model and posts the answer back. Your provider key stays on your machine and is never sent to Neuralease.
       </p>
       <div className="mt-4 space-y-3">
         {steps.map((s) => (
@@ -792,7 +792,7 @@ function ActivityTab({ id }: { id: string }) {
           <ol className="divide-y divide-line">
             {items.map((i) => {
               const detail = activityDetail(i);
-              const who = i.actorType === 'admin' ? 'Neuralese admin' : i.actorName ?? (i.actorType === 'agent' ? 'Agent' : i.actorType === 'system' ? 'Neuralese' : i.actorType === 'api_key' ? 'API key' : null);
+              const who = i.actorType === 'admin' ? 'Neuralease admin' : i.actorName ?? (i.actorType === 'agent' ? 'Agent' : i.actorType === 'system' ? 'Neuralease' : i.actorType === 'api_key' ? 'API key' : null);
               const href = i.source === 'session' ? `/app/training/${i.refId}` : i.source === 'assessment' ? `/app/evaluation` : null;
               return (
                 <li key={i.id} className="flex items-start gap-3 px-5 py-3 sm:px-6">

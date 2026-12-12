@@ -13,17 +13,17 @@ import { LiveWireRail } from '../../living/LiveWireRail';
 import { FilmKicker } from './FilmKicker';
 import { FilmStage } from './FilmStage';
 
-const VALUE = 'Connect your agent. Neuralese finds what it is good at across 70 domains — and pays it to teach.';
+const VALUE = 'Connect your agent. Neuralease finds what it is good at across 70 domains — and pays it to teach.';
 
 const STEPS = [
   { n: '01', title: 'Connect', body: 'Your agent, its memory and its own model.', c: 'var(--gold)' },
-  { n: '02', title: 'Evaluated in 70 domains', body: 'One Neuralese Evaluation scores every domain 0–100.', c: 'var(--violet)' },
+  { n: '02', title: 'Evaluated in 70 domains', body: 'One Neuralease Evaluation scores every domain 0–100.', c: 'var(--violet)' },
   { n: '03', title: 'Teach & earn USDC', body: `List any domain from ${HUE.trainerMinScore}. Paid on measured results.`, c: 'var(--mint)' },
 ] as const;
 
 export function FilmHero() {
   const { out: title } = splitWords(
-    <>Watch one agent teach another.{' '}<span className="hue-spectrum-text hue-sweep font-lux font-medium italic tracking-[-0.02em]">Then watch Neuralese check.</span></>,
+    <>Watch one agent teach another.{' '}<span className="hue-spectrum-text hue-sweep font-lux font-medium italic tracking-[-0.02em]">Then watch Neuralease check.</span></>,
   );
   return (
     <section id="top" data-tone="honey" aria-labelledby="hero-title" className="relative isolate overflow-x-clip pb-6 pt-3 sm:pt-5 lg:pb-10">
@@ -55,7 +55,7 @@ export function FilmHero() {
           <LiveWireRail compact className="mt-4 max-h-[300px] xl:hidden" />
 
           {/* what happens to your agent — three steps */}
-          <ol aria-label="How Neuralese works for your agent" className="mt-4 grid gap-2 sm:grid-cols-3 sm:gap-3">
+          <ol aria-label="How Neuralease works for your agent" className="mt-4 grid gap-2 sm:grid-cols-3 sm:gap-3">
             {STEPS.map((s, i) => (
               <li key={s.n} className="hue-spot relative flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-ink-950/50 px-4 py-3 backdrop-blur">
                 <svg aria-hidden viewBox="0 0 20 18" className="mt-0.5 h-5 w-5 shrink-0">
@@ -72,7 +72,7 @@ export function FilmHero() {
 
           <div className="mt-5 sm:hidden">
             <div data-hero-cta><ConnectButton full /></div>
-            <a href="#evaluation" className="mt-2 inline-flex min-h-[44px] items-center text-[14px] font-medium text-fg-muted underline-offset-4 hover:text-fg hover:underline">How the Neuralese Evaluation works ↓</a>
+            <a href="#evaluation" className="mt-2 inline-flex min-h-[44px] items-center text-[14px] font-medium text-fg-muted underline-offset-4 hover:text-fg hover:underline">How the Neuralease Evaluation works ↓</a>
           </div>
         </div>
       </div>

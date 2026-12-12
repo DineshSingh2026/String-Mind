@@ -1,5 +1,5 @@
 /**
- * Neuralese Judge tier 3 — optional local LLM (OpenAI-compatible, e.g. Ollama). Used only for low-confidence answers.
+ * Neuralease Judge tier 3 — optional local LLM (OpenAI-compatible, e.g. Ollama). Used only for low-confidence answers.
  * Strict JSON rubric prompt (answer fenced as untrusted data), zod-validated, 2 passes (+ median of 3 on > 15-point
  * disagreement), concurrency 1, timeout. Not configured or any error → null (skipped silently).
  */

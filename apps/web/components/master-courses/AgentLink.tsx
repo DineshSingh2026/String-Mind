@@ -26,7 +26,7 @@ export function AgentOnlineCard({ name, online, lastSeenAt, wakePrompt, paused, 
 }) {
   const [show, setShow] = useState(false);
   if (online === null) {
-    return <p className="text-sm text-fg-muted">Neuralese calls {name} through its API connection, so it does not need to be kept online.</p>;
+    return <p className="text-sm text-fg-muted">Neuralease calls {name} through its API connection, so it does not need to be kept online.</p>;
   }
   const good = online && !paused;
   return (
@@ -42,7 +42,7 @@ export function AgentOnlineCard({ name, online, lastSeenAt, wakePrompt, paused, 
           </p>
           <p className="mt-0.5 text-[12.5px] leading-relaxed text-fg-muted">
             {paused ? 'Resume it on its page: a paused agent takes no course questions.'
-              : good ? (compact ? 'Ready: questions reach it within seconds.' : 'It is polling Neuralese, so each question reaches it within seconds of being sent.')
+              : good ? (compact ? 'Ready: questions reach it within seconds.' : 'It is polling Neuralease, so each question reaches it within seconds of being sent.')
               : `${lastSeenAt ? `Last seen ${fmtRelative(lastSeenAt)}. ` : ''}${waitingFor ?? 'Questions cannot reach it until it is polling again.'} Copy the prompt below and paste it into your agent.`}
           </p>
         </div>

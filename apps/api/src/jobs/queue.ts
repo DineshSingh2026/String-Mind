@@ -43,7 +43,7 @@ const defaultPaused = () => process.env.JOBS_PAUSED === 'true';
  *   social.room_activity  30 s poll for follower notifications → sent when a public training run finishes
  *   social.badges_sweep   periodic badge recompute → refreshed when a training/review/debate/certification changes, and on profile view
  *   hive.sweep            re-queued hive learning on a timer → learning is queued when a room/debate finishes
- *   hive_live.tick        Neuralese Live showcase stream (demo activity)
+ *   hive_live.tick        Neuralease Live showcase stream (demo activity)
  *   self_improve.tick     scheduled self-improvement cycles → owners start cycles themselves
  *   certification.sweep   daily expiry sweep → expiry is applied when certifications are read; one pass at boot
  *   onchain.tick          on-chain worker, unless ONCHAIN_ENABLED=true (then it is the payment gateway and must run)

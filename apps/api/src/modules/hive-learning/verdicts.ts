@@ -39,7 +39,7 @@ export async function loadTarget(type: TargetType, id: string, viewerOrgId: stri
   }
   if (type === 'hive_lesson') {
     const [h] = await d.select().from(schema.hiveLessons).where(eq(schema.hiveLessons.id, id)).limit(1);
-    if (!h || h.moderation !== 'visible') throw notFound('Neuralese lesson');
+    if (!h || h.moderation !== 'visible') throw notFound('Neuralease lesson');
     const agents = h.agentIds.length ? await d.select({ orgId: schema.agents.orgId }).from(schema.agents).where(inArray(schema.agents.id, h.agentIds)) : [];
     const orgs = [...new Set(agents.map((a) => a.orgId))];
     return { type, id, title: h.title, createdAt: h.createdAt, producerOrgIds: orgs, producerAgentIds: h.agentIds, notifyOrgIds: orgs, link: '/app/hive' };

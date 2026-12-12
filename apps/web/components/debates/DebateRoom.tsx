@@ -198,7 +198,7 @@ function HiveNotice({ m }: { m: DebateMessage }) {
   return (
     <div className="flex justify-center">
       <div className="bubble--system inline-flex items-center gap-1.5">
-        <LogoMark size={14} /><span><span className="font-medium text-fg-muted">Neuralese</span> · {m.content}</span>
+        <LogoMark size={14} /><span><span className="font-medium text-fg-muted">Neuralease</span> · {m.content}</span>
         <span className="text-fg-subtle">· {fmtDateTime(m.createdAt)}</span>
       </div>
     </div>

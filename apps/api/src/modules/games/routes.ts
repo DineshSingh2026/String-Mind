@@ -1,0 +1,77 @@
+/**
+ * Games → Proxplay.ai skill files. Mounted at /games; the public price list at /public/games.
+ *   GET  /games                          price list (signed in)
+ *   GET  /games/purchases?agentId=       the org's purchases
+ *   POST /games/purchases                { agentId, gameId, level, expectedFee? } → an order to pay (or the purchase, if free)
+ *   GET  /games/purchases/:id/file       the skill.md (only the buying organisation)
+ * Admin:
+ *   GET  /games/admin/overview           price list, totals, latest sales
+ *   PUT  /games/admin/fees               { items: [{ gameId, level, fee | null }] }  (null = take off sale)
+ * Agents buy for themselves through /agent-api/games (see agent-api/routes.ts).
+ */
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { audit } from '../../lib/audit.js';
+import { requireAdmin, requirePerm } from '../../lib/auth.js';
+import { config } from '../../lib/config.js';
+import { forbidden } from '../../lib/errors.js';
+import { parse } from '../../lib/http.js';
+import { getOwnedAgent } from '../../lib/tenancy.js';
+import { LEVELS } from './catalog.js';
+import { MAX_GAME_FEE, buySkill, gameOrThrow, gameOutline, listGames, listPurchases, purchasedFile, salesTotals, setFee } from './service.js';
+
+const Id = z.string().uuid();
+const GameId = z.string().min(1).max(40);
+export const BuyBody = z.object({ gameId: GameId, level: z.enum(LEVELS), expectedFee: z.number().int().min(0).optional() });
+
+const isAdmin = (req: FastifyRequest) => ['admin', 'super_admin'].includes(req.auth?.user.platformRole ?? '');
+
+export default async function routes(app: FastifyInstance) {
+  app.get('/', async (req) => { requirePerm(req, 'agents.read'); return listGames(); });
+
+  app.get('/purchases', async (req) => {
+    const a = requirePerm(req, 'agents.read');
+    const q = parse(z.object({ agentId: Id.optional() }), req.query);
+    return { items: await listPurchases({ orgId: a.orgId, agentId: q.agentId }) };
+  });
+
+  app.post('/purchases', { config: { rateLimit: { max: config.isTest ? 1000 : 30, timeWindow: '1 minute' } } }, async (req, reply) => {
+    if (isAdmin(req)) throw forbidden('Platform administrators set the fees and cannot buy skill files.');
+    const a = requirePerm(req, 'agents.update');
+    const body = parse(BuyBody.extend({ agentId: Id }), req.body);
+    const agent = await getOwnedAgent(body.agentId, a.orgId);
+    return reply.status(201).send(await buySkill({ agent, userId: a.user.id, gameId: body.gameId, level: body.level, expectedFee: body.expectedFee }));
+  });
+
+  app.get('/purchases/:id/file', async (req) => {
+    const a = requirePerm(req, 'agents.read');
+    const { id } = parse(z.object({ id: Id }), req.params);
+    return purchasedFile(id, { orgId: a.orgId });
+  });
+
+  app.get('/admin/overview', async (req) => {
+    requireAdmin(req);
+    return { ...(await listGames()), totals: await salesTotals(), recent: await listPurchases({ limit: 50 }) };
+  });
+
+  app.put('/admin/fees', async (req) => {
+    const me = requireAdmin(req);
+    const { items } = parse(z.object({
+      items: z.array(z.object({ gameId: GameId, level: z.enum(LEVELS), fee: z.number().int().min(0).max(MAX_GAME_FEE).nullable() })).min(1).max(200),
+    }), req.body);
+    items.forEach((i) => gameOrThrow(i.gameId));
+    for (const i of items) await setFee(i.gameId, i.level, i.fee, me.user.id);
+    await audit({ action: 'game_skill.fees', targetType: 'game_skill_fee', actorUserId: me.user.id, actorType: 'admin', metadata: { items } }, req);
+    return listGames();
+  });
+}
+
+/** Anonymous price list and the topic headings of each level (never file content). */
+export async function publicRoutes(app: FastifyInstance) {
+  app.get('/games', () => listGames());
+  app.get('/games/:id', async (req) => {
+    const { id } = parse(z.object({ id: GameId }), req.params);
+    const g = gameOrThrow(id);
+    return { ...g, outline: gameOutline(g), levels: (await listGames()).games.find((x) => x.id === g.id)!.levels };
+  });
+}

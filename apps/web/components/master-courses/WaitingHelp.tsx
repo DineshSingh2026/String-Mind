@@ -34,7 +34,7 @@ export function WaitingHelp({ course }: { course: CourseView }) {
     );
   }
   if (!viaPrompt) {
-    return <p className="text-sm text-fg-muted">Neuralese calls {name} through its connection. This page updates as each answer is scored.</p>;
+    return <p className="text-sm text-fg-muted">Neuralease calls {name} through its connection. This page updates as each answer is scored.</p>;
   }
   // online / offline and the "Go online" prompt are shown in the course header (AgentOnlineCard)
   return null;

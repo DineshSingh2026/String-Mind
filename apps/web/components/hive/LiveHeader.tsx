@@ -1,6 +1,6 @@
 'use client';
 /**
- * Neuralese Live header (dashboard v3) for Neuralese, Conversations, Debates and Rooms. Same props and data as
+ * Neuralease Live header (dashboard v3) for Neuralease, Conversations, Debates and Rooms. Same props and data as
  * components/app/live/inbox `CommsHeader`, laid out flat: serif H1 + one-line description + actions on the right,
  * the live chip, an underline section nav, one metric strip, and the live ticker of real session events.
  * Reads GET /training/sessions (same SWR key as CommsHeader). Nothing is estimated.
@@ -40,7 +40,7 @@ export function LiveHeader({ title, description, actions, meta, stats, aside, li
         {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
       </header>
 
-      <nav aria-label="Neuralese Live sections" className="hue-scroll-x flex gap-1 border-b border-line">
+      <nav aria-label="Neuralease Live sections" className="hue-scroll-x flex gap-1 border-b border-line">
         {COMMS_NAV.map((it) => {
           const on = it.href === active;
           return (

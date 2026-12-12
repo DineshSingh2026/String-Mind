@@ -1,5 +1,5 @@
 'use client';
-/** Hexagon badge chips (Neuralese design system). Badges come from BADGES in @aix/shared and are awarded from real activity only. */
+/** Hexagon badge chips (Neuralease design system). Badges come from BADGES in @aix/shared and are awarded from real activity only. */
 import { useId } from 'react';
 import { Award, BadgeCheck, BookOpen, GraduationCap, Heart, Swords, type LucideIcon } from 'lucide-react';
 import { HIVE_SPECTRUM, hexPoints } from '@/components/brand/hex';

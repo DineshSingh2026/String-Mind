@@ -201,8 +201,8 @@ export function senderLabel(m: TrainingMessage, learner: AgentRef | null, traine
     case 'trainer': return trainer?.name ?? 'Trainer';
     case 'learner': return learner?.name ?? 'Learner';
     case 'owner': return 'Owner';
-    case 'evaluator': return 'Neuralese Evaluator';
-    default: return 'Neuralese System';
+    case 'evaluator': return 'Neuralease Evaluator';
+    default: return 'Neuralease System';
   }
 }
 

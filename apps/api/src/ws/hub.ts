@@ -21,6 +21,7 @@ export async function subscribe(ws: WebSocket, auth: AuthContext, channel: strin
   if (!prefix || !id) return false;
   if (prefix === 'user') { if (id !== auth.user.id) return false; }
   else {
+    if (auth.user.access === 'games' && prefix !== 'agent') return false;
     const g = guards.get(prefix);
     if (!g || !(await g(auth, id))) return false;
   }

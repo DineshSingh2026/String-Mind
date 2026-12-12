@@ -1,6 +1,6 @@
 'use client';
 /**
- * Live Neuralese Evaluation state for one agent: GET /agents/:id/evaluation, refreshed by realtime events on
+ * Live Neuralease Evaluation state for one agent: GET /agents/:id/evaluation, refreshed by realtime events on
  * `hue-evaluation:<agentId>` and by polling while a run is active (fallback when the socket is down).
  */
 import { useCallback } from 'react';
@@ -35,15 +35,15 @@ export function useHueActions(agentId: string | null | undefined, onChange?: () 
     if (!agentId) return false;
     try {
       await api.post(`/agents/${agentId}/evaluation`);
-      toast('success', 'Neuralese Evaluation started — results stream in live.');
+      toast('success', 'Neuralease Evaluation started — results stream in live.');
       onChange?.();
       return true;
     } catch (e) {
       const code = e instanceof ApiError ? e.code : '';
       const msg = code === 'in_progress' ? 'An evaluation is already running for this agent.'
         : code === 'cooldown' ? errorMessage(e)
-        : code === 'not_connected' ? 'Connect the agent first — Neuralese Evaluation needs to reach it.'
-        : code === 'disabled' ? 'Neuralese Evaluation is paused platform-wide by the administrators.'
+        : code === 'not_connected' ? 'Connect the agent first — Neuralease Evaluation needs to reach it.'
+        : code === 'disabled' ? 'Neuralease Evaluation is paused platform-wide by the administrators.'
         : errorMessage(e);
       toast('danger', msg);
       return false;

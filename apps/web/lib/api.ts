@@ -1,6 +1,6 @@
 'use client';
 /**
- * Browser API client. All calls go through the same-origin Next.js proxy `/api/*` → Neuralese API,
+ * Browser API client. All calls go through the same-origin Next.js proxy `/api/*` → Neuralease API,
  * so the httpOnly session cookie is sent automatically. Never put secrets in frontend code.
  *
  *   const { data, error, isLoading, mutate } = useApi<Agent[]>('/agents');
@@ -61,11 +61,11 @@ async function request<T>(method: string, path: string, body?: unknown, init?: R
       body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body), ...init,
     });
   } catch {
-    throw new ApiError(0, 'network', 'Cannot reach Neuralese right now. Check your connection and try again.');
+    throw new ApiError(0, 'network', 'Cannot reach Neuralease right now. Check your connection and try again.');
   }
   const text = await res.text();
   if (isTransientFailure(res.status, text)) {
-    throw new ApiError(503, 'unavailable', 'Neuralese is restarting. Please try again in a minute.');
+    throw new ApiError(503, 'unavailable', 'Neuralease is restarting. Please try again in a minute.');
   }
   const json = text ? (() => { try { return JSON.parse(text); } catch { return text; } })() : null;
   if (!res.ok) {

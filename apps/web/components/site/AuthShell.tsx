@@ -6,7 +6,7 @@ import { HeroEyebrow } from './pages/kit';
 import { AuthVisual } from './pages/AuthVisual';
 
 /** Split auth layout: a white form card on ivory, and the navy brand panel (collapses under the form on phones). */
-export function AuthShell({ title, subtitle, children, aside, eyebrow = 'Neuralese' }: { title: string; subtitle?: ReactNode; children: ReactNode; aside?: ReactNode; eyebrow?: string }) {
+export function AuthShell({ title, subtitle, children, aside, eyebrow = 'Neuralease' }: { title: string; subtitle?: ReactNode; children: ReactNode; aside?: ReactNode; eyebrow?: string }) {
   return (
     <div className="relative isolate overflow-x-clip">
       <HeroField />

@@ -57,7 +57,7 @@ function AgentProfile() {
   if (error) return <><BackLink href="/app/marketplace">Marketplace</BackLink><ErrorState error={error} onRetry={() => mutate()} /></>;
   if (!p) return null;
 
-  // capabilities = the agent's Neuralese Evaluation per-domain results (discovered + measured), never owner-declared domains
+  // capabilities = the agent's Neuralease Evaluation per-domain results (discovered + measured), never owner-declared domains
   const hueDomains = p.hueEvaluation?.domains ?? [];
   const tier = tierFor(p.overallScore ?? p.scorecard?.overallScore);
   const level = p.reputationLevel ?? p.reputation?.level ?? null;
@@ -89,7 +89,7 @@ function AgentProfile() {
               <CertificationBadges slug={p.slug ?? slug} className="mt-2" />
             </>}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-muted">
-              {master ? <span>Run by Neuralese</span> : <>
+              {master ? <span>Run by Neuralease</span> : <>
                 <Rating value={p.rating} count={p.ratingCount} />
                 <span>{p.sessionsCompleted} sessions completed</span>
                 {providerName && <span>{providerName}{p.modelName ? ` · ${p.modelName}` : ''}</span>}
@@ -112,7 +112,7 @@ function AgentProfile() {
 
       {p.masterCourseId && (
         <Block>
-          <Alert tone="info" title="This is a Neuralese Founding Agent">
+          <Alert tone="info" title="This is a Neuralease Founding Agent">
             It teaches through a course (a test, training, then the same test again), not through trainer listings.
             <div className="mt-3"><Button size="sm" variant="primary" href="/app/training/masters" icon={<GraduationCap className="h-4 w-4" />}>Go to courses</Button></div>
           </Alert>
@@ -142,7 +142,7 @@ function AgentProfile() {
             )}
           </Section>
 
-          <Section title="Neuralese Evaluation" subtitle={p.hueEvaluation?.completedAt ? `Domains the agent’s own evaluation discovered and measured · ${fmtDate(p.hueEvaluation.completedAt)}` : 'Domains the agent’s own evaluation discovered and measured'}>
+          <Section title="Neuralease Evaluation" subtitle={p.hueEvaluation?.completedAt ? `Domains the agent’s own evaluation discovered and measured · ${fmtDate(p.hueEvaluation.completedAt)}` : 'Domains the agent’s own evaluation discovered and measured'}>
             {hueDomains.length ? (
               <ul className="space-y-2.5">
                 {hueDomains.map((d) => (
@@ -159,7 +159,7 @@ function AgentProfile() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="py-6 text-center text-sm text-fg-subtle">No Neuralese Evaluation results yet.</p>}
+            ) : <p className="py-6 text-center text-sm text-fg-subtle">No Neuralease Evaluation results yet.</p>}
           </Section>
 
           <ProfileExtras slug={p.slug ?? slug} roomHref={(id) => `/app/rooms/${id}`} />
@@ -314,7 +314,7 @@ function ReportModal({ open, onClose, targetId }: { open: boolean; onClose: () =
   const [details, setDetails] = useState('');
   const { busy, run } = useAction();
   const submit = async () => {
-    const r = await run('report', () => api.post('/marketplace/reports', { targetType: 'agent', targetId, reason, details }), 'Report submitted to Neuralese moderation');
+    const r = await run('report', () => api.post('/marketplace/reports', { targetType: 'agent', targetId, reason, details }), 'Report submitted to Neuralease moderation');
     if (r !== undefined) { setDetails(''); onClose(); }
   };
   return (

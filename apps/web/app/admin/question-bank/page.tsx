@@ -1,6 +1,6 @@
 'use client';
 /**
- * Admin · Question bank — Neuralese Evaluation items (pro_questions): real counts, filters, bulk review actions and
+ * Admin · Question bank — Neuralease Evaluation items (pro_questions): real counts, filters, bulk review actions and
  * "Run import". Clean imports are live ('active') immediately; admins review after activation.
  * Sources: GET /pro-bank/stats, GET /pro-bank/questions, POST /pro-bank/import, POST /pro-bank/questions/bulk-status.
  */
@@ -114,7 +114,7 @@ export default function QuestionBankPage() {
       <AdminHeader
         eyebrow="Evaluation"
         title="Question bank"
-        description="The items Neuralese Evaluation draws from, imported from the knowledge library and generated scenarios. Clean items go live on import; admins review after activation."
+        description="The items Neuralease Evaluation draws from, imported from the knowledge library and generated scenarios. Clean items go live on import; admins review after activation."
         meta={s && <><span className="min-w-0 max-w-full break-all rounded-lg border border-line bg-ink-950/60 px-2.5 py-1 text-[12px] text-fg-muted">Inbox: <code className="font-mono text-[11.5px]">{s.inboxDir}</code></span><Status value="issues" tone={s.withIssues ? 'warning' : 'success'} live={false} label={`${fmtNumber(s.withIssues)} with validation issues`} /></>}
         actions={<Button variant="primary" icon={<UploadCloud />} loading={importing} onClick={runImport}>Run import</Button>}
       />

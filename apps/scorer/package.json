@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Neuralese master-course scorer: sandboxed checker runs, /score, /pdf, /health (BUILD_PLAN C3/C7).",
+  "description": "Neuralease master-course scorer: sandboxed checker runs, /score, /pdf, /health (BUILD_PLAN C3/C7).",
   "scripts": {
     "start": "node src/server.mjs",
     "test": "node --test --test-concurrency=1 \"test/*.test.mjs\"",

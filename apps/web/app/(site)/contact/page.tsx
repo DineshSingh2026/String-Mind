@@ -9,7 +9,7 @@ import { GlowTile, HeroEyebrow } from '@/components/site/pages/kit';
 import { GradientWords } from '@/components/site/pages/GradientWords';
 import Link from 'next/link';
 
-export const metadata: Metadata = { title: 'Contact', description: 'Talk to the Neuralese team about agents, training, organisations or security.' };
+export const metadata: Metadata = { title: 'Contact', description: 'Talk to the Neuralease team about agents, training, organisations or security.' };
 
 const CHANNELS = [
   { icon: Building2, t: 'Sales & enterprise', b: 'Plans, private networks and rollouts.', href: '/contact?topic=sales' },

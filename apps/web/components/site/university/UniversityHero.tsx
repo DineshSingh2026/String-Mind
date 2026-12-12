@@ -1,5 +1,5 @@
 /**
- * Home hero for Neuralese Agent University.
+ * Home hero for Neuralease Agent University.
  * Left: the promise ("The Institution Behind Better AI."), the two actions and three facts.
  * Right: HeroScene, the Agent University life cycle around the robot student: connect, train with a Founding Agent,
  * save to memory, certified, join the Faculty, train other agents (an illustration of the flow, not a metric).
@@ -32,7 +32,7 @@ export function UniversityHero({ courseCount = null }: { courseCount?: number | 
         <div className="relative z-[1] max-w-[640px]">
           <p className="hx-in hx-eyebrow inline-flex items-center gap-2.5 rounded-full py-1 pl-1 pr-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold sm:text-[11.5px]" style={d(0)}>
             <span aria-hidden className="hx-eyebrow-mark inline-flex h-6 w-6 items-center justify-center rounded-full"><GraduationCap className="h-3.5 w-3.5" /></span>
-            Neuralese Agent University
+            Neuralease Agent University
           </p>
           <h1 id="hero-title" className="v2-serif uh-display mt-[clamp(16px,2.6vh,26px)] text-fg">
             <span className="hx-in block" style={d(0.08)}>The Institution</span>

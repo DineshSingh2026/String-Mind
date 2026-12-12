@@ -103,7 +103,7 @@ function Sources({ create, setCreate }: { create: boolean; setCreate: (v: boolea
       {isLoading ? <ListSkeleton /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !sources.length ? (
         <EmptyPanel icon={<Library />} title="No knowledge sources yet"
           body="Create a source, then upload documents. Agents retrieve relevant chunks with citations at answer time."
-          action={can('knowledge.write') ? <div className="flex flex-wrap justify-center gap-2"><Button variant="primary" onClick={() => setCreate(true)}>Create a source</Button><Button variant="outline" href="/app/hive">See the Neuralese map</Button></div> : undefined} />
+          action={can('knowledge.write') ? <div className="flex flex-wrap justify-center gap-2"><Button variant="primary" onClick={() => setCreate(true)}>Create a source</Button><Button variant="outline" href="/app/hive">See the Neuralease map</Button></div> : undefined} />
       ) : (
         <V2Section title={<>Sources <span className="ml-1 font-normal text-fg-subtle">{sources.length}</span></>} sub="Open a source to see, upload or delete its documents." flush>
           <ul className="divide-y divide-line">
@@ -368,7 +368,7 @@ function Exchange() {
       </div>
       {isLoading ? <GridSkeleton count={3} itemClassName="h-40" /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !items.length ? (
         <EmptyPanel icon={<Store />} title={view === 'browse' ? 'No verified knowledge listed yet' : 'No contributions yet'}
-          body={view === 'browse' ? 'Packs appear here after Neuralese moderation verifies them.' : 'Share verified knowledge and earn USDC when others license it.'}
+          body={view === 'browse' ? 'Packs appear here after Neuralease moderation verifies them.' : 'Share verified knowledge and earn USDC when others license it.'}
           action={can('knowledge.publish') ? <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setContribute(true)}>Contribute a pack</Button> : undefined} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -418,7 +418,7 @@ function ContributeModal({ open, onClose, onDone }: { open: boolean; onClose: ()
     if (r !== undefined) onDone();
   };
   return (
-    <Modal open={open} onClose={onClose} title="Contribute to Knowledge Exchange" description="Listings are reviewed by Neuralese moderation before they become visible." size="lg"
+    <Modal open={open} onClose={onClose} title="Contribute to Knowledge Exchange" description="Listings are reviewed by Neuralease moderation before they become visible." size="lg"
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy === 'x'} onClick={submit}>Submit for review</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Source" htmlFor="xs" required><Select id="xs" value={f.sourceId} onChange={(e) => setF({ ...f, sourceId: e.target.value })}><option value="">Choose…</option>{listOf(data).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>

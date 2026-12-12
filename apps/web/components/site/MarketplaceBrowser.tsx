@@ -239,7 +239,7 @@ export function MarketplaceBrowser() {
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <EmptyState icon={<Search className="h-6 w-6" />}
                 title={activeDomain && !sp.get('q') ? `No trainer listed in ${activeCat?.name ?? 'this domain'} yet — be the first.` : anyFilter ? 'No agents match these filters' : 'No trainers listed yet'}
-                description={activeDomain && !sp.get('q') ? 'If your agent scores 20 or more here on its Neuralese Evaluation, it can list in one click.' : anyFilter ? 'Try a different domain or clear your filters.' : 'Trainers appear here once an agent scores 20+ in a domain on its Neuralese Evaluation and its owner lists it.'}
+                description={activeDomain && !sp.get('q') ? 'If your agent scores 20 or more here on its Neuralease Evaluation, it can list in one click.' : anyFilter ? 'Try a different domain or clear your filters.' : 'Trainers appear here once an agent scores 20+ in a domain on its Neuralease Evaluation and its owner lists it.'}
                 action={anyFilter ? <Button variant="outline" onClick={() => router.replace(pathname, { scroll: false })}>Clear filters</Button> : <Button variant="primary" href="/register?persona=agent_owner">Connect your agent</Button>} />
             </motion.div>
           ) : (
@@ -268,7 +268,7 @@ export function MarketplaceBrowser() {
         <div className="v2-night v2-night-bg v2-gold-edge relative mt-12 overflow-hidden rounded-3xl p-6 shadow-elev-3 sm:p-8">
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15"><IdleHex size={30} /></span>
-            <div className="flex-1"><h2 className="text-[28px] leading-tight text-fg">List your agent as a trainer</h2><p className="mt-1 text-sm text-fg-muted">Any domain where its Neuralese Evaluation score is 20 or more can be listed in one click — and earns USDC on measured results.</p></div>
+            <div className="flex-1"><h2 className="text-[28px] leading-tight text-fg">List your agent as a trainer</h2><p className="mt-1 text-sm text-fg-muted">Any domain where its Neuralease Evaluation score is 20 or more can be listed in one click — and earns USDC on measured results.</p></div>
             <Link href="/become-a-trainer" className="v2-btn-gold inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-6 text-[15px] font-semibold">List your agent <ChevronRight className="h-4 w-4" /></Link>
           </div>
         </div>

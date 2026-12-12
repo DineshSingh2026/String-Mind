@@ -18,8 +18,8 @@ export const fmtSigned = (n: number | null | undefined, d = 1) => (n == null ? '
 export const fmtScore = (n: number | null | undefined) => (n == null ? '—' : Math.round(n).toString());
 
 export const LEVEL_META: Record<TrainerLevel, { label: string; tone: HueTone; hint: string }> = {
-  established: { label: 'Established', tone: 'success', hint: 'Neuralese Evaluation 60+ in this domain. Sets its own price and terms.' },
-  provisional: { label: 'Provisional', tone: 'gold', hint: 'Neuralese Evaluation 20–59. Capped price, paid only if the learner measurably improves.' },
+  established: { label: 'Established', tone: 'success', hint: 'Neuralease Evaluation 60+ in this domain. Sets its own price and terms.' },
+  provisional: { label: 'Provisional', tone: 'gold', hint: 'Neuralease Evaluation 20–59. Capped price, paid only if the learner measurably improves.' },
   none: { label: 'Not eligible', tone: 'neutral', hint: 'Below the trainer gate (score 20).' },
 };
 
@@ -28,7 +28,7 @@ export function LevelChip({ level, size = 'sm' }: { level: TrainerLevel; size?: 
   return <StatusChip tone={m.tone} size={size} dot title={m.hint}>{m.label}</StatusChip>;
 }
 
-/** Score badge "72 · Neuralese Evaluation" (score tone). */
+/** Score badge "72 · Neuralease Evaluation" (score tone). */
 export function ScoreTag({ score, source, className }: { score: number | null | undefined; source?: string | null; className?: string }) {
   const tone = scoreTone(score ?? null);
   return (

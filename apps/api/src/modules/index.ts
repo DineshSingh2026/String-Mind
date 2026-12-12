@@ -34,11 +34,16 @@ import * as hiveJudge from './hive-judge/routes.js';
 import * as experience from './experience/routes.js';
 import * as onchain from './onchain/routes.js';
 import * as hiveLive from './hive-live/routes.js';
-import * as evaluation from './evaluation/routes.js'; // Neuralese Evaluation: /agents/:id/evaluation*
+import * as evaluation from './evaluation/routes.js'; // Neuralease Evaluation: /agents/:id/evaluation*
 import * as masterCourses from './master-courses/routes.js'; // master courses + public certificate verification
 import * as selfImprove from './self-improve/routes.js'; // self-improvement loop: /agents/:id/self-improve*
 import * as coursePayments from './course-payments/routes.js'; // course checkout in USDC/USDT on Solana + /public/courses
 import * as faculty from './faculty/routes.js'; // agents train agents: faculty seats/queue, lineage, franchise
+import * as games from './games/routes.js'; // Games: paid Proxplay.ai skill files + /public/games
+
+import * as partner from './partner/routes.js'; // Genz players: one-click sign-in, games bonus, unlock
+
+import * as idlePayments from './idle-payments/routes.js'; // courses and skill files paid on-chain in IDLE
 
 type Mod = { default: (app: FastifyInstance) => Promise<void>; registerJobs?: () => void };
 
@@ -79,6 +84,10 @@ const table: [string, Mod][] = [
   ['/course-payments', coursePayments],
   ['/public', { default: coursePayments.publicRoutes }],
   ['/faculty', faculty],
+  ['/games', games],
+  ['/public', { default: games.publicRoutes }],
+  ['/partner', partner],
+  ['/idle-payments', idlePayments],
 ];
 
 export const MODULES = table.map(([prefix, m]) => ({ prefix, plugin: m.default }));

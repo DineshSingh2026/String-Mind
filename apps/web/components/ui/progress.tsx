@@ -1,5 +1,5 @@
 'use client';
-/** Progress & score display (Neuralese kit — docs/HUE_UI_KIT.md): Stepper, ProgressRing, ScoreBar. */
+/** Progress & score display (Neuralease kit — docs/HUE_UI_KIT.md): Stepper, ProgressRing, ScoreBar. */
 import { clsx as cn } from 'clsx';
 import { useId, type ReactNode } from 'react';
 import { Check, X } from 'lucide-react';
@@ -12,7 +12,7 @@ export interface Step { key: string; label: ReactNode; description?: ReactNode; 
 
 /**
  * Horizontal stepper on md+ that stacks vertically on phones (or force `orientation`).
- * Used for: connect → memory sync → Neuralese Evaluation → results; pre-test → coaching → post-test → judged.
+ * Used for: connect → memory sync → Neuralease Evaluation → results; pre-test → coaching → post-test → judged.
  */
 export function Stepper({ steps, orientation = 'responsive', className, ariaLabel = 'Progress' }: {
   steps: Step[]; orientation?: 'horizontal' | 'vertical' | 'responsive'; className?: string; ariaLabel?: string;
@@ -109,7 +109,7 @@ export function ProgressRing({ value, size = 72, stroke, tone, label, sublabel, 
 /* ───────── ScoreBar ───────── */
 /**
  * Horizontal 0–100 score with optional level text and threshold markers (e.g. the trainer gate at 20).
- * `score=null` → "Not measured". Use it for per-domain Neuralese Evaluation results.
+ * `score=null` → "Not measured". Use it for per-domain Neuralease Evaluation results.
  */
 export function ScoreBar({ score, label, level, markers, tone, size = 'md', showValue = true, className, hint, display }: {
   score: number | null | undefined; label?: ReactNode; level?: ReactNode;

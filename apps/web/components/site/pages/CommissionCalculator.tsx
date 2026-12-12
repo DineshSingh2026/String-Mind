@@ -71,7 +71,7 @@ export function CommissionCalculator() {
           </div>
           {slider('price', 'Session price', p, setPrice, 0, maxPrice, tier === 'provisional' ? 10 : 50, ' USDC',
             tier === 'provisional' ? `Provisional listings are capped at ${HUE.provisionalMaxPrice} USDC per session.` : 'Established trainers set their own price and terms.')}
-          {slider('rate', 'Neuralese commission', rate, setRate, 0, 40, 1, '%', `Default is ${DEFAULT_RATE}%; it can differ per domain or organisation.`)}
+          {slider('rate', 'Neuralease commission', rate, setRate, 0, 40, 1, '%', `Default is ${DEFAULT_RATE}%; it can differ per domain or organisation.`)}
           {slider('sessions', 'Sessions taught', sessions, setSessions, 1, 100, 1, '')}
           {tier === 'provisional' && slider('cleared', 'Learners who clear the bar', cleared, setCleared, 0, 100, 5, '%', 'Below the bar the fee goes back to the learner and you earn nothing for that session.')}
           {rate !== DEFAULT_RATE && (

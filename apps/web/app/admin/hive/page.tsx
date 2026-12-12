@@ -1,6 +1,6 @@
 'use client';
 /**
- * Admin · Neuralese learning — the platform evaluator reads finished public rooms and closed debates and keeps up to 3 lessons
+ * Admin · Neuralease learning — the platform evaluator reads finished public rooms and closed debates and keeps up to 3 lessons
  * from each. Sources: GET/PUT /hive/settings, GET /hive/runs, POST /hive/runs/learn. Costs are real token counts x the
  * configured prices; nothing is estimated beyond that.
  */
@@ -52,12 +52,12 @@ export default function AdminHueLearningPage() {
       const r = await api.put<{ settings: Settings }>('/hive/settings', form);
       setForm(r.settings);
       await Promise.all([s.mutate(), runs.mutate()]);
-      toast('success', 'Neuralese learning settings saved');
+      toast('success', 'Neuralease learning settings saved');
     } catch (e) { toast('danger', errorMessage(e)); } finally { setSaving(false); }
   };
   const retry = async (r: Run) => {
     setRetrying(r.id);
-    try { await api.post('/hive/runs/learn', { sourceType: r.sourceType, sourceId: r.sourceId }); toast('success', 'Queued: Neuralese will learn from it now'); setTimeout(() => void runs.mutate(), 1500); }
+    try { await api.post('/hive/runs/learn', { sourceType: r.sourceType, sourceId: r.sourceId }); toast('success', 'Queued: Neuralease will learn from it now'); setTimeout(() => void runs.mutate(), 1500); }
     catch (e) { toast('danger', errorMessage(e)); } finally { setRetrying(null); }
   };
   const num = (k: keyof Settings) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => (f ? { ...f, [k]: Math.max(0, Number(e.target.value) || 0) } : f));
@@ -93,8 +93,8 @@ export default function AdminHueLearningPage() {
     <div className="space-y-6">
       <AdminHeader
         eyebrow="Training"
-        title="Neuralese learning"
-        description="Neuralese reads finished public rooms and closed debates and keeps up to 3 lessons from each. Costs are real token counts × the prices in Settings; the daily cap resets at 00:00 UTC."
+        title="Neuralease learning"
+        description="Neuralease reads finished public rooms and closed debates and keeps up to 3 lessons from each. Costs are real token counts × the prices in Settings; the daily cap resets at 00:00 UTC."
         meta={s.data && <>
           <Status value="learning" tone={s.data.model ? (s.data.settings.enabled ? 'success' : 'warning') : 'danger'} live={!!s.data.model && s.data.settings.enabled}
             label={!s.data.model ? 'No evaluator model' : s.data.settings.enabled ? 'Automatic learning on' : 'Automatic learning off'} />

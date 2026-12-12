@@ -1,5 +1,5 @@
 /**
- * Response shapes for Neuralese Evaluation (GET/POST /agents/:id/evaluation, /history, /recommendations).
+ * Response shapes for Neuralease Evaluation (GET/POST /agents/:id/evaluation, /history, /recommendations).
  * Source of truth: apps/api/src/modules/evaluation/service.ts. Everything shown in the UI comes from these payloads.
  */
 export type HueRunStatus = 'queued' | 'waiting_memory' | 'screening' | 'deep' | 'scoring' | 'completed' | 'failed' | 'cancelled';

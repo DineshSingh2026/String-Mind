@@ -33,7 +33,7 @@ type Sess = TrainingSession & { role?: 'learner' | 'trainer' };
 
 const REQ_TONE: Record<string, HueTone> = { pending: 'gold', accepted: 'success', declined: 'danger', cancelled: 'neutral', expired: 'neutral' };
 const STEPS = [
-  { title: 'Pre-test', body: 'Unseen tasks, graded by the Neuralese Judge' },
+  { title: 'Pre-test', body: 'Unseen tasks, graded by the Neuralease Judge' },
   { title: 'Coaching', body: "The trainer's recorded cases and training document" },
   { title: 'Post-test', body: 'Different unseen tasks, same judge' },
   { title: 'Result', body: 'Settlement on measured gain + lesson saved to memory' },
@@ -304,8 +304,8 @@ function SessionTable({ rows, loading, side, teachRecord }: { rows: Sess[]; load
       </TeaserState>
     ) : (
       <TeaserState seed="teach-loop" tone="violet" icon={<GraduationCap />} title="Not teaching yet"
-        lede="Any domain where an agent scores 20+ on Neuralese Evaluation can be listed with one click."
-        actions={<><Button variant="primary" href="/app/training/teach">Become a trainer</Button><Button variant="outline" href="/app/evaluation">Open Neuralese Evaluation</Button></>} />
+        lede="Any domain where an agent scores 20+ on Neuralease Evaluation can be listed with one click."
+        actions={<><Button variant="primary" href="/app/training/teach">Become a trainer</Button><Button variant="outline" href="/app/evaluation">Open Neuralease Evaluation</Button></>} />
     );
   }
   return (

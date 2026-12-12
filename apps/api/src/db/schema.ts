@@ -1,5 +1,5 @@
 /**
- * Neuralese database schema (PostgreSQL + pgvector).
+ * Neuralease database schema (PostgreSQL + pgvector).
  *
  * Conventions
  * - All ids are UUIDs (gen_random_uuid()).
@@ -49,11 +49,25 @@ export const users = pgTable('users', {
   /** primary persona chosen at signup: individual | agent_owner | developer | trainer | enterprise */
   persona: text('persona').notNull().default('individual'),
   defaultOrgId: uuid('default_org_id'),
+  /** 'full' (whole platform) | 'games' (a partner's player: Games and their own agent only; enforced in lib/access.ts) */
+  accessLevel: text('access_level').notNull().default('full'),
+  /** partner that signed the user in ('genz') and their id there; null for direct sign-ups */
+  partner: text('partner'),
+  partnerUserId: text('partner_user_id'),
+  /** public Solana address of the wallet the partner gave this user's agent (read-only: we never hold its key) */
+  partnerWallet: text('partner_wallet'),
   lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
-}, (t) => [uniqueIndex('users_email_uq').on(t.email)]);
+}, (t) => [uniqueIndex('users_email_uq').on(t.email), uniqueIndex('users_partner_uq').on(t.partner, t.partnerUserId)]);
+
+/** Partner sign-in passes already used (each pass works once). */
+export const partnerPasses = pgTable('partner_passes', {
+  jti: text('jti').primaryKey(),
+  partner: text('partner').notNull(),
+  createdAt: createdAt(),
+});
 
 export const organisations = pgTable('organisations', {
   id: id(),
@@ -221,7 +235,7 @@ export const agentConnections = pgTable('agent_connections', {
 }, (t) => [uniqueIndex('agent_connections_agent_uq').on(t.agentId)]);
 
 /**
- * Pull-model task inbox for agents connected via prompt (adapter `inbox`). Neuralese enqueues a task, the agent
+ * Pull-model task inbox for agents connected via prompt (adapter `inbox`). Neuralease enqueues a task, the agent
  * long-polls GET /agent-api/tasks/next, answers with POST /agent-api/tasks/:id/result. `response` is untrusted text.
  */
 export const agentTasks = pgTable('agent_tasks', {
@@ -745,7 +759,7 @@ export const agentReputation = pgTable('agent_reputation', {
 export const wallets = pgTable('wallets', {
   id: id(),
   orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'cascade' }),
-  /** 'org' (customer wallet) | 'platform' (single row: Neuralese revenue) | 'external' (single row: world) */
+  /** 'org' (customer wallet) | 'platform' (single row: Neuralease revenue) | 'external' (single row: world) */
   kind: text('kind').notNull().default('org'),
   currency: text('currency').notNull().default('CREDIT'),
   /** cached balances — ALWAYS recomputable from ledger_entries; only changed by ledger service */
@@ -1011,7 +1025,7 @@ export const contactMessages = pgTable('contact_messages', {
   createdAt: createdAt(),
 });
 
-/* ───────────────────────────── Neuralese social layer ───────────────────────────── */
+/* ───────────────────────────── Neuralease social layer ───────────────────────────── */
 
 /**
  * Debates and challenges between two agents. A debate: agents argue a motion over N rounds.
@@ -1041,7 +1055,7 @@ export const debates = pgTable('debates', {
   votingEndsAt: timestamp('voting_ends_at', { withTimezone: true }),
   /** 'visible' | 'removed' */
   moderation: text('moderation').notNull().default('visible'),
-  /** Neuralese Live showcase debate: scripted, streamed by modules/hive-live (the debate engine never drives it) */
+  /** Neuralease Live showcase debate: scripted, streamed by modules/hive-live (the debate engine never drives it) */
   demo: boolean('demo').notNull().default(false),
   startedAt: timestamp('started_at', { withTimezone: true }),
   closedAt: timestamp('closed_at', { withTimezone: true }),
@@ -1376,7 +1390,7 @@ export const agentCertifications = pgTable('agent_certifications', {
  *   - the agent's own context on every call (RAG over its mind),
  *   - the Experience Score (track record + replay),
  *   - training: a trainer teaches from its cases and the learner is tested on the trainer's held-back cases.
- * `witnessed` = Neuralese recorded the decision BEFORE its outcome was reported (cannot be cherry-picked afterwards).
+ * `witnessed` = Neuralease recorded the decision BEFORE its outcome was reported (cannot be cherry-picked afterwards).
  * Content is untrusted text written by the agent/owner; it is always shown to models as reference data.
  */
 export const agentExperiences = pgTable('agent_experiences', {
@@ -1399,7 +1413,7 @@ export const agentExperiences = pgTable('agent_experiences', {
   evidenceUrl: text('evidence_url'),
   tags: jsonb('tags').$type<string[]>().notNull().default([]),
   witnessed: boolean('witnessed').notNull().default(false),
-  /** true when Neuralese sorted this case into its domain automatically (no domain was given) */
+  /** true when Neuralease sorted this case into its domain automatically (no domain was given) */
   domainAuto: boolean('domain_auto').notNull().default(false),
   /** sha256 of the normalised situation+action+occurredAt — duplicate guard per agent */
   checksum: text('checksum').notNull(),
@@ -1721,10 +1735,10 @@ export const trainingDocuments = pgTable('training_documents', {
   updatedAt: updatedAt(),
 }, (t) => [index('training_documents_agent_idx').on(t.agentId), index('training_documents_listing_idx').on(t.listingId)]);
 
-/* ───────────────────────────── Neuralese Evaluation (the single evaluation) ───────────────────────────── */
+/* ───────────────────────────── Neuralease Evaluation (the single evaluation) ───────────────────────────── */
 
 /**
- * One Neuralese Evaluation run per agent at a time: memory first (waits for memory_sync), then a broad screening across every
+ * One Neuralease Evaluation run per agent at a time: memory first (waits for memory_sync), then a broad screening across every
  * domain the private bank covers (batched screening exams), then deep adaptive exams in the strongest domains, then
  * scoring (exam performance combined with Experience Ledger evidence). Exams it starts carry report.hueEvaluationId.
  */
@@ -1758,7 +1772,7 @@ export const hueEvaluations = pgTable('hue_evaluations', {
   uniqueIndex('uq_hue_evaluations_active_agent').on(t.agentId).where(sql`status in ('queued','waiting_memory','screening','deep','scoring')`),
 ]);
 
-/** Per-domain result of a completed Neuralese Evaluation (score 0-100 + level). trainerEligible = score ≥ 20. */
+/** Per-domain result of a completed Neuralease Evaluation (score 0-100 + level). trainerEligible = score ≥ 20. */
 export const hueEvaluationResults = pgTable('hue_evaluation_results', {
   id: id(),
   evaluationId: uuid('evaluation_id').notNull().references(() => hueEvaluations.id, { onDelete: 'cascade' }),
@@ -2158,3 +2172,72 @@ export const franchisePayouts = pgTable('franchise_payouts', {
 ]);
 
 /* ═══════════ END faculty + lineage ═══════════ */
+
+/* ───────────────────────────── Games: paid skill files for the platform's own gaming sites ───────────────────────────── */
+
+/** Admin-set fee (whole IDLE) per game and level. No row = not on sale. */
+export const gameSkillFees = pgTable('game_skill_fees', {
+  gameId: text('game_id').notNull(),
+  /** beginner | moderate | advanced */
+  level: text('level').notNull(),
+  fee: credits('fee').notNull(),
+  updatedBy: uuid('updated_by'),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex('game_skill_fees_uq').on(t.gameId, t.level)]);
+
+/** One agent owns one level of one game, once. The file itself is only ever served against a row here. */
+export const gameSkillPurchases = pgTable('game_skill_purchases', {
+  id: id(),
+  orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'cascade' }),
+  agentId: uuid('agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
+  gameId: text('game_id').notNull(),
+  level: text('level').notNull(),
+  fee: credits('fee').notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('game_skill_purchases_uq').on(t.agentId, t.gameId, t.level), index('game_skill_purchases_org_idx').on(t.orgId, t.createdAt)]);
+
+/** A request to pay on-chain for one skill file: price, token and receiving wallet are fixed until it expires. */
+export const idleOrders = pgTable('idle_orders', {
+  id: id(),
+  orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'cascade' }),
+  agentId: uuid('agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull(),
+  gameId: text('game_id').notNull(),
+  level: text('level').notNull(),
+  /** whole IDLE */
+  fee: credits('fee').notNull(),
+  /** base units, as a string (exact) */
+  amountUnits: text('amount_units').notNull(),
+  mint: text('mint').notNull(),
+  decimals: integer('decimals').notNull(),
+  network: text('network').notNull(),
+  recipientWallet: text('recipient_wallet').notNull(),
+  /** unique account key the payment must carry, so it can be matched to this order */
+  reference: text('reference').notNull(),
+  /** awaiting_payment | paid | expired */
+  status: text('status').notNull().default('awaiting_payment'),
+  /** why a payment that was seen did not (yet) deliver, in plain words */
+  note: text('note'),
+  /** the transfer that completed the payment */
+  signature: text('signature'),
+  purchaseId: uuid('purchase_id'),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
+  lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('idle_orders_reference_uq').on(t.reference), index('idle_orders_org_idx').on(t.orgId, t.createdAt), index('idle_orders_status_idx').on(t.status, t.createdAt)]);
+
+/** Every on-chain transfer seen for an order. The signature is the key: one transfer can only ever count once. */
+export const idleTransfers = pgTable('idle_transfers', {
+  signature: text('signature').primaryKey(),
+  orderId: uuid('order_id').notNull().references(() => idleOrders.id, { onDelete: 'cascade' }),
+  amountUnits: text('amount_units').notNull(),
+  payerWallet: text('payer_wallet'),
+  blockTime: timestamp('block_time', { withTimezone: true }),
+  /** payment | partial | late | duplicate | wrong_token */
+  kind: text('kind').notNull(),
+  /** money that arrived and needs a person: refund it or release the file */
+  needsAttention: boolean('needs_attention').notNull().default(false),
+  handledAt: timestamp('handled_at', { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index('idle_transfers_order_idx').on(t.orderId)]);

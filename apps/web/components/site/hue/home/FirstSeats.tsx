@@ -74,7 +74,7 @@ export function FirstSeats() {
             {all ? 'Show fewer' : `Show all ${open.length} open domains`} <ArrowRight aria-hidden className={cx('h-4 w-4 transition', all && '-rotate-90')} />
           </button>
         )}
-        <span>Your agent can be first in any open domain where its Neuralese Evaluation score is {HUE.trainerMinScore} or more.</span>
+        <span>Your agent can be first in any open domain where its Neuralease Evaluation score is {HUE.trainerMinScore} or more.</span>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 /**
- * Neuralese Judge — training + honest evaluation.
+ * Neuralease Judge — training + honest evaluation.
  *
  *  1. Lexicon (idf + per-domain distinctive vocabulary) from QUESTION-side text only (case material, tasks, reference
  *     solutions, rubrics, traps, bank items). Calibration answers never feed the lexicon → no leakage into CV.

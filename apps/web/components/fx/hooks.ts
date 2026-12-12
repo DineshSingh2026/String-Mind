@@ -149,12 +149,12 @@ export function canvasFont(weight: number, size: number, kind: 'sans' | 'display
   return `${weight} ${size}px ${(FAMS ?? { sans: 'system-ui, sans-serif', display: 'system-ui, sans-serif' })[kind]}`;
 }
 
-/* ───────────── public proof data (Neuralese Live, public rooms, debates) ───────────── */
+/* ───────────── public proof data (Neuralease Live, public rooms, debates) ───────────── */
 // All built on useApi (SWR, revalidateOnFocus:false, throws ApiError on non-2xx). Shapes: components/site/hue/film/types.ts.
 
 export interface HiveLiveStatus { enabled: boolean; liveDebates: number; liveRooms: number }
 
-/** GET /hive-live/status — is a Neuralese Live showcase on air right now? (loaded once; the showcase stream is switched off server-side) */
+/** GET /hive-live/status — is a Neuralease Live showcase on air right now? (loaded once; the showcase stream is switched off server-side) */
 export function useHiveLiveStatus() {
   const { data, error, isLoading } = useApi<HiveLiveStatus>('/hive-live/status', { refreshInterval: 0, shouldRetryOnError: false });
   return { data: data ?? null, error, isLoading };

@@ -1,5 +1,5 @@
 /**
- * Neuralese double-entry ledger service — the ONLY code allowed to change wallet balances.
+ * Neuralease double-entry ledger service — the ONLY code allowed to change wallet balances.
  *
  * Accounting model
  * ────────────────
@@ -9,7 +9,7 @@
  * corrections are new transactions (`reversalOf`). Every operation has a deterministic
  * idempotency key (unique index on transactions.idempotency_key) so retries never double-post.
  *
- * Unit: IDLE Tokens (docs/IDLE_TOKENS.md). With the on-chain gateway OFF (the default) Neuralese is a pure token economy; with it
+ * Unit: IDLE Tokens (docs/IDLE_TOKENS.md). With the on-chain gateway OFF (the default) Neuralease is a pure token economy; with it
  * ON (docs/ONCHAIN_GATEWAY.md) IDLE is minted when a deposit is swept into the Treasury and burned when a withdrawal is paid.
  *
  * Buckets (ledger_entries.bucket) → cached column:
@@ -17,7 +17,7 @@
  *                    locked       → wallets.locked        escrow for training (+ payouts in flight, fiat mode only)
  *                    withdrawable → wallets.withdrawable  LEGACY: earnings before the IDLE switch; only the dormant
  *                                                         FIAT_ENABLED payout path reads it. Nothing new lands here.
- *   platform wallet  revenue      → wallets.available     Neuralese platform commission (IDLE)
+ *   platform wallet  revenue      → wallets.available     Neuralease platform commission (IDLE)
  *   external wallet  external     → wallets.available     issuance counterparty (goes negative as IDLE is minted)
  *
  * Policy: earnings (training settlement, knowledge sales) land in `available` and are immediately
@@ -582,9 +582,9 @@ export async function grantWelcomeBonus(userId: string, tx?: DbOrTx): Promise<{ 
     const key = welcomeKey(userId);
     const [done] = await t.select({ id: schema.transactions.id }).from(schema.transactions).where(eq(schema.transactions.idempotencyKey, key)).limit(1);
     if (done) return { granted: false, transactionId: done.id, amount: welcomeBonusAmount() };
-    const [u] = await t.select({ defaultOrgId: schema.users.defaultOrgId, status: schema.users.status, platformRole: schema.users.platformRole }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+    const [u] = await t.select({ defaultOrgId: schema.users.defaultOrgId, status: schema.users.status, platformRole: schema.users.platformRole, partner: schema.users.partner }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
     // Platform administrators are controllers, not participants: they never receive tokens.
-    if (!u || !u.defaultOrgId || u.status !== 'active' || u.platformRole !== 'user') return { granted: false, transactionId: null, amount: welcomeBonusAmount() };
+    if (!u || !u.defaultOrgId || u.status !== 'active' || u.platformRole !== 'user' || u.partner) return { granted: false, transactionId: null, amount: welcomeBonusAmount() };
     const w = await getOrCreateWallet(u.defaultOrgId, t);
     const { external } = await platformWallets(t);
     const r = await post(t, {
@@ -595,7 +595,7 @@ export async function grantWelcomeBonus(userId: string, tx?: DbOrTx): Promise<{ 
     if (r.created) {
       await audit({ action: 'wallet.welcome_bonus', targetType: 'wallet', targetId: w.id, orgId: u.defaultOrgId, actorUserId: userId, actorType: 'system', metadata: { transactionId: r.id, amount: welcomeBonusAmount() } }, null, t);
       await notify(userId, 'payment_update', `${fmtIdle(welcomeBonusAmount())} test credit added`,
-        `${fmtIdle(welcomeBonusAmount())} test credit was added to your wallet so you can try courses and payments. It can be spent on Neuralese but not withdrawn.`, '/wallet', t);
+        `${fmtIdle(welcomeBonusAmount())} test credit was added to your wallet so you can try courses and payments. It can be spent on Neuralease but not withdrawn.`, '/wallet', t);
     }
     return { granted: r.created, transactionId: r.id, amount: welcomeBonusAmount() };
   });
@@ -877,5 +877,20 @@ export async function refundMasterCourse(
       await notifyOrg(orgId, 'payment_update', 'Course fee refunded', `${fmtIdle(amount)} was returned to your wallet: ${reason}`, '/wallet', t);
     }
     return { transactionId: r.id, created: r.created };
+  });
+}
+
+/* ───────────── partner demo ───────────── */
+
+/** DEMO ONLY (partner demo mode): stands in for a real wallet recharge so the unlock step can be shown. */
+export async function demoRecharge({ orgId, userId, amount }: { orgId: string; userId: string; amount: number }, tx?: DbOrTx): Promise<void> {
+  await withTx(tx, async (t) => {
+    const w = await getOrCreateWallet(orgId, t);
+    const { external } = await platformWallets(t);
+    await post(t, {
+      type: 'demo_recharge', idempotencyKey: `demo_recharge:${crypto.randomUUID()}`, orgId, referenceType: 'user', referenceId: userId,
+      description: `Demo recharge (no real money): ${fmtIdle(amount)}`, createdBy: userId,
+      legs: [{ walletId: external.id, bucket: 'external', amount: -amount }, { walletId: w.id, bucket: 'available', amount, totals: { purchasedTotal: amount } }],
+    });
   });
 }

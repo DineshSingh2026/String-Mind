@@ -10,12 +10,15 @@ import { roleHas, type OrgRole, type Permission, type PlatformRole } from '@aix/
 import { db, schema } from '../db/client.js';
 import { sha256 } from './crypto.js';
 import { AppError, forbidden, unauthorized } from './errors.js';
+import { assertPlayerRoute } from './access.js';
 import { consumeApiKeyRequest } from './api-key-rate-limit.js';
 
 export const SESSION_COOKIE = 'aix_session';
 
+const accessOf = (v: string): 'full' | 'games' => (v === 'games' ? 'games' : 'full');
+
 export interface AuthContext {
-  user: { id: string; email: string; name: string; platformRole: PlatformRole; persona: string };
+  user: { id: string; email: string; name: string; platformRole: PlatformRole; persona: string; access: 'full' | 'games' };
   sessionId: string | null;
   apiKeyId: string | null;
   apiKeyScopes: string[] | null;
@@ -58,7 +61,7 @@ export async function authenticate(req: FastifyRequest): Promise<AuthContext | n
     if (!m) throw unauthorized('API key owner is no longer a member of this organisation');
     void db().update(schema.apiKeys).set({ lastUsedAt: new Date() }).where(eq(schema.apiKeys.id, key.id)).catch(() => undefined);
     return {
-      user: { id: u.id, email: u.email, name: u.name, platformRole: 'user', persona: u.persona },
+      user: { id: u.id, email: u.email, name: u.name, platformRole: 'user', persona: u.persona, access: accessOf(u.accessLevel) },
       sessionId: null, apiKeyId: key.id, apiKeyScopes: key.scopes, apiKeyRateLimitPerMin: key.rateLimitPerMin, orgId: key.orgId, orgRole: m.role as OrgRole,
     };
   }
@@ -83,7 +86,7 @@ export async function sessionAuth(where: SQL, req: FastifyRequest | null, reques
     ? await resolveOrg(req, row.u.id, row.u.defaultOrgId)
     : await resolveOrg(null, row.u.id, row.u.defaultOrgId, requestedOrg).catch(() => resolveOrg(null, row.u.id, row.u.defaultOrgId, null));
   return {
-    user: { id: row.u.id, email: row.u.email, name: row.u.name, platformRole: row.u.platformRole as PlatformRole, persona: row.u.persona },
+    user: { id: row.u.id, email: row.u.email, name: row.u.name, platformRole: row.u.platformRole as PlatformRole, persona: row.u.persona, access: accessOf(row.u.accessLevel) },
     sessionId: row.s.id, apiKeyId: null, apiKeyScopes: null, ...org,
   };
 }
@@ -93,6 +96,7 @@ export function registerAuth(app: FastifyInstance) {
   app.addHook('preHandler', async (req, reply) => {
     req.auth = await authenticate(req);
     const a = req.auth;
+    if (a?.user.access === 'games') assertPlayerRoute(req.routeOptions.url);
     if (a?.apiKeyId && a.apiKeyRateLimitPerMin != null) {
       const d = consumeApiKeyRequest(a.apiKeyId, a.apiKeyRateLimitPerMin);
       reply.header('x-ratelimit-limit', d.limit);

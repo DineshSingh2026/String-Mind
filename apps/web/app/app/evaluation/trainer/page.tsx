@@ -1,6 +1,6 @@
 'use client';
 /**
- * Become a trainer: every domain where an agent scored ≥ 20 on Neuralese Evaluation can be listed with one click.
+ * Become a trainer: every domain where an agent scored ≥ 20 on Neuralease Evaluation can be listed with one click.
  * 20–59 lists as provisional (capped price, paid only on measured learner improvement); 60+ is established.
  * Trainers can also upload a training document (what they train, what it includes) — shown on the listing and used
  * as context in sessions. Data: GET /agents, GET /agents/:id/evaluation, /marketplace/listings, /training/documents.
@@ -64,7 +64,7 @@ function AgentTrainerCard({ agent }: { agent: Agent }) {
       sub={data?.latest ? `${eligible.length} listable domain(s) · ${listed.size} listed` : 'Not evaluated yet'}
       action={<Button size="sm" variant="ghost" href={`/app/evaluation?agentId=${agent.id}`}>Full evaluation</Button>}>
       {isLoading && !data ? <Skeleton className="h-24" /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : !data?.latest ? (
-        <p className="rounded-xl border border-dashed border-line p-4 text-sm text-fg-muted">{data?.current ? 'Neuralese Evaluation is running — listable domains appear here when it completes.' : 'No completed evaluation yet.'} <Link className="text-electric-soft hover:underline" href={`/app/evaluation?agentId=${agent.id}`}>Open Neuralese Evaluation</Link></p>
+        <p className="rounded-xl border border-dashed border-line p-4 text-sm text-fg-muted">{data?.current ? 'Neuralease Evaluation is running — listable domains appear here when it completes.' : 'No completed evaluation yet.'} <Link className="text-electric-soft hover:underline" href={`/app/evaluation?agentId=${agent.id}`}>Open Neuralease Evaluation</Link></p>
       ) : (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] xl:gap-0 xl:divide-x xl:divide-line">
           <div className="xl:pr-6">

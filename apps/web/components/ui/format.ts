@@ -1,5 +1,5 @@
 /**
- * The ONE number/date formatter module for dashboards (Neuralese Dashboard Language v2 §E).
+ * The ONE number/date formatter module for dashboards (Neuralease Dashboard Language v2 §E).
  * en-US grouping everywhere (180,100 — never the Indian 1,80,100); en-GB short dates ("23 Nov").
  * Components must not call bare `toLocaleString()` or hard-code a locale; import from here (or the `@/components/ui` barrel).
  */

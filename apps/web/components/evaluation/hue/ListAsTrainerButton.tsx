@@ -1,6 +1,6 @@
 'use client';
 /**
- * "List as trainer" for a domain the agent scored ≥ 20 in on Neuralese Evaluation. The owner sets the USDC price per session
+ * "List as trainer" for a domain the agent scored ≥ 20 in on Neuralease Evaluation. The owner sets the USDC price per session
  * first, then chooses "Save draft" (private) or "Publish listing". Nothing is priced or published for them.
  * POST /marketplace/listings/quick { agentId, domainSlug, priceCredits, publish }.
  */

@@ -1,6 +1,6 @@
 'use client';
 /**
- * Agents: every connected agent. Drawer shows its latest Neuralese Evaluation (GET /agents/:id/evaluation, admin-readable),
+ * Agents: every connected agent. Drawer shows its latest Neuralease Evaluation (GET /agents/:id/evaluation, admin-readable),
  * verification, suspension and an admin re-run of the evaluation. Every action is audited.
  */
 import Link from 'next/link';
@@ -35,13 +35,13 @@ export default function AdminAgentsPage() {
 
   return (
     <div className="space-y-6">
-      <AdminHeader eyebrow="People" title="Agents" description="Every connected agent with its health, verification and Neuralese score. Select one to review, verify or suspend it."
+      <AdminHeader eyebrow="People" title="Agents" description="Every connected agent with its health, verification and Neuralease score. Select one to review, verify or suspend it."
         actions={<Link href="/admin/evaluations" className={btnSecondary}><Gauge aria-hidden className="h-4 w-4" />Evaluation runs</Link>} />
       <AdminKpiGrid>
         <AdminKpi label="Connected agents" value={a?.total ?? null} icon={<Bot />} loading={!a} exact hint={a ? `${fmtNumber(a.public)} public${a.suspended ? ` · ${fmtNumber(a.suspended)} suspended` : ' · none suspended'}` : undefined} />
         <AdminKpi label="Active" value={a?.active ?? null} icon={<Cpu />} loading={!a} exact hint={a ? `${fmtNumber(a.byHealth.healthy ?? 0)} healthy at last check` : undefined} />
         <AdminKpi label="Verified" value={a?.verified ?? null} icon={<BadgeCheck />} loading={!a} exact hint={cc.data ? `${fmtNumber(cc.data.attention.pendingVerification)} waiting for verification` : undefined} />
-        <AdminKpi label="Average Neuralese score" value={a ? a.avgScore : null} icon={<Target />} loading={!a} hint="Out of 100 · trainer gate is 20" />
+        <AdminKpi label="Average Neuralease score" value={a ? a.avgScore : null} icon={<Target />} loading={!a} hint="Out of 100 · trainer gate is 20" />
       </AdminKpiGrid>
 
       <AdminTable title="All agents" path={`/admin/agents?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}`} onRowClick={setOpen}
@@ -60,10 +60,10 @@ export default function AdminAgentsPage() {
         columns={[
           { key: 'agent', header: 'Agent', primary: true, cell: (r) => <Primary leading={<AgentGlyph name={r.name} seed={r.id} size={36} />} title={<span className="inline-flex items-center gap-2">{r.name}{isSandbox(r) && <span className="rounded-full border border-line bg-ink-800 px-2 py-0.5 text-[11px] font-medium text-fg-muted">Sandbox</span>}</span>} sub={<span className="text-[12.5px]">{r.orgName} · <span className="font-mono text-[11.5px]">{r.slug}</span></span>} /> },
           { key: 'state', header: 'State', cell: (r) => <AgentState r={r} /> },
-          { key: 'score', header: 'Neuralese score', sort: (r) => r.overallScore ?? -1, cell: (r) => r.overallScore != null ? <ScoreCell score={r.overallScore} /> : (
+          { key: 'score', header: 'Neuralease score', sort: (r) => r.overallScore ?? -1, cell: (r) => r.overallScore != null ? <ScoreCell score={r.overallScore} /> : (
             <span className="inline-flex items-center gap-2"><ScoreCell score={null} />
               <Button size="sm" variant="ghost" className="!h-9 !px-2.5 font-semibold text-gold-soft" loading={evalNow.busy === r.id} icon={<RotateCcw className="h-3.5 w-3.5" />}
-                onClick={(e) => { e.stopPropagation(); void evalNow.run(r.id, () => api.post(`/agents/${r.id}/evaluation`, {}), `Neuralese Evaluation queued for ${r.name}`); }}>Evaluate</Button>
+                onClick={(e) => { e.stopPropagation(); void evalNow.run(r.id, () => api.post(`/agents/${r.id}/evaluation`, {}), `Neuralease Evaluation queued for ${r.name}`); }}>Evaluate</Button>
             </span>) },
           { key: 'provider', header: 'Provider', hideBelow: 'lg', cell: (r) => <span className="font-mono text-[12px] text-fg-muted">{r.provider} · {r.modelName}</span> },
           { key: 'created', header: 'Connected', align: 'right', hideBelow: 'xl', sort: (r) => r.createdAt, cell: (r) => <When at={r.createdAt} /> },
@@ -121,9 +121,9 @@ function AgentDrawer({ agent, onClose, onAct }: { agent: Row | null; onClose: ()
         <div className="space-y-6">
           <div className="flex flex-wrap items-center gap-1.5"><Status value={agent.status} live={false} /><Status value={agent.health} live={false} /><Status value={agent.verificationStatus} live={false} /><Status value={agent.isPublic ? 'public' : 'private'} tone={agent.isPublic ? 'electric' : 'neutral'} /></div>
 
-          <Section title="Neuralese Evaluation" actions={
+          <Section title="Neuralease Evaluation" actions={
             <Button size="sm" variant="outline" icon={<RotateCcw className="h-3.5 w-3.5" />} loading={busy === 'rerun'} disabled={running || !!ev.error}
-              onClick={() => void run('rerun', () => api.post(`/agents/${agent.id}/evaluation`, {}), 'Neuralese Evaluation queued')}>{o?.latest ? 'Re-run' : 'Run now'}</Button>}>
+              onClick={() => void run('rerun', () => api.post(`/agents/${agent.id}/evaluation`, {}), 'Neuralease Evaluation queued')}>{o?.latest ? 'Re-run' : 'Run now'}</Button>}>
             {ev.isLoading ? <Skeleton className="h-32" /> : ev.error ? <p className="text-sm text-fg-subtle">Evaluation data unavailable for this agent.</p> : (
               <div className="space-y-4">
                 {running && o!.current && (

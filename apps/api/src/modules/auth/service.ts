@@ -79,7 +79,7 @@ export async function buildMe(auth: AuthContext) {
   if (auth.apiKeyScopes && !auth.apiKeyScopes.includes('*')) permissions = permissions.filter((p) => auth.apiKeyScopes!.includes(p));
   return {
     user: {
-      id: u!.id, email: u!.email, name: u!.name, platformRole: u!.platformRole, persona: u!.persona,
+      id: u!.id, email: u!.email, name: u!.name, platformRole: u!.platformRole, persona: u!.persona, access: u!.accessLevel === 'games' ? 'games' as const : 'full' as const, partner: u!.partner,
       mfaEnabled: u!.mfaEnabled, avatarUrl: u!.avatarUrl,
     },
     org: active ? { id: active.o.id, name: active.o.name, slug: active.o.slug, type: active.o.type, plan: active.o.plan } : null,

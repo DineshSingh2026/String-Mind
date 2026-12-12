@@ -15,7 +15,7 @@ export interface RoomCardData {
 export interface RoomDetail extends RoomCardData {
   objectives: string[];
   scores: { preScore: number | null; postScore: number | null; improvement: number | null } | null;
-  /** Neuralese Live showcase sessions only (demo agents, demo budget): live scores and the settlement. */
+  /** Neuralease Live showcase sessions only (demo agents, demo budget): live scores and the settlement. */
   demo?: boolean;
   liveScores?: { preScore: number | null; postScore: number | null; improvement: number | null };
   settlement?: { feeIdle: number; terms: { mode?: string; minImprovement?: number } | string | null; status: string | null; commissionIdle: number | null; trainerEarningsIdle: number | null; commissionRateBps: number | null };

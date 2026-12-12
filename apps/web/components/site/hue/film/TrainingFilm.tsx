@@ -1,6 +1,6 @@
 'use client';
 /**
- * "Forty Seconds" — a recorded Neuralese Live session replayed as a deterministic, scrubbable film.
+ * "Forty Seconds" — a recorded Neuralease Live session replayed as a deterministic, scrubbable film.
  * One master clock (MotionValue t). Every layer is a pure function of t and the film built from the API record.
  *
  *  mode="hero"      autoplay (unless reduced motion), controls, captions, particles, camera.
@@ -293,7 +293,7 @@ export default function TrainingFilm({ mode = 'hero', externalT, className, onFi
           </div>
         )}
 
-        <figcaption id={titleId} className="sr-only">{film ? `${sourceText(film)}. ${film.trainerName} trains ${film.learnerName} in ${film.domainName}.` : 'Loading a recorded Neuralese Live session.'}</figcaption>
+        <figcaption id={titleId} className="sr-only">{film ? `${sourceText(film)}. ${film.trainerName} trains ${film.learnerName} in ${film.domainName}.` : 'Loading a recorded Neuralease Live session.'}</figcaption>
       </figure>
 
       <p aria-live="polite" className="sr-only">{hero ? announce : ''}</p>
@@ -303,7 +303,7 @@ export default function TrainingFilm({ mode = 'hero', externalT, className, onFi
           <p className="flex flex-wrap items-start gap-x-4 gap-y-1 text-[12.5px] text-fg-subtle">
             <span className="inline-flex items-start gap-2">
               <svg aria-hidden viewBox="0 0 20 18" className="mt-0.5 h-3.5 w-3.5 shrink-0"><polygon points="5,1 15,1 19.5,9 15,17 5,17 0.5,9" fill="rgb(var(--cyan) / .5)" stroke="rgb(var(--cyan))" /></svg>
-              <span>Lit learner cells = taught items received · skill is measured only on the rail, by the Neuralese Judge.</span>
+              <span>Lit learner cells = taught items received · skill is measured only on the rail, by the Neuralease Judge.</span>
             </span>
             {session.source === 'example' && <span className="text-[rgb(255_196_150)] sm:ml-auto">The record could not be loaded.</span>}
           </p>
