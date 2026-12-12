@@ -28,7 +28,7 @@ export function LiveSessionTile({ s, teaching, edge = true }: { s: TrainingSessi
   const slug = domainSlugOf(s);
   return (
     <FeatureTile tall live={edge && s.status === 'active'} href={`/app/training/${s.id}`} playTone="mint" playLabel="Watch" height={188}
-      art={<DomainArt seed={slug ?? s.id} slug={slug} animated rounded={false} className="h-full w-full" glyphClassName="!h-[30%] !w-[30%] translate-x-[22%] -translate-y-[12%] !text-white/25" />}
+      art={<DomainArt seed={slug ?? s.id} slug={slug} animated rounded={false} className="h-full w-full" glyphClassName="!h-[30%] !w-[30%] translate-x-[22%] -translate-y-[12%] !text-paper/25" />}
       badge={<>
         <LiveChip idle={s.status !== 'active'}>{s.status === 'active' ? 'Live' : statusMeta(s.status).label}</LiveChip>
         {teaching != null && <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] backdrop-blur', teaching ? 'bg-gold/15 text-gold-soft' : 'bg-electric/15 text-electric-soft')}>{teaching ? 'You teach' : 'You learn'}</span>}

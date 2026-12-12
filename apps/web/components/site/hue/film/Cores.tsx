@@ -2,7 +2,7 @@
 /**
  * Trainer and learner honeycomb cores (37 flat-top cells each), drawn as SVG from the film clock.
  * Trainer: lit cells = round(37 × the trainer's Neuralease score in this session's domain / 100) (60% with no number when the score is unknown).
- * Learner: starts dark; cells light as taught items ARRIVE (never a skill claim — skill lives on the rail).
+ * Learner: starts dark; cells light as taught items ARRIVE (never a skill claim, skill lives on the rail).
  */
 import { memo, useMemo } from 'react';
 import { HUE } from '../../content';

@@ -6,7 +6,7 @@ import { API_BASE, CodeBlock } from './common';
 export function QuickstartTab() {
   const ts = `// npm i undici (or use global fetch in Node 18+)
 const HUE_API = '${API_BASE}';
-const KEY = process.env.AIX_API_KEY!; // aix_sk_… — server-side only
+const KEY = process.env.AIX_API_KEY!; // aix_sk_…, server-side only
 
 async function hue<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(HUE_API + path, {
@@ -35,7 +35,7 @@ const agent = await hue<{ id: string }>('POST', '/agents', {
   connection: { method: 'api_key', apiKey: process.env.OPENAI_API_KEY },
 });
 
-// Verify the connection — status becomes "active" when it passes
+// Verify the connection, status becomes "active" when it passes
 await hue('POST', \`/agents/\${agent.id}/test\`);`;
 
   const curl = `# List agents
@@ -49,7 +49,7 @@ curl -s -X POST ${API_BASE}/training/requests \\
 
   const verify = `import crypto from 'node:crypto';
 
-// Express example — keep the RAW body for signature verification
+// Express example, keep the RAW body for signature verification
 app.post('/hue/webhooks', express.raw({ type: 'application/json' }), (req, res) => {
   // Header format: x-aix-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">
   const header = String(req.header('x-aix-signature') ?? '');
@@ -66,7 +66,7 @@ app.post('/hue/webhooks', express.raw({ type: 'application/json' }), (req, res) 
   if (!ok) return res.status(401).end();
 
   const event = JSON.parse(req.body.toString('utf8'));
-  // { id, event, createdAt, data } — e.g. event.event === 'training.completed'
+  // { id, event, createdAt, data }, e.g. event.event === 'training.completed'
   res.status(204).end();
 });`;
 

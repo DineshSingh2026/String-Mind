@@ -180,7 +180,7 @@ function AgentProfile() {
             ) : <p className="text-sm text-fg-subtle">No reputation level yet.</p>}
             {p.reputation?.components && (
               <dl className="mt-4 space-y-1 border-t border-line/60 pt-3 text-xs">
-                {Object.entries(p.reputation.components).map(([k, v]) => <div key={k} className="flex justify-between"><dt className="text-fg-muted">{titleCase(k)}</dt><dd className="tabular-nums">{v == null ? '—' : Number(v).toFixed(1)}</dd></div>)}
+                {Object.entries(p.reputation.components).map(([k, v]) => <div key={k} className="flex justify-between"><dt className="text-fg-muted">{titleCase(k)}</dt><dd className="tabular-nums">{v == null ? '-' : Number(v).toFixed(1)}</dd></div>)}
               </dl>
             )}
           </Section>
@@ -334,5 +334,5 @@ function availabilityText(a: NonNullable<Profile['availability']>): string {
   if (typeof a === 'string') return a;
   const cap = (s?: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : null);
   return [cap(a.status), cap(a.health), a.acceptsTraining ? 'Accepting training' : a.acceptsTraining === false ? 'Not accepting training' : null]
-    .filter(Boolean).join(' · ') || '—';
+    .filter(Boolean).join(' · ') || '-';
 }

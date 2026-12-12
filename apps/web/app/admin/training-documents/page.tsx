@@ -9,7 +9,7 @@ import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
 import { useApi } from '@/lib/api';
 import { AdminTable, DetailList, IdCode, Primary, SearchInput, Section, Status, Toolbar, When, usePaged, type Row } from '@/components/admin/ui';
 
-const size = (b: number | null | undefined) => (b == null ? '—' : b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`);
+const size = (b: number | null | undefined) => (b == null ? '-' : b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`);
 
 export default function TrainingDocumentsPage() {
   const [q, setQ] = useState('');
@@ -53,7 +53,7 @@ function DocDrawer({ id, onClose }: { id: string | null; onClose: () => void }) 
         <div className="space-y-6">
           {d.summary && <p className="text-sm leading-relaxed text-fg-muted">{d.summary}</p>}
           <DetailList items={[
-            ['File', d.filename ?? '—'], ['Type', d.mime], ['Size', size(d.sizeBytes)], ['Characters', fmtNumber(d.chars)],
+            ['File', d.filename ?? '-'], ['Type', d.mime], ['Size', size(d.sizeBytes)], ['Characters', fmtNumber(d.chars)],
             ['Listing', d.listingTitle ?? 'Agent-wide'], ['Domain', d.domainSlug ?? 'All domains'],
             ['Document ID', <IdCode key="i" id={d.id} chars={13} />], ['Uploaded', <When key="u" at={d.createdAt} relative={false} />],
           ]} />

@@ -94,7 +94,7 @@ export interface StageLayout {
   cell: number;
   lens: { x: number; y: number; r: number };
   rail: { x0: number; x1: number; y: number };
-  /** label font size (viewBox units) — ≥ 13 CSS px at the stage's rendered size */
+  /** label font size (viewBox units), ≥ 13 CSS px at the stage's rendered size */
   font: number;
   vertical: boolean;
 }
@@ -182,7 +182,7 @@ export const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math
 /** progress of `t` through [a, a+d], clamped 0..1 */
 export const prog = (t: number, a: number, d: number) => (d <= 0 ? (t >= a ? 1 : 0) : Math.max(0, Math.min(1, (t - a) / d)));
 
-/** Damped spring step response (unit mass) — deterministic for scrubbing: value at time s after release, 0 → 1. */
+/** Damped spring step response (unit mass), deterministic for scrubbing: value at time s after release, 0 → 1. */
 export function springAt(s: number, stiffness: number, damping: number) {
   if (s <= 0) return 0;
   const w0 = Math.sqrt(stiffness);

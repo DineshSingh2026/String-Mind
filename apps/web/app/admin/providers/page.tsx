@@ -34,7 +34,7 @@ export default function ProvidersPage() {
               renderCard={(p) => <div className="flex min-w-0 items-center gap-3"><div className="min-w-0 flex-1"><MobileRow title={p.name} right={<Status value={p.status} live={false} />} meta={`${p.slug} · ${p.adapter}`} /></div><Select aria-label={`Change status for ${p.name}`} className="h-11 w-28 text-[13px]" value={p.status} onChange={(e) => setAct({ p, status: e.target.value })}><option value="active">Active</option><option value="beta">Beta</option><option value="disabled">Disabled</option></Select></div>}
               columns={[
                 { key: 'p', header: 'Provider', primary: true, cell: (p) => <Primary title={p.name} sub={`${p.slug} · ${p.adapter}`} /> },
-                { key: 'm', header: 'Default models', hideBelow: 'xl', cell: (p) => <span className="line-clamp-2 max-w-xs text-xs text-fg-muted">{(p.defaultModels ?? []).join(', ') || '—'}</span> },
+                { key: 'm', header: 'Default models', hideBelow: 'xl', cell: (p) => <span className="line-clamp-2 max-w-xs text-xs text-fg-muted">{(p.defaultModels ?? []).join(', ') || '-'}</span> },
                 { key: 'a', header: 'Agents by health', cell: (p) => <FleetBar data={p.agentsByHealth ?? {}} /> },
                 { key: 's', header: 'Status', cell: (p) => <Status value={p.status} live={false} /> },
                 { key: 'x', header: '', align: 'right', cell: (p) => (

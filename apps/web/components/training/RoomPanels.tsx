@@ -18,7 +18,7 @@ export function ProgressPanel({ s }: { s: TrainingSession }) {
   const halted = ['failed', 'cancelled'].includes(s.status);
   return (
     <Card>
-      <CardHeader title="Training Progress" subtitle={halted ? `Session ${s.status}${s.failureReason ? ` — ${s.failureReason}` : ''}` : 'Stage-based, updates live'} />
+      <CardHeader title="Training Progress" subtitle={halted ? `Session ${s.status}${s.failureReason ? `, ${s.failureReason}` : ''}` : 'Stage-based, updates live'} />
       <CardBody>
         <div className="flex justify-center"><ProgressRing value={stageProgress(s)} /></div>
         <ol className="relative mt-5 space-y-1" aria-label="Training stages">
@@ -61,7 +61,7 @@ export function EvaluationPanel({ s }: { s: TrainingSession }) {
     return (
       <Card>
         <CardHeader title="Independent Evaluation" />
-        <CardBody><p className="text-sm text-fg-muted">Scores appear after the independent pre- and post-training assessments run on held-out benchmark questions. Nothing is shown until they are measured.</p></CardBody>
+        <CardBody><p className="text-sm text-fg-muted">Scores appear after the independent assessments run on unseen benchmark questions. Nothing is shown until they are measured.</p></CardBody>
       </Card>
     );
   }
@@ -78,15 +78,15 @@ export function EvaluationPanel({ s }: { s: TrainingSession }) {
   return (
     <Card className={cn('relative overflow-hidden', celebrate && 'border-success/40 shadow-[0_0_40px_-18px_rgb(var(--success))]')}>
       <Celebrate fire={burst} />
-      <CardHeader title="Independent Evaluation" subtitle="Held-out questions · different sets pre and post" />
+      <CardHeader title="Independent Evaluation" subtitle="Unseen questions · different sets pre and post" />
       <CardBody className="grid grid-cols-3 gap-3 text-center">
-        <div><p className="text-xs text-fg-muted">Pre score</p><p className="mt-1 font-display text-xl font-semibold tabular-nums">{sc.pre != null ? <AnimatedNumber value={sc.pre} format={(n) => n.toFixed(1)} /> : '—'}</p></div>
+        <div><p className="text-xs text-fg-muted">Pre score</p><p className="mt-1 font-display text-xl font-semibold tabular-nums">{sc.pre != null ? <AnimatedNumber value={sc.pre} format={(n) => n.toFixed(1)} /> : '-'}</p></div>
         <div><p className="text-xs text-fg-muted">Post score</p><p className="mt-1 font-display text-xl font-semibold tabular-nums">{sc.post != null ? <AnimatedNumber value={sc.post} format={(n) => n.toFixed(1)} /> : 'Pending'}</p></div>
         <div><p className="text-xs text-fg-muted">Improvement</p>
           {sc.improvement != null
             ? <motion.p initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 16, delay: 0.6 }}
                 className={cn('mt-1 inline-flex items-center gap-1 font-display text-xl font-semibold tabular-nums', up ? 'text-success drop-shadow-[0_0_10px_rgb(var(--success)/0.5)]' : 'text-danger-soft')}>{up ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}{up ? '+' : ''}{sc.improvement.toFixed(1)}</motion.p>
-            : <p className="mt-1 text-sm text-fg-muted">—</p>}
+            : <p className="mt-1 text-sm text-fg-muted">-</p>}
         </div>
         {sc.pre != null && sc.post != null && (
           <div className="col-span-3 mt-1 space-y-1.5 text-left" aria-hidden>
@@ -97,7 +97,7 @@ export function EvaluationPanel({ s }: { s: TrainingSession }) {
             ))}
           </div>
         )}
-        {celebrate && <p className="col-span-3 text-xs font-medium text-success-soft">Verified improvement on held-out questions.</p>}
+        {celebrate && <p className="col-span-3 text-xs font-medium text-success-soft">Verified improvement on unseen questions.</p>}
         {sc.retention != null && <p className="col-span-3 text-xs text-fg-muted">Retention re-assessment: <span className="font-medium text-fg">{sc.retention.toFixed(1)}</span></p>}
       </CardBody>
     </Card>
@@ -110,7 +110,7 @@ export function ExercisesPanel({ s }: { s: TrainingSession }) {
     <Card>
       <CardHeader title="Practice Exercises" subtitle={ex.length ? `${ex.filter((e) => e.status === 'graded').length}/${ex.length} graded` : undefined} action={<ClipboardList className="h-4 w-4 text-fg-subtle" />} />
       <CardBody className="space-y-3">
-        {!ex.length && <p className="text-sm text-fg-muted">Exercises are generated during the practical stage (practice-visibility datasets only — never held-out benchmark questions).</p>}
+        {!ex.length && <p className="text-sm text-fg-muted">Exercises are generated during the practical stage (practice-visibility datasets only, never unseen benchmark questions).</p>}
         {ex.map((e, i) => (
           <details key={e.id} className="group rounded-xl border border-line bg-ink-950/40 p-3">
             <summary className="flex cursor-pointer list-none items-start justify-between gap-2 text-sm">
@@ -169,7 +169,7 @@ export function ArtefactsPanel({ s, canApprove, onChanged }: { s: TrainingSessio
     <Card>
       <CardHeader title="Learning artefacts" subtitle={`${items.length} from the trainer's recorded cases · ${applied} applied${pendingAll.length ? ` · ${pendingAll.length} awaiting approval` : ''}`} action={<Lightbulb className="h-4 w-4 text-gold" />} />
       <CardBody className="space-y-3 pt-0">
-        {pendingAll.length > 0 && <Alert tone="info">Unapproved artefacts are <strong>not applied</strong> to the learner. The session pauses before the post-test while any are pending: review them, then press <strong>Resume</strong>.</Alert>}
+        {pendingAll.length > 0 && <Alert tone="info">Unapproved artefacts are <strong>not applied</strong> to the learner. The session pauses before the posttest while any are pending: review them, then press <strong>Resume</strong>.</Alert>}
         {(() => {
           const bulk = pendingAll.filter((a) => a.learningType === 'persistent_memory');
           if (!canApprove || bulk.length < 2) return null;
@@ -204,7 +204,7 @@ export function ArtefactsPanel({ s, canApprove, onChanged }: { s: TrainingSessio
                   return (
                     <li key={a.id} className={cn('px-3 py-2', a.status === 'pending' && 'bg-gold/[0.04]')}>
                       <div className="flex items-center gap-2.5">
-                        <span className="w-[62px] shrink-0 text-[11px] text-fg-subtle t-num">{fmtCaseDate(p.date) ?? '—'}</span>
+                        <span className="w-[62px] shrink-0 text-[11px] text-fg-subtle t-num">{fmtCaseDate(p.date) ?? '-'}</span>
                         <p className="min-w-0 flex-1 truncate text-xs text-fg-muted" title={p.line}>{p.line}</p>
                         <span className="hidden shrink-0 rounded-md border border-line/70 px-1.5 py-0.5 text-[10px] text-fg-subtle sm:inline">{LEARNING_TYPE_LABELS[a.learningType as LearningType] ?? a.learningType}</span>
                         <Badge tone={ARTEFACT_TONE[a.status] ?? 'neutral'} className="shrink-0">{a.status}</Badge>
@@ -269,7 +269,7 @@ export function SettlementPanel({ s }: { s: TrainingSession }) {
     <Card>
       <CardHeader title="Settlement" action={<Coins className="h-4 w-4 text-gold" />} />
       <CardBody className="space-y-2 text-sm">
-        <Row k="Session fee" v={<span className="inline-flex items-center gap-1.5 text-gold-soft"><IdleToken size={14} />{st.fee ? fmtCredits(st.fee) : st.fee === 0 ? 'Free' : '—'}</span>} />
+        <Row k="Session fee" v={<span className="inline-flex items-center gap-1.5 text-gold-soft"><IdleToken size={14} />{st.fee ? fmtCredits(st.fee) : st.fee === 0 ? 'Free' : '-'}</span>} />
         <Row k={`Platform commission${st.bps != null ? ` (${fmtPct(st.bps / 100, 1)})` : ''}`} v={fmtCredits(st.commission)} />
         <Row k="Trainer earnings (USDC)" v={<span className="font-semibold">{fmtCredits(st.earnings)}</span>} />
         {st.terms?.mode && <Row k="Terms" v={st.terms.mode === 'on_improvement' ? `On improvement ≥ ${st.terms.minImprovement ?? 0}` : 'On completion'} />}
@@ -290,7 +290,7 @@ export function ReviewModal({ open, onClose, sessionId, trainerName, onDone }: {
     setBusy(true);
     try {
       await api.post('/marketplace/reviews', { sessionId, rating, body: body.trim() });
-      toast('success', 'Review published — thank you');
+      toast('success', 'Review published, thank you');
       onDone(); onClose();
     } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(false); }
   };
@@ -331,7 +331,7 @@ export function DisputeModal({ open, onClose, sessionId, onDone }: { open: boole
     setBusy(true);
     try {
       await api.post('/disputes', { sessionId, reason, details: details.trim() });
-      toast('success', 'Dispute raised — an Neuralease administrator will review it');
+      toast('success', 'Dispute raised, an Neuralease administrator will review it');
       onDone(); onClose();
     } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(false); }
   };

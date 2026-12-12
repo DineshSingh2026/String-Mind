@@ -42,7 +42,7 @@ export function FxHero({ eyebrow, title, accent, description, actions, visual, a
     <header data-tone={hue} className={cx('relative isolate overflow-x-clip border-b border-line', className)}>
       <HeroField />
       <HexLattice className={cx('pointer-events-none absolute -z-10', center ? 'left-1/2 top-0 -translate-x-1/2 -translate-y-1/3' : '-right-24 -top-24')} rows={7} cols={center ? 16 : 9} r={34} opacity={0.32} />
-      <div className={cx('container-x relative 2xl:max-w-[1240px]', compact ? 'py-[clamp(44px,2.4rem+2.6vw,88px)]' : 'py-[clamp(52px,2.6rem+3.4vw,112px)]',
+      <div className={cx('container-x relative 2xl:max-w-[1240px]', compact ? 'py-[clamp(32px,1.6rem+2vw,64px)]' : 'py-[clamp(40px,2rem+2.6vw,80px)]',
         visual && !center && 'grid items-center gap-12 lg:grid-cols-[1.02fr_1fr] lg:gap-16')}>
         <div className={cx(center ? 'mx-auto max-w-3xl text-center' : 'max-w-2xl')}>
           {eyebrow && <div className="hue-fade-in" style={{ ['--d0' as string]: '-260ms' }}><HeroEyebrow center={center}>{eyebrow}</HeroEyebrow></div>}
@@ -135,7 +135,7 @@ export function FxCta({ title, description, primary, secondary, eyebrow }: {
     <section aria-label="Get started" className="s-sec">
       <div className="container-x 2xl:max-w-[1240px]">
         <Reveal>
-          <div className="v2-night v2-night-bg v2-gold-edge relative isolate overflow-hidden rounded-[32px] px-6 py-[clamp(56px,3rem+3vw,96px)] text-center sm:px-12">
+          <div className="v2-night v2-night-bg v2-gold-edge relative isolate overflow-hidden rounded-[32px] px-6 py-[clamp(44px,2.4rem+2.4vw,72px)] text-center sm:px-12">
             <span aria-hidden className="v2-frame" />
             <HexLattice className="pointer-events-none absolute left-1/2 top-1/2 -z-10 max-w-none -translate-x-1/2 -translate-y-1/2" rows={8} cols={16} r={36} opacity={0.22} />
             <div className="relative mx-auto max-w-2xl">

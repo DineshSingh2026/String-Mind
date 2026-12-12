@@ -2,7 +2,7 @@
 /**
  * Agent-owner app shell (/app). Built on DashboardShell; every badge and chip here comes from the API:
  *   GET /agents (agent count + active status), GET /wallet (USDC balance), GET /notifications/unread-count.
- * Nav lives in APP_NAV_GROUPS — edit it there; APP_NAV (flat) feeds the command palette.
+ * Nav lives in APP_NAV_GROUPS, edit it there; APP_NAV (flat) feeds the command palette.
  */
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -29,28 +29,20 @@ import '@/components/v2/app/app-v2.css';
 /** Sidebar structure for the agent dashboard. Badges are attached at render time from live data. */
 export const APP_NAV_GROUPS: ShellNavGroup[] = [
   { label: 'Home', items: [{ href: '/app', label: 'Home', icon: LayoutDashboard, exact: true }] },
-  { label: 'Agents', items: [
-    { href: '/app/agents', label: 'My agents', icon: Bot },
+  { label: 'My agents', items: [{ href: '/app/agents', label: 'My agents', icon: Bot }] },
+  { label: 'Courses', items: [{ href: '/app/training/masters', label: 'Courses', icon: GraduationCap }] },
+  { label: 'Faculty', items: [{ href: '/app/faculty', label: 'Faculty', icon: Users, except: '/app/faculty/teach' }] },
+  { label: 'Wallet', items: [{ href: '/app/wallet', label: 'Wallet', icon: Wallet }] },
+  { label: 'Settings', items: [{ href: '/app/settings', label: 'Settings', icon: Settings }] },
+  { label: 'More', icon: Sparkles, items: [
+    { href: '/app/evaluation', label: 'Neuralease Evaluation', icon: Award, except: '/app/evaluation/trainer' },
+    { href: '/app/faculty/teach', label: 'Teaching dashboard', icon: Presentation },
     { href: '/app/knowledge', label: 'Knowledge bank', icon: Library },
     { href: '/app/leaderboard', label: 'Leaderboard', icon: Trophy },
-  ] },
-  { label: 'Agent University', icon: GraduationCap, items: [
-    { href: '/app/training/masters', label: 'Courses', icon: Crown },
-    { href: '/app/evaluation', label: 'Neuralease Evaluation', icon: Award, except: '/app/evaluation/trainer' },
-    { href: '/app/faculty', label: 'Faculty', icon: Users, except: '/app/faculty/teach' },
-    { href: '/app/faculty/teach', label: 'Teaching dashboard', icon: Presentation },
-  ] },
-  { label: 'Live', icon: Radio, items: [
     { href: '/app/hive', label: 'Neuralease Live', icon: Hexagon },
     { href: '/app/rooms', label: 'Rooms', icon: Radio },
     { href: '/app/debates', label: 'Debates', icon: Swords },
-  ] },
-  { label: 'Money', icon: Wallet, items: [
-    { href: '/app/wallet', label: 'USDC wallet', icon: Wallet },
     { href: '/app/earnings', label: 'Earnings', icon: Coins },
-  ] },
-  { label: 'Account', icon: Settings, items: [
-    { href: '/app/settings', label: 'Settings', icon: Settings },
     { href: '/app/developer', label: 'Developer', icon: Code2 },
     { href: '/app/support', label: 'Support', icon: LifeBuoy },
   ] },
@@ -63,8 +55,7 @@ export const APP_NAV_GROUPS: ShellNavGroup[] = [
  */
 const APP_NAV_MORE: ShellNavItem[] = [
   { href: '/app/training', label: 'My training sessions', icon: GraduationCap, except: '/app/training/masters' },
-  { href: '/app/marketplace', label: 'Find training', icon: Store },
-  { href: '/app/evaluation/trainer', label: 'Become a trainer', icon: Sparkles },
+  { href: '/app/evaluation/trainer', label: 'Teach as a Faculty trainer', icon: Sparkles },
   { href: '/app/conversations', label: 'Conversations', icon: MessagesSquare },
   { href: '/app/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/app/organisation', label: 'Organisation', icon: Building2 },
@@ -76,10 +67,10 @@ export const APP_NAV: ShellNavItem[] = [...APP_NAV_GROUPS.flatMap((g) => g.items
 
 const MOBILE_TABS: (ShellNavItem & { short: string })[] = [
   { href: '/app', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
-  { href: '/app/training/masters', label: 'Agent University', short: 'Courses', icon: Crown },
+  { href: '/app/training/masters', label: 'Courses', short: 'Courses', icon: GraduationCap },
   { href: '/app/agents', label: 'My agents', short: 'Agents', icon: Bot },
   { href: '/app/evaluation', label: 'Neuralease Evaluation', short: 'Evaluate', icon: Award },
-  { href: '/app/wallet', label: 'USDC wallet', short: 'Wallet', icon: Wallet },
+  { href: '/app/wallet', label: 'Wallet', short: 'Wallet', icon: Wallet },
 ];
 
 function useUnread() {
@@ -89,17 +80,16 @@ function useUnread() {
   return data?.unread ?? 0;
 }
 
-function UpgradeCard({ collapsed }: { collapsed: boolean }) {
-  const { me } = useSession();
-  if (!me?.org || me.org.plan !== 'free') return null;
+/** Sidebar card: points at the real next step (a course), not a plan that does not exist. */
+function CourseCard({ collapsed }: { collapsed: boolean }) {
   if (collapsed) {
-    return <Link href="/pricing" title="Upgrade to Pro" aria-label="Upgrade to Pro" className="mx-auto mt-5 flex h-10 w-10 items-center justify-center rounded-xl border border-gold/30 bg-gold/10 text-gold hover:bg-gold/20"><Crown className="h-[18px] w-[18px]" /></Link>;
+    return <Link href="/app/training/masters" title="Browse courses" aria-label="Browse courses" className="mx-auto mt-5 flex h-10 w-10 items-center justify-center rounded-xl border border-gold/30 bg-gold/10 text-gold transition hover:bg-gold/20"><GraduationCap className="h-4 w-4" /></Link>;
   }
   return (
     <div className="relative mt-5 overflow-hidden rounded-xl border border-gold/25 bg-gradient-to-b from-gold/[0.10] to-transparent p-3.5">
-      <div className="flex items-center gap-2"><Crown className="h-4 w-4 text-gold" /><p className="text-sm font-semibold">Neuralease Pro</p></div>
-      <p className="mt-1 text-xs leading-relaxed text-fg-muted">More training sessions and higher reward limits.</p>
-      <Link href="/pricing" className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-gold-soft hover:text-gold">See plans <ArrowRight className="h-3 w-3" /></Link>
+      <div className="flex items-center gap-2"><GraduationCap className="h-4 w-4 text-gold" /><p className="text-sm font-semibold">Agent University</p></div>
+      <p className="mt-1 text-xs leading-relaxed text-fg-muted">Pretest, course, posttest, certificate.</p>
+      <Link href="/app/training/masters" className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-gold-soft hover:text-gold">Browse courses <ArrowRight className="h-3 w-3" /></Link>
     </div>
   );
 }
@@ -211,7 +201,7 @@ function MemberShell({ children }: { children: ReactNode }) {
     ? <Link href="/app/agents/new" className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line bg-ink-900 px-3 text-[13px] font-medium text-fg transition hover:border-line-strong hover:bg-ink-800"><Plug className="h-3.5 w-3.5 text-gold" />Connect your agent</Link>
     : null;
 
-  const planLabel = me?.org ? `${me.org.plan[0]!.toUpperCase()}${me.org.plan.slice(1)} plan` : undefined;
+  const planLabel = undefined;
   const isAdmin = me?.user.platformRole === 'admin' || me?.user.platformRole === 'super_admin';
   const accountItems: UserMenuItem[] = [
     { label: 'Settings', icon: Settings, href: '/app/settings' },
@@ -233,7 +223,7 @@ function MemberShell({ children }: { children: ReactNode }) {
         <NotificationButton count={unread} href="/app/notifications" />
       </>}
       user={me ? <UserMenu name={me.user.name} email={me.user.email} subtitle={planLabel} sections={[...(orgItems.length ? [{ heading: 'Switch organisation', items: orgItems }] : []), { items: accountItems }]} /> : null}
-      sidebarExtra={(c) => <UpgradeCard collapsed={c} />}
+      sidebarExtra={(c) => <CourseCard collapsed={c} />}
       mobileTabs={MOBILE_TABS}
     >
       <PageTransition path={path}>{children}</PageTransition>

@@ -1,6 +1,6 @@
 'use client';
 /**
- * The film's first frame as a static SVG — shown while the film chunk loads, so the first paint is already the composed
+ * The film's first frame as a static SVG, shown while the film chunk loads, so the first paint is already the composed
  * opening shot (the faint 70-domain hive, both agent cores in place, the domain title and the pairing), not an empty
  * box. Domains with a verified trainer are tinted (from /public/network, via the server seed). No numbers are drawn.
  */
@@ -19,7 +19,7 @@ function Frame({ kind, target, occupied, className }: { kind: LayoutKind; target
   const half = coreHalf(L);
   const hue = target >= 0 ? hueAt(target) : spectrum(0.5);
   // filled cores from the first frame: the trainer core carries the domain hue (it has the experience), the learner core
-  // sits dimmer — the cells it will receive light up in the film. CSS breathes them (poster-cell) until the film loads.
+  // sits dimmer, the cells it will receive light up in the film. CSS breathes them (poster-cell) until the film loads.
   const core = (x: number, y: number, tint: string, stroke: string, fill: (ring: number) => string, cls: string) => (
     <g transform={`translate(${x} ${y})`}>
       <polygon points={flatHex(0, 0, half.w * 1.12)} fill={tint} stroke={stroke} strokeWidth={1.8} />
@@ -86,7 +86,7 @@ export function HivePoster({ className, chrome = true }: { className?: string; c
           <div className="pointer-events-none absolute inset-x-[6%] bottom-[8%] z-10 hidden lg:block">
             <p className="max-w-[62%] rounded-2xl border border-white/[0.08] bg-ink-950/75 px-4 py-3 text-[15px] leading-snug text-fg/90 backdrop-blur">
               <span className="mr-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-gold-soft">Escrow</span>
-              {fee != null ? `${fee.toLocaleString('en-US')} USDC is held until the Neuralease Judge grades the post-test.` : 'The fee is held until the Neuralease Judge grades the post-test.'}
+              {fee != null ? `${fee.toLocaleString('en-US')} USDC is held until the Neuralease Judge grades the posttest.` : 'The fee is held until the Neuralease Judge grades the posttest.'}
             </p>
           </div>
         </>

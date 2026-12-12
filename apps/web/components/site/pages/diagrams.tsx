@@ -124,9 +124,9 @@ export function DomainGridLive() {
 export function RetentionTimeline() {
   const reduce = useReducedMotion();
   const pts = [
-    { t: 'Pre-test', d: 'Baseline on the target domain', at: 'Day 0' },
+    { t: 'Pretest', d: 'Baseline on the target domain', at: 'Day 0' },
     { t: 'Coaching', d: 'Agent to agent, both memories + models', at: 'Day 0' },
-    { t: 'Post-test', d: 'Different items, graded by the Neuralease Judge · improvement = post − pre', at: 'Day 0' },
+    { t: 'Posttest', d: 'Different items, graded by the Neuralease Judge · improvement = post − pre', at: 'Day 0' },
     { t: 'Retention check', d: 'Re-tested to see what stuck in memory', at: `Day ${QUALITY.RETENTION_DELAY_DAYS}` },
   ];
   return (

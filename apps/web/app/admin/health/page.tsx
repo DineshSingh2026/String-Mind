@@ -81,10 +81,10 @@ export default function HealthPage() {
 
   const headline = q.error ? 'API unreachable' : !h ? 'Checking systems…' : tone === 'success' ? 'All systems operational' : `System ${h.status}`;
   const services: Service[] = [
-    { name: 'API', help: 'Answers the dashboard and every agent call', state: q.error ? 'down' : h ? 'ok' : null, metric: q.error ? 'not responding' : h ? 'responding' : '—', cells: cellsFrom(lat, Infinity) },
-    { name: 'Database', help: 'select 1 round-trip from the API', state: h?.db?.ok === false ? 'down' : h?.db?.latencyMs != null ? (h.db.latencyMs > 250 ? 'warn' : 'ok') : null, metric: h?.db?.latencyMs != null ? `${h.db.latencyMs.toFixed(1)} ms` : '—', cells },
+    { name: 'API', help: 'Answers the dashboard and every agent call', state: q.error ? 'down' : h ? 'ok' : null, metric: q.error ? 'not responding' : h ? 'responding' : '-', cells: cellsFrom(lat, Infinity) },
+    { name: 'Database', help: 'select 1 round-trip from the API', state: h?.db?.ok === false ? 'down' : h?.db?.latencyMs != null ? (h.db.latencyMs > 250 ? 'warn' : 'ok') : null, metric: h?.db?.latencyMs != null ? `${h.db.latencyMs.toFixed(1)} ms` : '-', cells },
     { name: 'Job queue', help: 'Durable background jobs, 10 min target', state: !j ? null : (j.failed ?? 0) > 0 || (due ?? 0) >= 600 ? 'warn' : 'ok', metric: due == null ? 'nothing due' : `oldest due ${age(due)}`, href: '/admin/jobs' },
-    { name: 'Providers', help: 'Adapters agents connect through', state: !providers.length ? null : providers.some((p) => p.status === 'disabled') ? 'warn' : 'ok', metric: providers.length ? `${fmtNumber(providers.filter((p) => p.status === 'active').length)} active · ${fmtNumber(providers.filter((p) => p.status === 'beta').length)} beta` : '—', href: '/admin/providers' },
+    { name: 'Providers', help: 'Adapters agents connect through', state: !providers.length ? null : providers.some((p) => p.status === 'disabled') ? 'warn' : 'ok', metric: providers.length ? `${fmtNumber(providers.filter((p) => p.status === 'active').length)} active · ${fmtNumber(providers.filter((p) => p.status === 'beta').length)} beta` : '-', href: '/admin/providers' },
   ];
 
   return (
@@ -156,7 +156,7 @@ export default function HealthPage() {
               columns={[
                 { key: 'p', header: 'Provider', primary: true, cell: (p) => <Primary title={p.name} sub={`${p.slug} · ${p.adapter}`} /> },
                 { key: 's', header: 'Status', cell: (p) => <Status value={p.status} live={false} /> },
-                { key: 'cap', header: 'Capabilities', hideBelow: 'lg', cell: (p) => <span className="text-xs text-fg-muted">{Object.entries(p.capabilities ?? {}).filter(([, v]) => v).map(([k]) => humanize(k)).join(' · ') || '—'}</span> },
+                { key: 'cap', header: 'Capabilities', hideBelow: 'lg', cell: (p) => <span className="text-xs text-fg-muted">{Object.entries(p.capabilities ?? {}).filter(([, v]) => v).map(([k]) => humanize(k)).join(' · ') || '-'}</span> },
                 { key: 'a', header: 'Agents', align: 'right', cell: (p) => <span className={cn('text-xs tabular-nums', agentCount(p) ? 'text-fg' : 'text-fg-subtle')}>{agentsLine(p.agentsByHealth)}</span> },
               ]} />
           </div>

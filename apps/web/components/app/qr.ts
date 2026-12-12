@@ -1,6 +1,6 @@
 /**
  * Dependency-free QR Code encoder (byte mode). Port of Project Nayuki's "QR Code generator library"
- * (MIT License, Copyright (c) Project Nayuki — https://www.nayuki.io/page/qr-code-generator-library).
+ * (MIT License, Copyright (c) Project Nayuki, https://www.nayuki.io/page/qr-code-generator-library).
  *
  *   const qr = encodeQr('otpauth://totp/...');   // ECC M by default
  *   qr.size; qr.get(x, y)  // true = dark module

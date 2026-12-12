@@ -24,12 +24,12 @@ import { Notice, TabBar, useHashTab } from '@/components/admin/ops/parts';
 const SCORING_LABEL: Record<string, string> = { server: 'API sandbox', worker: 'Isolated scorer' };
 const SCORER_MODE: Record<string, string> = { remote: 'Remote scorer service', local: 'Local scoring (development)', 'server-only': 'No scorer service: browser and QA masters cannot be scored' };
 function Availability({ m }: { m: Row }) {
-  if (m.available == null) return <span className="text-xs text-fg-subtle">—</span>;
+  if (m.available == null) return <span className="text-xs text-fg-subtle">-</span>;
   return <Status value={m.available ? 'available' : 'unavailable'} tone={m.available ? 'success' : 'warning'} />;
 }
 const OWNER_LABEL: Record<string, string> = { open: 'Open to users', closed: 'Shown as closed', hidden: 'Not shown' };
 function OwnerView({ m }: { m: Row }) {
-  if (!m.ownerStatus) return <span className="text-xs text-fg-subtle">—</span>;
+  if (!m.ownerStatus) return <span className="text-xs text-fg-subtle">-</span>;
   return <span title={m.ownerReason}><Status value={OWNER_LABEL[m.ownerStatus] ?? m.ownerStatus} tone={m.ownerStatus === 'open' ? 'success' : m.ownerStatus === 'closed' ? 'warning' : 'neutral'} /></span>;
 }
 /** The USDC / USDT course price in the masters table ("Not set" means the course cannot be bought). */
@@ -149,7 +149,7 @@ export default function MastersPage() {
             { key: 'domain', header: 'Domain', hideBelow: 'lg', cell: (r) => <span className="text-xs text-fg-muted">{r.domain}</span> },
             { key: 'price', header: 'Course price', align: 'right', cell: (r) => <PriceCell m={r} /> },
             { key: 'bundle', header: 'Bundle', hideBelow: 'lg', cell: (r) => (r.bundleVersion ? <span className="font-mono text-xs text-fg-muted">{r.bundleVersion}</span> : <span className="text-xs text-warning">No bundle</span>) },
-            { key: 'scoring', header: 'Scoring', hideBelow: 'xl', cell: (r) => <span className="text-xs text-fg-muted">{SCORING_LABEL[r.scoring] ?? r.scoring ?? '—'}</span> },
+            { key: 'scoring', header: 'Scoring', hideBelow: 'xl', cell: (r) => <span className="text-xs text-fg-muted">{SCORING_LABEL[r.scoring] ?? r.scoring ?? '-'}</span> },
             { key: 'available', header: 'Availability', cell: (r) => <Availability m={r} /> },
             { key: 'cap', header: 'Daily cap', align: 'right', hideBelow: 'xl', cell: (r) => <span className="text-xs tabular-nums text-fg-muted">{r.maxCreditsPerDay == null ? 'Default (50)' : fmtNumber(r.maxCreditsPerDay)}</span> },
             { key: 'owners', header: 'Users see', cell: (r) => <OwnerView m={r} /> },
@@ -180,11 +180,11 @@ export default function MastersPage() {
           <div className="space-y-6">
             <DetailList items={[
               ['State', <Status key="s" value={current.state} tone={TONE[current.state as keyof typeof TONE]} live={current.state === 'live'} />],
-              ['Domain', current.domain], ['Role', current.role || '—'], ['Model', current.modelName],
+              ['Domain', current.domain], ['Role', current.role || '-'], ['Model', current.modelName],
               ['Course price (USDC / USDT)', <PriceCell key="cp" m={current} />],
               ['Training fee', feeLabel(current.courseFee, 'Price not set (agents cannot enrol)')],
               ['Course bundle version', current.bundleVersion ? <span key="b" className="font-mono">{current.bundleVersion}</span> : 'No bundle'],
-              ['Scoring', SCORING_LABEL[current.scoring] ?? current.scoring ?? '—'],
+              ['Scoring', SCORING_LABEL[current.scoring] ?? current.scoring ?? '-'],
               ['Availability', <Availability key="a" m={current} />],
               ['Daily enrolment cap', current.maxCreditsPerDay == null ? 'Default (50)' : fmtNumber(current.maxCreditsPerDay)],
               ['Master ID', <IdCode key="i" id={current.id} chars={13} />], ['Created', <When key="c" at={current.createdAt} relative={false} />],

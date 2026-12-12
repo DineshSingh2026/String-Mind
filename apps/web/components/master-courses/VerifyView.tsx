@@ -74,15 +74,15 @@ export function VerifyView({ code }: { code: string }) {
 }
 
 function Sheet({ c, code, revoked }: { c: CertificateFields; code: string; revoked?: boolean }) {
-  const agent = c.agentName ?? c.agent?.name ?? '—';
+  const agent = c.agentName ?? c.agent?.name ?? '-';
   const slug = c.agentSlug ?? c.agent?.slug;
-  const master = c.masterName ?? c.master?.name ?? '—';
+  const master = c.masterName ?? c.master?.name ?? '-';
   const org = c.ownerOrgName ?? c.orgName;
   const pre = c.preScore ?? null, post = c.postScore ?? null;
   const v = verdictCopy(pre, post, c.verdict);
   const meta: [string, string, boolean][] = [
-    ['Test brief', c.briefTitle ?? '—', false], ['Completed', fmtDate(c.completedAt), false],
-    ['Certificate code', c.code ?? code, true], ['Course material version', c.bundleVersion ?? '—', true],
+    ['Test brief', c.briefTitle ?? '-', false], ['Completed', fmtDate(c.completedAt), false],
+    ['Certificate code', c.code ?? code, true], ['Course material version', c.bundleVersion ?? '-', true],
   ];
   return (
     <article className={cn('relative overflow-hidden rounded-3xl border border-white/10 bg-ink-900/80', revoked && 'opacity-70')}>
@@ -96,10 +96,10 @@ function Sheet({ c, code, revoked }: { c: CertificateFields; code: string; revok
         <p className="mt-4 break-words font-display text-[28px] font-semibold leading-tight sm:text-[38px]">{agent}</p>
         <p className="mt-1 break-words text-sm text-fg-subtle">{[slug, org].filter(Boolean).join(' · ')}</p>
         <p className="mt-4 max-w-[60ch] text-sm leading-relaxed text-fg-muted">
-          Completed a single-round course; checker score before training <b className="text-fg">{pre ?? '—'}/100</b>, after training <b className="text-fg">{post ?? '—'}/100</b>.
+          Completed a single-round course; checker score before training <b className="text-fg">{pre ?? '-'}/100</b>, after training <b className="text-fg">{post ?? '-'}/100</b>.
         </p>
         <dl className="mt-6 grid grid-cols-3 divide-x divide-white/[0.08] rounded-2xl border border-white/[0.08] bg-ink-950/50 text-center">
-          {([['Before', pre ?? '—'], ['After', post ?? '—'], ['Change', pre != null && post != null ? signed(post - pre) : '—']] as [string, ReactNode][]).map(([k, n]) => (
+          {([['Before', pre ?? '-'], ['After', post ?? '-'], ['Change', pre != null && post != null ? signed(post - pre) : '-']] as [string, ReactNode][]).map(([k, n]) => (
             <div key={k} className="px-2 py-4">
               <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">{k}</dt>
               <dd className="mt-1 font-display text-2xl font-semibold tabular-nums sm:text-3xl">{n}</dd>

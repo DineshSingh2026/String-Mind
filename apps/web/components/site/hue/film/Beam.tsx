@@ -1,7 +1,7 @@
 'use client';
 /**
  * Coaching beam: hex capsules (one per picked trainer message) travel trainer → learner along a cubic path.
- * Flagged messages meet a hex shield halfway — their content is never shown. Practice: attempt / correction arcs.
+ * Flagged messages meet a hex shield halfway, their content is never shown. Practice: attempt / correction arcs.
  */
 import { memo, useMemo } from 'react';
 import type { Film } from './types';

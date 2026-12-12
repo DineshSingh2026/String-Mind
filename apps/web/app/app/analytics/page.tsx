@@ -58,7 +58,7 @@ export default function AnalyticsPage() {
         </Section>
         <Section title="Top Skills Acquired" className="lg:col-span-2">
           {isLoading ? <Skeleton className="h-44" /> : (
-            <BarList items={(data?.topSkills ?? []).slice(0, 6).map((s) => ({ label: s.name ?? s.skill ?? s.slug ?? '—', value: s.value ?? s.improvement ?? s.score ?? null }))}
+            <BarList items={(data?.topSkills ?? []).slice(0, 6).map((s) => ({ label: s.name ?? s.skill ?? s.slug ?? '-', value: s.value ?? s.improvement ?? s.score ?? null }))}
               empty={<ChartEmpty height={160}>Skills appear after verified training improvements.</ChartEmpty>} />
           )}
         </Section>
@@ -94,7 +94,7 @@ export default function AnalyticsPage() {
       {failedItems.length > 0 && (
         <Section title="Failed sessions" bodyClassName="p-0 pt-2">
           <Table head={['Date', 'Domain', 'Status', 'Reason']}>
-            {failedItems.map((f) => <tr key={f.id}><Td>{fmtDate(f.createdAt)}</Td><Td>{domainName(f.domainSlug)}</Td><Td><StatusPill status={f.status ?? 'failed'} /></Td><Td className="text-fg-muted">{f.reason ?? '—'}</Td></tr>)}
+            {failedItems.map((f) => <tr key={f.id}><Td>{fmtDate(f.createdAt)}</Td><Td>{domainName(f.domainSlug)}</Td><Td><StatusPill status={f.status ?? 'failed'} /></Td><Td className="text-fg-muted">{f.reason ?? '-'}</Td></tr>)}
           </Table>
         </Section>
       )}

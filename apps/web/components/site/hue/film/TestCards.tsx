@@ -1,5 +1,5 @@
 'use client';
-/** Pre-test and post-test card fans: unseen tasks fly from the Neuralease Judge's lens to the learner. Post-test cards are visibly different (hatched, stamped NEW). */
+/** Pretest and posttest card fans: unseen tasks fly from the Neuralease Judge's lens to the learner. Posttest cards are visibly different (hatched, stamped NEW). */
 import { memo } from 'react';
 import type { Film } from './types';
 import type { Marks } from './timeline';

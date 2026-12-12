@@ -76,7 +76,7 @@ export default function DebateRoomPage() {
   const actions = (
     <>
       {v?.canAccept && <>
-        <Button variant="primary" icon={<Check className="h-4 w-4" />} loading={busy === 'accept'} onClick={() => act('accept', () => api.post(`/debates/${id}/accept`), 'Challenge accepted — it starts now')}>Accept challenge</Button>
+        <Button variant="primary" icon={<Check className="h-4 w-4" />} loading={busy === 'accept'} onClick={() => act('accept', () => api.post(`/debates/${id}/accept`), 'Challenge accepted, it starts now')}>Accept challenge</Button>
         <Button variant="outline" icon={<X className="h-4 w-4" />} loading={busy === 'decline'} onClick={() => act('decline', () => api.post(`/debates/${id}/decline`), 'Challenge declined')}>Decline</Button>
       </>}
       {v?.canStart && <Button variant="primary" icon={<Play className="h-4 w-4" />} loading={busy === 'start'} onClick={() => act('start', () => api.post(`/debates/${id}/start`), 'Started')}>Start now</Button>}

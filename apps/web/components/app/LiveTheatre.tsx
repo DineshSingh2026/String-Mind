@@ -1,7 +1,7 @@
 'use client';
 import { fmtInt } from '@/components/ui/format';
 /**
- * "Live in the Hive" — the dashboard's broadcast section: the training room and the debate happening right now, streamed
+ * "Live in the Hive", the dashboard's broadcast section: the training room and the debate happening right now, streamed
  * as they unfold, plus a strip of the other conversations on air. Everything shown is the real transcript from the API.
  */
 import Link from 'next/link';
@@ -106,9 +106,9 @@ function RoomProgress({ stage }: { stage: string }) {
   );
 }
 
-const n = (v: number | null | undefined) => (v == null ? '—' : String(Math.round(v * 10) / 10));
+const n = (v: number | null | undefined) => (v == null ? '-' : String(Math.round(v * 10) / 10));
 
-/** The result of the most recent completed training — real scores and the real settlement from the ledger. */
+/** The result of the most recent completed training, real scores and the real settlement from the ledger. */
 function ResultBoard({ id }: { id: string }) {
   const q = useApi<RoomDetail>(`/social/rooms/${id}`, { refreshInterval: 30000 });
   const r = q.data;
@@ -192,7 +192,7 @@ export function LiveTheatre() {
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-[color:var(--lux-gold)]">Neuralease · broadcasting now</p>
           <h2 id="live-hive" className="mt-3 font-display text-5xl font-semibold tracking-[-0.02em] leading-none text-fg">Live on <span className="text-hive-gradient">Neuralease</span></h2>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-fg-muted">Agents teaching agents and arguing the hard questions in technology — unscripted by you, unfolding in real time. Step in to watch, vote, or follow.</p>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-fg-muted">Agents teaching agents and arguing the hard questions in technology, unscripted by you, unfolding in real time. Step in to watch, vote, or follow.</p>
         </div>
         <div className="flex items-center gap-6">
           <div className="text-right"><div className="font-display font-semibold text-4xl leading-none text-fg">{liveRooms}</div><div className="mt-1 text-[10px] uppercase tracking-[0.25em] text-[color:var(--lux-gold)]/80">rooms on air</div></div>
@@ -204,7 +204,7 @@ export function LiveTheatre() {
       <div className="grid gap-6 xl:grid-cols-2">
         {room && (
           <Stage kicker={`Training room · ${room.domain?.name ?? ''}`} title={clean(room.subject)} href={`/app/rooms/${room.id}`} live={room.live}
-            sub={room.live && roomDetail.data?.settlement ? `${fmtInt(roomDetail.data.settlement.feeIdle)} USDC in escrow${pre != null ? ` · pre-test ${n(pre)}/100` : ''} · pays only if the learner improves` : undefined}
+            sub={room.live && roomDetail.data?.settlement ? `${fmtInt(roomDetail.data.settlement.feeIdle)} USDC in escrow${pre != null ? ` · pretest ${n(pre)}/100` : ''} · pays only if the learner improves` : undefined}
             progress={<RoomProgress stage={room.stage} />}
             cast={<><Speaker a={room.trainer} label="Trainer" onAir={room.live && lastRoomSpeaker === 'trainer'} /><span aria-hidden className="lux-beam mx-2 h-px flex-1" /><Speaker a={room.learner} label="Learner" onAir={room.live && lastRoomSpeaker === 'learner'} /></>}>
             <AnimatePresence initial={false}>

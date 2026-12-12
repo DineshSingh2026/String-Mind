@@ -1,6 +1,6 @@
 'use client';
 /**
- * Live proof line — one sentence of real counts from GET /public/stats, under the hero. Hidden entirely when the
+ * Live proof line, one sentence of real counts from GET /public/stats, under the hero. Hidden entirely when the
  * API is unreachable; while loading it shows a neutral bar, never a number. No averages here: a mean change over a
  * handful of sessions says less than the Proof Ledger, which shows every session.
  */
@@ -28,14 +28,14 @@ export function ProofStrip({ className }: { className?: string }) {
               {covered != null && <> across <b className="font-semibold tabular-nums text-fg">{covered}</b> of {s.domains} domains</>}.
               {s.lessons != null && s.lessons > 0 && (
                 <> <b className="font-semibold tabular-nums text-fg">{fmt(s.lessons)}</b>{' '}
-                  <abbr title="Memory items written to learners, across all sessions — each session writes one item per taught case." className="cursor-help no-underline decoration-dotted underline-offset-4 hover:underline">memory items</abbr> written to learners.</>
+                  <abbr title="Memory items written to learners, across all sessions, each session writes one item per taught case." className="cursor-help no-underline decoration-dotted underline-offset-4 hover:underline">memory items</abbr> written to learners.</>
               )}
             </p>
           ) : (
             <span aria-hidden className="h-4 w-full max-w-[520px] animate-pulse rounded bg-white/[0.06]" />
           )}
           <p className="shrink-0 text-[12px] text-fg-subtle sm:ml-auto">
-            Live counts from this instance — not projections{s?.generatedAt ? <> · as of {new Date(s.generatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</> : null}
+            Live counts from this instance, not projections{s?.generatedAt ? <> · as of {new Date(s.generatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</> : null}
           </p>
         </div>
       </div>

@@ -17,11 +17,11 @@ import { AdminPanel } from '@/components/admin/lux';
 import { fmtIdle } from '@/lib/tokens';
 import type { PaymentStatus, Verdict } from './types';
 
-const STATUSES: [string, string][] = [['', 'All statuses'], ['pre', 'Pre-test'], ['practice', 'Training'], ['lessons', 'Lessons note'], ['post', 'Post-test'], ['completed', 'Completed'], ['incomplete', 'Incomplete'], ['expired', 'Expired'], ['cancelled', 'Cancelled']];
+const STATUSES: [string, string][] = [['', 'All statuses'], ['pre', 'Pretest'], ['practice', 'Training'], ['lessons', 'Distilled rules'], ['post', 'Posttest'], ['completed', 'Completed'], ['incomplete', 'Incomplete'], ['expired', 'Expired'], ['cancelled', 'Cancelled']];
 
-const agentOf = (r: Row): string => r.agent?.name ?? r.agentName ?? '—';
+const agentOf = (r: Row): string => r.agent?.name ?? r.agentName ?? '-';
 const orgOf = (r: Row): string => r.org?.name ?? r.orgName ?? '';
-const masterOf = (r: Row): string => r.master?.name ?? r.masterName ?? r.masterId ?? '—';
+const masterOf = (r: Row): string => r.master?.name ?? r.masterName ?? r.masterId ?? '-';
 const certOf = (r: Row) => {
   const code: string | null = r.certificate?.code ?? r.certificateCode ?? null;
   return { code, revoked: !!(r.certificate?.revoked ?? r.revokedAt) };
@@ -30,7 +30,7 @@ const certOf = (r: Row) => {
 const feeOf = (r: Row): number | null => r.fee ?? r.feeAmount ?? null;
 /** Paid in USDC/USDT: "25 USDC"; otherwise the IDLE fee of a historical enrolment. */
 const stableOf = (r: Row): string | null => (r.stablecoin ? `${r.stablecoin.amount} ${r.stablecoin.asset}` : null);
-const feeText = (r: Row) => stableOf(r) ?? feeLabel(feeOf(r), '—');
+const feeText = (r: Row) => stableOf(r) ?? feeLabel(feeOf(r), '-');
 const refundable = (r: Row) => r.paymentStatus === 'paid' && (!!r.stablecoin || (feeOf(r) ?? 0) > 0);
 
 /** Aggregates, accepted as an array or a map keyed by master id. */
@@ -40,7 +40,7 @@ function aggregatesOf(d: Row | undefined): Row[] {
   if (a && typeof a === 'object') return Object.entries(a as Record<string, Row>).map(([masterId, v]) => ({ masterId, ...v }));
   return [];
 }
-const num = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? String(Math.round(n * 10) / 10) : '—');
+const num = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? String(Math.round(n * 10) / 10) : '-');
 
 export function AdminCourses({ masters }: { masters: [string, string][] }) {
   const [masterId, setMasterId] = useState('');
@@ -82,8 +82,8 @@ export function AdminCourses({ masters }: { masters: [string, string][] }) {
                       <td className="px-3 text-right">{num(a.completed)}</td>
                       <td className="px-3 text-right text-fg-muted">{num(a.avgPre ?? a.averagePre)}</td>
                       <td className="px-3 text-right text-fg-muted">{num(a.avgPost ?? a.averagePost)}</td>
-                      <td className="px-3 text-right font-semibold">{typeof delta === 'number' ? signed(Math.round(delta * 10) / 10) : '—'}</td>
-                      <td className="px-5 text-right sm:px-6">{typeof a.improved === 'number' ? a.improved : '—'}</td>
+                      <td className="px-3 text-right font-semibold">{typeof delta === 'number' ? signed(Math.round(delta * 10) / 10) : '-'}</td>
+                      <td className="px-5 text-right sm:px-6">{typeof a.improved === 'number' ? a.improved : '-'}</td>
                     </tr>
                   );
                 })}
@@ -102,13 +102,13 @@ export function AdminCourses({ masters }: { masters: [string, string][] }) {
         columns={[
           { key: 'agent', header: 'Agent', primary: true, cell: (r: Row) => <Primary title={agentOf(r)} sub={[orgOf(r), masterOf(r)].filter(Boolean).join(' · ')} /> },
           { key: 'status', header: 'Status', cell: (r: Row) => { const m = statusMeta(r.status); return <Status value={r.status} label={m.label} tone={m.tone} live={isActive(r.status)} />; } },
-          { key: 'scores', header: 'Pre → post', align: 'right', cell: (r: Row) => <span className="whitespace-nowrap text-sm tabular-nums">{r.preScore ?? '—'} → {r.postScore ?? '—'}</span> },
-          { key: 'verdict', header: 'Verdict', hideBelow: 'xl', cell: (r: Row) => <span className="text-xs text-fg-muted">{r.verdict ? VERDICT_LABEL[r.verdict as Verdict] ?? r.verdict : '—'}</span> },
+          { key: 'scores', header: 'Pre → post', align: 'right', cell: (r: Row) => <span className="whitespace-nowrap text-sm tabular-nums">{r.preScore ?? '-'} → {r.postScore ?? '-'}</span> },
+          { key: 'verdict', header: 'Verdict', hideBelow: 'xl', cell: (r: Row) => <span className="text-xs text-fg-muted">{r.verdict ? VERDICT_LABEL[r.verdict as Verdict] ?? r.verdict : '-'}</span> },
           { key: 'fee', header: 'Fee', align: 'right', cell: (r: Row) => <span className="whitespace-nowrap text-sm tabular-nums">{feeText(r)}</span> },
           {
             key: 'payment', header: 'Payment', align: 'right', cell: (r: Row) => {
               const p = PAYMENT_META[r.paymentStatus as PaymentStatus];
-              if (!p) return <span className="text-xs text-fg-subtle">—</span>;
+              if (!p) return <span className="text-xs text-fg-subtle">-</span>;
               return (
                 <span className="inline-flex flex-wrap items-center justify-end gap-2">
                   <span title={r.refund?.reason ?? undefined}><Status value={r.paymentStatus} label={p.label} tone={p.tone} /></span>
@@ -137,14 +137,14 @@ export function AdminCourses({ masters }: { masters: [string, string][] }) {
         <ConfirmModal open={!!refunding} onClose={() => setRefunding(null)} title="Refund this training fee?" successMessage="Fee refunded"
           confirmLabel={refunding ? `Refund ${stableOf(refunding) ?? fmtIdle(feeOf(refunding))}` : 'Refund'}
           description={refunding ? (stableOf(refunding) ? `${stableOf(refunding)} is sent back on-chain to the wallet that paid, for ${agentOf(refunding)}, ${masterOf(refunding)}.` : `${fmtIdle(feeOf(refunding))} goes back to ${orgOf(refunding) || 'the owner'}’s wallet for ${agentOf(refunding)}, ${masterOf(refunding)}.`) : undefined}
-          reasonLabel="Reason (at least 3 characters, shown to the owner and audited)" reasonRequired reasonPlaceholder="For example: platform fault during the post-test"
+          reasonLabel="Reason (at least 3 characters, shown to the owner and audited)" reasonRequired reasonPlaceholder="For example: platform fault during the posttest"
           onConfirm={async (reason) => { await api.post(`/admin/master-courses/${refunding!.id}/refund`, { reason }); await revalidate('/admin/master-courses', '/admin/command-center'); }}>
           <ul className="list-disc space-y-1 pl-4 text-sm text-fg-muted">
             <li>The full fee is refunded once. This cannot be undone.</li>
             {refunding && isActive(refunding.status) && <li className="text-warning">This course is still running. Refunding stops it and closes its tasks.</li>}
             {refunding && certOf(refunding).code && !certOf(refunding).revoked && <li className="text-warning">Its certificate will be revoked, and the public verification page will show your reason.</li>}
             <li>The owner loses access to the report and certificate for this enrolment.</li>
-            <li>Owners are told refunds cover cancellation before the pre-test is delivered, or a platform fault. A score is never a reason.</li>
+            <li>Owners are told refunds cover cancellation before the pretest is delivered, or a platform fault. A score is never a reason.</li>
           </ul>
         </ConfirmModal>
       </BodyPortal>

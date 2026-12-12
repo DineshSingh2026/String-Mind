@@ -1,5 +1,5 @@
 /**
- * "Forty Seconds" — types for the training film. Shapes mirror the public API
+ * "Forty Seconds", types for the training film. Shapes mirror the public API
  * (apps/api/src/modules/social/routes.ts: GET /social/rooms, /social/rooms/:id, /social/rooms/:id/messages).
  */
 
@@ -18,7 +18,7 @@ export interface FilmSettlement {
   commissionRateBps?: number | null;
 }
 
-/** GET /social/rooms items (card) — detail adds objectives, scores, demo, liveScores, settlement. */
+/** GET /social/rooms items (card), detail adds objectives, scores, demo, liveScores, settlement. */
 export interface FilmRoomCard {
   id: string;
   subject: string;
@@ -134,7 +134,7 @@ export interface Film {
   exercises: ExerciseBeat[];
   verdict: Verdict;
   demo: boolean;
-  /** the session's improvement bar (settlement terms, on_improvement only) — never assumed */
+  /** the session's improvement bar (settlement terms, on_improvement only), never assumed */
   bar: number | null;
   /** plain-words settlement terms from room.settlement.terms, or null when the record has none */
   terms: string | null;

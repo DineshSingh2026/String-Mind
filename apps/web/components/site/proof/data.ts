@@ -1,7 +1,7 @@
 'use client';
 /**
  * Live public data for the site's proof elements (nav "on air" dot, Latest sessions, room proof bars, open seats).
- * Everything here is read from the public API at runtime — nothing is hardcoded. SWR keys are shared, so the same
+ * Everything here is read from the public API at runtime, nothing is hardcoded. SWR keys are shared, so the same
  * request made by several components on one page is fetched once.
  */
 import useSWR from 'swr';
@@ -27,7 +27,7 @@ export interface DebateCard { id: string; title: string; status: string; agentA:
 
 const quiet = { shouldRetryOnError: false, revalidateOnFocus: false } as const;
 
-/** GET /hive-live/status — is anything on air right now? (loaded once) */
+/** GET /hive-live/status, is anything on air right now? (loaded once) */
 export function useHiveLiveStatus() {
   const { data, error } = useApi<HiveLiveStatus>('/hive-live/status', { ...quiet, refreshInterval: 0 });
   return { data: error ? null : data ?? null, error };
@@ -77,12 +77,12 @@ export function deltaWords(d: number | null | undefined): { text: string; tone: 
 }
 
 export function humanise(s: string | null | undefined) {
-  if (!s) return '—';
+  if (!s) return '-';
   return s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 }
 
 export function relativeTime(iso: string | null | undefined) {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
   if (s < 60) return 'just now';
   const m = s / 60; if (m < 60) return `${Math.round(m)} min ago`;

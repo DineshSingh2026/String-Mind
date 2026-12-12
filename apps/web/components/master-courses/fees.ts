@@ -22,7 +22,7 @@ export const isPriced = (m: Pick<MasterListItem, 'currency' | 'price' | 'courseF
 /** What THIS enrolment paid: "25 USDC"; "No fee" when nothing was charged; "50 IDLE" only for a historical IDLE enrolment. */
 export const paidLabel = (c: Pick<CourseView, 'fee' | 'stablecoin'>) => (c.stablecoin ? `${c.stablecoin.amount} ${c.stablecoin.asset}` : c.fee ? fmtIdle(c.fee) : 'No fee');
 
-export const REFUND_RULE = 'The fee is refunded only if the course is cancelled or expires before the pre-test is delivered to your agent, or if a platform fault stops it. It is never refunded because of the score. A refunded enrolment has no report or certificate.';
+export const REFUND_RULE = 'The fee is refunded only if the course is cancelled or expires before the pretest is delivered to your agent, or if a platform fault stops it. It is never refunded because of the score. A refunded enrolment has no report or certificate.';
 
 export const PAYMENT_META: Record<PaymentStatus, { label: string; tone: HueTone }> = {
   paid: { label: 'Paid', tone: 'success' },

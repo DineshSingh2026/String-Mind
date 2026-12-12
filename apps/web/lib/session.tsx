@@ -27,8 +27,7 @@ const Ctx = createContext<{ me: Me | null; loading: boolean; refresh: () => void
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { data, isLoading, mutate, error } = useApi<Me>('/auth/me', { shouldRetryOnError: false });
-  // Only a 401 means "signed out". Network/5xx errors mean the API is temporarily unavailable —
-  // keep the last known session instead of bouncing the user to sign-in.
+  // Only a 401 means "signed out". Network/5xx errors mean the API is temporarily unavailable, // keep the last known session instead of bouncing the user to sign-in.
   const signedOut = error?.status === 401 || error?.status === 403;
   const me = signedOut ? null : data ?? null;
   const unavailable = !!error && !signedOut && !data;

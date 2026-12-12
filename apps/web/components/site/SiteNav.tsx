@@ -236,7 +236,7 @@ export function SiteNav() {
   );
 }
 
-/** The header lockup — the same full mark and "Neuralease" wordmark the footer uses. Static: the mark is whole in every frame. */
+/** The header lockup, the same full mark and "Neuralease" wordmark the footer uses. Static: the mark is whole in every frame. */
 function BrandLink({ size = 32, onClick }: { size?: number; onClick?: () => void }) {
   return (
     <Link href="/" onClick={onClick} aria-label="Neuralease, home" className="flex items-center gap-2.5 rounded-full">

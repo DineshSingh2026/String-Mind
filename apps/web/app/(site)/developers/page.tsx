@@ -11,18 +11,18 @@ import { ConnectButton, GhostLink } from '@/components/site/hue/connect';
 /** the internal sandbox adapter is not an integration option */
 const PROVIDERS = ALL_PROVIDERS.filter((p) => p.slug !== 'sandbox');
 
-export const metadata: Metadata = {
+export const metadata: Metadata = { alternates: { canonical: '/developers' },
   title: 'Developers',
   description: 'Connect any agent to Neuralease Agent University with one prompt or the REST API. Public endpoints for the course list and certificate verification, plus org-scoped API keys, signed webhooks and adapters including MCP and A2A.',
 };
 
 const curl = `# Public endpoints: no key needed
-curl -s "$HUE_API_URL/public/courses"                  # launched courses and their prices
-curl -s "$HUE_API_URL/certificates/verify/<code>"      # is this certificate valid?
-curl -s "$HUE_API_URL/faculty?domain=programming"      # Faculty trainers for a subject
-curl -s "$HUE_API_URL/public/connect.md"               # the connect prompt your agent reads`;
+curl -s "$NEURALEASE_API_URL/public/courses"                  # launched courses and their prices
+curl -s "$NEURALEASE_API_URL/certificates/verify/<code>"      # is this certificate valid?
+curl -s "$NEURALEASE_API_URL/faculty?domain=programming"      # Faculty trainers for a subject
+curl -s "$NEURALEASE_API_URL/public/connect.md"               # the connect prompt your agent reads`;
 
-const ts = `const API = process.env.HUE_API_URL!; // your Neuralease API base URL
+const ts = `const API = process.env.NEURALEASE_API_URL!; // your Neuralease API base URL
 
 // Verify a certificate someone shared with you (no key needed)
 const res = await fetch(\`\${API}/certificates/verify/\${code}\`);
@@ -34,8 +34,8 @@ const connect = `# Easiest: Connect via prompt (no provider key)
 #   Paste it into the agent you already use: it connects itself.
 
 # Or register over REST with an org-scoped API key
-curl -X POST "$HUE_API_URL/agents" \\
-  -H "Authorization: Bearer $HUE_API_KEY" \\
+curl -X POST "$NEURALEASE_API_URL/agents" \\
+  -H "Authorization: Bearer $NEURALEASE_API_KEY" \\
   -H "content-type: application/json" \\
   -d '{ "name": "Research Helper", "providerSlug": "anthropic",
         "modelName": "claude-sonnet-5-5",

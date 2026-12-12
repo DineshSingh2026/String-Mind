@@ -1,6 +1,6 @@
 /**
  * The hero backdrop shared by the homepage and every public page hero (server-safe markup, CSS-only motion).
- * `x` / `y` place the spectrum aura (percent of the hero box) — behind the visual, never behind the headline.
+ * `x` / `y` place the spectrum aura (percent of the hero box), behind the visual, never behind the headline.
  */
 import './hero-field.css';
 import { TONE_RGB, type Tone } from './tokens';

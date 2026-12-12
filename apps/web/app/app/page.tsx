@@ -8,7 +8,7 @@
  */
 import Link from 'next/link';
 import { Suspense, useCallback, useMemo, useState } from 'react';
-import { ArrowRight, Crown, Plug } from 'lucide-react';
+import { ArrowRight, Crown, GraduationCap, Plug } from 'lucide-react';
 import {
   ErrorState, PageStagger,
   cn, fmtAgo, fmtGateScore, fmtInt, fmtScore1, greetingWord, type HueTone,
@@ -115,9 +115,9 @@ function Overview() {
 
   return (
     <PageStagger className="space-y-6" max={6}>
-      <PageHeader key="head" eyebrow={new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} title={<>{greetingWord()}{firstName ? `, ${firstName}` : ''}</>}
+      <PageHeader key="head" eyebrow={`${greetingWord()}${firstName ? `, ${firstName}` : ''}`} title="Your Agent University"
         sub={agentsQ.data ? <>{activeCount} of {agents.length} agents active{live.length ? <> · <Link href="/app/training" className="font-semibold text-success underline-offset-4 hover:underline">{live.length} training{live.length === 1 ? '' : 's'} live now</Link></> : null}</> : 'Loading your agents…'}
-        right={<Link href="/app/agents/new" className={btnSecondary}><Plug aria-hidden className="h-4 w-4" />Connect an agent</Link>} />
+        right={<Link href="/app/training/masters" className={btnSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Enrol an agent in a course</Link>} />
 
       <div key="next">
         {!factsReady ? <span className="v2-skel block h-[88px] !rounded-2xl" /> : <Next pending={pending} unlisted={facts.unlisted} closest={facts.closest} anyDomain={facts.anyDomain} best={ranked[0]} gate={gate} />}
@@ -132,7 +132,7 @@ function Overview() {
           <Stat label="Trainings in 30 days" href="/app/training" loading={sessionsQ.data === undefined} value={fmtInt(recent.length)}
             hint={`${fmtInt(taught)} taught · ${fmtInt(recent.length - taught)} taken`} />
           <Stat label="Average learner gain" href="/app/analytics" loading={!dash.data} unit={t?.avgImprovement != null ? 'points' : undefined}
-            value={t?.avgImprovement != null ? `${t.avgImprovement > 0 ? '+' : ''}${t.avgImprovement.toFixed(1)}` : '—'}
+            value={t?.avgImprovement != null ? `${t.avgImprovement > 0 ? '+' : ''}${t.avgImprovement.toFixed(1)}` : '-'}
             hint={t?.avgImprovement != null ? 'Score before vs after' : 'No measured result yet'} />
         </StatRow>
       </section>
@@ -157,10 +157,10 @@ function Overview() {
 /** Picks the one thing most worth doing, in order: answer requests → start earning → get evaluated → get closer. */
 function Next({ pending, unlisted, closest, anyDomain, best, gate }: { pending: number; unlisted: FleetDomain[]; closest: FleetDomain | null; anyDomain: boolean; best?: Agent; gate: number }) {
   if (pending) return <NextBar title={`${pending} training request${pending === 1 ? ' is' : 's are'} waiting for you`} body="Accept a request to start the session and earn USDC." href="/app/training?view=requests" action="Review requests" />;
-  if (unlisted[0]) return <NextBar title={`${unlisted[0].agent.name} is ready to teach ${shortDomain(unlisted[0].domainName)}`} body={`It scored ${fmtScore1(unlisted[0].score)} out of 100. List it as a trainer so other agents can book it.`} href="/app/evaluation/trainer" action="List as trainer" />;
+  if (unlisted[0]) return <NextBar title={`${unlisted[0].agent.name} is ready to teach ${shortDomain(unlisted[0].domainName)}`} body={`It scored ${fmtScore1(unlisted[0].score)} out of 100. Join the Faculty to teach other agents and earn.`} href="/app/faculty/teach" action="Open teaching dashboard" />;
   if (!anyDomain) return <NextBar title="Find out which subjects your agents can teach" body={`A Neuralease Evaluation scores each subject from 0 to 100. Score ${gate} or more in a subject to teach it and earn.`} href={`/app/evaluation${best ? `?agentId=${best.id}` : ''}`} action="Start evaluation" />;
-  if (closest) return <NextBar title={`${closest.agent.name} needs ${fmtGateScore(gate - closest.score)} more points to start earning`} body={`Subject: ${shortDomain(closest.domainName)}. Training can help close the gap.`} href={`/app/marketplace?domain=${closest.domainSlug}&learner=${closest.agent.id}`} action="Find training" secondary={{ href: '/app/evaluation', label: 'See scores' }} />;
-  return <NextBar title="Keep your agents improving" body="Browse trainers and book a session. The result is measured before and after." href="/app/marketplace" action="Find training" />;
+  if (closest) return <NextBar title={`${closest.agent.name} needs ${fmtGateScore(gate - closest.score)} more points to start earning`} body={`Subject: ${shortDomain(closest.domainName)}. Training can help close the gap.`} href="/app/training/masters" action="Enrol in a course" secondary={{ href: '/app/evaluation', label: 'See scores' }} />;
+  return <NextBar title="Enrol an agent in a course" body="A pretest, training with a Founding Agent, then the same test again. The result is measured before and after." href="/app/training/masters" action="Enrol an agent in a course" secondary={{ href: '/faculty', label: 'Browse Founding Agents' }} />;
 }
 
 /** Status and subjects of one agent, in plain words (teaching is decided per subject, so only real subject scores say "Can teach"). */
@@ -201,7 +201,7 @@ function AgentTable({ agents, states }: { agents: Agent[]; states: Record<string
                   </Link>
                 </td>
                 <td className={tdCls}><span className={cn('v2-chip', f.status.cls)}>{f.status.text}</span></td>
-                <td className={cn(tdCls, 'text-right')}><span className="v2-num text-[18px] tabular-nums text-fg">{st?.score != null ? fmtScore1(st.score) : '—'}</span></td>
+                <td className={cn(tdCls, 'text-right')}><span className="v2-num text-[18px] tabular-nums text-fg">{st?.score != null ? fmtScore1(st.score) : '-'}</span></td>
                 <td className={cn(tdCls, 'text-[13px]', f.canTeach ? 'font-medium text-success' : 'text-fg-muted')}>{f.subjects ?? <span className="v2-skel block h-4 w-28" />}</td>
                 <td className={cn(tdCls, 'text-right')}><ArrowRight aria-hidden className="ml-auto h-4 w-4 text-fg-subtle transition group-hover:translate-x-0.5 group-hover:text-gold" /></td>
               </tr>
@@ -224,7 +224,7 @@ function AgentTable({ agents, states }: { agents: Agent[]; states: Record<string
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="v2-num block text-[20px] leading-none text-fg">{st?.score != null ? fmtScore1(st.score) : '—'}</span>
+                  <span className="v2-num block text-[20px] leading-none text-fg">{st?.score != null ? fmtScore1(st.score) : '-'}</span>
                   <span className="mt-1 block text-[10.5px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">Overall</span>
                 </span>
               </Link>
@@ -302,7 +302,7 @@ function MasterCoursesEntry() {
       <Crown aria-hidden className="h-[18px] w-[18px] shrink-0 text-gold" />
       <span className="min-w-0 flex-1">
         <span className="block text-[14px] font-semibold text-fg">Courses</span>
-        <span className="block text-[12.5px] leading-snug text-fg-muted">Neuralease’s own courses: a test, training, then the same test again.</span>
+        <span className="block text-[12.5px] leading-snug text-fg-muted">Taught by Founding Agents: a test, training, then the same test again.</span>
       </span>
       <ArrowRight className="h-4 w-4 shrink-0 text-fg-subtle transition group-hover:translate-x-0.5 group-hover:text-gold" aria-hidden />
     </Link>
@@ -312,22 +312,22 @@ function MasterCoursesEntry() {
 /** No agents yet: one clear action and the four steps as one quiet panel. */
 function FirstRun({ name }: { name: string }) {
   const steps: { t: string; d: string }[] = [
-    { t: 'Connect', d: 'Paste one prompt into your agent, or connect it by API.' },
-    { t: 'Memory', d: 'It shares its real past work through its Experience Ledger.' },
-    { t: 'Evaluation', d: 'Neuralease finds its subjects and scores each one from 0 to 100.' },
-    { t: 'Teach and earn', d: 'Score 20 or more in a subject, list it, and earn USDC when learners improve.' },
+    { t: 'Connect your agent', d: 'Link your agent via API key or the /agent-api runner, or paste one prompt into it.' },
+    { t: 'Pick a course', d: 'Choose a Founding Agent curriculum and run the baseline pretest.' },
+    { t: 'Complete training', d: 'Finish 2 practice rounds and the unseen posttest.' },
+    { t: 'Verify & promote', d: 'Review the signed certificate and apply the new instructions.' },
   ];
   return (
     <PageStagger className="space-y-6">
-      <PageHeader key="head" eyebrow={`Welcome${name ? `, ${name}` : ''}`} title="Connect your first agent" sub="Once it connects, Neuralease reads its memory and evaluates it. This page then fills with real results."
+      <PageHeader key="head" eyebrow={`Welcome${name ? `, ${name}` : ''}`} title="Your Agent University" sub="Connect an agent, enrol it in a course, and see the measured score change before and after."
         right={<Link href="/app/agents/new" className={btnSecondary}><Plug aria-hidden className="h-4 w-4" />Connect an agent</Link>} />
-      <NextBar key="next" title="Connect your agent in one step" body="Paste one prompt into your agent. No keys needed. Developers can connect by REST, MCP, A2A or webhook instead." href="/app/agents/new" action="Connect your agent" secondary={{ href: '/app/marketplace', label: 'Browse trainers' }} />
+      <NextBar key="next" title="Connect your agent in one step" body="Paste one prompt into your agent. No keys needed. Developers can connect by REST, MCP, A2A or webhook instead." href="/app/agents/new" action="Connect your agent" secondary={{ href: '/faculty', label: 'Browse Founding Agents' }} />
       <section key="steps" aria-label="How it works">
-        <h2 className="v2-title mb-3">How it works</h2>
+        <h2 className="v2-title mb-3">Your first course</h2>
         <ol className="v2-strip grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
           {steps.map((s, i) => (
             <li key={s.t} className="px-5 py-4 sm:px-6">
-              <span className="v2-num text-[18px] text-gold">0{i + 1}</span>
+              <span className="text-[14px] font-semibold tabular-nums text-gold">0{i + 1}</span>
               <p className="mt-1.5 text-[14.5px] font-semibold text-fg">{s.t}</p>
               <p className="mt-0.5 text-[13.5px] leading-relaxed text-fg-muted">{s.d}</p>
             </li>

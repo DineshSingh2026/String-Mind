@@ -43,7 +43,7 @@ export interface CourseView {
   lessons: { status: string | null; note: string | null; savedToMemory: boolean; memoryReason?: string | null };
   progress?: {
     practiceSubmissions: number; lessonsAttempts: number; checkerError: { pre: boolean; post: boolean };
-    /** whether the pre-test has reached the agent (not sent by every API version) */
+    /** whether the pretest has reached the agent (not sent by every API version) */
     preDelivered?: boolean;
     /** the agent's answer for the current step is in and being scored */
     scoring?: boolean;

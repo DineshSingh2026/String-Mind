@@ -45,7 +45,7 @@ const STATUS: Record<string, { label: string; tone: HueTone; live?: boolean }> =
   stale: { label: 'Outdated', tone: 'neutral' },
 };
 const RUNNING = ['practice', 'reflect', 'gate'];
-const n1 = (x: number | null | undefined) => (x == null ? '—' : (Math.round(x * 10) / 10).toString());
+const n1 = (x: number | null | undefined) => (x == null ? '-' : (Math.round(x * 10) / 10).toString());
 
 function steps(c: CycleDetail): Step[] {
   const order = ['practice', 'reflect', 'gate', 'awaiting_approval'];
@@ -196,8 +196,8 @@ export function SelfImproveTab({ id, canEdit }: { id: string; canEdit: boolean }
                 <Td>{c.trackLabel}</Td>
                 <Td><span title={c.error ?? c.reasons.join(' ')}><StatusChip size="sm" tone={STATUS[c.status]?.tone ?? 'neutral'} live={STATUS[c.status]?.live}>{STATUS[c.status]?.label ?? c.status}</StatusChip></span></Td>
                 <Td className="tabular-nums">{n1(c.practiceScore)}</Td>
-                <Td className="tabular-nums whitespace-nowrap">{c.gateCurrent == null ? '—' : `${n1(c.gateCurrent)} → ${n1(c.gateCandidate)}`}</Td>
-                <Td className={`tabular-nums ${c.gain != null && c.gain > 0 ? 'text-success' : ''}`}>{c.gain == null ? '—' : `${c.gain > 0 ? '+' : ''}${n1(c.gain)}`}</Td>
+                <Td className="tabular-nums whitespace-nowrap">{c.gateCurrent == null ? '-' : `${n1(c.gateCurrent)} → ${n1(c.gateCandidate)}`}</Td>
+                <Td className={`tabular-nums ${c.gain != null && c.gain > 0 ? 'text-success' : ''}`}>{c.gain == null ? '-' : `${c.gain > 0 ? '+' : ''}${n1(c.gain)}`}</Td>
                 <Td className="tabular-nums">{c.candidateVersion ? `v${c.baseVersion} → v${c.candidateVersion}` : `v${c.baseVersion}`}</Td>
               </tr>
             ))}

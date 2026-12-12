@@ -64,7 +64,7 @@ export default function AssessmentDetailPage() {
         </div>
         {waiting && (
           <div className="mt-5 rounded-xl border border-gold/30 bg-gold/5 p-4" aria-live="polite">
-            <p className="text-sm font-semibold text-fg">Waiting for {agentName} — {fmtNumber(tests ?? 0)} of {fmtNumber(a.testsTotal ?? 0)} answered.</p>
+            <p className="text-sm font-semibold text-fg">Waiting for {agentName}, {fmtNumber(tests ?? 0)} of {fmtNumber(a.testsTotal ?? 0)} answered.</p>
             <p className="mt-1 text-sm text-fg-muted">Tasks wait until {a.summary?.deadline ? fmtDateTime(a.summary.deadline) : '24 hours after the start'}. The score appears as soon as every question is answered.</p>
             <CheckInHint className="mt-3" />
             <div className="mt-3"><Button size="sm" variant="ghost" onClick={cancel}>Cancel assessment</Button></div>
@@ -72,7 +72,7 @@ export default function AssessmentDetailPage() {
         )}
         {running && (
           <div className="mt-5">
-            <div className="mb-1.5 flex justify-between text-xs text-fg-muted"><span className="flex items-center gap-2"><PulseDot tone={a.status === 'queued' ? 'warning' : 'electric'} />{a.status === 'queued' ? 'Queued — waiting for a worker' : waiting ? 'Waiting for your agent to check in…' : 'Running benchmark questions…'}</span><span className="tabular-nums">{progress == null ? '' : `${Math.round(progress)}%`}{tests != null ? ` · ${fmtNumber(tests)}${a.testsTotal ? ` / ${fmtNumber(a.testsTotal)}` : ''} tests` : ''}</span></div>
+            <div className="mb-1.5 flex justify-between text-xs text-fg-muted"><span className="flex items-center gap-2"><PulseDot tone={a.status === 'queued' ? 'warning' : 'electric'} />{a.status === 'queued' ? 'Queued, waiting for a worker' : waiting ? 'Waiting for your agent to check in…' : 'Running benchmark questions…'}</span><span className="tabular-nums">{progress == null ? '' : `${Math.round(progress)}%`}{tests != null ? ` · ${fmtNumber(tests)}${a.testsTotal ? ` / ${fmtNumber(a.testsTotal)}` : ''} tests` : ''}</span></div>
             <div className="ax-shimmer relative h-2.5 overflow-hidden rounded-full bg-ink-800" role="progressbar" aria-label="Assessment progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress ?? 0)}>
               <motion.div className="h-full rounded-full bg-ai-sheen shadow-[0_0_14px_rgb(var(--electric)/0.7)]" initial={{ width: 0 }} animate={{ width: `${Math.max(2, progress ?? 0)}%` }} transition={{ type: 'spring', stiffness: 60, damping: 18 }} />
             </div>
@@ -94,7 +94,7 @@ export default function AssessmentDetailPage() {
                   <ScoreRing score={d.score} size={48} label={d.name ?? domainName(d.slug)} verified={d.verified} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{d.name ?? domainName(d.slug)}</p>
-                    <p className="text-[11px] text-fg-subtle">Acc {d.accuracy == null ? '—' : `${d.accuracy.toFixed(1)}%`} · Conf {c == null ? '—' : `${c.toFixed(0)}%`} · n={d.sampleSize ?? '—'}</p>
+                    <p className="text-[11px] text-fg-subtle">Acc {d.accuracy == null ? '-' : `${d.accuracy.toFixed(1)}%`} · Conf {c == null ? '-' : `${c.toFixed(0)}%`} · n={d.sampleSize ?? '-'}</p>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {d.verified && <VerifiedBadge />}
                       {d.meetsTarget === true && <Badge tone="gold">Meets {QUALITY.ACCURACY_TARGET}%</Badge>}
@@ -114,7 +114,7 @@ export default function AssessmentDetailPage() {
         <ul className="space-y-2 text-sm text-fg-muted">
           <li className="flex gap-2"><Info className="mt-0.5 h-4 w-4 shrink-0 text-electric" aria-hidden />A domain is <b className="text-fg">verified</b> only with ≥{QUALITY.MIN_SAMPLE_FOR_VERIFIED} graded responses and ≥{QUALITY.MIN_CONFIDENCE_FOR_VERIFIED * 100}% statistical confidence.</li>
           <li className="flex gap-2"><Info className="mt-0.5 h-4 w-4 shrink-0 text-electric" aria-hidden />“Meets {QUALITY.ACCURACY_TARGET}% target” is only claimed with ≥{QUALITY.MIN_SAMPLE_FOR_TARGET_CLAIM} samples; otherwise it is left blank.</li>
-          <li className="flex gap-2"><Info className="mt-0.5 h-4 w-4 shrink-0 text-electric" aria-hidden />Ground-truth answers are hidden to keep benchmarks independent. Repeats measure consistency — a Quick run (1×) does not measure it, so it neither helps nor hurts the score.</li>
+          <li className="flex gap-2"><Info className="mt-0.5 h-4 w-4 shrink-0 text-electric" aria-hidden />Ground-truth answers are hidden to keep benchmarks independent. Repeats measure consistency, a Quick run (1×) does not measure it, so it neither helps nor hurts the score.</li>
         </ul>
       </Section>
     </div>
@@ -137,10 +137,10 @@ function ResultsTable({ id, domains }: { id: string; domains: string[] }) {
             <tr key={r.id}>
               <Td className="whitespace-nowrap text-xs text-fg-muted">{domainName(r.domainSlug ?? r.domain)}{r.kind && <span className="block text-fg-subtle">{titleCase(r.kind)}</span>}</Td>
               <Td className="min-w-[220px] max-w-sm"><details><summary className="line-clamp-2 cursor-pointer text-xs">{r.prompt}</summary><p className="mt-1 whitespace-pre-wrap text-xs text-fg-muted">{r.prompt}</p></details></Td>
-              <Td className="min-w-[220px] max-w-sm"><details><summary className="line-clamp-2 cursor-pointer text-xs text-fg-muted">{r.response ?? '—'}</summary><p className="mt-1 whitespace-pre-wrap text-xs text-fg-muted">{r.response}</p></details></Td>
-              <Td>{r.correct == null ? <span className="text-xs text-fg-subtle">{r.needsHumanReview ? 'Human review' : '—'}</span> : r.correct ? <CheckCircle2 className="h-4 w-4 text-success" aria-label="Correct" /> : <XCircle className="h-4 w-4 text-danger" aria-label="Incorrect" />}</Td>
-              <Td className="tabular-nums">{r.score == null ? '—' : r.score.toFixed(0)}</Td>
-              <Td>{r.failureCategory ? <Badge tone="danger">{titleCase(r.failureCategory)}</Badge> : '—'}</Td>
+              <Td className="min-w-[220px] max-w-sm"><details><summary className="line-clamp-2 cursor-pointer text-xs text-fg-muted">{r.response ?? '-'}</summary><p className="mt-1 whitespace-pre-wrap text-xs text-fg-muted">{r.response}</p></details></Td>
+              <Td>{r.correct == null ? <span className="text-xs text-fg-subtle">{r.needsHumanReview ? 'Human review' : '-'}</span> : r.correct ? <CheckCircle2 className="h-4 w-4 text-success" aria-label="Correct" /> : <XCircle className="h-4 w-4 text-danger" aria-label="Incorrect" />}</Td>
+              <Td className="tabular-nums">{r.score == null ? '-' : r.score.toFixed(0)}</Td>
+              <Td>{r.failureCategory ? <Badge tone="danger">{titleCase(r.failureCategory)}</Badge> : '-'}</Td>
               <Td className="text-xs text-fg-muted">{titleCase(r.evaluator)}</Td>
             </tr>
           ))}

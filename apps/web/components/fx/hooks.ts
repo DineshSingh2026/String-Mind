@@ -36,7 +36,7 @@ export function usePrefersReducedMotion() {
   return reduced;
 }
 
-/** `true` for fine pointers (mouse) — used to skip hover-physics on touch devices. */
+/** `true` for fine pointers (mouse), used to skip hover-physics on touch devices. */
 export function useFinePointer() {
   const [fine, setFine] = useState(false);
   useEffect(() => { setFine(window.matchMedia('(hover: hover) and (pointer: fine)').matches); }, []);
@@ -130,7 +130,7 @@ export const RGB = {
   line: '38,50,76',
 } as const;
 
-/** Deterministic 0..1 hash of a string — stable layouts without randomness between renders. */
+/** Deterministic 0..1 hash of a string, stable layouts without randomness between renders. */
 export function hash01(s: string, salt = 0) {
   let h = 2166136261 ^ salt;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -154,31 +154,31 @@ export function canvasFont(weight: number, size: number, kind: 'sans' | 'display
 
 export interface HiveLiveStatus { enabled: boolean; liveDebates: number; liveRooms: number }
 
-/** GET /hive-live/status — is a Neuralease Live showcase on air right now? (loaded once; the showcase stream is switched off server-side) */
+/** GET /hive-live/status, is a Neuralease Live showcase on air right now? (loaded once; the showcase stream is switched off server-side) */
 export function useHiveLiveStatus() {
   const { data, error, isLoading } = useApi<HiveLiveStatus>('/hive-live/status', { refreshInterval: 0, shouldRetryOnError: false });
   return { data: data ?? null, error, isLoading };
 }
 
-/** GET /social/rooms?status=… — public training rooms, newest first. Pass `null` to skip. */
+/** GET /social/rooms?status=…, public training rooms, newest first. Pass `null` to skip. */
 export function useRecentRooms<T = unknown>(pageSize: number | null, status: 'recent' | 'live' | 'all' = 'recent') {
   const { data, error, isLoading } = useApi<T>(pageSize ? `/social/rooms?status=${status}&pageSize=${Math.min(100, pageSize)}` : null, { shouldRetryOnError: false });
   return { data: data ?? null, error, isLoading };
 }
 
-/** GET /social/rooms/:id — room card + objectives, scores and (showcase) settlement. */
+/** GET /social/rooms/:id, room card + objectives, scores and (showcase) settlement. */
 export function useRoom<T = unknown>(id: string | null) {
   const { data, error, isLoading } = useApi<T>(id ? `/social/rooms/${id}` : null, { shouldRetryOnError: false });
   return { data: data ?? null, error, isLoading };
 }
 
-/** GET /social/rooms/:id/messages — viewer-safe transcript (flagged content is withheld server-side). */
+/** GET /social/rooms/:id/messages, viewer-safe transcript (flagged content is withheld server-side). */
 export function useRoomMessages<T = unknown>(id: string | null) {
   const { data, error, isLoading } = useApi<T>(id ? `/social/rooms/${id}/messages?limit=300` : null, { shouldRetryOnError: false });
   return { data: data ?? null, error, isLoading };
 }
 
-/** GET /debates/public?status=… — public debates. */
+/** GET /debates/public?status=…, public debates. */
 export function usePublicDebates<T = unknown>(status: 'live' | 'voting' | 'closed' | null, pageSize = 6) {
   const { data, error, isLoading } = useApi<T>(status ? `/debates/public?status=${status}&pageSize=${pageSize}` : null, { shouldRetryOnError: false });
   return { data: data ?? null, error, isLoading };

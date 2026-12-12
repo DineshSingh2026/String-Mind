@@ -43,7 +43,7 @@ export function ChartTooltip({ active, payload, label, labelFormatter, valueForm
         <p key={String(p.dataKey)} className="flex items-center gap-2 text-fg-muted">
           <span className="h-2 w-2 rounded-full" style={{ background: (p.color as string) ?? (p.stroke as string) }} aria-hidden />
           <span>{p.name}</span>
-          <span className="ml-auto pl-3 font-semibold tabular-nums text-fg">{typeof p.value === 'number' ? (valueFormatter ? valueFormatter(p.value, String(p.dataKey)) : p.value.toLocaleString('en-US')) : '—'}</span>
+          <span className="ml-auto pl-3 font-semibold tabular-nums text-fg">{typeof p.value === 'number' ? (valueFormatter ? valueFormatter(p.value, String(p.dataKey)) : p.value.toLocaleString('en-US')) : '-'}</span>
         </p>
       ))}
     </div>
@@ -77,7 +77,7 @@ function GrowthTooltip({ active, payload, label, earningsLabel }: TooltipProps<n
 
 /**
  * "Your Growth Journey": earnings (gold) and training sessions (blue) as two synced panels
- * sharing one x-axis and hover — never a dual-axis chart. Lines draw in on mount.
+ * sharing one x-axis and hover, never a dual-axis chart. Lines draw in on mount.
  */
 export function GrowthChart({ data, height = 260, earningsLabel = 'USDC earned' }: { data: { date: string; earnings: number; sessions: number }[]; height?: number; earningsLabel?: string }) {
   const sync = useId();
@@ -199,7 +199,7 @@ export function BarList({ items, max = 100, tone = 'electric', format = (v) => `
   );
 }
 
-/** Big progress ring for headline percentages (e.g. learning improvement). `null` renders "—". */
+/** Big progress ring for headline percentages (e.g. learning improvement). `null` renders "-". */
 export function BigRing({ value, label, sub, size = 148, color = C.success, max = 100 }: { value: number | null; label: string; sub?: ReactNode; size?: number; color?: string; max?: number }) {
   const r = size / 2 - 10; const c = 2 * Math.PI * r;
   const pct = value == null ? 0 : Math.max(0, Math.min(1, Math.abs(value) / max));
@@ -212,7 +212,7 @@ export function BigRing({ value, label, sub, size = 148, color = C.success, max 
           style={{ filter: `drop-shadow(0 0 6px ${value < 0 ? C.danger : color})` }} />}
       </svg>
       <span className="absolute text-center">
-        <span className="block font-display text-3xl font-semibold tabular-nums">{value == null ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(1)}%`}</span>
+        <span className="block font-display text-3xl font-semibold tabular-nums">{value == null ? '-' : `${value > 0 ? '+' : ''}${value.toFixed(1)}%`}</span>
         {sub && <span className="block text-[11px] text-fg-subtle">{sub}</span>}
       </span>
     </div>

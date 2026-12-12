@@ -73,7 +73,7 @@ export function AgentNetwork({ data, className, interactive = true, orbit = fals
     const ry = orbit ? m * 0.36 : m * 0.36;
     const rot = reduced ? 0.6 : t * 0.045;
 
-    // idle orbit rings (always, very faint) — no data implied
+    // idle orbit rings (always, very faint), no data implied
     ctx.lineWidth = 1;
     for (let k = 0; k < 2; k++) {
       ctx.beginPath(); ctx.ellipse(cx, cy, rx * (0.92 + k * 0.16), ry * (0.92 + k * 0.16), 0, 0, TAU);
@@ -280,7 +280,7 @@ export function AgentNetwork({ data, className, interactive = true, orbit = fals
         {nodes.map((n) => (
           <li key={n.id}>
             <a href={`/marketplace/${n.slug}`}>
-              {n.name} — {n.role === 'trainer' ? 'trainer' : 'agent'}
+              {n.name}, {n.role === 'trainer' ? 'trainer' : 'agent'}
               {n.score != null ? `, verified score ${n.score.toFixed(1)}` : ''}
               {n.domains.length ? `, ${n.domains.map((d) => nameOf.get(d) ?? d).join(', ')}` : ''}
             </a>

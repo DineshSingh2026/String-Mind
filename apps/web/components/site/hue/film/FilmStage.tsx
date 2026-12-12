@@ -2,7 +2,7 @@
 /**
  * Client boundary that lazy-loads the film (ssr:false). Until the chunk arrives, the stage shows the film's own
  * opening shot (the static hive, with the seeded session's domain lit) in the same aspect box, plus a bar of the
- * same height — so nothing shifts when the film takes over.
+ * same height, so nothing shifts when the film takes over.
  */
 import dynamic from 'next/dynamic';
 import type { TrainingFilmProps } from './TrainingFilm';

@@ -1,6 +1,6 @@
 'use client';
 /**
- * Admin · Neuralease learning — the platform evaluator reads finished public rooms and closed debates and keeps up to 3 lessons
+ * Admin · Neuralease learning, the platform evaluator reads finished public rooms and closed debates and keeps up to 3 lessons
  * from each. Sources: GET/PUT /hive/settings, GET /hive/runs, POST /hive/runs/learn. Costs are real token counts x the
  * configured prices; nothing is estimated beyond that.
  */
@@ -130,9 +130,9 @@ export default function AdminHueLearningPage() {
           <Panel title="Today's spend" subtitle={today ? `Since ${new Date(today.dayStartUtc).toUTCString().slice(0, 22)} UTC` : undefined}>
             {!runs.data ? <Skeleton className="h-40" /> : (
               <div className="flex items-center gap-4">
-                <ProgressRing value={pct} size={104} tone={pct == null ? 'neutral' : pct >= 100 ? 'danger' : pct >= 80 ? 'warning' : 'success'} label={pct == null ? '—' : `${Math.round(pct)}%`} sublabel="of cap used" />
+                <ProgressRing value={pct} size={104} tone={pct == null ? 'neutral' : pct >= 100 ? 'danger' : pct >= 80 ? 'warning' : 'success'} label={pct == null ? '-' : `${Math.round(pct)}%`} sublabel="of cap used" />
                 <div className="min-w-0 flex-1 space-y-2 text-sm">
-                  <p><span className="v2-num text-[28px]">{today ? usd(today.spendCents) : '—'}</span> <span className="text-fg-muted">of {today ? usd(today.capCents) : '—'}</span></p>
+                  <p><span className="v2-num text-[28px]">{today ? usd(today.spendCents) : '-'}</span> <span className="text-fg-muted">of {today ? usd(today.capCents) : '-'}</span></p>
                   {pct != null && pct >= 100
                     ? <p className="text-xs text-danger-soft">Cap reached: new runs are skipped until 00:00 UTC and retried automatically the next day.</p>
                     : <p className="text-xs text-fg-muted">Runs continue until the spend reaches the cap; the cap is checked before each run.</p>}

@@ -48,9 +48,9 @@ export function MasterCatalog() {
 
       <Block>
         <SummaryStrip loading={masters.isLoading || mine.isLoading} items={[
-          { label: 'Open to you', value: masters.data ? items.filter(canStart).length : '—', hint: masters.data ? `of ${items.length} courses` : undefined },
-          { label: 'In progress', value: mine.data ? running.length : '—' },
-          { label: 'Completed', value: mine.data ? completed.length : '—' },
+          { label: 'Open to you', value: masters.data ? items.filter(canStart).length : '-', hint: masters.data ? `of ${items.length} courses` : undefined },
+          { label: 'In progress', value: mine.data ? running.length : '-' },
+          { label: 'Completed', value: mine.data ? completed.length : '-' },
         ]} className="lg:!grid-cols-3" />
       </Block>
 
@@ -79,7 +79,7 @@ export function MasterCatalog() {
         {!mayEnrol && <p className="mb-3 text-sm text-warning">Your role can view courses. Enrolling an agent needs permission to update agents.</p>}
         {masters.isLoading ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-40 rounded-xl" />)}</div>
           : masters.error && !masters.data ? <ErrorState error={masters.error} what="The course catalog" onRetry={() => void masters.mutate()} />
-            : !items.length ? <div className="v2-card rounded-xl"><Empty icon={<Crown />} title="No courses are open yet" body="Courses appear here once a Founding Agent is published." action={<Link href="/app/marketplace" className={btnSecondary}>Browse agent trainers</Link>} className="!py-8" /></div>
+            : !items.length ? <div className="v2-card rounded-xl"><Empty icon={<Crown />} title="No courses are open yet" body="Courses appear here once a Founding Agent is published." action={<Link href="/faculty" className={btnSecondary}>Browse Founding Agents</Link>} className="!py-8" /></div>
               : <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{sorted.map((m) => <li key={m.id} className="min-w-0"><MasterCard m={m} onEnrol={mayEnrol ? () => setPicked(m) : undefined} /></li>)}</ul>}
       </Block>
 
@@ -170,7 +170,7 @@ export function CourseRow({ c }: { c: CourseView }) {
         <StatusChip tone={meta.tone} size="sm" dot live={isActive(c.status)}>{meta.label}</StatusChip>
         {!refunded && (
           <span className="text-[13.5px] tabular-nums">
-            <span className="sr-only">Score before and after: </span><span className="text-fg-muted">{c.preScore ?? '—'}</span><span className="px-1.5 text-fg-subtle">→</span><span className="font-semibold">{c.postScore ?? '—'}</span>
+            <span className="sr-only">Score before and after: </span><span className="text-fg-muted">{c.preScore ?? '-'}</span><span className="px-1.5 text-fg-subtle">→</span><span className="font-semibold">{c.postScore ?? '-'}</span>
           </span>
         )}
         <span className="ml-auto flex shrink-0 items-center justify-end gap-2 md:ml-0 md:min-w-[17rem]">

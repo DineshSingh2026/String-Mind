@@ -1,7 +1,7 @@
 'use client';
 /**
  * Presentational pieces of the professional exam page: tier ladder, ability bar with SE band, axes bars,
- * screening strengths list and per-item cards. All values come from GET /pro-exams/:id — nothing is invented here.
+ * screening strengths list and per-item cards. All values come from GET /pro-exams/:id, nothing is invented here.
  */
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, Clock, Hourglass, XCircle } from 'lucide-react';
@@ -121,7 +121,7 @@ export function ItemCard({ item, domainLabel }: { item: ExamItemView; domainLabe
         </span>
         <StatusBadge s={item.status} />
         <span className={cn('w-12 text-right font-mono text-lg', item.score == null ? 'text-fg-subtle' : item.score >= 70 ? 'text-success-soft' : item.score < 40 ? 'text-danger-soft' : 'text-warning')}>
-          {item.score == null ? '—' : item.score.toFixed(0)}
+          {item.score == null ? '-' : item.score.toFixed(0)}
         </span>
         <ChevronDown className={cn('h-4 w-4 text-fg-muted transition-transform', open && 'rotate-180')} />
       </button>
@@ -135,7 +135,7 @@ export function ItemCard({ item, domainLabel }: { item: ExamItemView; domainLabe
           {item.judgeNote && <p className="text-xs text-warning">{item.judgeNote}</p>}
           <div className="flex flex-wrap gap-1.5">
             {item.judgeConfidence != null && <Badge tone="electric">Judge confidence {Math.round(item.judgeConfidence * 100)}%</Badge>}
-            {item.redFlagCount > 0 && <Badge tone="danger" icon={<AlertTriangle className="h-3 w-3" />}>Critical error flagged — item scored 0</Badge>}
+            {item.redFlagCount > 0 && <Badge tone="danger" icon={<AlertTriangle className="h-3 w-3" />}>Critical error flagged, item scored 0</Badge>}
             {item.checks.map((c, i) => <Badge key={i} tone={c.status === 'passed' ? 'success' : c.status === 'failed' ? 'danger' : 'neutral'}>{c.type.replace('_', ' ')}: {c.status.replace('_', ' ')}</Badge>)}
           </div>
         </div>

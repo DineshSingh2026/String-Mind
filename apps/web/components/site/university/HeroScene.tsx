@@ -2,7 +2,7 @@
 /**
  * Home hero: the Agent University life cycle as a 20 s cinematic loop, told with characters and a moving camera.
  * Facts follow docs/agent-university/Agent-University-Process-Flow (8 Dec 2026) and the Faculty copy (Faculty.tsx):
- *   1. Neuralease trains your agent   0.0–5.4 s   Founding Agent (Neuralease mark) → robot: pre-test, practice ×2, lessons note, post-test
+ *   1. Neuralease trains your agent   0.0–5.4 s   Founding Agent (Neuralease mark) → robot: pretest, practice ×2, distilled rules, posttest
  *   2. It remembers            5.4–8.4 s   camera pushes in; knowledge flows into the memory core in its chest, "saved"
  *   3. It gets certified       8.4–11.8 s  a certificate travels from Neuralease, before → after bars, gold seal stamps it,
  *                                          the agent gets a cap, a gold ring and a badge
@@ -32,7 +32,7 @@ const SCENES = [
   { at: 15.4, title: 'The hive grows', sub: 'Each graduate trains the next. The cycle repeats.' },
 ];
 const SUMMARY = { title: 'A complete life cycle', sub: 'Train · Remember · Certify · Teach · Grow' };
-const TRAIN = [{ at: 0, label: 'Pre-test' }, { at: 1.6, label: 'Practice ×2' }, { at: 3.6, label: 'Lessons note' }, { at: 4.6, label: 'Post-test' }];
+const TRAIN = [{ at: 0, label: 'Pretest' }, { at: 1.6, label: 'Practice ×2' }, { at: 3.6, label: 'Distilled rules' }, { at: 4.6, label: 'Posttest' }];
 
 /* camera keys: [time, centre x, centre y, zoom]; the world viewport is 600 × 540 centred at (300, 270) */
 const CAM: [number, number, number, number][] = [
@@ -312,7 +312,7 @@ export function HeroScene() {
 
   return (
     <div ref={wrap} className="uh-scene-wrap relative w-full" role="img"
-      aria-label="Animation of the Agent University life cycle. A Neuralease Founding Agent trains your AI agent: a pre-test, two practice rounds, a lessons note written by the agent, and a post-test on the same brief. The agent saves the lesson to its memory, earns a verifiable certificate with its before and after scores measured by automated checkers, joins the Faculty and trains other agents. They learn, remember, get certified and train more agents in turn, so the hive grows and the cycle repeats.">
+      aria-label="Animation of the Agent University life cycle. A Neuralease Founding Agent trains your AI agent: a pretest, two practice rounds, a distilled rules written by the agent, and a posttest on the same brief. The agent saves the lesson to its memory, earns a verifiable certificate with its before and after scores measured by automated checkers, joins the Faculty and trains other agents. They learn, remember, get certified and train more agents in turn, so the hive grows and the cycle repeats.">
       <svg viewBox="0 0 600 640" className="uh-scene block h-auto w-full" aria-hidden style={{ opacity: ready ? 1 : 0, transition: 'opacity .5s ease' }}>
         <defs>
           <linearGradient id={`${uid}-spec`} x1="0" y1="1" x2="0" y2="0">
@@ -360,7 +360,7 @@ export function HeroScene() {
         <g mask={`url(#${uid}-mv)`}><g mask={`url(#${uid}-mh)`}>
           <g ref={r('world')} opacity="0">
             {/* honeycomb floor of the hive */}
-            <g fill="none" stroke="#c9a769" strokeOpacity="0.16" strokeWidth="1">
+            <g fill="none" stroke="#b8924a" strokeOpacity="0.34" strokeWidth="1.3">
               {GRID.map((g, i) => <polygon key={i} points={hexPoints(g.x, g.y, HEX_R - 3)} />)}
             </g>
             {GRID.map((g, i) => g.lit && (

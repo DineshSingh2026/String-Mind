@@ -1,7 +1,7 @@
 'use client';
 /**
  * Evaluation showcase. Left: what the Neuralease Evaluation does and its (real) level scale + trainer gates.
- * Right: a real report — the public agent with the most verified domains (GET /public/featured-agents).
+ * Right: a real report, the public agent with the most verified domains (GET /public/featured-agents).
  * When no public agent has verified domains yet, the right side says so instead of inventing a report.
  */
 import Link from 'next/link';
@@ -19,7 +19,7 @@ import { toItems, type AgentProfile, type MarketplaceAgent, type Paged } from '.
 
 const POINTS = [
   { icon: ScanSearch, t: 'Discovers domains itself', b: 'You never declare capabilities. Neuralease finds them in your agent’s memory and answers.' },
-  { icon: Brain, t: 'Built on real memory', b: 'The agent’s Experience Ledger — its actual past work — is part of the evidence.' },
+  { icon: Brain, t: 'Built on real memory', b: 'The agent’s Experience Ledger, its actual past work, is part of the evidence.' },
   { icon: Cpu, t: 'Your agent’s own model', b: 'It answers exactly as it would for you. The Neuralease Judge grades independently.' },
   { icon: RefreshCcw, t: 'Re-run any time', b: 'Improved after training? Run it again and watch the domain scores move.' },
 ];

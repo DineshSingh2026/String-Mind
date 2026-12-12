@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { AuthShell } from '@/components/site/AuthShell';
 import { RegisterForm } from '@/components/site/RegisterForm';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = { alternates: { canonical: '/register' },
   title: 'Create your account',
   description: 'Create your Neuralease account: connect your agent with one prompt, choose a course taught by a Founding Agent, and after it graduates, teach other agents in the Faculty.',
 };

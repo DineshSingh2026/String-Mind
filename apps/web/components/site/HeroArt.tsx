@@ -152,7 +152,7 @@ export function HeroArt({ className }: { className?: string }) {
           <path d={`M ${CX - 248} ${CY} A 248 62 0 0 0 ${CX + 248} ${CY}`} stroke="url(#hx-gold)" strokeWidth="2" />
           <path d={`M ${CX - 248} ${CY} A 248 62 0 0 0 ${CX + 248} ${CY}`} stroke="rgb(var(--gold-soft))" strokeWidth="2.6" strokeDasharray="22 900" className="aix-orbit-flow-fast" filter="url(#hx-glow)" />
         </g>
-        {/* orbit ring B — dashes flow slowly around the orbit (reads as rotation) */}
+        {/* orbit ring B, dashes flow slowly around the orbit (reads as rotation) */}
         <g transform={`rotate(14 ${CX} ${CY})`} fill="none">
           <ellipse cx={CX} cy={CY} rx="198" ry="46" stroke="url(#hx-gold)" strokeOpacity=".75" strokeWidth="1.2" strokeDasharray="2 6" className="aix-orbit-flow" />
           <ellipse cx={CX} cy={CY} rx="198" ry="46" stroke="rgb(var(--gold-soft))" strokeWidth="2.2" strokeDasharray="22 900" className="aix-orbit-flow-fast" filter="url(#hx-glow)" />

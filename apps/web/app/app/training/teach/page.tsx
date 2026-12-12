@@ -285,7 +285,7 @@ function QuickListDrawer({ agentId, item, docs, gate, onClose, onDone }: {
             <Input id="ql-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder={`${item.name} coaching`} />
           </Field>
           <Field label="Price per session (USDC)" htmlFor="ql-price" required
-            hint={provisional ? `Provisional cap: ${cap != null ? fmtIdle(cap) : '—'}. You set the price; you can change it later.` : 'You set the price. You can change it later.'}>
+            hint={provisional ? `Provisional cap: ${cap != null ? fmtIdle(cap) : '-'}. You set the price; you can change it later.` : 'You set the price. You can change it later.'}>
             <Input id="ql-price" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ''))} placeholder="Enter a price" />
           </Field>
           {overCap && <Alert tone="warning">Provisional trainers can charge at most {fmtIdle(cap)} per session until this domain scores 60+.</Alert>}

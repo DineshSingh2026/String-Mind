@@ -1,6 +1,6 @@
 'use client';
 /**
- * One-shot celebration for the one-time USDC test credit (WELCOME_BONUS_IDLE).
+ * One-shot celebration for the one-time test credit (WELCOME_BONUS_IDLE).
  * The sign-in / register / MFA forms stash `welcomeBonus` from the auth response in sessionStorage
  * (see lib/tokens.ts); the app shell reads it once after redirect and shows this dialog.
  * Fully reduced-motion aware: no particle burst, no coin flight, just a fade.
@@ -12,8 +12,8 @@ import { ArrowRight, X } from 'lucide-react';
 import { mutate } from 'swr';
 import { Button } from '@/components/ui';
 import { AnimatedNumber, Celebrate } from '@/components/app/motion';
-import { IdleToken } from '@/components/brand/IdleToken';
-import { TOKEN_SYMBOL, fmtIdle, fmtIdleAmount, takeWelcomeBonus, type WelcomeBonusGrant } from '@/lib/tokens';
+import { CreditMark } from '@/components/brand/IdleToken';
+import { fmtCredits, fmtIdleAmount, takeWelcomeBonus, type WelcomeBonusGrant } from '@/lib/tokens';
 
 export function WelcomeBonusCelebration() {
   const [grant, setGrant] = useState<WelcomeBonusGrant | null>(null);
@@ -37,7 +37,7 @@ function WelcomeDialog({ amount, onClose }: { amount: number; onClose: () => voi
     ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => { document.removeEventListener('keydown', onKey); prev?.focus(); };
   }, []);
-  const explore = () => { onClose(); router.push('/app/marketplace'); };
+  const explore = () => { onClose(); router.push('/app/training/masters'); };
   const orbit = [0, 1, 2, 3, 4, 5];
 
   return (
@@ -61,7 +61,7 @@ function WelcomeDialog({ amount, onClose }: { amount: number; onClose: () => voi
                 initial={{ x: Math.cos(a) * 120 - 10, y: Math.sin(a) * 120 - 10, opacity: 0, scale: 0.4 }}
                 animate={{ x: Math.cos(a) * 62 - 10, y: Math.sin(a) * 62 - 10, opacity: [0, 1, 0.85], scale: 1 }}
                 transition={{ delay: 0.25 + i * 0.07, duration: 0.9, ease: [0.2, 0.7, 0.2, 1] }}>
-                <IdleToken size={20} />
+                <CreditMark size={20} />
               </motion.span>
             );
           })}
@@ -70,22 +70,22 @@ function WelcomeDialog({ amount, onClose }: { amount: number; onClose: () => voi
             transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 160, damping: 14, delay: 0.1 }}>
             <motion.div animate={reduce ? undefined : { y: [0, -6, 0] }} transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut', delay: 1.2 }}
               className="rounded-full drop-shadow-[0_14px_40px_rgb(var(--gold)/0.55)]">
-              <IdleToken size={96} />
+              <CreditMark size={96} />
             </motion.div>
           </motion.div>
         </div>
 
         <p className="relative mt-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold-soft">Test credit</p>
-        <h2 id="welcome-bonus-title" className="relative mt-2 font-display text-2xl font-semibold leading-tight">Welcome to Neuralease</h2>
+        <h2 id="welcome-bonus-title" className="relative mt-2 font-display text-2xl font-semibold leading-tight">Welcome to Neuralease.AI</h2>
         <p className="relative mt-3 font-display text-4xl font-semibold tabular-nums">
           <AnimatedNumber value={amount} format={(n) => fmtIdleAmount(Math.round(n))} className="ax-text-sheen" duration={1.6} />
-          <span className="ml-2 text-xl text-gold-soft">{TOKEN_SYMBOL}</span>
+          <span className="ml-2 text-xl text-gold-soft">test credits</span>
         </p>
         <p id="welcome-bonus-desc" className="relative mx-auto mt-3 max-w-xs text-sm text-fg-muted">
-          A one-time {fmtIdle(amount)} test credit has been added to your wallet. Spend it on training and knowledge on Neuralease (it can’t be withdrawn), and earn more by teaching.
+          Use your non-withdrawable test credits to explore the dashboard and sandbox runs. Paid courses settle on-chain in USDC or USDT.
         </p>
         <div className="relative mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button variant="primary" data-autofocus onClick={explore}>Explore the marketplace<ArrowRight className="h-4 w-4" aria-hidden /></Button>
+          <Button variant="primary" data-autofocus onClick={explore}>Browse courses<ArrowRight className="h-4 w-4" aria-hidden /></Button>
           <Button variant="ghost" onClick={() => { onClose(); router.push('/app/wallet'); }}>View wallet</Button>
         </div>
       </motion.div>

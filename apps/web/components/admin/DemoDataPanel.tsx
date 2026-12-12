@@ -254,7 +254,7 @@ export function DemoDataPanel() {
           {p && <p className="text-[14px] text-fg-muted">{fmt(p.totalRows)} rows will be deleted and {idle(p.money.totalToIssuance)} returned to issuance. Real data is kept.</p>}
           <label htmlFor={inputId} className="block text-[13px] font-medium text-fg">Type <span className="font-mono font-semibold tracking-wide text-danger-soft">{PHRASE}</span> to confirm</label>
           <Input id={inputId} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} disabled={busy} aria-describedby={err ? `${inputId}-err` : undefined} className="font-mono" />
-          {busy && <p role="status" className="text-[13px] text-fg-muted">{checking ? 'Still working on the server — checking whether the removal has finished…' : 'Removing in one transaction. This can take a few minutes; keep this page open.'}</p>}
+          {busy && <p role="status" className="text-[13px] text-fg-muted">{checking ? 'Still working on the server, checking whether the removal has finished…' : 'Removing in one transaction. This can take a few minutes; keep this page open.'}</p>}
           {err && <p id={`${inputId}-err`} role="alert" className="text-[13px] text-danger-soft">{err}</p>}
         </form>
       </Modal>

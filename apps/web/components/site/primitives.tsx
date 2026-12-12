@@ -1,7 +1,6 @@
 /**
  * Server-safe layout primitives for the public site.
- * NOTE: do not call helpers exported from '@/components/ui' (a 'use client' module) in server components —
- * use `cx` from here instead. Rendering ui *components* (Button, Badge, Card) from server code is fine.
+ * NOTE: do not call helpers exported from '@/components/ui' (a 'use client' module) in server components, * use `cx` from here instead. Rendering ui *components* (Button, Badge, Card) from server code is fine.
  */
 import { clsx } from 'clsx';
 import Link from 'next/link';
@@ -98,7 +97,7 @@ export function CheckList({ items, tone = 'success', className }: { items: React
   );
 }
 
-/** Pill links (gold / outline / ai) — server-safe alternatives to <Button href>. */
+/** Pill links (gold / outline / ai), server-safe alternatives to <Button href>. */
 export function PillLink({ href, children, variant = 'gold', size = 'lg', className }: { href: string; children: ReactNode; variant?: 'gold' | 'outline' | 'ai'; size?: 'md' | 'lg'; className?: string }) {
   // one primary across the public site (.hue-cta); 'ai' is an alias of it
   const v = { gold: 'hue-cta text-ink-950 font-semibold', outline: 'hue-ghost border bg-white/[0.03] text-fg font-medium', ai: 'hue-cta text-ink-950 font-semibold' }[variant];

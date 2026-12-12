@@ -75,7 +75,7 @@ export function Odometer({ value, decimals = 0, prefix = '', suffix = '', classN
   return (
     <span ref={ref} className={cx('relative inline-flex tabular-nums', className)}>
       <span className="sr-only">{real}</span>
-      {value == null ? <span aria-hidden>—</span> : <Digits text={text} instant={counting} />}
+      {value == null ? <span aria-hidden>-</span> : <Digits text={text} instant={counting} />}
     </span>
   );
 }

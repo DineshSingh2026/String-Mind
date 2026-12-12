@@ -36,8 +36,8 @@ export default function AuditPage() {
         columns={[
           { key: 'a', header: 'Action', primary: true, cell: (r) => <Primary leading={<span className={cn('h-2 w-2 shrink-0 rounded-full ring-4', DOT(r.action))} aria-hidden />} title={humanize(r.action).replace(/^./, (c) => c.toUpperCase())} sub={<code className="font-mono text-[11px]">{r.action}</code>} /> },
           { key: 'actor', header: 'Actor', cell: (r) => <div className="flex min-w-0 items-center gap-1.5"><Status value={r.actorType} tone={r.actorType === 'admin' ? 'gold' : r.actorType === 'system' ? 'electric' : 'neutral'} /><span className="truncate text-xs text-fg-muted">{r.actorEmail ?? ''}</span></div> },
-          { key: 't', header: 'Target', hideBelow: 'lg', cell: (r) => <span className="text-xs text-fg-muted">{r.targetType ? humanize(r.targetType) : '—'} {r.targetId && <IdCode id={r.targetId} />}</span> },
-          { key: 'ip', header: 'IP', hideBelow: 'xl', cell: (r) => <code className="font-mono text-xs text-fg-subtle">{r.ip ?? '—'}</code> },
+          { key: 't', header: 'Target', hideBelow: 'lg', cell: (r) => <span className="text-xs text-fg-muted">{r.targetType ? humanize(r.targetType) : '-'} {r.targetId && <IdCode id={r.targetId} />}</span> },
+          { key: 'ip', header: 'IP', hideBelow: 'xl', cell: (r) => <code className="font-mono text-xs text-fg-subtle">{r.ip ?? '-'}</code> },
           { key: 'w', header: 'When', align: 'right', cell: (r) => <div className="text-right"><When at={r.createdAt} /><p className="text-[11px] tabular-nums text-fg-subtle"><When at={r.createdAt} relative={false} /></p></div> },
         ]} />
       <Drawer open={!!open} onClose={() => setOpen(null)} width="lg" title={open ? humanize(open.action) : undefined} description={open?.action}>

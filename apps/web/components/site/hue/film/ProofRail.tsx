@@ -1,6 +1,6 @@
 'use client';
 /**
- * The Proof Rail — the learner's measured score. Before pin, the session's bar as a target band (Before → Before + bar),
+ * The Proof Rail, the learner's measured score. Before pin, the session's bar as a target band (Before → Before + bar),
  * the After pin, the bracket between them and the honey fill. Every value is the API's score; nothing is parsed from text.
  *
  * The axis is zoomed to the session's own range (labelled), so a change of a few points is visible instead of a few
@@ -101,7 +101,7 @@ export const ProofRail = memo(function ProofRail({ film, t, L, m, lite, static: 
         {Array.from({ length: 11 }, (_, i) => (
           <line key={i} x1={x0 + ((x1 - x0) * i) / 10} x2={x0 + ((x1 - x0) * i) / 10} y1={y + f * 0.35} y2={y + f * (i % 5 === 0 ? 0.85 : 0.6)} stroke="rgb(255 255 255 / .22)" strokeWidth={1.2} />
         ))}
-        {/* the session's bar: a target band from Before to Before + bar — After lands short of it or past it */}
+        {/* the session's bar: a target band from Before to Before + bar, After lands short of it or past it */}
         {band > 0 && (
           <g opacity={band}>
             <rect x={preX} y={y - f * 0.55} width={Math.max(0, (barX - preX) * band)} height={f * 1.1} rx={f * 0.18}

@@ -65,8 +65,24 @@ export default {
     // Files in public/ are not content-hashed, so they get a day of browser caching (+ a week of background
     // revalidation) instead of Next's default max-age=0. /_next/static is already immutable for a year.
     const publicAsset = [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }];
+    // Content-Security-Policy: Next and the site use inline scripts/styles, so 'unsafe-inline' stays; everything else is same-origin.
+    // 'unsafe-eval' only in dev (React refresh). connect-src allows https/wss for the API proxy, WebSocket and Solana RPC.
+    const csp = [
+      "default-src 'self'",
+      `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"}`,
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data:",
+      "connect-src 'self' https: wss: ws:",
+      "media-src 'self' blob: https:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+    ].join('; ');
     return [
       { source: '/:path*', headers: [
+        { key: 'Content-Security-Policy', value: csp },
         { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

@@ -25,7 +25,7 @@ interface Dep { id: string; asset: string; amount: string; status: string; txSig
 interface Fee { id: string; sourceType: string; amountIdle: number; status: string; transferSignature: string | null; attempts: number; lastError: string | null }
 interface Issue { id: string; kind: string; severity: string; refType: string; refKey: string; details: Record<string, unknown>; lastSeenAt: string }
 
-const short = (a?: string | null) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : '—');
+const short = (a?: string | null) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : '-');
 const FLOW_ICON: Record<string, typeof Wallet> = { AGENT: Wallet, MID: Landmark, ADMIN: Coins };
 const ENV_KEY: Record<string, string> = { MID: 'ONCHAIN_TREASURY_ADDRESS', ADMIN: 'ONCHAIN_REVENUE_ADDRESS' };
 

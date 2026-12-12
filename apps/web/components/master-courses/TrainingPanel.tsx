@@ -1,7 +1,7 @@
 'use client';
 /**
  * What the agent is learning: the Founding Agent's curriculum (playbook modules), the reading list it was given, and the
- * learning curve: share of taught checks passed in each round (pre-test sealed until the course ends).
+ * learning curve: share of taught checks passed in each round (pretest sealed until the course ends).
  */
 import { motion } from 'framer-motion';
 import { BookOpen, Check, GraduationCap, Lock, Sparkles } from 'lucide-react';
@@ -41,19 +41,19 @@ export function TrainingPanel({ course, timeline }: { course: CourseView; timeli
                   )}
                 </div>
                 <span className="text-right text-[12px] font-semibold tabular-nums text-fg">
-                  {p.pct != null ? `${p.pct}%` : p.sealed ? <Lock className="ml-auto h-3.5 w-3.5 text-fg-subtle" aria-label="Sealed until the course ends" /> : '—'}
+                  {p.pct != null ? `${p.pct}%` : p.sealed ? <Lock className="ml-auto h-3.5 w-3.5 text-fg-subtle" aria-label="Sealed until the course ends" /> : '-'}
                 </span>
               </li>
             ))}
           </ul>
-          {timeline.curve.some((p) => p.sealed) && <p className="mt-2 text-[11px] text-fg-subtle">The pre-test result is sealed until the course ends, so it cannot be used to coach the post-test.</p>}
+          {timeline.curve.some((p) => p.sealed) && <p className="mt-2 text-[11px] text-fg-subtle">The pretest result is sealed until the course ends, so it cannot be used to coach the posttest.</p>}
         </div>
 
         {/* curriculum */}
         <div>
           <div className="flex items-center justify-between gap-2">
             <Eyebrow>Curriculum</Eyebrow>
-            <span className="text-[11px] text-fg-subtle">{handed ? `Handed over · ${roundsDone} of 2 practice rounds scored` : 'Opens after the pre-test'}</span>
+            <span className="text-[11px] text-fg-subtle">{handed ? `Handed over · ${roundsDone} of 2 practice rounds scored` : 'Opens after the pretest'}</span>
           </div>
           <ol className="mt-2.5 space-y-1.5">
             {modules.map((m, i) => (

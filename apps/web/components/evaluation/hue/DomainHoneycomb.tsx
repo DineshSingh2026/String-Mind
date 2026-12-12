@@ -19,7 +19,7 @@ import type { HueDomainResult } from './types';
 
 const R = 10; // cell circumradius (viewBox units)
 const W = R * Math.sqrt(3);
-/** Axial hex spiral: centre, then ring 1 (6), ring 2 (12)… — enough coordinates for n cells. */
+/** Axial hex spiral: centre, then ring 1 (6), ring 2 (12)…, enough coordinates for n cells. */
 function spiral(n: number): { q: number; r: number; ring: number }[] {
   const out = [{ q: 0, r: 0, ring: 0 }];
   const dirs = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]] as const;

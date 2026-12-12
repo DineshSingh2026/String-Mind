@@ -44,7 +44,7 @@ export function providerName(p: MarketplaceAgent['provider']): string | null {
   if (!p) return null;
   return typeof p === 'string' ? p : p.name ?? p.slug ?? null;
 }
-/** Neuralease's own showcase agents run on the internal sandbox provider — label them plainly instead of leaking its ids. */
+/** Neuralease's own showcase agents run on the internal sandbox provider, label them plainly instead of leaking its ids. */
 export function isDemoAgent(a: Pick<MarketplaceAgent, 'provider' | 'masterCourseId'>): boolean {
   if (a.masterCourseId) return false;
   const p = a.provider;

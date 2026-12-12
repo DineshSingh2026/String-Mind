@@ -68,6 +68,9 @@ export function CostFigure() {
         A trained Haiku against raw Sonnet on the same 9 tasks, measured. The saving comes from doing the work to standard on a
         smaller model: it used {COST.moreTokensPct}% more tokens, at a much lower price per token.
       </p>
+      <p className="mt-2 max-w-sm text-[14px] font-medium leading-relaxed text-fg">
+        Even with {COST.moreTokensPct}% more output tokens, total run cost stayed {COST.savingPct}% lower because Haiku is priced far below Sonnet.
+      </p>
       <ul className="mt-6 space-y-3">
         {COST.byMaster.map((m, i) => (
           <li key={m.master}>

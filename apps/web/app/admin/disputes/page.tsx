@@ -28,7 +28,7 @@ export default function DisputesPage() {
         toolbar={<Toolbar><SegmentedControl ariaLabel="Status" size="sm" className="adm-scroll-x max-w-full" value={status} onChange={setStatus} options={[{ value: 'open', label: 'Open' }, { value: 'under_review', label: 'Under review' }, { value: 'resolved_refund', label: 'Refunded' }, { value: 'resolved_release', label: 'Released' }, { value: 'resolved_partial', label: 'Split' }, { value: '', label: 'All' }]} /></Toolbar>}
         columns={[
           { key: 's', header: 'Session', primary: true, cell: (d) => <Primary title={d.session?.subject ?? 'Training session'} sub={humanize(d.reason)} /> },
-          { key: 'gain', header: 'Measured gain', align: 'right', cell: (d) => <span className="tabular-nums text-sm">{d.session?.improvement != null ? `${d.session.improvement > 0 ? '+' : ''}${Number(d.session.improvement).toFixed(1)} pts` : '—'}</span> },
+          { key: 'gain', header: 'Measured gain', align: 'right', cell: (d) => <span className="tabular-nums text-sm">{d.session?.improvement != null ? `${d.session.improvement > 0 ? '+' : ''}${Number(d.session.improvement).toFixed(1)} pts` : '-'}</span> },
           { key: 'fee', header: 'Fee', align: 'right', cell: (d) => <Idle value={d.session?.feeCredits} /> },
           { key: 'st', header: 'Status', cell: (d) => <Status value={d.status} /> },
           { key: 'w', header: 'Opened', align: 'right', hideBelow: 'lg', cell: (d) => <When at={d.createdAt} /> },

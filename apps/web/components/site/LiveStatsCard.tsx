@@ -1,5 +1,5 @@
 'use client';
-/** Live platform counts from GET /public/stats. Never fabricated — shows "—" if the API is unreachable. */
+/** Live platform counts from GET /public/stats. Never fabricated, shows "-" if the API is unreachable. */
 import { Activity } from 'lucide-react';
 import { useApi } from '@/lib/api';
 import { fmtNumber, Skeleton } from '@/components/ui';
@@ -46,7 +46,7 @@ export function LiveStatsCard() {
         })}
       </div>
       <p className="relative mt-3 text-xs text-fg-subtle">
-        {error ? 'Live stats are unavailable right now.' : `${fmtNumber(vals[4])} evaluation domains. Real database counts — no projections.`}
+        {error ? 'Live stats are unavailable right now.' : `${fmtNumber(vals[4])} evaluation domains. Real database counts, no projections.`}
       </p>
     </div>
   );

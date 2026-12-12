@@ -1,7 +1,7 @@
 'use client';
 /**
  * Earnings estimate: session price × commission, for a provisional or established trainer. Thresholds, price cap and
- * commission are read from HUE (content.ts) — never retyped. Outputs are labelled as estimates.
+ * commission are read from HUE (content.ts), never retyped. Outputs are labelled as estimates.
  */
 import { useId, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -106,7 +106,7 @@ export function CommissionCalculator() {
             <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="text-xs text-fg-subtle">Paid sessions</dt><dd className="mt-0.5 font-semibold"><Num v={paidSessions} /> of {fmt(sessions)}</dd></div>
             <div className="rounded-xl border border-line/60 bg-ink-950/50 p-3"><dt className="text-xs text-fg-subtle">Refunded sessions</dt><dd className="mt-0.5 font-semibold text-fg"><Num v={sessions - paidSessions} /></dd></div>
           </dl>
-          <p className="mt-4 text-xs text-fg-subtle">Estimate — actual payouts depend on measured results. Price, commission and settlement terms come from each listing and your organisation. Not a forecast.</p>
+          <p className="mt-4 text-xs text-fg-subtle">Estimate, actual payouts depend on measured results. Price, commission and settlement terms come from each listing and your organisation. Not a forecast.</p>
         </div>
       </div>
     </div>

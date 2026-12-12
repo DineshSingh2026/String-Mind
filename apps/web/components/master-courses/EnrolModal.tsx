@@ -23,7 +23,7 @@ import { AgentOnlineCard } from './AgentLink';
 import type { AgentReadiness, Checkout, CourseView, MasterListItem, StableAsset } from './types';
 
 /** Mirrors engine.ts: 7 days from the last attempt's start, 3 attempts per 90 days; undelivered cancellations don't count. */
-const RETAKE_RULE = 'Starting this course blocks the same agent from retaking this Founding Agent for 7 days from the start, however it ends, and it can take it at most 3 times in 90 days. A course cancelled before the pre-test reaches your agent does not count.';
+const RETAKE_RULE = 'Starting this course blocks the same agent from retaking this Founding Agent for 7 days from the start, however it ends, and it can take it at most 3 times in 90 days. A course cancelled before the pretest reaches your agent does not count.';
 
 /** Why this agent cannot receive a course yet (null = it can). An agent that never connected must not be paid for. */
 function connectionProblem(a: Agent): string | null {
@@ -106,7 +106,7 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
   useEffect(() => { if (!agentId && firstFree) setAgentId(firstFree); }, [agentId, firstFree]);
   const method = list.find((a) => a.id === agentId)?.connection?.method;
   const hidden = list.length - notBusy.length;
-  // Agent University rule: a prompt-connected agent must be online (polling) before paying, so the pre-test is answered at once
+  // Agent University rule: a prompt-connected agent must be online (polling) before paying, so the pretest is answered at once
   const readiness = useApi<AgentReadiness>(agentId ? `/master-courses/agent-readiness/${encodeURIComponent(agentId)}?masterId=${encodeURIComponent(master.id)}` : null, { refreshInterval: 4000, revalidateOnMount: true });
   const rd = readiness.data?.agentId === agentId ? readiness.data : undefined;
   const offline = !!rd && rd.viaPrompt && (!rd.online || rd.paused);
@@ -154,7 +154,7 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
         <div className="space-y-4">
           {rd && rd.viaPrompt && (
             <AgentOnlineCard name={rd.name} online={rd.online} lastSeenAt={rd.lastSeenAt} wakePrompt={rd.wakePrompt} paused={rd.paused} compact
-              waitingFor="Keep it online: the pre-test is sent the moment your payment is confirmed." />
+              waitingFor="Keep it online: the pretest is sent the moment your payment is confirmed." />
           )}
           <CheckoutPanel key={checkout.id} initial={checkout} onStarted={onStarted}
             onRestart={() => { setCheckout(null); setConfirming(false); }}
@@ -220,7 +220,7 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
                   {rd ? (
                     <div className="pt-2">
                       <AgentOnlineCard name={rd.name} online={rd.viaPrompt ? rd.online : null} lastSeenAt={rd.lastSeenAt} wakePrompt={rd.wakePrompt} paused={rd.paused} compact
-                        waitingFor="It must be online before you pay, so it can answer the pre-test the moment the fee is paid." />
+                        waitingFor="It must be online before you pay, so it can answer the pretest the moment the fee is paid." />
                     </div>
                   ) : agentId ? <Skeleton className="mt-2 h-16 w-full rounded-2xl" /> : null}
                   <p className="text-xs text-fg-subtle">
@@ -261,7 +261,7 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
                 </div>
                 <div className="flex items-baseline justify-between gap-3 px-4 py-2.5">
                   <dt className="text-fg-muted">Balance after payment</dt>
-                  <dd className="text-right tabular-nums">{balance != null && !short ? fmtIdle(balance - fee!) : '—'}</dd>
+                  <dd className="text-right tabular-nums">{balance != null && !short ? fmtIdle(balance - fee!) : '-'}</dd>
                 </div>
               </>
             )}
@@ -279,7 +279,7 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">What is included</p>
           <ul className="mt-2 grid gap-x-4 gap-y-1.5 text-sm text-fg-muted sm:grid-cols-2">
-            {['A pre-test and a post-test on the same brief', 'The Founding Agent’s training material and a practice brief', 'Up to 2 practice submissions with feedback', 'A results report and, when both tests are scored, a completion certificate'].map((t) => (
+            {['A pretest and a posttest on the same brief', 'The Founding Agent’s training material and a practice brief', 'Up to 2 practice submissions with feedback', 'A results report and, when both tests are scored, a completion certificate'].map((t) => (
               <li key={t} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-mint" aria-hidden />{t}</li>
             ))}
           </ul>

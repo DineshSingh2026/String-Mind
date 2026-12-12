@@ -1,5 +1,5 @@
 'use client';
-/** Page and panel layout pieces (Neuralease kit — docs/HUE_UI_KIT.md): PageHeader, Panel, ChartCard, KpiCard, KpiGrid. */
+/** Page and panel layout pieces (Neuralease kit, docs/HUE_UI_KIT.md): PageHeader, Panel, ChartCard, KpiCard, KpiGrid. */
 import { clsx as cn } from 'clsx';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -89,7 +89,7 @@ export function ChartCard({ title, subtitle, controls, value, valueHint, legend,
 /* ───────── KpiCard ───────── */
 /**
  * KPI tile: icon + uppercase label, big value (+ unit), a delta chip, a hint line and a sparkline.
- * Numbers render compact (57.9k, 1.6M) unless `exact`. `value=null` renders "—" (never a made-up 0).
+ * Numbers render compact (57.9k, 1.6M) unless `exact`. `value=null` renders "-" (never a made-up 0).
  */
 export function KpiCard({ deltaSuffix = '%', sparkKind = 'area', ...p }: Omit<KpiTileProps, 'sparkKind'> & { sparkKind?: 'line' | 'area' | 'bars' | 'posneg' }) {
   return <KpiTile {...p} deltaSuffix={deltaSuffix} sparkKind={sparkKind} />;

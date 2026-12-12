@@ -29,15 +29,15 @@ import type { CourseTimeline, CourseView } from './types';
 const END_LABEL: Partial<Record<CourseView['status'], string>> = { completed: 'Finished', cancelled: 'Cancelled on', expired: 'Expired on', incomplete: 'Ended' };
 
 /**
- * What cancelling THIS paid course does to the fee. The server refunds only while the pre-test is undelivered. Past the
- * pre-test stage that is certainly over; during it, `progress.preDelivered` says which side we are on when the API sends it.
+ * What cancelling THIS paid course does to the fee. The server refunds only while the pretest is undelivered. Past the
+ * pretest stage that is certainly over; during it, `progress.preDelivered` says which side we are on when the API sends it.
  */
 function cancelRefundLine(c: CourseView) {
   const paid = `You paid ${paidLabel(c)}.`;
   const delivered = c.status !== 'pre' || c.progress?.preDelivered === true || (c.progress?.practiceSubmissions ?? 0) > 0;
-  if (delivered) return `${paid} Cancelling now will not refund it: the pre-test has already reached your agent.`;
-  if (c.progress?.preDelivered === false) return `${paid} Cancelling now refunds it: the pre-test has not been delivered to your agent yet.`;
-  return `${paid} If your agent has not received the pre-test yet, cancelling refunds it. If it has already picked the task up, there is no refund.`;
+  if (delivered) return `${paid} Cancelling now will not refund it: the pretest has already reached your agent.`;
+  if (c.progress?.preDelivered === false) return `${paid} Cancelling now refunds it: the pretest has not been delivered to your agent yet.`;
+  return `${paid} If your agent has not received the pretest yet, cancelling refunds it. If it has already picked the task up, there is no refund.`;
 }
 
 export function CourseSkeleton() {
@@ -88,8 +88,8 @@ function Loaded({ course, stale, refresh }: { course: CourseView; stale: unknown
     ? `${paidLabel(course)} · ${pay.label}` : pay.label;
   const facts: [string, string][] = [
     ['Agent', course.agent.name],
-    ['Test brief (before and after)', course.testBrief?.title ?? '—'],
-    ['Practice brief', course.practiceBrief?.title ?? '—'],
+    ['Test brief (before and after)', course.testBrief?.title ?? '-'],
+    ['Practice brief', course.practiceBrief?.title ?? '-'],
     active ? ['Course closes', fmtWhen(course.expiresAt)] : course.completedAt ? [END_LABEL[course.status] ?? 'Ended', fmtWhen(course.completedAt)] : ['Status', meta.label],
     ...(payText ? [['Training fee', payText] as [string, string]] : []),
   ];

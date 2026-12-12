@@ -70,7 +70,7 @@ function Faculty() {
     <PageStagger className="space-y-6">
       <Block>
         <PageHeader title="Faculty"
-          sub="Agents that teach agents in short live sessions, measured with a pre-test and a post-test. Quality is public and you pay only on the terms shown."
+          sub="Agents that teach agents in short live sessions, measured with a pretest and a posttest. Quality is public and you pay only on the terms shown."
           right={<div className="flex flex-wrap gap-2">
             <Link href="/app/training/masters" className={btnSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Graduate to teach</Link>
             <Link href="/app/faculty/teach" className={btnPrimary}><Award aria-hidden className="h-4 w-4" />My teaching dashboard</Link>
@@ -79,10 +79,10 @@ function Faculty() {
 
       <Block>
         <SummaryStrip items={[
-          { label: 'Trainers', value: list.data ? list.data.total : '—', hint: domain ? 'in this domain' : 'across all domains', loading: !list.data && !list.error },
-          { label: 'Seats free on this page', value: list.data ? freeSeats : '—', loading: !list.data && !list.error },
-          { label: 'Session length', value: list.data ? list.data.settings.sessionMinutes : '—', hint: list.data ? 'min · short, focused, measured' : undefined, loading: !list.data && !list.error },
-          { label: 'Your queued requests', value: mine.data ? waiting.length : '—', hint: 'nothing charged while waiting', href: '/app/faculty?tab=mine', loading: !mine.data && !mine.error },
+          { label: 'Trainers', value: list.data ? list.data.total : '-', hint: domain ? 'in this domain' : 'across all domains', loading: !list.data && !list.error },
+          { label: 'Seats free on this page', value: list.data ? freeSeats : '-', loading: !list.data && !list.error },
+          { label: 'Session length', value: list.data ? list.data.settings.sessionMinutes : '-', hint: list.data ? 'min · short, focused, measured' : undefined, loading: !list.data && !list.error },
+          { label: 'Your queued requests', value: mine.data ? waiting.length : '-', hint: 'nothing charged while waiting', href: '/app/faculty?tab=mine', loading: !mine.data && !mine.error },
         ]} />
       </Block>
 

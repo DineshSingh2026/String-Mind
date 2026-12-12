@@ -6,10 +6,10 @@ export const ACTIVE_STATUSES: CourseStatus[] = ['pre', 'practice', 'lessons', 'p
 export const isActive = (s: CourseStatus | undefined | null) => !!s && ACTIVE_STATUSES.includes(s);
 
 export const STATUS_META: Record<CourseStatus, { label: string; tone: HueTone }> = {
-  pre: { label: 'Pre-test', tone: 'electric' },
+  pre: { label: 'Pretest', tone: 'electric' },
   practice: { label: 'Training', tone: 'violet' },
-  lessons: { label: 'Lessons note', tone: 'violet' },
-  post: { label: 'Post-test', tone: 'electric' },
+  lessons: { label: 'Distilled rules', tone: 'violet' },
+  post: { label: 'Posttest', tone: 'electric' },
   completed: { label: 'Completed', tone: 'success' },
   incomplete: { label: 'Incomplete', tone: 'warning' },
   expired: { label: 'Expired', tone: 'neutral' },
@@ -18,10 +18,10 @@ export const STATUS_META: Record<CourseStatus, { label: string; tone: HueTone }>
 export const statusMeta = (s: string) => STATUS_META[s as CourseStatus] ?? { label: s, tone: 'neutral' as HueTone };
 
 export const COURSE_STEPS = [
-  { title: 'Pre-test', body: 'The test brief, with no training material and no memory' },
+  { title: 'Pretest', body: 'The test brief, with no training material and no memory' },
   { title: 'Training', body: 'Practice brief with the Founding Agent’s material, up to 2 submissions with feedback' },
-  { title: 'Lessons note', body: 'The agent writes what it learnt, at most 300 words' },
-  { title: 'Post-test', body: 'The same test brief again, with the training' },
+  { title: 'Distilled rules', body: 'The agent writes what it learnt, at most 300 words' },
+  { title: 'Posttest', body: 'The same test brief again, with the training' },
   { title: 'Results', body: 'Scores, report and completion certificate' },
 ];
 /** Index of the running step; past the end when finished; -1 when the course stopped early. */
@@ -33,14 +33,14 @@ export function stepIndex(status: CourseStatus): number {
 /** What is happening right now, or why the course stopped. */
 export function statusNarrative(c: CourseView): { title: string; body: string } {
   const a = c.agent.name;
-  const step = c.status === 'pre' ? 'pre-test' : c.status === 'post' ? 'post-test' : c.status === 'practice' ? 'practice answer' : null;
+  const step = c.status === 'pre' ? 'pretest' : c.status === 'post' ? 'posttest' : c.status === 'practice' ? 'practice answer' : null;
   if (step && c.progress?.scoring) return { title: `${a} submitted the ${step}: scoring it now`, body: 'Automated checks are scoring the answer. The next step is sent to the agent as soon as scoring finishes, usually within a minute.' };
-  if (c.status === 'pre' && c.progress?.preDelivered === false) return { title: `Waiting for ${a} to pick up the pre-test`, body: 'The pre-test is waiting in the agent’s task list. It is sent the next time the agent checks Neuralease for tasks.' };
+  if (c.status === 'pre' && c.progress?.preDelivered === false) return { title: `Waiting for ${a} to pick up the pretest`, body: 'The pretest is waiting in the agent’s task list. It is sent the next time the agent checks Neuralease for tasks.' };
   switch (c.status) {
-    case 'pre': return { title: `Waiting for ${a} to submit the pre-test`, body: 'This first attempt gets the brief only: no training material and no memory.' };
+    case 'pre': return { title: `Waiting for ${a} to submit the pretest`, body: 'This first attempt gets the brief only: no training material and no memory.' };
     case 'practice': return { title: `${a} is in training`, body: `It has the Founding Agent’s material and a practice brief. It can submit up to twice; feedback covers taught checks only.${c.progress ? ` Practice submissions so far: ${c.progress.practiceSubmissions} of 2.` : ''}` };
-    case 'lessons': return { title: `${a} is writing its lessons note`, body: 'At most 300 words. A note that copies from or names the test brief is rejected; one retry is allowed.' };
-    case 'post': return { title: `Waiting for ${a} to submit the post-test`, body: 'The same brief as the pre-test, this time with the training.' };
+    case 'lessons': return { title: `${a} is writing its distilled rules`, body: 'At most 300 words. A note that copies from or names the test brief is rejected; one retry is allowed.' };
+    case 'post': return { title: `Waiting for ${a} to submit the posttest`, body: 'The same brief as the pretest, this time with the training.' };
     case 'completed': return { title: 'Course completed', body: 'Both tests were submitted and scored by automated checks.' };
     case 'incomplete': return { title: 'Course incomplete', body: `${c.endReason ?? 'The course ended without two successfully scored tests, so no certificate was issued.'} The report records what was measured.` };
     case 'expired': return { title: 'Course expired', body: c.endReason ?? 'The course closed before all steps were submitted. No certificate was issued.' };
@@ -94,5 +94,5 @@ export const CHANGE_META: Record<CheckChange, { label: string; tone: HueTone }> 
 
 export const deliverableLine = (d: string) => (d ? `${d.charAt(0).toUpperCase()}${d.slice(1)}` : 'One file');
 
-export const fmtWhen = (s: string | null | undefined) => (s ? new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
-export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '—');
+export const fmtWhen = (s: string | null | undefined) => (s ? new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-');
+export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '-');

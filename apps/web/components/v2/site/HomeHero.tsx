@@ -1,6 +1,6 @@
 /**
  * Home hero (server-rendered; the only client pieces are the CTA links).
- * Left: the promise. Right: one illustrative training told in three beats — score before → after (the line draws in),
+ * Left: the promise. Right: one illustrative training told in three beats, score before → after (the line draws in),
  * an independent judge (rotating seal), and the fee that waits in escrow until the verdict. Every figure on the card
  * is illustrative and the card says "Example". Below: a credibility strip with platform rules and one measured result
  * (components/site/results/data.ts), linking to /results.

@@ -150,7 +150,7 @@ export interface KpiTileProps {
   extra?: ReactNode;
 }
 
-/** KPI tile (S2 surface with the tone glow + edge light). `value=null` renders "—" (or `emptyValue`). */
+/** KPI tile (S2 surface with the tone glow + edge light). `value=null` renders "-" (or `emptyValue`). */
 export function KpiTile({ label, icon, tone = 'gold', value, unit, delta, deltaSuffix = '', deltaLabel, invertDelta, deltaDecimals, hint, spark, sparkKind = 'area', sparkSince, href, live, loading, exact, decimals, format, emptyValue, valueTone, footer, className, style, extra }: KpiTileProps) {
   // integer targets stay integers while the count-up tweens through fractions (never "0.18" on the way to 2)
   const intTarget = typeof value === 'number' && Number.isInteger(value);
@@ -173,7 +173,7 @@ export function KpiTile({ label, icon, tone = 'gold', value, unit, delta, deltaS
         ) : (
           <p className="mt-3 flex min-w-0 items-baseline">
             <span className="num truncate text-[26px] leading-none sm:text-[34px]" style={{ color: valueTone ? toneColor[valueTone] : 'rgb(var(--fg))' }}>
-              {typeof value === 'number' ? <NumberTween value={value} format={fmt} /> : value ?? '—'}
+              {typeof value === 'number' ? <NumberTween value={value} format={fmt} /> : value ?? '-'}
             </span>
             {unit && value != null && <span className="num-unit !text-[12px] sm:!text-[13px]">{unit}</span>}
           </p>

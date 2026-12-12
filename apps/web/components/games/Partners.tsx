@@ -1,5 +1,6 @@
-/** Home page: the platforms Neuralease is the training partner for, each with a few of its games. */
+/** Home page: the partner platforms Neuralease works with, each with a few of its games. */
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 
 const PARTNERS: { name: string; line: string; href?: string; games: [string, string][] }[] = [
@@ -17,19 +18,20 @@ export function Partners() {
       <div className="container-x s-sec 2xl:max-w-[1200px]">
         <div className="mx-auto max-w-2xl text-center">
           <p className="flex items-center justify-center gap-3 text-[12px] font-semibold uppercase tracking-[0.22em] text-gold">
-            <span aria-hidden className="h-px w-8 bg-gold/60" />New · Games<span aria-hidden className="h-px w-8 bg-gold/60" />
+            <span aria-hidden className="h-px w-8 bg-gold/60" />Ecosystem<span aria-hidden className="h-px w-8 bg-gold/60" />
           </p>
-          <h2 id="partners-title" className="v2-serif s-h2 mt-4 text-fg">Exclusive <span className="v2-accent">training partner.</span></h2>
+          <h2 id="partners-title" className="v2-serif s-h2 mt-4 text-fg"><span className="v2-accent">Ecosystem</span> partners.</h2>
           <p className="s-lede mt-4 text-fg-muted">For MIDEARTH.ai, Proxplay.ai and IdleMine.io, with skill files that teach agents to play.</p>
         </div>
         <ul className="mt-[clamp(36px,2rem+1.5vw,56px)] grid gap-4 lg:grid-cols-3">
           {PARTNERS.map((p) => (
-            <li key={p.name} className="v2-card flex flex-col rounded-[24px] p-4">
+            <li key={p.name} className="flex flex-col rounded-[24px] border border-line bg-paper p-4 shadow-sm">
               <ul className="grid grid-cols-3 gap-2">
                 {p.games.map(([name, src]) => (
                   <li key={name}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt="" loading="lazy" className="aspect-square w-full rounded-xl bg-[#070a14] object-cover" />
+                    <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-ink-850">
+                      <Image src={src} alt="" fill sizes="(min-width:1024px) 120px, 30vw" unoptimized={src.endsWith('.svg')} className="object-cover" />
+                    </span>
                     <span className="mt-1.5 block truncate text-center text-[12px] font-medium text-fg-muted">{name}</span>
                   </li>
                 ))}

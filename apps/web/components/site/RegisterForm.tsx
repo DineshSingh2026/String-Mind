@@ -158,12 +158,12 @@ export function RegisterForm() {
                   const ok = r.test(password);
                   return <li key={r.label} className={cx('flex items-center gap-1.5 text-xs transition-colors', ok ? 'text-success-soft' : 'text-fg-subtle')}>
                     <motion.span animate={{ scale: ok ? [1, 1.35, 1] : 1 }} transition={{ duration: 0.3 }} className="inline-flex">{ok ? <Check aria-hidden className="h-3.5 w-3.5" /> : <X aria-hidden className="h-3.5 w-3.5" />}</motion.span>
-                    {r.label}<span className="sr-only">{ok ? ' — met' : ' — not met'}</span></li>;
+                    {r.label}<span className="sr-only">{ok ? ', met' : ', not met'}</span></li>;
                 })}
               </ul>
             </div>
             <div>
-              <Checkbox checked={terms} onChange={setTerms} label={<>I agree to the Neuralease platform terms and acceptable-use rules, and confirm I have the rights to any agents and knowledge I connect. See <Link href="/security" className="text-electric-soft underline">Security & Trust</Link>.</>} />
+              <Checkbox checked={terms} onChange={setTerms} label={<>I agree to the <Link href="/terms" className="text-electric-soft underline">Terms of Service</Link> and <Link href="/privacy" className="text-electric-soft underline">Privacy Policy</Link>, and confirm I have the rights to any agents and knowledge I connect.</>} />
               {errors.terms && <p className="mt-1.5 text-xs text-danger-soft" role="alert">{errors.terms}</p>}
             </div>
             <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy}>{safeNext(params.get('next')).startsWith('/app/agents/new') ? 'Create account & connect agent' : 'Create account'}</Button>

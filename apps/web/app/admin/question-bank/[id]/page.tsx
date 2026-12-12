@@ -139,9 +139,9 @@ export default function QuestionDetailPage() {
           <Panel title="Details">
             <DetailList cols={1} items={[
               ['Question ID', <IdCode key="id" id={q.id} chars={13} />],
-              ['Source domain', q.domainName ?? '—'],
-              ['Licence', q.license || '—'],
-              ['Canary', <code key="c" className="break-all font-mono text-xs">{q.canary ?? '—'}</code>],
+              ['Source domain', q.domainName ?? '-'],
+              ['Licence', q.license || '-'],
+              ['Canary', <code key="c" className="break-all font-mono text-xs">{q.canary ?? '-'}</code>],
               ['Times served', fmtNumber(q.timesServed)],
               ['Reviewed', q.reviewedAt ? <When key="r" at={q.reviewedAt} relative={false} /> : 'Not yet'],
               ...(meta.difficultyNote ? [['Difficulty note', String(meta.difficultyNote)] as [ReactNode, ReactNode]] : []),
@@ -180,7 +180,7 @@ function Calibration({ c, rubric, onDone }: { c: Row; rubric: Row[]; onDone: () 
       <ScoreBar className="mt-2" score={Number(c.total ?? 0)} size="sm" label="Judge total" />
       <p className={cn('mt-2 whitespace-pre-wrap break-words text-sm', !expanded && long && 'line-clamp-6')}>{c.answer}</p>
       {long && <button type="button" className="mt-1 text-xs text-gold-soft hover:underline" onClick={() => setExpanded(!expanded)}>{expanded ? 'Show less' : 'Show full answer'}</button>}
-      <p className="mt-2 text-xs text-fg-muted">Scores: {Object.entries(c.scores ?? {}).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}{c.redFlagsFired?.length ? ` · red flags: ${c.redFlagsFired.join(', ')}` : ''}</p>
+      <p className="mt-2 text-xs text-fg-muted">Scores: {Object.entries(c.scores ?? {}).map(([k, v]) => `${k} ${v}`).join(' · ') || '-'}{c.redFlagsFired?.length ? ` · red flags: ${c.redFlagsFired.join(', ')}` : ''}</p>
       {c.rationale && <p className="mt-1 whitespace-pre-wrap text-xs text-fg-subtle">{c.rationale}</p>}
       {edit && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

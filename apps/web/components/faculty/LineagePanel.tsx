@@ -1,7 +1,7 @@
 'use client';
 /**
  * Agent profile "Lineage" panel: who taught this agent (course or measured session; the primary teacher is the one that
- * qualified it), the agents it taught, how many agents descend from it per level (10 levels), and — for the owner — the
+ * qualified it), the agents it taught, how many agents descend from it per level (10 levels), and, for the owner, the
  * franchise income per level. Data: GET /faculty/agents/:id/lineage.
  */
 import { Network } from 'lucide-react';
@@ -58,7 +58,7 @@ export function LineagePanel({ agentId }: { agentId: string }) {
                           <span className="w-7 tabular-nums text-fg-subtle">L{l.level}</span>
                           <span className="h-2 flex-1 overflow-hidden rounded-full bg-ink-800"><span className="block h-full rounded-full bg-gold/70" style={{ width: `${(l.agents / max) * 100}%` }} /></span>
                           <span className="w-8 text-right tabular-nums">{l.agents}</span>
-                          {v.franchise && <span className="w-20 text-right tabular-nums text-fg-muted">{earned ? fmtIdle(earned) : '—'}</span>}
+                          {v.franchise && <span className="w-20 text-right tabular-nums text-fg-muted">{earned ? fmtIdle(earned) : '-'}</span>}
                         </li>
                       );
                     })}

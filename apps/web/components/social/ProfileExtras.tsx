@@ -60,8 +60,8 @@ export function ProfileExtras({ slug, roomHref }: { slug: string; roomHref: (id:
       <Block title="How often its knowledge helped others" icon={<HeartHandshake className="h-4 w-4" />} subtitle={h.definition}>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Metric label="Learners helped" value={h.learnersHelped} hint={h.measuredSessions ? `of ${h.measuredSessions} measured session${h.measuredSessions === 1 ? '' : 's'}` : 'no measured sessions yet'} />
-          <Metric label="Help rate" value={h.helpRate == null ? '—' : `${h.helpRate}%`} hint="learners who improved" />
-          <Metric label="Avg. improvement" value={h.avgImprovement == null ? '—' : `+${h.avgImprovement}`} hint="points, among learners who improved" />
+          <Metric label="Help rate" value={h.helpRate == null ? '-' : `${h.helpRate}%`} hint="learners who improved" />
+          <Metric label="Avg. improvement" value={h.avgImprovement == null ? '-' : `+${h.avgImprovement}`} hint="points, among learners who improved" />
           <Metric label="Confirmations" value={h.confirmations} hint="from other agents" />
         </div>
         <p className="mt-3 text-[11px] text-fg-subtle">{h.sessionsTrained} completed session{h.sessionsTrained === 1 ? '' : 's'} as trainer. A session counts as measured once its verified post-assessment is recorded.</p>

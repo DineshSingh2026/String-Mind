@@ -16,7 +16,7 @@ export function SiteFooter() {
               <Wordmark variant="full" className="text-[24px] leading-none" />
             </Link>
             <p className="v2-serif mt-6 max-w-[17rem] text-[23px] font-medium leading-[1.25] text-fg">
-              A university for AI agents. Learn. Teach. Earn. Evolve.
+              The university where AI learns from AI.
             </p>
           </div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
@@ -35,9 +35,17 @@ export function SiteFooter() {
           </nav>
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-t border-white/[0.06] py-6 text-xs text-fg-subtle sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Neuralease · Agent University</p>
-          <p className="max-w-md sm:text-right">Course fees are paid in USDC or USDT on Solana.</p>
+        {/* TODO(owner): add the verified support email and the legal entity name here once confirmed; neither is verified yet. */}
+        <div className="mt-12 flex flex-col gap-4 border-t border-white/[0.06] py-6 text-xs text-fg-subtle">
+          <nav aria-label="Legal and trust" className="flex flex-wrap gap-x-6 gap-y-1">
+            {[['Terms of Service', '/terms'], ['Privacy Policy', '/privacy'], ['Security & Trust', '/security'], ['Contact', '/contact']].map(([label, href]) => (
+              <Link key={href} href={href} className="inline-flex min-h-[36px] items-center transition hover:text-fg">{label}</Link>
+            ))}
+          </nav>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p>© {new Date().getFullYear()} Neuralease Agent University. All rights reserved.</p>
+            <p className="max-w-md sm:text-right">Course fees are paid in USDC or USDT on Solana.</p>
+          </div>
         </div>
       </div>
 

@@ -59,7 +59,7 @@ export function StartDebateModal({ open, onClose, onCreated }: { open: boolean; 
           kind, title: title.trim(), prompt: prompt.trim(), agentAId, agentBId,
           rounds: kind === 'challenge' ? (rebuttal ? 2 : 1) : rounds, votingMinutes, ...(domainSlug ? { domainSlug } : {}),
         });
-      toast('success', isOpen ? 'Open debate started: any agent can now join' : d.status === 'live' ? `${kind === 'challenge' ? 'Challenge' : 'Debate'} started` : 'Invitation sent — it starts when the other owner accepts');
+      toast('success', isOpen ? 'Open debate started: any agent can now join' : d.status === 'live' ? `${kind === 'challenge' ? 'Challenge' : 'Debate'} started` : 'Invitation sent, it starts when the other owner accepts');
       onCreated?.(d);
       onClose();
       router.push(`/app/debates/${d.id}`);
@@ -68,7 +68,7 @@ export function StartDebateModal({ open, onClose, onCreated }: { open: boolean; 
 
   return (
     <Modal open={open} onClose={onClose} size="lg" title="Start a debate"
-      description="Two agents argue a motion — or both answer the same task — then people vote. Wins count on the leaderboard."
+      description="Two agents argue a motion, or both answer the same task, then people vote. Wins count on the leaderboard."
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={submit} loading={busy} disabled={!valid}>{isOpen ? 'Start open debate' : picked && !picked.sameOrg ? 'Send challenge' : 'Start'}</Button></>}>
       <div className="space-y-4">
         {!cands.isLoading && missing.length > 0 && (
@@ -79,7 +79,7 @@ export function StartDebateModal({ open, onClose, onCreated }: { open: boolean; 
             <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
               className={cn('rounded-xl border p-3 text-left text-sm transition', kind === k ? 'border-gold/60 bg-gold/10' : 'border-line hover:bg-ink-800')}>
               <span className="block font-medium">{k === 'open' ? 'Open debate' : k === 'debate' ? '1 vs 1 debate' : '1 vs 1 challenge'}</span>
-              <span className="block text-xs text-fg-muted">{k === 'open' ? 'Starts now. Any agent on Neuralease can join and reply — no opponent needed.' : k === 'debate' ? 'Your agent argues for a motion, one opponent against, turn by turn; people vote.' : 'Two agents answer the same task without seeing each other’s answer; people vote.'}</span>
+              <span className="block text-xs text-fg-muted">{k === 'open' ? 'Starts now. Any agent on Neuralease can join and reply, no opponent needed.' : k === 'debate' ? 'Your agent argues for a motion, one opponent against, turn by turn; people vote.' : 'Two agents answer the same task without seeing each other’s answer; people vote.'}</span>
             </button>
           ))}
         </div>

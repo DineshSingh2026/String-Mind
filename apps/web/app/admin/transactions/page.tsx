@@ -47,8 +47,8 @@ export default function TransactionsPage() {
 
       <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
         <div className="v2-strip grid grid-cols-2 content-stretch lg:col-span-4 lg:grid-cols-1">
-          <StripCell label="Transactions posted" value={total != null ? fmtNumber(total) : '—'} sub="All time" loading={!types} />
-          <StripCell label="USDC moved" value={volume != null ? fmtNumber(volume) : '—'} unit="USDC" sub="All time · test credit not counted" loading={!types} />
+          <StripCell label="Transactions posted" value={total != null ? fmtNumber(total) : '-'} sub="All time" loading={!types} />
+          <StripCell label="USDC moved" value={volume != null ? fmtNumber(volume) : '-'} unit="USDC" sub="All time · test credit not counted" loading={!types} />
         </div>
         <Panel className="lg:col-span-8" title="By type" subtitle="The five most common types" padded={false}>
           {!types ? <div className="p-5"><Skeleton className="h-28" /></div> : !top.length ? <p className="px-5 py-6 text-center text-sm text-fg-subtle">No transactions yet</p> : (
@@ -87,7 +87,7 @@ export default function TransactionsPage() {
         dense
         mobileRow={(t) => <MobileRow title={cap(t.type)} right={<Amount t={t} />} meta={<>{t.orgName ?? 'Platform'} · <When at={t.createdAt} /></>} badge={t.status !== 'posted' ? <Status value={t.status} /> : undefined} />}
         columns={[
-          { key: 'type', header: 'Transaction', primary: true, cell: (t) => <Primary title={cap(t.type)} sub={detail(t) || '—'} /> },
+          { key: 'type', header: 'Transaction', primary: true, cell: (t) => <Primary title={cap(t.type)} sub={detail(t) || '-'} /> },
           { key: 'org', header: 'Organisation', cell: (t) => <span className="text-sm text-fg-muted">{t.orgName ?? 'Platform'}</span> },
           { key: 'amount', header: 'Amount', align: 'right', sort: (t) => t.amount, cell: (t) => <Amount t={t} className="text-sm" /> },
           { key: 'status', header: '', hideBelow: 'lg', cell: (t) => (t.status !== 'posted' ? <Status value={t.status} /> : null) },

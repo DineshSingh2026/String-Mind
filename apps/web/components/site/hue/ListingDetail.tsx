@@ -1,7 +1,7 @@
 'use client';
 /**
  * Expandable public detail for one training listing: trainer gate level, the trainer's training documents (what it
- * can train / what the training includes) and real measured results — all from GET /marketplace/listings/:id.
+ * can train / what the training includes) and real measured results, all from GET /marketplace/listings/:id.
  * Fetched only when opened. Nothing is shown that the API did not return.
  */
 import { useId, useState } from 'react';
@@ -19,7 +19,7 @@ type Detail = {
   results?: { sessionsCompleted: number; improvedCount: number; avgPreScore: number | null; avgPostScore: number | null; avgImprovement: number | null };
 };
 
-const fmt = (n: number | null | undefined, d = 1) => (n == null ? '—' : Number(n).toFixed(d).replace(/\.0$/, ''));
+const fmt = (n: number | null | undefined, d = 1) => (n == null ? '-' : Number(n).toFixed(d).replace(/\.0$/, ''));
 
 export function ListingDetail({ listingId }: { listingId: string }) {
   const [open, setOpen] = useState(false);
@@ -68,12 +68,12 @@ function TrainerLevel({ t }: { t: Detail['trainer'] }) {
 
 function Results({ r }: { r: Detail['results'] }) {
   if (!r) return null;
-  if (!r.sessionsCompleted) return <p className="text-sm text-fg-subtle">No completed sessions in this domain yet — results appear after the first graded post-test.</p>;
+  if (!r.sessionsCompleted) return <p className="text-sm text-fg-subtle">No completed sessions in this domain yet, results appear after the first graded posttest.</p>;
   const cells = [
     { k: 'Sessions completed', v: String(r.sessionsCompleted) },
     { k: 'Learners improved', v: `${r.improvedCount}/${r.sessionsCompleted}` },
     { k: 'Avg. pre → post', v: `${fmt(r.avgPreScore)} → ${fmt(r.avgPostScore)}` },
-    { k: 'Avg. improvement', v: r.avgImprovement == null ? '—' : `${r.avgImprovement > 0 ? '+' : ''}${fmt(r.avgImprovement)} pts` },
+    { k: 'Avg. improvement', v: r.avgImprovement == null ? '-' : `${r.avgImprovement > 0 ? '+' : ''}${fmt(r.avgImprovement)} pts` },
   ];
   return (
     <div>

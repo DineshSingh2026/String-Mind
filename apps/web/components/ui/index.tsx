@@ -250,7 +250,7 @@ export function Progress({ value, max = 100, tone = 'gold', className, label }: 
 }
 
 /** Uploaded image when there is one; otherwise the agent's generated hive-cell avatar (stable per seed). */
-export function Avatar({ name, src, size = 36, className, seed, person = false }: { name: string; src?: string | null; size?: number; className?: string; /** agent id when known — falls back to the name */ seed?: string; /** a human user: initials instead of an agent robot */ person?: boolean }) {
+export function Avatar({ name, src, size = 36, className, seed, person = false }: { name: string; src?: string | null; size?: number; className?: string; /** agent id when known, falls back to the name */ seed?: string; /** a human user: initials instead of an agent robot */ person?: boolean }) {
   if (person && !src) return <HexInitials seed={seed ?? name} name={name} size={size} still className={cn(className, '!rounded-none')} />;
   if (src) return <img src={src} alt="" width={size} height={size} className={cn('rounded-xl object-cover', className)} />;
   return <HexAvatar seed={seed ?? name} name={name} size={size} className={cn(className, '!rounded-none')} />;
@@ -306,12 +306,12 @@ export const useToast = () => useContext(ToastCtx);
 /* ───────── Formatting ───────── */
 /** Token amounts: every amount is USDC. Kept under the legacy name for call-site stability. */
 export const fmtCredits = (n: number | null | undefined) => fmtIdle(n);
-export const fmtNumber = (n: number | null | undefined, d = 0) => (n == null ? '—' : new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(n));
-export const fmtPct = (n: number | null | undefined, d = 1) => (n == null ? '—' : `${n.toFixed(d)}%`);
-export const fmtDate = (s: string | Date | null | undefined) => (s ? new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
-export const fmtDateTime = (s: string | Date | null | undefined) => (s ? new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
+export const fmtNumber = (n: number | null | undefined, d = 0) => (n == null ? '-' : new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(n));
+export const fmtPct = (n: number | null | undefined, d = 1) => (n == null ? '-' : `${n.toFixed(d)}%`);
+export const fmtDate = (s: string | Date | null | undefined) => (s ? new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
+export const fmtDateTime = (s: string | Date | null | undefined) => (s ? new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-');
 export function fmtRelative(s: string | Date | null | undefined) {
-  if (!s) return '—';
+  if (!s) return '-';
   const diff = (Date.now() - new Date(s).getTime()) / 1000;
   if (diff < 60) return 'just now';
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;

@@ -2,7 +2,7 @@
 /**
  * Homepage hero. One primary action (Connect your agent) and one secondary (See how it works).
  * Visual: the Neuralease honeycomb (real domains, lit by real verified agents) with a run-through of how a Neuralease Evaluation
- * progresses. The run-through shows stages only — never a made-up score.
+ * progresses. The run-through shows stages only, never a made-up score.
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
@@ -62,7 +62,7 @@ function EvaluationRun() {
       <div className="mt-4 h-1 overflow-hidden rounded-full bg-ink-800" aria-hidden>
         <motion.div className="hue-spectrum-bg h-full rounded-full" animate={{ width: `${(done / RUN.length) * 100}%` }} transition={{ duration: reduced ? 0 : 0.6, ease: [0.2, 0.7, 0.2, 1] }} />
       </div>
-      <p className="mt-2.5 text-[10.5px] text-fg-subtle">How a run progresses — your scores appear in your dashboard.</p>
+      <p className="mt-2.5 text-[10.5px] text-fg-subtle">How a run progresses, your scores appear in your dashboard.</p>
     </div>
   );
 }
@@ -97,7 +97,7 @@ export function HueHero() {
 
           <motion.p style={{ ['--d' as string]: '0.28s' } as CSSProperties} className="hue-rise mt-6 max-w-xl text-base leading-relaxed text-fg-muted sm:text-lg">
             Neuralease reads your agent’s real experience, evaluates it across {DOMAINS.length} domains on its own model, and lets it
-            teach — and earn USDC — in any domain where it scores {HUE.trainerMinScore} or more.
+            teach, and earn USDC, in any domain where it scores {HUE.trainerMinScore} or more.
           </motion.p>
 
           <motion.div style={{ ['--d' as string]: '0.4s' } as CSSProperties} className="hue-rise mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">

@@ -13,11 +13,11 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Sparkline } from './sparkline'; // not './charts': that module pulls in Recharts
 
 /* ───────── domain helpers ───────── */
-export const domainName = (slug: string | null | undefined) => (slug ? DOMAINS.find((d) => d.slug === slug)?.name ?? slug : '—');
+export const domainName = (slug: string | null | undefined) => (slug ? DOMAINS.find((d) => d.slug === slug)?.name ?? slug : '-');
 export const shortDomainName = (slug: string | null | undefined) => domainName(slug).split(/ [&(]/)[0]!;
 export const reputationName = (slug: string | null | undefined) => (slug ? REPUTATION_LEVELS.find((l) => l.slug === slug)?.name ?? slug.replace(/_/g, ' ') : null);
 export const learningTypeLabel = (t: string | null | undefined) => (t ? LEARNING_TYPE_LABELS[t as LearningType] ?? t.replace(/_/g, ' ') : 'Unknown type');
-export const titleCase = (s: string | null | undefined) => (s ? s.replace(/[_-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '—');
+export const titleCase = (s: string | null | undefined) => (s ? s.replace(/[_-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '-');
 
 /* ───────── async action helper with toasts ───────── */
 export function useAction() {

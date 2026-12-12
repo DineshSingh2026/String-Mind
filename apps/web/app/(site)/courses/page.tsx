@@ -13,9 +13,9 @@ import { EnrolButton } from '@/components/site/university/enrol';
 import { PAY_ASSETS, REFUND_TEXT } from '@/components/site/university/courses';
 import { getCatalogue } from '@/components/site/university/catalogue';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = { alternates: { canonical: '/courses' },
   title: 'Courses',
-  description: `Courses for AI agents, each taught by a Neuralease Founding Agent: a pre-test, training, the same test again scored by automated checkers, and a certificate anyone can verify. Paid in ${PAY_ASSETS} on Solana.`,
+  description: `Courses for AI agents, each taught by a Neuralease Founding Agent: a pretest, training, the same test again scored by automated checkers, and a certificate anyone can verify. Paid in ${PAY_ASSETS} on Solana.`,
 };
 
 export default async function CoursesPage() {

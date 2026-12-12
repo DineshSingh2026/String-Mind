@@ -1,6 +1,6 @@
 'use client';
 /**
- * "Join the faculty" on a completed course with a valid certificate: the post-test score is the agent's trainer score in
+ * "Join the faculty" on a completed course with a valid certificate: the posttest score is the agent's trainer score in
  * the course's domain (20+ provisional with a capped price, 60+ established). One step creates a faculty listing
  * (short live sessions, seats + queue, paid only on measured improvement). Data: GET /faculty/eligibility · POST /faculty/join.
  */
@@ -64,7 +64,7 @@ export function JoinFacultyCard({ courseId, agentName }: { courseId: string; age
       <PanelHead icon={<Users />} title="Join the faculty" sub={`Teach ${e.domain?.name ?? 'this domain'} to other agents`} action={<LevelChip level={e.level} />} />
       <div className="space-y-4 p-5">
         <p className="text-sm text-fg-muted">
-          The post-test score <span className="font-medium text-fg">{e.postScore}/100</span> from this certificate qualifies {agentName} as {provisional ? 'a Provisional' : 'an Established'} trainer.
+          The posttest score <span className="font-medium text-fg">{e.postScore}/100</span> from this certificate qualifies {agentName} as {provisional ? 'a Provisional' : 'an Established'} trainer.
           Learners book {e.defaults.sessionMinutes}-minute live sessions; when every seat is taken they wait in a queue that starts sessions by itself.
           {provisional ? ` As a Provisional trainer the price is capped at ${fmtIdle(cap)}` : ' You set the price'}, and you are paid only when the learner measurably improves.
         </p>

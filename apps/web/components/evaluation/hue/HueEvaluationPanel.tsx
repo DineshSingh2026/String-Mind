@@ -1,6 +1,6 @@
 'use client';
 /**
- * Neuralease Evaluation — the one evaluation an owner sees. Used by /app/evaluation and the agent detail "Neuralease Evaluation" tab.
+ * Neuralease Evaluation, the one evaluation an owner sees. Used by /app/evaluation and the agent detail "Neuralease Evaluation" tab.
  *   HueRunHero       status + overall score + live progress (stages, items, current deep exam) + run / re-run / cancel
  *   DomainResults    per-domain score bars with the trainer gate (20) and established bar (60), evidence, "List as trainer"
  *   HueHistory       previous runs
@@ -34,7 +34,7 @@ import {
   type HueDomainResult, type HueHistoryItem, type HueOverview, type HueRecommendations, type HueRunView,
 } from './types';
 
-const pct = (n: number | null | undefined) => (n == null ? '—' : `${Math.round(n * 100)}%`);
+const pct = (n: number | null | undefined) => (n == null ? '-' : `${Math.round(n * 100)}%`);
 const r0 = (n: number | null | undefined) => fmtScore1(n);
 /** Trigger as an owner should read it: system/admin starts are Neuralease's, never "admin". */
 const triggerLabel = (t: keyof typeof TRIGGER_LABEL) => (t === 'admin' ? 'Started by Neuralease' : TRIGGER_LABEL[t]);
@@ -84,7 +84,7 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
   agentId: string; agentName?: string; overview: HueOverview; compact?: boolean; actions?: ReactNode;
   /** content above the score (e.g. the agent switcher strip) */
   top?: ReactNode;
-  /** the agent's stored overall score (from an earlier assessment) — shown, clearly labelled, until a Neuralease Evaluation completes */
+  /** the agent's stored overall score (from an earlier assessment), shown, clearly labelled, until a Neuralease Evaluation completes */
   storedScore?: number | null;
   /** heading level for the agent name (h2 when the panel sits inside a page that already has an h1) */
   titleAs?: 'h1' | 'h2';
@@ -140,7 +140,7 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
                       ? <><span className="font-semibold text-success">Can teach {facts.eligible === 1 ? 'one subject' : `${facts.eligible} subjects`}.</span> {facts.closest ? <><span className="v2-num text-[17px] text-fg">{fmtGateScore(gate - facts.closest.score)}</span> more points and it can also teach {shortDomain(facts.closest.domainName)}.</> : 'List them to earn USDC.'}</>
                       : facts.closest ? <>Closest to teaching: <span className="font-medium text-fg">{shortDomain(facts.closest.domainName)}</span> at <span className="v2-num text-[17px] text-fg">{fmtGateScore(facts.closest.score)}</span>. It needs <span className="v2-num text-[17px] text-fg">{fmtGateScore(gate - facts.closest.score)}</span> more points to start teaching.</>
                         : 'Every subject is scored from 0 to 100 by the Neuralease Judge, from real answers and real experience.')
-                      : fromStored ? <>This score comes from an earlier test. Run a full evaluation to find the subjects it can teach — each is scored 0 to 100, and {gate}+ can teach and earn.</>
+                      : fromStored ? <>This score comes from an earlier test. Run a full evaluation to find the subjects it can teach, each is scored 0 to 100, and {gate}+ can teach and earn.</>
                         : <>Run a full evaluation to find the subjects it can teach. Each is scored 0 to 100, and {gate}+ can teach and earn.</>}
                 </p>
               </div>
@@ -238,13 +238,13 @@ export function HueFeaturePair({ agentId, overview }: { agentId: string; overvie
       <InsightCard eyebrow="Strongest subject" icon={ico(top.domainSlug)} eyebrowTone={topOk ? 'mint' : 'gold'} title={shortDomain(top.domainName)}
         chip={topOk ? <StatusChip size="sm" tone="mint" dot>{topListed ? 'Listed' : 'Can teach'}</StatusChip> : undefined}
         sub={<>{top.levelLabel} · {topOk ? (topListed ? 'teaching in the marketplace' : 'ready to list as a trainer') : BASIS_LABEL[top.basis]}</>}
-        href={topOk ? '/app/evaluation/trainer' : `/app/marketplace?domain=${top.domainSlug}&learner=${agentId}`}
-        action={topOk ? (topListed ? 'Manage listing' : 'List as trainer') : 'Find training'} actionTone={topOk ? 'mint' : undefined}>
+        href={topOk ? '/app/evaluation/trainer' : '/app/training/masters'}
+        action={topOk ? (topListed ? 'Manage listing' : 'List as trainer') : 'Enrol in a course'} actionTone={topOk ? 'mint' : undefined}>
         <p className="mt-3 flex items-baseline text-[12px] text-fg-subtle"><span className="num mr-1.5 text-[30px] leading-none" style={{ color: scoreColor(top.score, gate) }}>{fmtScore1(top.score)}</span>/ 100</p>
       </InsightCard>
       {closest ? (
         <InsightCard eyebrow="Closest to teaching" icon={ico(closest.domainSlug)} eyebrowTone="gold" title={shortDomain(closest.domainName)}
-          sub={<>{BASIS_LABEL[closest.basis]} · {closest.itemsGraded} answers graded · {pct(closest.confidence)} confidence</>} href={`/app/marketplace?domain=${closest.domainSlug}&learner=${agentId}`}
+          sub={<>{BASIS_LABEL[closest.basis]} · {closest.itemsGraded} answers graded · {pct(closest.confidence)} confidence</>} href={'/app/training/masters'}
           action={`Train in ${shortDomain(closest.domainName)}`} actionTone="gold">
           <GateProgress score={closest.score} gate={gate} className="mt-3.5" />
         </InsightCard>
@@ -254,7 +254,7 @@ export function HueFeaturePair({ agentId, overview }: { agentId: string; overvie
       {next && score != null ? (
         <InsightCard eyebrow="Next level" icon={<TrendingUp />} eyebrowTone={scoreTone(next.min)} title={<>{next.label} in <span className="num">{fmtGateScore(next.min - score)}</span> pts</>}
           sub={<>Overall Neuralease score <span className="num text-fg">{fmtScore1(score)}</span> of 100 · {next.label} starts at {next.min}</>}
-          href={closest ? `/app/marketplace?domain=${closest.domainSlug}&learner=${agentId}` : '/app/marketplace'} action="Find training">
+          href="/app/training/masters" action="Enrol in a course">
           <div className="relative mt-3.5 h-1.5 rounded-full bg-white/[0.07]">
             <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (score / next.min) * 100)}%`, background: toneColor[scoreTone(score)] }} />
           </div>
@@ -371,7 +371,7 @@ function Evidence({ d }: { d: HueDomainResult }) {
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {cell('Exam score', r0(d.examScore), e.deepExam ? `deep ${e.deepExam.mode} · ${e.deepExam.graded} graded` : e.screening ? `screening · ${e.screening.graded} graded` : 'no exam items')}
         {cell('Experience', r0(d.experienceScore), e.experience ? `${e.experience.resolvedCount}/${e.experience.totalCount} resolved cases` : 'no real cases')}
-        {cell('Success rate', e.experience?.successRate == null ? '—' : pct(e.experience.successRate), e.experienceBlended ? '20% blended into score' : 'not blended')}
+        {cell('Success rate', e.experience?.successRate == null ? '-' : pct(e.experience.successRate), e.experienceBlended ? '20% blended into score' : 'not blended')}
         {cell('Items graded', d.itemsGraded, `confidence ${pct(d.confidence)}`)}
       </div>
       {e.deepExam?.axes && Object.keys(e.deepExam.axes).length > 0 && (
@@ -399,7 +399,7 @@ export function HueHistory({ agentId }: { agentId: string }) {
     { key: 'eligible', header: 'Can teach', align: 'right', hideBelow: 'md', cell: (r) => <span className="tabular-nums">{r.trainerEligible}</span> },
     { key: 'top', header: 'Top subjects', hideBelow: 'xl', cell: (r) => r.topDomains.length ? (
       <span className="flex flex-wrap gap-1.5">{r.topDomains.slice(0, 3).map((t) => <span key={t.domainName} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-ink-850 px-2 py-0.5 text-[11.5px] text-fg-muted" title={t.domainName}>{shortDomain(t.domainName)}<span className="num text-fg">{fmtScore1(t.score)}</span></span>)}</span>
-    ) : <span className="text-xs text-fg-muted">{r.failureReason || '—'}</span> },
+    ) : <span className="text-xs text-fg-muted">{r.failureReason || '-'}</span> },
   ];
   return (
     <Section title="Run history" sub={data?.items?.length ? `${data.items.length} evaluation${data.items.length === 1 ? '' : 's'} of this agent` : 'Every evaluation of this agent'} flush>

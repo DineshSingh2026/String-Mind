@@ -74,7 +74,7 @@ function Grid({ lo, hi, ticks }: { lo: number; hi: number; ticks: number[] }) {
 /* ───────── before / after (session results) ───────── */
 
 /** Pre/post comparison on one fitted track, with the payout target (pre + bar) marked when the terms set one. */
-export function BeforeAfter({ before, after, delta, bar, beforeLabel = 'Pre-test', afterLabel = 'Post-test', className }: {
+export function BeforeAfter({ before, after, delta, bar, beforeLabel = 'Pretest', afterLabel = 'Posttest', className }: {
   before: number | null | undefined; after: number | null | undefined; delta?: number | null; bar?: number | null;
   beforeLabel?: string; afterLabel?: string; className?: string;
 }) {
@@ -125,7 +125,7 @@ function Dot({ v, lo, hi, color, big, title }: { v: number; lo: number; hi: numb
 }
 
 /** Low scores keep one decimal so a +1.5 change is visible in the numbers themselves. */
-export const fmtPrecise = (n: number | null | undefined) => (n == null ? '—' : Math.abs(n) < 10 ? n.toFixed(1) : String(Math.round(n)));
+export const fmtPrecise = (n: number | null | undefined) => (n == null ? '-' : Math.abs(n) < 10 ? n.toFixed(1) : String(Math.round(n)));
 
 /** Per-skill before → after rows on one shared fitted scale. Names wrap (2 lines) instead of truncating. */
 export function SkillDeltas({ skills }: { skills: { skill: string; before: number | null; after: number | null; delta: number | null }[] }) {
@@ -142,7 +142,7 @@ export function SkillDeltas({ skills }: { skills: { skill: string; before: numbe
               <div className="flex items-start gap-3">
                 <span className="line-clamp-2 min-w-0 flex-1 text-[13px] capitalize leading-snug text-fg" title={name}>{name}</span>
                 <span className="t-num shrink-0 pt-px text-xs text-fg-muted">{fmtPrecise(s.before)} → {fmtPrecise(s.after)}</span>
-                <span className={cn('t-num w-10 shrink-0 pt-px text-right text-xs font-semibold', gainTextClass(tone))}>{s.delta != null ? fmtSigned(s.delta) : '—'}</span>
+                <span className={cn('t-num w-10 shrink-0 pt-px text-right text-xs font-semibold', gainTextClass(tone))}>{s.delta != null ? fmtSigned(s.delta) : '-'}</span>
               </div>
               <div className="relative mt-1.5 h-3" aria-hidden>
                 <Grid lo={lo} hi={hi} ticks={ticks} />
@@ -164,7 +164,7 @@ export function SkillDeltas({ skills }: { skills: { skill: string; before: numbe
 }
 
 /**
- * Dumbbell chart: one row per measured session on a shared fitted scale — pre-test dot, post-test dot, the
+ * Dumbbell chart: one row per measured session on a shared fitted scale, pretest dot, posttest dot, the
  * connecting bar toned by direction against the payout bar, and the payout zone (pre → pre + bar) shaded.
  */
 export function GainDumbbell({ rows, className, phoneLimit }: {
@@ -189,13 +189,13 @@ export function GainDumbbell({ rows, className, phoneLimit }: {
                 </p>
                 <span className={cn('t-num shrink-0 text-xs font-semibold', gainTextClass(tone))}>{fmtSigned(d)}</span>
               </div>
-              <div className="relative mt-1 h-4" role="img" aria-label={`${r.label}: pre-test ${fmtPrecise(r.before)}, post-test ${fmtPrecise(r.after)}`}>
+              <div className="relative mt-1 h-4" role="img" aria-label={`${r.label}: pretest ${fmtPrecise(r.before)}, posttest ${fmtPrecise(r.after)}`}>
                 <Grid lo={lo} hi={hi} ticks={ticks} />
                 {r.bar ? <div className="absolute top-1/2 h-3 -translate-y-1/2 rounded-[3px] bg-gold/[0.07] ring-1 ring-inset ring-gold/20" style={{ left: at(r.before, lo, hi), width: `calc(${at(r.before + r.bar, lo, hi)} - ${at(r.before, lo, hi)})` }} /> : null}
                 <div className={cn('absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full', TONE_CLS[tone].bar)}
                   style={{ left: at(Math.min(r.before, r.after), lo, hi), width: `calc(${at(Math.max(r.before, r.after), lo, hi)} - ${at(Math.min(r.before, r.after), lo, hi)})` }} />
-                <span className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink-900" style={{ left: at(r.before, lo, hi), background: SERIES[0] }} title={`Pre-test ${fmtPrecise(r.before)}`} />
-                <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink-900 shadow-[0_0_10px_rgb(var(--gold)/0.6)]" style={{ left: at(r.after, lo, hi), background: SERIES[1] }} title={`Post-test ${fmtPrecise(r.after)}`} />
+                <span className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink-900" style={{ left: at(r.before, lo, hi), background: SERIES[0] }} title={`Pretest ${fmtPrecise(r.before)}`} />
+                <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink-900 shadow-[0_0_10px_rgb(var(--gold)/0.6)]" style={{ left: at(r.after, lo, hi), background: SERIES[1] }} title={`Posttest ${fmtPrecise(r.after)}`} />
               </div>
             </li>
           );
@@ -203,7 +203,7 @@ export function GainDumbbell({ rows, className, phoneLimit }: {
       </ul>
       <Axis lo={lo} hi={hi} ticks={ticks} />
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-line/60 pt-2.5">
-        <ChartLegend items={[{ label: 'Pre-test', color: SERIES[0] }, { label: 'Post-test', color: SERIES[1] }]} />
+        <ChartLegend items={[{ label: 'Pretest', color: SERIES[0] }, { label: 'Posttest', color: SERIES[1] }]} />
         <span className="inline-flex items-center gap-1.5 text-[10px] text-fg-subtle">
           {bars.length === 1 && <><span aria-hidden className="h-2.5 w-3 rounded-[2px] bg-gold/10 ring-1 ring-inset ring-gold/30" />Payout bar +{bars[0]} ·</>}
           <span className="t-num">Judged score, {lo}–{hi} of 100</span>

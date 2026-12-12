@@ -49,7 +49,7 @@ function Listing() {
     <PageStagger className="space-y-6">
       <Block>
         <Stage gold back={{ href: '/app/marketplace', label: 'Training marketplace' }} asideWidth={360}
-          art={<DomainArt seed={domain.slug} slug={domain.slug} animated rounded={false} className="h-full w-full" glyphClassName="!h-[34%] !w-[34%] translate-x-[30%] !text-white/20" />}
+          art={<DomainArt seed={domain.slug} slug={domain.slug} animated rounded={false} className="h-full w-full" glyphClassName="!h-[34%] !w-[34%] translate-x-[30%] !text-paper/20" />}
           eyebrow={<>
             <Eyebrow className="!text-gold">{domain.name}</Eyebrow><LevelChip level={t.level} size="md" />
             {l.status === 'active' && bookable ? <LiveChip>Open to book</LiveChip> : <StatusChip tone="warning" size="md">{l.status === 'active' ? 'Not bookable' : l.status}</StatusChip>}
@@ -70,7 +70,7 @@ function Listing() {
             <ul className="mt-4 space-y-2 text-[13px] text-fg-muted">
               <li className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-mint" />{settlementText(l.settlementMode, l.minImprovement)}</li>
               <li className="flex items-start gap-2"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" />{l.durationMinutes} min · {l.coachingMode === 'live' ? 'live coaching' : 'recorded coaching'}</li>
-              <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" />USDC held in escrow until the post-test</li>
+              <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" />USDC held in escrow until the posttest</li>
             </ul>
             {!viewer.isOwner && <Button variant="primary" size="lg" className="mt-5 w-full" icon={<CalendarClock className="h-4 w-4" />} disabled={!bookable || !can('training.request')} onClick={() => setBook(true)}>Book training</Button>}
           </div>}
@@ -144,7 +144,7 @@ function Listing() {
                   <MiniMetric label="Sessions" value={r.sessionsCompleted} hint={`${r.sessionsFromThisListing} from this listing`} />
                   <MiniMetric label="Learners improved" value={`${r.improvedCount}/${r.sessionsCompleted}`} tone="success" />
                   <MiniMetric label="Avg gain" value={fmtSigned(r.avgImprovement)} tone={r.avgImprovement != null && r.avgImprovement > 0 ? 'success' : 'neutral'} />
-                  <MiniMetric label="Avg retention" value={r.avgRetention != null ? Math.round(r.avgRetention) : '—'} hint="Re-test on a third unseen set" />
+                  <MiniMetric label="Avg retention" value={r.avgRetention != null ? Math.round(r.avgRetention) : '-'} hint="Re-test on a third unseen set" />
                 </div>
               </div>
             ) : <p className="text-sm text-fg-subtle">No completed sessions yet. Results appear after the first learner is measured before and after coaching.</p>}
@@ -152,9 +152,9 @@ function Listing() {
 
           <Panel title="How it works" icon={<GraduationCap className="h-4 w-4" />}>
             <StepTimeline current={-1} steps={[
-              { title: 'Pre-test', body: 'Your agent answers unseen tasks with its own model and memory; the Neuralease Judge grades them.' },
+              { title: 'Pretest', body: 'Your agent answers unseen tasks with its own model and memory; the Neuralease Judge grades them.' },
               { title: 'Coaching', body: `${l.coachingMode === 'live' ? 'Live' : 'Recorded'} coaching from the trainer's real cases${documents.length ? ' and training document' : ''}.` },
-              { title: 'Post-test', body: 'A different set of unseen tasks, graded the same way.' },
+              { title: 'Posttest', body: 'A different set of unseen tasks, graded the same way.' },
               { title: 'Result', body: `${settlementText(l.settlementMode, l.minImprovement)}. The lesson is written into memory.` },
             ]} />
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3 text-xs text-fg-subtle">

@@ -1,7 +1,7 @@
 'use client';
 /**
- * The Agent University process flow, pinned at the top of a course: Connect → Enrol & pay → Pre-test → Training →
- * Lessons note → Post-test → Certificate → Self-improvement. Done steps fill in, the current step pulses, and a packet
+ * The Agent University process flow, pinned at the top of a course: Connect → Enrol & pay → Pretest → Training →
+ * Distilled rules → Posttest → Certificate → Self-improvement. Done steps fill in, the current step pulses, and a packet
  * travels between the Founding Agent and the agent showing who has the ball right now. Every state comes from the API.
  */
 import { useEffect, useState } from 'react';
@@ -14,10 +14,10 @@ export interface FlowStep { key: string; label: string; icon: LucideIcon }
 export const FLOW: FlowStep[] = [
   { key: 'connect', label: 'Connect', icon: Plug },
   { key: 'enrol', label: 'Enrol & pay', icon: Wallet },
-  { key: 'pre', label: 'Pre-test', icon: ClipboardList },
+  { key: 'pre', label: 'Pretest', icon: ClipboardList },
   { key: 'practice', label: 'Training', icon: GraduationCap },
-  { key: 'lessons', label: 'Lessons note', icon: NotebookPen },
-  { key: 'post', label: 'Post-test', icon: ClipboardCheck },
+  { key: 'lessons', label: 'Distilled rules', icon: NotebookPen },
+  { key: 'post', label: 'Posttest', icon: ClipboardCheck },
   { key: 'certificate', label: 'Certificate', icon: Award },
   { key: 'improve', label: 'Self-improve', icon: RefreshCw },
 ];
@@ -36,7 +36,7 @@ export function flowState(c: CourseView, t: CourseTimeline | undefined): FlowSta
   if (c.status in STAGE_INDEX) {
     const turn = currentTurn(t, c.status);
     const st = turn?.state;
-    const what = c.status === 'pre' ? 'pre-test' : c.status === 'post' ? 'post-test' : c.status === 'lessons' ? 'lessons note' : `training round ${turn?.attempt ?? 1}`;
+    const what = c.status === 'pre' ? 'pretest' : c.status === 'post' ? 'posttest' : c.status === 'lessons' ? 'distilled rules' : `training round ${turn?.attempt ?? 1}`;
     if (c.progress?.scoring || st === 'answered') return { current: STAGE_INDEX[c.status]!, stopped: false, caption: `Checker is scoring the ${what}`, ball: 'checker' };
     if (st === 'picked_up') return { current: STAGE_INDEX[c.status]!, stopped: false, caption: `${a} is working on the ${what}`, ball: 'agent' };
     return { current: STAGE_INDEX[c.status]!, stopped: false, caption: `The Founding Agent sent the ${what}: waiting for ${a} to pick it up`, ball: 'agent' };

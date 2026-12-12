@@ -33,12 +33,12 @@ export function RoomCard({ room, href, featured }: { room: RoomCardData; href: s
     <Link href={href} className={cn(kit.tile, room.live && featured && kit.liveEdge, 'group flex h-full flex-col hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50')}>
       <span aria-hidden className={kit.spot} />
       <div className={cn('relative overflow-hidden', featured ? 'h-[120px]' : 'h-[96px]')}>
-        <DomainArt seed={room.domain?.slug ?? room.id} slug={room.domain?.slug} animated={room.live} rounded={false} className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.04]" glyphClassName="!text-white/25" />
+        <DomainArt seed={room.domain?.slug ?? room.id} slug={room.domain?.slug} animated={room.live} rounded={false} className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.04]" glyphClassName="!text-paper/25" />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/30 to-transparent" />
         <div className="absolute left-3 right-3 top-3 flex items-center gap-2">
           {room.live ? <LiveChip>Live</LiveChip> : <span className="inline-flex h-7 items-center rounded-full border border-white/15 bg-ink-950/60 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-muted backdrop-blur">{ROOM_STATUS_LABEL[room.status] ?? room.status}</span>}
           {room.live && <Wave live bars={7} className="text-mint" />}
-          <span className="ml-auto font-mono text-[11px] text-white/70">{fmtRelative(room.updatedAt)}</span>
+          <span className="ml-auto font-mono text-[11px] text-paper/70">{fmtRelative(room.updatedAt)}</span>
         </div>
       </div>
       <div className="relative -mt-6 flex items-end gap-3 px-4">

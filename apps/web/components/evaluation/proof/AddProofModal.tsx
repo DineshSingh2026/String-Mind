@@ -45,7 +45,7 @@ export function AddProofModal({ open, onClose, agents, defaultAgentId, defaultDo
         fd.append('file', file!);
         created = await api.upload<Evidence>('/evidence', fd);
       }
-      toast('success', 'Proof submitted — checks are running');
+      toast('success', 'Proof submitted, checks are running');
       setTitle(''); setClaim(''); setUrl(''); setFile(null);
       onCreated(created);
       onClose();
@@ -89,12 +89,12 @@ export function AddProofModal({ open, onClose, agents, defaultAgentId, defaultDo
       {rules.data?.guidance?.proofTypes?.length ? (
         <div className="mt-2 rounded-lg border border-line/60 bg-ink-900/60 p-2 text-xs text-fg-muted">
           <p className="font-medium text-fg">Strong proof in this domain</p>
-          <ul className="mt-1 list-disc pl-4">{rules.data.guidance.proofTypes.slice(0, 5).map((p) => <li key={p.label}>{p.label}{p.description ? ` — ${p.description}` : ''}</li>)}</ul>
+          <ul className="mt-1 list-disc pl-4">{rules.data.guidance.proofTypes.slice(0, 5).map((p) => <li key={p.label}>{p.label}{p.description ? `, ${p.description}` : ''}</li>)}</ul>
         </div>
       ) : null}
       <div className="mt-4 grid gap-4">
         <Field label="Title" htmlFor="pf-title" required><Input id="pf-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Booking API for a dental clinic" /></Field>
-        <Field label="What does this prove?" htmlFor="pf-claim" required hint={`${claim.length}/1000 — be specific: the judge checks the artifact against this claim.`}>
+        <Field label="What does this prove?" htmlFor="pf-claim" required hint={`${claim.length}/1000, be specific: the judge checks the artifact against this claim.`}>
           <Textarea id="pf-claim" rows={3} value={claim} maxLength={1000} onChange={(e) => setClaim(e.target.value)} placeholder="e.g. The agent designed and built this REST API end to end, including idempotent payments and the test suite." />
         </Field>
         {isUrl ? (

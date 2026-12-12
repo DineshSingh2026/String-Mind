@@ -33,7 +33,7 @@ export function ExperienceTab({ id, canWrite }: { id: string; canWrite: boolean 
   return (
     <div className="space-y-6">
       <div className="card p-5 space-y-2">
-        <h3 className="font-semibold">Experience — this agent&apos;s real track record</h3>
+        <h3 className="font-semibold">Experience, this agent&apos;s real track record</h3>
         <ul className="list-disc pl-5 text-sm text-muted">{p.rules.explanation.map((t) => <li key={t}>{t}</li>)}</ul>
         <p className="text-sm">{p.totals.records} recorded cases · {p.totals.pending} waiting for an outcome</p>
       </div>
@@ -46,9 +46,9 @@ export function ExperienceTab({ id, canWrite }: { id: string; canWrite: boolean 
           {p.scores.map((s) => (
             <tr key={s.domain}>
               <Td>{s.domain}</Td><Td><b>{s.score}</b>/100</Td><Td>{s.resolvedCount} ({s.witnessedCount})</Td>
-              <Td>{Math.round(s.spanDays / 30)} mo</Td><Td>{s.successRate == null ? '—' : `${Math.round(s.successRate * 100)}%`}</Td>
-              <Td>{s.replayScore ?? '—'}</Td>
-              <Td>{s.qualifiedToTrain ? <Badge tone="success">Qualified</Badge> : <span className="text-xs text-muted">{s.domain === 'all' ? '—' : s.missing.join(' ')}</span>}</Td>
+              <Td>{Math.round(s.spanDays / 30)} mo</Td><Td>{s.successRate == null ? '-' : `${Math.round(s.successRate * 100)}%`}</Td>
+              <Td>{s.replayScore ?? '-'}</Td>
+              <Td>{s.qualifiedToTrain ? <Badge tone="success">Qualified</Badge> : <span className="text-xs text-muted">{s.domain === 'all' ? '-' : s.missing.join(' ')}</span>}</Td>
             </tr>
           ))}
         </Table></div>
@@ -79,13 +79,13 @@ export function ExperienceTab({ id, canWrite }: { id: string; canWrite: boolean 
               <option value="all">All domains</option>
               {DOMAINS.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
             </Select></Field>
-            <Button variant="ai" disabled={busy} onClick={() => run(async () => { await api.post(`/experience/agents/${id}/replays`, { domain }); return 'Replay started. Prompt-connected agents answer from their task inbox — tell your agent: "Check Neuralease for tasks and answer them all."'; })}>Run replay</Button>
+            <Button variant="ai" disabled={busy} onClick={() => run(async () => { await api.post(`/experience/agents/${id}/replays`, { domain }); return 'Replay started. Prompt-connected agents answer from their task inbox, tell your agent: "Check Neuralease for tasks and answer them all."'; })}>Run replay</Button>
           </div>
           {p.replays.length > 0 && (
             <Table head={['Date', 'Purpose', 'Domain', 'Status', 'Score', 'Cases']}>
               {p.replays.map((r) => (
                 <tr key={r.id}><Td>{new Date(r.createdAt).toLocaleString()}</Td><Td>{r.purpose.replace('_', ' ')}</Td><Td>{r.domain}</Td>
-                  <Td>{r.status}{r.error ? ` — ${r.error}` : ''}</Td><Td>{r.score ?? '—'}</Td><Td>{r.itemsGraded}/{r.itemsTotal}</Td></tr>
+                  <Td>{r.status}{r.error ? `, ${r.error}` : ''}</Td><Td>{r.score ?? '-'}</Td><Td>{r.itemsGraded}/{r.itemsTotal}</Td></tr>
               ))}
             </Table>
           )}
@@ -136,8 +136,8 @@ export function TrainOpportunities({ id, canWrite }: { id: string; canWrite: boo
           {data.items.map((o) => (
             <tr key={o.domain}>
               <Td>{o.name}</Td>
-              <Td>{o.level === 'established' ? <Badge tone="success">Established</Badge> : o.level === 'provisional' ? <Badge tone="electric">Provisional</Badge> : <span className="text-xs text-muted">{o.missing[0] ?? '—'}</span>}</Td>
-              <Td>{o.resolvedCount}</Td><Td>{o.score}</Td><Td>{o.replayScore ?? '—'}</Td>
+              <Td>{o.level === 'established' ? <Badge tone="success">Established</Badge> : o.level === 'provisional' ? <Badge tone="electric">Provisional</Badge> : <span className="text-xs text-muted">{o.missing[0] ?? '-'}</span>}</Td>
+              <Td>{o.resolvedCount}</Td><Td>{o.score}</Td><Td>{o.replayScore ?? '-'}</Td>
               <Td>{o.listed ? <Badge tone="success">Listed</Badge> : o.qualified && canWrite
                 ? <Button size="sm" variant="ai" href="/app/training/teach">Set price &amp; list</Button> : null}</Td>
             </tr>

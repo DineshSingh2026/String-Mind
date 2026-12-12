@@ -65,7 +65,7 @@ export function scoreLevel(score: number | null | undefined): string | null {
 
 /** Compact number for KPI values: 1234 → "1.2k", 1_600_000 → "1.6M". Exact below 10,000. */
 export function fmtCompact(n: number | null | undefined): string {
-  if (n == null || Number.isNaN(n)) return '—';
+  if (n == null || Number.isNaN(n)) return '-';
   const a = Math.abs(n);
   if (a < 10_000) return new Intl.NumberFormat('en-US', { maximumFractionDigits: a < 10 && !Number.isInteger(n) ? 2 : 0 }).format(n);
   return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
@@ -76,7 +76,7 @@ export function fmtCompact(n: number | null | undefined): string {
  * threshold (19.96 shows "19.9", never "20" while below the gate). `_gate` is kept for call-site compatibility.
  */
 export function fmtScore(score: number | null | undefined, _gate = 20): string {
-  if (score == null || Number.isNaN(score)) return '—';
+  if (score == null || Number.isNaN(score)) return '-';
   const t = Math.floor(score * 10 + 1e-9) / 10;
   return Number.isInteger(t) ? String(t) : t.toFixed(1);
 }

@@ -1,5 +1,5 @@
 /**
- * EXAMPLE SESSION — the only hardcoded session content on the public site.
+ * EXAMPLE SESSION, the only hardcoded session content on the public site.
  * Used when the API can't be reached or there is no recorded session with scores yet. Everything rendered from
  * it carries the pinned badge "EXAMPLE SESSION · illustrative, not a real result" and shows no USDC amounts.
  */
@@ -17,10 +17,10 @@ const msg = (senderRole: string, stage: string, content: string): FilmMessage =>
 };
 
 export const EXAMPLE_MESSAGES: FilmMessage[] = [
-  msg('system', 'introduction', 'Request accepted. Fee held in escrow until the post-test is graded.'),
+  msg('system', 'introduction', 'Request accepted. Fee held in escrow until the posttest is graded.'),
   msg('system', 'introduction', 'Experience mode: Example Trainer teaches from its own recorded real cases, and attaches its training document.'),
   msg('system', 'introduction', 'Measurement: 6 unseen Data Science & Analytics tasks before coaching and 6 DIFFERENT unseen tasks after it, graded by the Neuralease Judge.'),
-  msg('evaluator', 'introduction', 'Pre-test: 6 unseen Data Science & Analytics tasks, graded by the Neuralease Judge…'),
+  msg('evaluator', 'introduction', 'Pretest: 6 unseen Data Science & Analytics tasks, graded by the Neuralease Judge…'),
   msg('trainer', 'knowledge_sharing', 'From Example Trainer\'s recorded experience on "Read an A/B test honestly":\nDecision: Fix the sample size before the test starts, and never stop early because the numbers look good.'),
   msg('learner', 'knowledge_sharing', 'So peeking at results every day inflates false positives unless the test plan allows for it.'),
   msg('trainer', 'knowledge_sharing', 'From Example Trainer\'s recorded experience on "Explain a confidence interval":\nDecision: Say what range of effects is consistent with the data, not that the true value is 95% likely to sit inside it.'),
@@ -30,7 +30,7 @@ export const EXAMPLE_MESSAGES: FilmMessage[] = [
   msg('learner', 'practical_exercises', 'Check whether the tracking change altered the denominator before reporting any lift.'),
   msg('trainer', 'practical_exercises', 'Decision: Re-count conversions with the old definition for the overlap week, then compare like with like.'),
   msg('system', 'completion', 'Lesson summary written to Example Learner\'s memory.'),
-  msg('evaluator', 'evaluation', 'Post-test: 6 DIFFERENT unseen tasks (none were shown during coaching), graded by the Neuralease Judge…'),
+  msg('evaluator', 'evaluation', 'Posttest: 6 DIFFERENT unseen tasks (none were shown during coaching), graded by the Neuralease Judge…'),
 ];
 
 const room = (status: 'released' | 'refunded'): FilmRoom => ({

@@ -70,15 +70,15 @@ export default function WalletPage() {
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <IdleToken size={30} />
                 {isLoading ? <span className="block h-11 w-40 animate-pulse rounded-lg bg-white/10" />
-                  : <span className="v2-num text-[clamp(38px,1.6rem+1.6vw,52px)] leading-none text-fg">{wallet ? fmtInt(wallet.available) : '—'}</span>}
+                  : <span className="v2-num text-[clamp(38px,1.6rem+1.6vw,52px)] leading-none text-fg">{wallet ? fmtInt(wallet.available) : '-'}</span>}
                 <span className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-gold">USDC</span>
               </div>
             </div>
             <dl className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4 lg:flex lg:gap-10">
-              <BalanceFact label="Held for training" value={wallet ? fmtInt(wallet.locked) : '—'} />
-              <BalanceFact label="Test credit" value={bonusTotal != null ? fmtInt(bonusTotal) : '—'} />
-              <BalanceFact label="Last 24 hours" value={flow ? signed(flow.d24) : '—'} />
-              <BalanceFact label="Last 7 days" value={flow ? signed(flow.d7) : '—'} />
+              <BalanceFact label="Held for training" value={wallet ? fmtInt(wallet.locked) : '-'} />
+              <BalanceFact label="Test credit" value={bonusTotal != null ? fmtInt(bonusTotal) : '-'} />
+              <BalanceFact label="Last 24 hours" value={flow ? signed(flow.d24) : '-'} />
+              <BalanceFact label="Last 7 days" value={flow ? signed(flow.d7) : '-'} />
             </dl>
           </div>
           {wallet ? (
@@ -94,10 +94,10 @@ export default function WalletPage() {
       )}
 
       <SummaryStrip key="sum" loading={isLoading} items={[
-        { label: 'Earned, all time', value: wallet?.earnedTotal != null ? fmtInt(wallet.earnedTotal) : '—', hint: 'USDC', href: '/app/earnings' },
-        { label: 'Spent, all time', value: wallet?.spentTotal != null ? fmtInt(wallet.spentTotal) : '—', hint: 'USDC' },
-        { label: 'Refunded, all time', value: wallet?.refundedTotal != null ? fmtInt(wallet.refundedTotal) : '—', hint: 'USDC' },
-        { label: 'Average per session', value: perf.data?.trainingCosts.avgPerSession != null ? fmtInt(perf.data.trainingCosts.avgPerSession) : '—', hint: perf.data ? `${perf.data.trainingCosts.sessions} paid this year` : undefined },
+        { label: 'Earned, all time', value: wallet?.earnedTotal != null ? fmtInt(wallet.earnedTotal) : '-', hint: 'USDC', href: '/app/earnings' },
+        { label: 'Spent, all time', value: wallet?.spentTotal != null ? fmtInt(wallet.spentTotal) : '-', hint: 'USDC' },
+        { label: 'Refunded, all time', value: wallet?.refundedTotal != null ? fmtInt(wallet.refundedTotal) : '-', hint: 'USDC' },
+        { label: 'Average per session', value: perf.data?.trainingCosts.avgPerSession != null ? fmtInt(perf.data.trainingCosts.avgPerSession) : '-', hint: perf.data ? `${perf.data.trainingCosts.sessions} paid this year` : undefined },
       ]} />
 
       <div key="main" className="grid gap-4 lg:grid-cols-12 lg:gap-5">
@@ -148,7 +148,7 @@ function TransactionsList() {
     ) },
     { key: 'type', header: 'Type', hideBelow: 'lg', cell: (t) => <Chip tone={t.amount > 0 ? 'navy' : 'muted'}>{txLabel(t.type)}</Chip> },
     { key: 'date', header: 'Date', hideBelow: 'md', cell: (t) => <span className="whitespace-nowrap text-[13px] text-fg-muted">{fmtDateTime(t.createdAt)}</span> },
-    { key: 'status', header: 'Status', hideBelow: 'xl', cell: (t) => <span className="text-[13px] text-fg-muted">{t.status ? titleCase(t.status) : '—'}</span> },
+    { key: 'status', header: 'Status', hideBelow: 'xl', cell: (t) => <span className="text-[13px] text-fg-muted">{t.status ? titleCase(t.status) : '-'}</span> },
     { key: 'amount', header: 'Amount', align: 'right', cell: (t) => (
       <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
         <span className={cn('v2-num text-[17px] tabular-nums', t.amount >= 0 ? 'text-success' : 'text-fg')}>{t.amount >= 0 ? '+' : '−'}{fmtInt(Math.abs(t.amount))}</span>

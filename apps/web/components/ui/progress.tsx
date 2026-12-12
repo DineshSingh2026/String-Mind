@@ -1,5 +1,5 @@
 'use client';
-/** Progress & score display (Neuralease kit — docs/HUE_UI_KIT.md): Stepper, ProgressRing, ScoreBar. */
+/** Progress & score display (Neuralease kit, docs/HUE_UI_KIT.md): Stepper, ProgressRing, ScoreBar. */
 import { clsx as cn } from 'clsx';
 import { useId, type ReactNode } from 'react';
 import { Check, X } from 'lucide-react';
@@ -12,7 +12,7 @@ export interface Step { key: string; label: ReactNode; description?: ReactNode; 
 
 /**
  * Horizontal stepper on md+ that stacks vertically on phones (or force `orientation`).
- * Used for: connect → memory sync → Neuralease Evaluation → results; pre-test → coaching → post-test → judged.
+ * Used for: connect → memory sync → Neuralease Evaluation → results; pretest → coaching → posttest → judged.
  */
 export function Stepper({ steps, orientation = 'responsive', className, ariaLabel = 'Progress' }: {
   steps: Step[]; orientation?: 'horizontal' | 'vertical' | 'responsive'; className?: string; ariaLabel?: string;
@@ -49,7 +49,7 @@ export function Stepper({ steps, orientation = 'responsive', className, ariaLabe
 
 /* ───────── ProgressRing ───────── */
 /**
- * Circular 0–100 ring. `value=null` → empty track and "—" (never invent a score). Tone defaults to
+ * Circular 0–100 ring. `value=null` → empty track and "-" (never invent a score). Tone defaults to
  * the score scale (scoreTone); pass `tone` to force one. `children` replaces the centre label.
  */
 export function ProgressRing({ value, size = 72, stroke, tone, label, sublabel, children, className, spectrum, marker, glow }: {
@@ -97,7 +97,7 @@ export function ProgressRing({ value, size = 72, stroke, tone, label, sublabel, 
       <span className="absolute inset-0 flex flex-col items-center justify-center text-center leading-none">
         {children ?? (
           <>
-            <span className="t-num text-fg" style={{ fontSize: Math.max(11, size * 0.28) }}>{has ? Math.round(pct) : '—'}</span>
+            <span className="t-num text-fg" style={{ fontSize: Math.max(11, size * 0.28) }}>{has ? Math.round(pct) : '-'}</span>
             {sublabel && size >= 72 && <span className="mt-1 text-[10px] text-fg-subtle">{sublabel}</span>}
           </>
         )}

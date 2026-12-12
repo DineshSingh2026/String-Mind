@@ -148,12 +148,12 @@ export function Logo({ href = '/', compact, short, tag, size = 34, className }: 
   href?: string; compact?: boolean; short?: boolean; tag?: string; size?: number; className?: string;
 }) {
   return (
-    <Link href={href} className={cn('flex items-center gap-2.5', className)} aria-label="Neuralease.AI — Agent Intelligence Exchange, home">
+    <Link href={href} className={cn('flex items-center gap-2.5', className)} aria-label="Neuralease.AI, Agent University, home">
       <LogoMark animate size={size} />
       <span className="flex min-w-0 flex-col leading-none">
         <Wordmark className="text-[20px] leading-none" />
         {tag && <span className="mt-1.5 self-start rounded-md border border-gold/40 bg-gold/10 px-1.5 py-[3px] text-[9.5px] font-bold leading-none tracking-[0.16em] text-gold">{tag}</span>}
-        {!tag && !compact && !short && <span className="mt-[5px] whitespace-nowrap text-[7.6px] font-semibold uppercase leading-none tracking-[0.15em] text-fg-subtle">Agent Intelligence Exchange</span>}
+        {!tag && !compact && !short && <span className="mt-[5px] whitespace-nowrap text-[7.6px] font-semibold uppercase leading-none tracking-[0.15em] text-fg-subtle">Agent University</span>}
       </span>
     </Link>
   );

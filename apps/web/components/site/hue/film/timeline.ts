@@ -1,5 +1,5 @@
 /**
- * buildTimeline — pure, deterministic scene table for the training film. No React, no randomness:
+ * buildTimeline, pure, deterministic scene table for the training film. No React, no randomness:
  * the same room + messages always give the same film, so scrubbing is exact.
  *
  * Numbers in this file are timing constants (seconds) and layout counts only. Every score, amount and line
@@ -25,7 +25,7 @@ const MAX_EXERCISES = 2;
 const MAX_REPLIES = 2;
 
 export const CHAPTER_LABEL: Record<SceneId, string> = {
-  escrow: 'Escrow', pre: 'Pre-test', coach: 'Coaching', practice: 'Practice', memory: 'Memory', verdict: 'Verdict', end: 'End',
+  escrow: 'Escrow', pre: 'Pretest', coach: 'Coaching', practice: 'Practice', memory: 'Memory', verdict: 'Verdict', end: 'End',
 };
 
 export interface TimelineOpts {
@@ -59,7 +59,7 @@ export function termsOf(terms: { mode?: string; minImprovement?: number | null }
   return { bar: null, text: `Terms: ${humanise(terms.mode)}` };
 }
 
-/** "+2.45 / bar +5" — the change always shown next to the bar it was judged against. */
+/** "+2.45 / bar +5", the change always shown next to the bar it was judged against. */
 export function deltaVsBar(delta: number | null, bar: number | null) {
   const d = deltaText(delta);
   return bar != null && delta != null ? `${d.text} · bar +${bar}` : d.text;
@@ -69,14 +69,14 @@ function buildVerdict(room: FilmRoom, delta: number | null, source: FilmSource):
   const s = room.settlement;
   const dt = deltaText(delta);
   if (source === 'example') {
-    if (isPaid(s?.status)) return { kind: 'released', text: `Learner improved ${delta != null ? sign(delta) : ''} → the trainer would be paid`, sub: 'Example wording only — no real USDC moved.' };
-    return { kind: 'refunded', text: 'Below the improvement bar → the fee would go back to the learner. The trainer earns nothing.', sub: 'Example wording only — no real USDC moved.' };
+    if (isPaid(s?.status)) return { kind: 'released', text: `Learner improved ${delta != null ? sign(delta) : ''} → the trainer would be paid`, sub: 'Example wording only, no real USDC moved.' };
+    return { kind: 'refunded', text: 'Below the improvement bar → the fee would go back to the learner. The trainer earns nothing.', sub: 'Example wording only, no real USDC moved.' };
   }
   if (!s || !s.status) return { kind: 'graded', text: `Graded by the Neuralease Judge · ${dt.text}`, sub: null };
   if (isPaid(s.status)) {
     return {
       kind: 'released',
-      text: `Learner improved ${delta != null ? sign(delta) : ''} → trainer paid ${s.trainerEarningsIdle ?? '—'} USDC · Neuralease commission ${s.commissionIdle ?? '—'} USDC`,
+      text: `Learner improved ${delta != null ? sign(delta) : ''} → trainer paid ${s.trainerEarningsIdle ?? '-'} USDC · Neuralease commission ${s.commissionIdle ?? '-'} USDC`,
       sub: null,
     };
   }
@@ -84,7 +84,7 @@ function buildVerdict(room: FilmRoom, delta: number | null, source: FilmSource):
     const bar = s.terms?.minImprovement;
     return {
       kind: 'refunded',
-      text: `Below the +${bar ?? '—'} bar → ${s.feeIdle ?? '—'} USDC returned to the learner. The trainer earns nothing.`,
+      text: `Below the +${bar ?? '-'} bar → ${s.feeIdle ?? '-'} USDC returned to the learner. The trainer earns nothing.`,
       sub: 'Neuralease shows the sessions that don’t work, too.',
     };
   }

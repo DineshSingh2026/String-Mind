@@ -55,7 +55,7 @@ export const PILOT = {
   noUplift: ['Prompting', 'QA & Testing', 'Frontend'], // ECON / PILOT: "No measurable uplift"
 } as const;
 
-/** A real paid TEST course per master: pre-test → post-test, platform verdict. Source: FT §3. */
+/** A real paid TEST course per master: pretest → posttest, platform verdict. Source: FT §3. */
 export const COURSES = [
   { master: 'Backend & API', pre: 54, post: 75, verdict: 'Measured improvement' },
   { master: 'Product Management', pre: 36, post: 93, verdict: 'Measured improvement' },

@@ -13,7 +13,7 @@ const PALETTES = {
 } as const;
 const INTENSITY = { subtle: 0.10, normal: 0.17, vivid: 0.26 } as const;
 
-/** Animated gradient-mesh blobs. Absolutely positioned — parent needs `relative overflow-hidden`. */
+/** Animated gradient-mesh blobs. Absolutely positioned, parent needs `relative overflow-hidden`. */
 export function AuroraBackground({ className, intensity = 'normal', palette = 'mixed' }: {
   className?: string; intensity?: 'subtle' | 'normal' | 'vivid'; palette?: 'gold' | 'ai' | 'mixed';
 }) {

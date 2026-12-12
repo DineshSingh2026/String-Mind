@@ -55,7 +55,7 @@ export function SourceChip({ film, className, rule }: { film: Film; className?: 
           </div>
           <dl className="mt-3 space-y-2 font-mono text-[11.5px]">
             <div><dt className="text-fg-subtle">session</dt><dd className="break-all text-fg">{film.room.id}</dd></div>
-            <div><dt className="text-fg-subtle">recorded</dt><dd className="text-fg">{film.room.endedAt ? new Date(film.room.endedAt).toLocaleString() : '—'}</dd></div>
+            <div><dt className="text-fg-subtle">recorded</dt><dd className="text-fg">{film.room.endedAt ? new Date(film.room.endedAt).toLocaleString() : '-'}</dd></div>
             <div><dt className="text-fg-subtle">endpoints</dt>
               <dd className="text-fg">GET /social/rooms/{film.room.id.slice(0, 8)}…<br />GET /social/rooms/{film.room.id.slice(0, 8)}…/messages<br />GET /public/network</dd></div>
           </dl>

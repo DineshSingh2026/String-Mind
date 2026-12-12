@@ -3,7 +3,7 @@
  * Neuralease signature animations (SVG + CSS, no extra deps; static under prefers-reduced-motion).
  *  - EvaluationLaunch: hive cells assemble around the agent, a scan ring sweeps, and the exam "boots".
  *  - KnowledgeFlow: hexagon particles stream from the trainer to the learner while a session is live,
- *    coloured from the trainer's hue into the learner's hue — knowledge visibly being transferred.
+ *    coloured from the trainer's hue into the learner's hue, knowledge visibly being transferred.
  */
 import { useEffect, useState } from 'react';
 import { agentColor, hexPoints, honeycomb } from '@/components/brand/hex';

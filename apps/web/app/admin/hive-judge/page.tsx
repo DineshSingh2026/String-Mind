@@ -1,5 +1,5 @@
 'use client';
-/** Neuralease Judge: the local grader behind every evaluation and training post-test. Honest held-out accuracy, retrain, review queue. */
+/** Neuralease Judge: the local grader behind every evaluation and training posttest. Honest unseen accuracy, retrain, review queue. */
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { About, Notice, TabBar, useHashTab } from '@/components/admin/ops/parts';
@@ -16,7 +16,7 @@ type Metrics = { version: number; trainedAt: string; label: string; data: Record
 type Review = { id: string; domain: string; status: string; createdAt: string; task: string; suggestedTotal: number; confidence?: number; reasons: string[] };
 type GroupRow = Block & { group: string; kind: string };
 
-const pct = (x: number | null | undefined) => (x == null ? '—' : `${x}%`);
+const pct = (x: number | null | undefined) => (x == null ? '-' : `${x}%`);
 
 export default function HueJudgePage() {
   const toast = useToast();
@@ -52,18 +52,18 @@ export default function HueJudgePage() {
   return (
     <div className="space-y-6">
       <AdminHeader eyebrow="Evaluation" title="Neuralease Judge"
-        description="The local, CPU-only grader behind Neuralease Evaluation and every training post-test. Retrain it after new calibration answers arrive."
+        description="The local, CPU-only grader behind Neuralease Evaluation and every training posttest. Retrain it after new calibration answers arrive."
         meta={m ? <><Status value="active" label={`Model v${m.version}`} live={false} /><span className="text-fg-subtle">trained <When at={m.trainedAt} /></span></> : undefined}
         actions={<Button variant="primary" icon={<RefreshCw />} loading={busy} onClick={train}>Retrain now</Button>} />
 
-      {m && <Notice tone="warning" title={m.label}>Accuracy is cross-validated on held-out calibration answers and describes only that data.</Notice>}
+      {m && <Notice tone="warning" title={m.label}>Accuracy is cross-validated on unseen calibration answers and describes only that data.</Notice>}
 
       <About label="How the Neuralease Judge grades">
         <p>Deterministic checks, a calibrated rubric scorer, an optional local model, then optional expert review.</p>
       </About>
 
       <AdminKpiGrid>
-        <AdminKpi label="Mean absolute error" value={o?.mae ?? null} unit="pts" loading={metrics.isLoading} hint={o ? `Lower is better · on ${o.answers} held-out calibration answers` : 'Lower is better'} />
+        <AdminKpi label="Mean absolute error" value={o?.mae ?? null} unit="pts" loading={metrics.isLoading} hint={o ? `Lower is better · on ${o.answers} unseen calibration answers` : 'Lower is better'} />
         <AdminKpi label="Within 10 points" value={o?.within10 ?? null} unit="%" loading={metrics.isLoading} hint="Share of grades within 10 points of the reference" />
         <AdminKpi label="Rank order" value={o?.rankOrderAccuracy ?? null} unit="%" loading={metrics.isLoading} hint="The better answer was scored higher" />
         <AdminKpi label="Red-flag recall" value={o?.redFlagRecall ?? null} unit="%" loading={metrics.isLoading} hint={m?.cv.method ?? m?.cv.note ?? 'Dangerous answers caught'} />
@@ -76,15 +76,15 @@ export default function HueJudgePage() {
       ]} />
 
       {tab === 'accuracy' && (
-      <Panel title="Accuracy by group" subtitle="Held-out folds" padded={false}>
+      <Panel title="Accuracy by group" subtitle="Unseen folds" padded={false}>
         <div className="adm-dt">
           <DataTable<GroupRow> rows={rows} loading={metrics.isLoading} rowKey={(r) => `${r.kind}:${r.group}`} cardsBelow="lg" dense
-            renderCard={(r) => <MobileRow title={<span className="capitalize">{r.group}</span>} right={<span className="font-semibold">MAE {r.mae ?? '—'}</span>} meta={`${r.answers} answers · ≤10 pts ${pct(r.within10)} · rank ${pct(r.rankOrderAccuracy)}`} />}
+            renderCard={(r) => <MobileRow title={<span className="capitalize">{r.group}</span>} right={<span className="font-semibold">MAE {r.mae ?? '-'}</span>} meta={`${r.answers} answers · ≤10 pts ${pct(r.within10)} · rank ${pct(r.rankOrderAccuracy)}`} />}
             empty={<p className="py-8 text-center text-sm text-fg-subtle">{metrics.error ? errorMessage(metrics.error) : 'No metrics yet.'}</p>}
             columns={[
               { key: 'g', header: 'Group', primary: true, cell: (r) => <Primary title={<span className="capitalize">{r.group}</span>} sub={r.kind === 'overall' ? 'All answers' : r.kind === 'mode' ? 'Grading mode' : 'Domain'} /> },
               { key: 'n', header: 'Answers', align: 'right', sort: (r) => r.answers, cell: (r) => <span className="tabular-nums">{r.answers}</span> },
-              { key: 'mae', header: 'MAE', align: 'right', sort: (r) => r.mae ?? 999, cell: (r) => <span className="tabular-nums">{r.mae ?? '—'}</span> },
+              { key: 'mae', header: 'MAE', align: 'right', sort: (r) => r.mae ?? 999, cell: (r) => <span className="tabular-nums">{r.mae ?? '-'}</span> },
               { key: 'w', header: '≤10 pts', align: 'right', sort: (r) => r.within10 ?? -1, cell: (r) => <span className="tabular-nums">{pct(r.within10)}</span> },
               { key: 'ro', header: 'Rank order', align: 'right', hideBelow: 'xl', cell: (r) => <span className="tabular-nums">{pct(r.rankOrderAccuracy)}</span> },
               { key: 'rf', header: 'Red-flag recall', align: 'right', hideBelow: 'xl', cell: (r) => <span className="tabular-nums">{pct(r.redFlagRecall)}</span> },
@@ -101,7 +101,7 @@ export default function HueJudgePage() {
               columns={[
                 { key: 't', header: 'Task', primary: true, cell: (r) => <Primary title={r.domain} sub={r.task} /> },
                 { key: 's', header: 'Suggested', align: 'right', cell: (r) => <span className="font-semibold tabular-nums">{r.suggestedTotal}</span> },
-                { key: 'c', header: 'Confidence', align: 'right', hideBelow: 'lg', cell: (r) => <span className="tabular-nums text-xs">{r.confidence != null ? r.confidence : '—'}</span> },
+                { key: 'c', header: 'Confidence', align: 'right', hideBelow: 'lg', cell: (r) => <span className="tabular-nums text-xs">{r.confidence != null ? r.confidence : '-'}</span> },
                 { key: 'w', header: 'Why', hideBelow: 'xl', cell: (r) => <span className="line-clamp-2 text-xs text-fg-muted">{r.reasons.join(', ')}</span> },
                 { key: 'd', header: 'Created', align: 'right', cell: (r) => <When at={r.createdAt} /> },
               ]} />

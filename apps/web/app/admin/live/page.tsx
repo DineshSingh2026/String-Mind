@@ -15,7 +15,7 @@ import { useAdminHealth } from '@/components/shell/AdminShell';
 import { AdminError, MobileRow, PipelineMeter, Primary, Status, When, humanize } from '@/components/admin/ui';
 import { EVAL_STAGES, useCommandCenter, useLive, type Health, type LiveEval, type LiveSession } from '@/components/admin/data';
 
-const STAGES = [{ key: 'introduction', label: 'Introduction' }, { key: 'knowledge_sharing', label: 'Coaching' }, { key: 'practical_exercises', label: 'Exercises' }, { key: 'evaluation', label: 'Post-test' }, { key: 'completion', label: 'Completion' }];
+const STAGES = [{ key: 'introduction', label: 'Introduction' }, { key: 'knowledge_sharing', label: 'Coaching' }, { key: 'practical_exercises', label: 'Exercises' }, { key: 'evaluation', label: 'Posttest' }, { key: 'completion', label: 'Completion' }];
 const stageLabel = (k: string) => STAGES.find((s) => s.key === k)?.label ?? humanize(k);
 const mins = (s: number) => (s < 90 ? `${s}s` : s < 5400 ? `${Math.round(s / 60)}m` : `${(s / 3600).toFixed(1)}h`);
 
@@ -48,7 +48,7 @@ export default function LiveOpsPage() {
       <section aria-label="Live counts" className="space-y-2.5">
         <div className="v2-strip grid grid-cols-2 lg:grid-cols-4">
           {loading ? Array.from({ length: 4 }, (_, i) => <StripCell key={i} label="…" value="" loading />)
-            : cells.map((c) => <StripCell key={c.label} label={c.label} title={c.full} value={live.error ? '—' : fmtNumber(c.n)} sub={c.sub} href={c.href} live={c.n > 0} />)}
+            : cells.map((c) => <StripCell key={c.label} label={c.label} title={c.full} value={live.error ? '-' : fmtNumber(c.n)} sub={c.sub} href={c.href} live={c.n > 0} />)}
         </div>
         {d && (
           <p className="flex flex-wrap gap-x-6 gap-y-1 px-1 text-[13px] text-fg-muted">
@@ -60,7 +60,7 @@ export default function LiveOpsPage() {
 
       <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
         <div className="min-w-0 space-y-4 lg:col-span-8 lg:space-y-5">
-          <Panel title={<span id="sessions">Sessions in progress</span>} subtitle="Pre-test, coaching, post-test" padded={false}
+          <Panel title={<span id="sessions">Sessions in progress</span>} subtitle="Pretest, coaching, posttest" padded={false}
             actions={<PanelLink href="/admin/training">All sessions</PanelLink>}>
             <div className="adm-dt">
               <DataTable<LiveSession> loading={loading} rows={d?.sessions.items} rowKey={(s) => s.id} cardsBelow="md" rowHref={(s) => (s.visibility === 'public' ? `/rooms/${s.id}` : undefined)}
@@ -69,7 +69,7 @@ export default function LiveOpsPage() {
                   meta={<>{s.domainName ?? s.subject} · <When at={s.startedAt ?? s.createdAt} /></>} />}
                 columns={[
                   { key: 'who', header: 'Learner ← trainer', primary: true, cell: (s) => <Primary title={<><LiveDot tone="violet" className="mr-1.5" />{s.learnerName} ← {s.trainerName}</>} sub={s.subject && !(s.domainName && s.subject.startsWith(s.domainName)) ? s.subject : undefined} /> },
-                  { key: 'domain', header: 'Domain', hideBelow: 'lg', cell: (s) => <span className="text-xs text-fg-muted">{s.domainName ?? '—'}</span> },
+                  { key: 'domain', header: 'Domain', hideBelow: 'lg', cell: (s) => <span className="text-xs text-fg-muted">{s.domainName ?? '-'}</span> },
                   { key: 'stage', header: 'Stage', cell: (s) => <PipelineMeter tone="violet" stages={STAGES} current={s.stage} /> },
                   { key: 'status', header: 'Status', hideBelow: 'xl', cell: (s) => <Status value={s.status} /> },
                   { key: 'started', header: 'Started', align: 'right', cell: (s) => <When at={s.startedAt ?? s.createdAt} /> },

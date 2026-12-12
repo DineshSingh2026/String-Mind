@@ -69,7 +69,7 @@ export default function AdminUsersPage() {
           <div className="space-y-5">
             <div className="flex items-center gap-3"><Avatar person name={open.name ?? open.email} size={48} className="rounded-full" /><div className="space-x-1.5"><Status value={open.status} /><Status value={open.platformRole} live={false} /></div></div>
             <DetailList items={[
-              ['User ID', <IdCode key="i" id={open.id} chars={13} />], ['Persona', String(open.persona ?? '—').replace(/_/g, ' ')],
+              ['User ID', <IdCode key="i" id={open.id} chars={13} />], ['Persona', String(open.persona ?? '-').replace(/_/g, ' ')],
               ['Two-factor', open.mfaEnabled ? 'Enabled' : 'Not enabled'], ['Default organisation', <IdCode key="o" id={open.defaultOrgId} />],
               ['Last sign-in', <When key="l" at={open.lastLoginAt} relative={false} />], ['Joined', <When key="j" at={open.createdAt} relative={false} />],
             ]} />

@@ -1,5 +1,5 @@
 'use client';
-/** Interactive comparison of the five learning types — never conflated. */
+/** Interactive comparison of the five learning types, never conflated. */
 import { useState, type KeyboardEvent } from 'react';
 import { AnimatePresence, motion } from "framer-motion";
 import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
@@ -8,7 +8,7 @@ import { LEARNING_TYPE_LABELS, type LearningType } from '@aix/shared';
 import { cx } from '../primitives';
 
 const TYPES: { k: LearningType; icon: typeof Brain; level: 0 | 1 | 2; persists: string; how: string; applied: string; survives: boolean; note: string; tone: string }[] = [
-  { k: 'temporary_context', icon: MessagesSquare, level: 0, persists: 'This session only', how: 'Messages exchanged during a session.', applied: 'Inside the live session', survives: false, note: 'Not learning in any lasting sense — gone when the session ends.', tone: 'fg' },
+  { k: 'temporary_context', icon: MessagesSquare, level: 0, persists: 'This session only', how: 'Messages exchanged during a session.', applied: 'Inside the live session', survives: false, note: 'Not learning in any lasting sense, gone when the session ends.', tone: 'fg' },
   { k: 'persistent_memory', icon: Brain, level: 1, persists: 'Across sessions', how: 'Approved facts and rules stored for the agent and injected into future calls.', applied: 'By Neuralease on each call', survives: true, note: 'Owner can view and delete individual memories.', tone: 'gold' },
   { k: 'knowledge_retrieval', icon: Database, level: 1, persists: 'Across sessions', how: 'Documents chunked and embedded; relevant passages retrieved per call.', applied: 'By Neuralease on each call', survives: true, note: 'Only sources your organisation owns or has licensed.', tone: 'electric' },
   { k: 'instruction_update', icon: FileCog, level: 1, persists: 'Across sessions', how: 'A new versioned system instruction for the agent.', applied: 'By Neuralease on each call', survives: true, note: 'Every change creates a version you can roll back.', tone: 'violet' },

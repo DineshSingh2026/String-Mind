@@ -33,13 +33,13 @@ interface Payment {
   payment: Receipt | null; refunds: Receipt[];
 }
 
-const short = (a?: string | null) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : '—');
+const short = (a?: string | null) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : '-');
 const ASSETS: Asset[] = ['USDC', 'USDT'];
 const LIST_TABS = ['checkouts', 'open', 'done'] as const;
 type ListTab = (typeof LIST_TABS)[number];
 const Tx = ({ sig, url }: { sig: string | null; url: string | null }) => (sig && url
   ? <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-electric hover:underline">{short(sig)}<ExternalLink className="h-3 w-3" aria-hidden /></a>
-  : <span className="text-xs text-fg-subtle">—</span>);
+  : <span className="text-xs text-fg-subtle">-</span>);
 const DemoTag = () => <span className="ml-1.5 inline-flex items-center rounded-md border border-violet/40 bg-violet/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-soft" title="Simulated payment (local demo): no money moved">Demo</span>;
 const Empty = ({ children }: { children: string }) => <p className="py-8 text-center text-sm text-fg-subtle">{children}</p>;
 
@@ -111,7 +111,7 @@ export default function CoursePaymentsPage() {
         <div className="adm-dt">
           <DataTable<Receipt> rows={queue.data?.items} rowKey={(r) => r.id} loading={queue.isLoading} cardsBelow="md" empty={<Empty>Nothing waiting.</Empty>}
             columns={[
-              { key: 'who', header: 'Course', cell: (r) => <div className="text-xs"><p className="text-fg">{r.agentName ?? '—'}</p><p className="text-fg-subtle">{r.masterId ?? ''}</p></div> },
+              { key: 'who', header: 'Course', cell: (r) => <div className="text-xs"><p className="text-fg">{r.agentName ?? '-'}</p><p className="text-fg-subtle">{r.masterId ?? ''}</p></div> },
               { key: 'why', header: 'Reason', cell: (r) => <div className="max-w-[18rem]"><p className="text-xs text-fg-muted">{humanize(r.refundReason ?? r.kind)}</p>{r.lastError && <p className="mt-1 truncate text-[11px] text-fg-subtle" title={r.lastError}>{r.lastError}</p>}</div> },
               { key: 'to', header: 'Refund to', hideBelow: 'lg', cell: (r) => <code className="font-mono text-xs">{short(r.refundTo ?? r.payerWallet)}</code> },
               { key: 'tx', header: 'Received in', hideBelow: 'lg', cell: (r) => <Tx sig={r.signature} url={r.explorerUrl} /> },
@@ -137,12 +137,12 @@ export default function CoursePaymentsPage() {
           {tab === 'checkouts' && (
             <DataTable<Payment> rows={payments.data?.items} rowKey={(p) => p.id} loading={payments.isLoading} cardsBelow="md" empty={<Empty>No checkouts yet.</Empty>}
               columns={[
-                { key: 'who', header: 'Course', primary: true, cell: (p) => <div className="text-xs"><p className="font-medium text-fg">{p.master.name}{p.demo && <DemoTag />}</p><p className="text-fg-subtle">{p.agentName ?? '—'}</p></div> },
+                { key: 'who', header: 'Course', primary: true, cell: (p) => <div className="text-xs"><p className="font-medium text-fg">{p.master.name}{p.demo && <DemoTag />}</p><p className="text-fg-subtle">{p.agentName ?? '-'}</p></div> },
                 { key: 'st', header: 'Status', cell: (p) => <div><Status value={p.status} />{(p.failureReason || p.lastError) && <p className="mt-1 max-w-[14rem] truncate text-[11px] text-fg-subtle" title={p.failureReason ?? p.lastError ?? ''}>{humanize(p.failureReason ?? p.lastError)}</p>}</div> },
                 { key: 'tx', header: 'Payment', cell: (p) => <Tx sig={p.payment?.signature ?? null} url={p.payment?.explorerUrl ?? null} /> },
                 { key: 'ref', header: 'Refunds', hideBelow: 'lg', cell: (p) => p.refunds.length
                   ? <div className="space-y-0.5">{p.refunds.map((r) => <p key={r.id} className="text-[11px] text-fg-muted">{r.amount} {r.asset} · {humanize(r.status)}</p>)}</div>
-                  : <span className="text-xs text-fg-subtle">—</span> },
+                  : <span className="text-xs text-fg-subtle">-</span> },
                 { key: 'when', header: 'Opened', hideBelow: 'lg', cell: (p) => <When at={p.createdAt} /> },
                 { key: 'amt', header: 'Price', align: 'right', cell: (p) => <Usdc value={p.amount} unit={p.asset} raw /> },
                 { key: 'act', header: '', align: 'right', cell: (p) => !p.demo && (p.status === 'awaiting_payment' || p.status === 'expired' || p.status === 'cancelled') ? (

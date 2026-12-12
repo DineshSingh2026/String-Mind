@@ -2,10 +2,10 @@
 /**
  * Admin overview. Read-first: what needs a decision now, the four numbers that matter, how the platform moved and
  * what just happened. Detailed metrics sit one click away. Sources (all live aggregates, nothing estimated):
- *   GET /admin/command-center  — attention queue, economy, fleet, recent audit, admin 2FA
- *   GET /admin/pulse?period=   — KPI values vs the previous period + bucketed series (24h pulse when history is short)
- *   GET /admin/live            — sessions / evaluations / tasks / jobs in flight
- *   GET /admin/system-health   — status chip, oldest due job (queue stall)
+ *   GET /admin/command-center, attention queue, economy, fleet, recent audit, admin 2FA
+ *   GET /admin/pulse?period=, KPI values vs the previous period + bucketed series (24h pulse when history is short)
+ *   GET /admin/live, sessions / evaluations / tasks / jobs in flight
+ *   GET /admin/system-health, status chip, oldest due job (queue stall)
  */
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
@@ -184,7 +184,7 @@ type Kpi = { key: PulseKey; label: string; icon: ReactNode; idle?: boolean; unit
 const ACTIVITY: Kpi[] = [
   { key: 'evaluations', label: 'Evaluations started', icon: <Gauge />, href: '/admin/evaluations', hint: 'Neuralease Evaluation runs', off: 'Not migrated yet', kind: 'bars' },
   { key: 'trainings', label: 'Trainings completed', icon: <GraduationCap />, href: '/admin/training', hint: 'With a result', kind: 'bars' },
-  { key: 'improvement', label: 'Average learner gain', icon: <TrendingUp />, unit: 'pts', href: '/admin/training', hint: 'Post-test minus pre-test', kind: 'posneg' },
+  { key: 'improvement', label: 'Average learner gain', icon: <TrendingUp />, unit: 'pts', href: '/admin/training', hint: 'Posttest minus pretest', kind: 'posneg' },
   { key: 'activeAgents', label: 'Agents that worked', icon: <Bot />, href: '/admin/agents', hint: 'Distinct agents that did real work, incl. retired' },
 ];
 const MONEY: Kpi[] = [
@@ -255,7 +255,7 @@ function PlatformTrend({ chart, loading, period, className, switcher }: { chart:
             <button key={x.key} type="button" role="tab" id={`tab-${x.key}`} aria-controls="growth-chart" tabIndex={sel === x.key ? 0 : -1} disabled={!has && !!chart} aria-selected={sel === x.key} onClick={() => setPick(x.key)} className="adm-series">
               <span className="truncate text-[12.5px] font-medium">{x.label}</span>
               <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className="v2-num text-[clamp(22px,0.6vw+16px,28px)] leading-none text-fg">{chart ? (has ? fmtNumber(mm.value ?? null) : '—') : '…'}</span>
+                <span className="v2-num text-[clamp(22px,0.6vw+16px,28px)] leading-none text-fg">{chart ? (has ? fmtNumber(mm.value ?? null) : '-') : '…'}</span>
                 {has && <Delta value={pctChange(mm.value, mm.previous)} vs={`the previous ${span.replace('last ', '')}`} />}
               </span>
             </button>
@@ -286,7 +286,7 @@ function IdleFlow({ chart, loading, period, className }: { chart: ChartWindow; l
     <AdminPanel className={className} title={`USDC flow · ${span}`} subtitle={windowNote(chart, period)}>
       <SegmentedControl size="sm" ariaLabel="USDC measure" value={k} onChange={setK} className="adm-scroll-x max-w-full" options={opts.map((o) => ({ ...o, disabled: chart ? chart.metrics[o.value] == null : false }))} />
       <div className="mb-3 mt-4 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <span className="v2-num text-[32px] leading-none text-fg">{m?.value != null ? fmtNumber(m.value) : '—'}</span>
+        <span className="v2-num text-[32px] leading-none text-fg">{m?.value != null ? fmtNumber(m.value) : '-'}</span>
         <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gold-soft">USDC</span>
         <Delta value={pctChange(m?.value, m?.previous)} />
         <span className="w-full text-[13px] text-fg-subtle">{m === null ? 'The on-chain gateway is off on this deployment.' : m?.previous != null ? `Previous ${span.replace('last ', '')}: ${fmtIdle(m.previous)}` : ' '}</span>

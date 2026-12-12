@@ -1,5 +1,5 @@
 /**
- * Text extractors for the training film. Every extractor returns null when it finds nothing — the film then
+ * Text extractors for the training film. Every extractor returns null when it finds nothing, the film then
  * drops that number or line instead of inventing one. Scores, deltas and settlement are NEVER parsed from text;
  * they come only from room.scores / room.liveScores / room.settlement.
  */
@@ -18,7 +18,7 @@ export function caseCount(msgs: FilmMessage[]): number | null {
   return null;
 }
 
-/** "6 unseen … tasks" from the first evaluator message of the pre-test (falls back to the measurement note). */
+/** "6 unseen … tasks" from the first evaluator message of the pretest (falls back to the measurement note). */
 export function testSize(msgs: FilmMessage[]): number | null {
   const ev = msgs.filter((m) => m.senderRole === 'evaluator' && !m.flagged);
   for (const m of [...ev, ...msgs.filter((x) => x.senderRole === 'system' && !x.flagged)]) {
@@ -46,7 +46,7 @@ export function memoryLine(msgs: FilmMessage[]): string | null {
 export function escrowLine(msgs: FilmMessage[]): string | null {
   const m = firstMatch(msgs, /escrow/i, (x) => x.senderRole === 'system');
   if (!m) return null;
-  // the sentence that mentions escrow, up to its first clause break — never cut mid-word
+  // the sentence that mentions escrow, up to its first clause break, never cut mid-word
   const sentence = oneLine(m.content).split(/(?<=[.!?])\s+/).find((x) => /escrow/i.test(x)) ?? oneLine(m.content);
   return clip(sentence.split(/;\s*/)[0].replace(/[.;,\s]+$/, ''), 90);
 }

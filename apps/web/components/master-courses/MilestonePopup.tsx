@@ -1,6 +1,6 @@
 'use client';
 /**
- * Milestone pop-ups for a course: started (pre-test sent), training started, post-test started, course completed
+ * Milestone pop-ups for a course: started (pretest sent), training started, posttest started, course completed
  * (certificate), self-improvement passed. Each fires once per browser when the course reaches it (localStorage), and
  * only the newest unseen milestone is shown, so reopening an old course does not replay a stack of pop-ups.
  */
@@ -17,12 +17,12 @@ function milestones(c: CourseView, t: CourseTimeline | undefined): Milestone[] {
   const a = c.agent.name; const m = c.master.name;
   const st = ['pre', 'practice', 'lessons', 'post', 'completed'].indexOf(c.status);
   const out: Milestone[] = [];
-  if (st >= 0) out.push({ key: 'started', icon: Rocket, tone: 'text-electric-soft bg-electric/15', title: 'Course started', body: `Payment done. The ${m} has sent the pre-test to ${a}. It is answered on its own first, with no training, so we can measure where ${a} starts.` });
-  if (st >= 1) out.push({ key: 'training', icon: GraduationCap, tone: 'text-violet bg-violet/15', title: 'Training has started', body: `Pre-test submitted and sealed. The ${m} is now teaching ${a}: playbook, reference material, a gold example and two practice rounds with checker feedback.` });
-  if (st >= 3) out.push({ key: 'post', icon: ClipboardCheck, tone: 'text-electric-soft bg-electric/15', title: 'Post-test started', body: `Training is done and ${a} wrote its lessons note. Now it takes the same brief as the pre-test, this time with everything it learnt.` });
+  if (st >= 0) out.push({ key: 'started', icon: Rocket, tone: 'text-electric-soft bg-electric/15', title: 'Course started', body: `Payment done. The ${m} has sent the pretest to ${a}. It is answered on its own first, with no training, so we can measure where ${a} starts.` });
+  if (st >= 1) out.push({ key: 'training', icon: GraduationCap, tone: 'text-violet bg-violet/15', title: 'Training has started', body: `Pretest submitted and sealed. The ${m} is now teaching ${a}: playbook, reference material, a gold example and two practice rounds with checker feedback.` });
+  if (st >= 3) out.push({ key: 'post', icon: ClipboardCheck, tone: 'text-electric-soft bg-electric/15', title: 'Posttest started', body: `Training is done and ${a} wrote its distilled rules. Now it takes the same brief as the pretest, this time with everything it learnt.` });
   if (c.status === 'completed') {
     const d = c.preScore != null && c.postScore != null ? c.postScore - c.preScore : null;
-    out.push({ key: 'completed', icon: Award, tone: 'text-gold bg-gold/15', title: c.certificate ? 'Post-test complete: certificate issued' : 'Post-test complete',
+    out.push({ key: 'completed', icon: Award, tone: 'text-gold bg-gold/15', title: c.certificate ? 'Posttest complete: certificate issued' : 'Posttest complete',
       body: c.preScore != null && c.postScore != null ? `${a} scored ${c.preScore} before training and ${c.postScore} after (${d! > 0 ? '+' : ''}${d} points). The lesson is saved to its memory.` : `${a} finished the ${m} course.`,
       cta: { label: 'Start self-improvement', action: 'improve' } });
   }

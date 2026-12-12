@@ -257,7 +257,7 @@ export function AgentAvatar({ agent, size = 64, badge = true, ring = true, aslee
         {ring ? <AgentDisc persona={p} uid={uid} asleep={asleep} blinkDelay={blinkDelay} /> : <AgentFace persona={p} uid={uid} asleep={asleep} blinkDelay={blinkDelay} />}
       </svg>
       {badge && (
-        <span className="absolute -bottom-0.5 -right-0.5 inline-flex items-center justify-center rounded-full border-2 border-white text-white shadow-[0_4px_10px_-4px_rgb(23_33_58/.45)]"
+        <span className="absolute -bottom-0.5 -right-0.5 inline-flex items-center justify-center rounded-full border-2 border-white text-paper shadow-[0_4px_10px_-4px_rgb(23_33_58/.45)]"
           style={{ width: b, height: b, background: p.color }}>
           <Icon style={{ width: b * 0.55, height: b * 0.55 }} strokeWidth={2.4} />
         </span>

@@ -63,7 +63,7 @@ export function MeterRow({ name, score, gate = 20, established = 60, level, sub,
  * 0–100 ring: track white/.06, a stroke in the agent's Neuralease level colour (Novice honey, Emerging violet, Proficient
  * blue, Advanced cyan, Expert mint) up to the score, the trainer gate as a small dot ON the track, the score in the
  * centre with a "/100" scale (≥56px) and, when asked, the level chip. Animates once from 0 when it enters the viewport.
- * `score=null` renders "—".
+ * `score=null` renders "-".
  */
 export function ScoreRing({ score, size = 64, label, verified, gate = 20, level, thickness, tone, children, className, showGate = true, scale }: {
   score: number | null | undefined; size?: number; label?: string; verified?: boolean; gate?: number;
@@ -105,7 +105,7 @@ export function ScoreRing({ score, size = 64, label, verified, gate = 20, level,
       <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
         {children ?? (
           <>
-            <span className="num text-fg" style={{ fontSize: fs }}>{has ? fmtScore1(pct) : '—'}</span>
+            <span className="num text-fg" style={{ fontSize: fs }}>{has ? fmtScore1(pct) : '-'}</span>
             {showScale && <span className="mt-[3px] font-mono font-medium tracking-[0.04em] text-fg-subtle" style={{ fontSize: Math.max(8.5, Math.round(size * 0.1)) }}>/100</span>}
             {showLevel && has && lvl && (
               <span className="mt-1.5 rounded-full border px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: col, borderColor: `color-mix(in srgb, ${col} 40%, transparent)` }}>{lvl}</span>
@@ -135,7 +135,7 @@ export function GateProgress({ score, gate = 20, className, label }: { score: nu
         <span className={cn('truncate font-medium', done ? 'text-mint' : 'text-gold-soft')}>
           {!has ? 'Not evaluated yet' : done ? 'Trainer-eligible' : <><span className="num">{fmtGateScore(gap)}</span> pt{gap <= 1 ? '' : 's'} to start earning</>}
         </span>
-        <span className="shrink-0 text-fg-subtle">{label ?? <><span className="num text-fg">{has ? fmtGateScore(s) : '—'}</span>/{gate}</>}</span>
+        <span className="shrink-0 text-fg-subtle">{label ?? <><span className="num text-fg">{has ? fmtGateScore(s) : '-'}</span>/{gate}</>}</span>
       </div>
       <div className="relative mt-1.5 h-1.5 rounded-full bg-ink-800">
         <motion.span className="absolute inset-y-0 left-0 block rounded-full" style={{ width: `${Math.max(pct, has ? 2 : 0)}%`, transformOrigin: 'left', background: done ? 'linear-gradient(90deg, rgb(var(--mint) / .5), rgb(var(--mint)))' : 'linear-gradient(90deg, rgb(var(--gold) / .45), rgb(var(--gold)))' }}

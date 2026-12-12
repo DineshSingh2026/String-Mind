@@ -4,7 +4,7 @@
  *  1. Completed public rooms with ≥ 8 messages, newest first (GET /social/rooms?status=recent&pageSize=12).
  *  2. A room is accepted only when the API reports a Neuralease Judge pre AND post score.
  *  3. If one of the newest few settled as PAID, it is shown first ("newest paid session"); otherwise the newest.
- *     Nothing else is filtered — refunded sessions stay in "Watch another" and in the Proof Ledger.
+ *     Nothing else is filtered, refunded sessions stay in "Watch another" and in the Proof Ledger.
  *  4. `#film=<id>` in the URL puts that room first (Proof Ledger "Open in film", "Replay session" links).
  *  5. The server prefetches the first pick (FilmSeedProvider) so the film starts on first paint; without a seed
  *     the first candidates are fetched in parallel, not one after another.
@@ -54,7 +54,7 @@ export function readFilmHash(): string | null {
 }
 
 export const RULE_TEXT: Record<PickRule, string> = {
-  newest: 'Shown: the newest recorded session with a graded pre- and post-test. Not hand-picked.',
+  newest: 'Shown: the newest recorded session with a graded pretest and posttest. Not hand-picked.',
   'newest-paid': 'Shown: the newest session that settled as paid among the latest few. Refunded sessions are in “Watch another” and the Proof Ledger.',
   linked: 'Shown: the session you opened by link.',
   next: 'Shown: the next most recent recorded session (“Watch another”).',

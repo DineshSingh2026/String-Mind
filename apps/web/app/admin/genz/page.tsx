@@ -18,7 +18,7 @@ interface Overview {
   link: { signInPage: string; secretSet: boolean; demo: boolean };
 }
 const n = (v: number) => v.toLocaleString('en-US');
-const amount = (v: string | null) => (v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 4 }));
+const amount = (v: string | null) => (v == null ? '-' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 4 }));
 
 export default function AdminGenzPage() {
   const ov = useApi<Overview>('/partner/admin/overview', { refreshInterval: 30000 });
@@ -45,7 +45,7 @@ export default function AdminGenzPage() {
                     <tr key={p.id} className="border-t border-line text-sm">
                       <Td><span className="block font-semibold text-fg">{p.name}</span><span className="block text-[12px] text-fg-subtle">{p.email}</span></Td>
                       <Td>{new Date(p.joinedAt).toLocaleDateString()}</Td>
-                      <Td>{!p.wallet ? '—' : p.walletUrl
+                      <Td>{!p.wallet ? '-' : p.walletUrl
                         ? <a href={p.walletUrl} target="_blank" rel="noreferrer" title={p.wallet} className="font-mono text-gold">{p.wallet.slice(0, 4)}…{p.wallet.slice(-4)}</a>
                         : <span title={p.wallet} className="font-mono">{p.wallet.slice(0, 4)}…{p.wallet.slice(-4)}</span>}</Td>
                       <Td>{amount(p.balance.tokens)} / {amount(p.balance.sol)}</Td>

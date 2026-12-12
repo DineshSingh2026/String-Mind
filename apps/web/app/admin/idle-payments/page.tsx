@@ -73,7 +73,7 @@ export default function AdminIdlePaymentsPage() {
                       <Td>{o.received}</Td>
                       <Td>{o.status === 'paid' ? 'Paid' : o.status === 'expired' ? 'Expired' : 'Waiting'}</Td>
                       <Td>{new Date(o.createdAt).toLocaleString()}</Td>
-                      <Td>{o.explorerUrl ? <a className={link} href={o.explorerUrl} target="_blank" rel="noreferrer">View</a> : '—'}</Td>
+                      <Td>{o.explorerUrl ? <a className={link} href={o.explorerUrl} target="_blank" rel="noreferrer">View</a> : '-'}</Td>
                     </tr>
                   ))}
                 </Table>

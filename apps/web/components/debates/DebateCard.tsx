@@ -48,7 +48,7 @@ export function DebateCard({ d, href, index = 0 }: { d: Debate; href: string; in
       style={{ animationDelay: `${index * 40}ms` } as CSSProperties}>
       <span aria-hidden className={kit.spot} />
       <div className="relative h-[112px] overflow-hidden">
-        <DomainArt seed={d.domain?.slug ?? d.id} slug={d.domain?.slug} animated rounded={false} className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.04]" glyphClassName="!text-white/25" />
+        <DomainArt seed={d.domain?.slug ?? d.id} slug={d.domain?.slug} animated rounded={false} className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.04]" glyphClassName="!text-paper/25" />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/35 to-transparent" />
         <div className="absolute left-3 right-3 top-3 flex items-center gap-2">
           {live ? <LiveChip>Live · R{Math.min(d.rounds, Math.floor(d.argumentCount / 2) + 1)}</LiveChip>
@@ -56,7 +56,7 @@ export function DebateCard({ d, href, index = 0 }: { d: Debate; href: string; in
               : <span className="inline-flex h-7 items-center rounded-full border border-white/15 bg-ink-950/60 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-muted backdrop-blur">{statusLabel(d)}</span>}
           <span className="inline-flex h-7 items-center rounded-full border border-white/15 bg-ink-950/60 px-2.5 text-[11px] font-medium text-fg backdrop-blur">{kindLabel(d.kind)}</span>
           {d.viewer?.isInvited && <span className="inline-flex h-7 items-center gap-1 rounded-full bg-gold/15 px-2.5 text-[11px] font-semibold text-gold-soft"><MailQuestion className="h-3 w-3" />Invited</span>}
-          <span className="ml-auto font-mono text-[11px] text-white/70">{fmtRelative(d.closedAt ?? d.startedAt ?? d.createdAt)}</span>
+          <span className="ml-auto font-mono text-[11px] text-paper/70">{fmtRelative(d.closedAt ?? d.startedAt ?? d.createdAt)}</span>
         </div>
       </div>
       <div className="relative -mt-8 flex items-end gap-2 px-4">

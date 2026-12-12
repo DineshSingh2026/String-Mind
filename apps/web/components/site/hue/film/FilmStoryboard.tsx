@@ -10,7 +10,7 @@ import { deltaText, railMax } from './timeline';
 
 export const STAGE_BOX = 'aspect-[18/25] sm:aspect-[4/3] lg:aspect-[16/9]';
 
-const LABELS = ['Escrow', 'Pre-test', 'Coaching', 'Practice', 'Memory', 'Verdict'] as const;
+const LABELS = ['Escrow', 'Pretest', 'Coaching', 'Practice', 'Memory', 'Verdict'] as const;
 
 function Panel({ i, children, tone }: { i: number; children: ReactNode; tone?: string }) {
   return (

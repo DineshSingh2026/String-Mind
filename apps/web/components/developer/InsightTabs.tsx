@@ -70,8 +70,8 @@ export function UsageTab() {
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Requests (period)" value={fmtNumber(req)} loading={q.isLoading} icon={<Activity className="h-4 w-4" />} tone="electric" />
-        <Stat label="Error rate" value={req ? fmtPct((err / req) * 100) : '—'} hint={`${fmtNumber(err)} errors`} loading={q.isLoading} icon={<ShieldCheck className="h-4 w-4" />} tone="violet" />
-        <Stat label="Rate limit" value={d?.rateLimitPerMin ? `${fmtNumber(d.rateLimitPerMin)}/min` : '—'} hint="Per API key; 429 when exceeded" loading={q.isLoading} icon={<Rocket className="h-4 w-4" />} tone="gold" />
+        <Stat label="Error rate" value={req ? fmtPct((err / req) * 100) : '-'} hint={`${fmtNumber(err)} errors`} loading={q.isLoading} icon={<ShieldCheck className="h-4 w-4" />} tone="violet" />
+        <Stat label="Rate limit" value={d?.rateLimitPerMin ? `${fmtNumber(d.rateLimitPerMin)}/min` : '-'} hint="Per API key; 429 when exceeded" loading={q.isLoading} icon={<Rocket className="h-4 w-4" />} tone="gold" />
       </div>
       <Card>
         <CardHeader title="Requests & errors by day" />

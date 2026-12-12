@@ -46,3 +46,21 @@ export function IdleAmount({ value, size = 14, className, symbol = true, childre
     </span>
   );
 }
+
+/** Gold hexagon coin for the non-withdrawable welcome / test credit. Deliberately not the blue dollar coin, so it is never read as real USDC. */
+export function CreditMark({ size = 16, className }: { size?: number; className?: string }) {
+  const uid = useId().replace(/:/g, '');
+  const face = `cr-face-${uid}`;
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className={cn('inline-block shrink-0 align-[-0.125em]', className)}>
+      <defs>
+        <linearGradient id={face} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#F3D58A" /><stop offset="1" stopColor="#B88A2E" />
+        </linearGradient>
+      </defs>
+      <polygon points="16,1.5 28.6,8.75 28.6,23.25 16,30.5 3.4,23.25 3.4,8.75" fill={`url(#${face})`} />
+      <polygon points="16,6.5 24.3,11.3 24.3,20.7 16,25.5 7.7,20.7 7.7,11.3" fill="none" stroke="#fff" strokeOpacity="0.6" strokeWidth="1.2" />
+      <path d="M12 21V11l8 10V11" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

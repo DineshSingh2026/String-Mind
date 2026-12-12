@@ -1,6 +1,6 @@
 'use client';
 /**
- * Admin · Question bank — Neuralease Evaluation items (pro_questions): real counts, filters, bulk review actions and
+ * Admin · Question bank, Neuralease Evaluation items (pro_questions): real counts, filters, bulk review actions and
  * "Run import". Clean imports are live ('active') immediately; admins review after activation.
  * Sources: GET /pro-bank/stats, GET /pro-bank/questions, POST /pro-bank/import, POST /pro-bank/questions/bulk-status.
  */
@@ -106,7 +106,7 @@ export default function QuestionBankPage() {
         {r.reviewedAt && <Status value="reviewed" label="Reviewed" tone="success" live={false} />}
       </div>
     ) },
-    { key: 'issues', header: 'Issues', align: 'right', sort: (r) => r.validationIssues?.length ?? 0, cell: (r) => (r.validationIssues?.length ? <Status value="issues" label={`${r.validationIssues.length} ${r.validationIssues.length === 1 ? 'issue' : 'issues'}`} tone="danger" live={false} /> : <span className="text-xs text-fg-subtle">—</span>) },
+    { key: 'issues', header: 'Issues', align: 'right', sort: (r) => r.validationIssues?.length ?? 0, cell: (r) => (r.validationIssues?.length ? <Status value="issues" label={`${r.validationIssues.length} ${r.validationIssues.length === 1 ? 'issue' : 'issues'}`} tone="danger" live={false} /> : <span className="text-xs text-fg-subtle">-</span>) },
   ];
 
   return (

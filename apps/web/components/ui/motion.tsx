@@ -13,7 +13,7 @@ export const EASE_HUE = [0.22, 1, 0.36, 1] as const;
 const intFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 /**
- * The one animated number. Counts up from 0 the first time it scrolls into view — ONE shared timing for every
+ * The one animated number. Counts up from 0 the first time it scrolls into view, ONE shared timing for every
  * number on a page (700ms, ease-out cubic) so a row of KPIs lands together; on a later value change it tweens from
  * the old value (500ms) and flashes mint (up) / coral (down). `countUp={false}` fades the final value in instead
  * (use it for a value already shown elsewhere on screen, e.g. the wallet balance that the top bar also shows).
@@ -21,7 +21,7 @@ const intFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
  */
 export const COUNT_UP_MS = 700;
 const EASE_OUT_CUBIC = [0.33, 1, 0.68, 1] as const;
-export function NumberTween({ value, format, decimals = 0, className, empty = '—', flash = true, duration, countUp = true }: {
+export function NumberTween({ value, format, decimals = 0, className, empty = '-', flash = true, duration, countUp = true }: {
   value: number | null | undefined; format?: (n: number) => ReactNode; decimals?: number; className?: string; empty?: ReactNode;
   flash?: boolean; duration?: number; countUp?: boolean;
 }) {

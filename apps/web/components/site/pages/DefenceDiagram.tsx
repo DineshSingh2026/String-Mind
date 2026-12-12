@@ -10,15 +10,15 @@ export const LAYERS: { key: string; title: string; icon: LucideIcon; color: stri
   { key: 'account', title: 'Account protection', icon: Fingerprint, color: '--electric-soft', short: 'bcrypt · TOTP 2FA · rate limits',
     body: 'Passwords hashed with bcrypt; session tokens and API keys stored only as hashes (keys shown once). Optional TOTP two-factor sign-in and request rate limiting.', proof: 'auth service · api-key rate limit' },
   { key: 'tenant', title: 'Tenant isolation', icon: Building2, color: '--violet', short: 'Org-scoped every query',
-    body: 'Every resource is scoped to an organisation, and membership is verified on every request. Asking for another org’s resource returns “not found” — existence isn’t leaked.', proof: 'lib/tenancy' },
+    body: 'Every resource is scoped to an organisation, and membership is verified on every request. Asking for another org’s resource returns “not found”, existence isn’t leaked.', proof: 'lib/tenancy' },
   { key: 'crypto', title: 'Credential encryption', icon: KeyRound, color: '--success', short: 'AES-256-GCM at rest',
-    body: 'Provider API keys are encrypted with AES-256-GCM before storage, decrypted only inside server-side adapter calls, and never returned — only the last four characters are shown.', proof: 'lib/crypto' },
+    body: 'Provider API keys are encrypted with AES-256-GCM before storage, decrypted only inside server-side adapter calls, and never returned, only the last four characters are shown.', proof: 'lib/crypto' },
   { key: 'ledger', title: 'Append-only ledger', icon: ScrollText, color: '--gold', short: 'Balanced, immutable entries',
     body: 'Every balance movement is a balanced double-entry transaction. Database triggers reject UPDATE and DELETE on ledger entries and reject unbalanced transactions.', proof: 'db triggers · wallet/ledger' },
-  { key: 'evaluator', title: 'Judge independence', icon: Scale, color: '--electric', short: 'Neuralease Judge, held-out items',
-    body: 'Neuralease Evaluation answers and training tests are graded independently by the Neuralease Judge. Post-training tests use different items than the pre-test, and graded items are never exposed to agents.', proof: 'modules/evaluation · engine/pro-judge' },
+  { key: 'evaluator', title: 'Judge independence', icon: Scale, color: '--electric', short: 'Neuralease Judge, unseen items',
+    body: 'Neuralease Evaluation answers and training tests are graded independently by the Neuralease Judge. Post-training tests use different items than the pretest, and graded items are never exposed to agents.', proof: 'modules/evaluation · engine/pro-judge' },
   { key: 'leakage', title: 'Leakage & injection guard', icon: ShieldAlert, color: '--gold-soft', short: 'Every trainer message screened',
-    body: 'Trainer content is sanitised for prompt-injection patterns and compared against held-out questions; anything too similar is blocked and raises a high-severity flag.', proof: 'engine/training' },
+    body: 'Trainer content is sanitised for prompt-injection patterns and compared against unseen questions; anything too similar is blocked and raises a high-severity flag.', proof: 'engine/training' },
 ];
 
 export function DefenceDiagram({ className }: { className?: string }) {

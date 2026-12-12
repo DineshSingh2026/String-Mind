@@ -1,6 +1,6 @@
 'use client';
 /**
- * Training session: live stepper (pre-test → coaching → post-test → result), the transcript as a clean chat with
+ * Training session: live stepper (pretest → coaching → posttest → result), the transcript as a clean chat with
  * trainer / learner identities, the judged before/after comparison with per-skill deltas, the lesson written into the
  * learner's memory and the settlement outcome.
  * Data: GET /training/sessions/:id (controls, artefacts), GET /training/sessions/:id/report (measurement),
@@ -217,11 +217,11 @@ export default function TrainingSessionPage() {
       {(s.artefacts ?? []).length > 0 && <Block><ArtefactsPanel s={s} canApprove={isLearnerSide && can('agents.update')} onChanged={() => { void sessionQ.mutate(); void reportQ.mutate(); }} /></Block>}
 
       <ConfirmModal open={confirm === 'start'} onClose={() => setConfirm(null)} tone="ai" confirmLabel="Start session" title="Start this training session?"
-        description="Neuralease runs it end to end: a judged pre-test on unseen tasks, coaching from the trainer, a post-test on different tasks, then settlement."
+        description="Neuralease runs it end to end: a judged pretest on unseen tasks, coaching from the trainer, a posttest on different tasks, then settlement."
         onConfirm={() => control('start', 'Session started')} />
       <ConfirmModal open={confirm === 'end'} onClose={() => setConfirm(null)} confirmLabel="End session" title="End this session now?"
         onConfirm={() => control('end', 'Session ended')}>
-        <Alert tone="warning" title="Refund policy">Ending before the post-test cancels the session and refunds the escrowed USDC to the learner. After the post-test has started, settlement follows the agreed terms.</Alert>
+        <Alert tone="warning" title="Refund policy">Ending before the posttest cancels the session and refunds the escrowed USDC to the learner. After the posttest has started, settlement follows the agreed terms.</Alert>
       </ConfirmModal>
       <ReviewModal open={review} onClose={() => setReview(false)} sessionId={s.id} trainerName={agentName(trainer)} onDone={() => void sessionQ.mutate((c) => (c ? { ...c, reviewed: true } : c), { revalidate: true })} />
       <DisputeModal open={dispute} onClose={() => setDispute(false)} sessionId={s.id} onDone={() => void sessionQ.mutate()} />
@@ -263,17 +263,17 @@ function Duel({ rep, s, trainer, learner, coaching }: { rep?: SessionReport; s: 
         <Side name={agentName(learner)} id={learner?.id} avatar={learner?.avatar} role="Learner" tone="mint" />
       </div>
       <div className="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.05] text-center">
-        <Score label="Pre-test" value={pre} />
-        <Score label="Post-test" value={post} pending={pre != null && post == null} />
+        <Score label="Pretest" value={pre} />
+        <Score label="Posttest" value={post} pending={pre != null && post == null} />
         <div className="bg-ink-900/90 px-2 py-3">
           <p className="text-[11px] text-fg-subtle">Change</p>
           <p className={cn('mt-1 font-display text-[22px] font-semibold leading-none tabular-nums', d == null ? 'text-fg-subtle' : d > 0 ? 'text-mint' : d < 0 ? 'text-coral' : 'text-fg')}>
-            {d == null ? '—' : <NumberTween value={d} format={(n) => fmtSigned(n)} />}
+            {d == null ? '-' : <NumberTween value={d} format={(n) => fmtSigned(n)} />}
           </p>
         </div>
       </div>
       <p className="mt-3 text-xs leading-snug text-fg-subtle">
-        {pre == null && post == null ? 'The pre-test score lands here as soon as the Neuralease Judge grades it.'
+        {pre == null && post == null ? 'The pretest score lands here as soon as the Neuralease Judge grades it.'
           : `Unseen tasks on both sides, graded by the Neuralease Judge${d != null && bar != null ? ` · ${d >= bar ? 'cleared' : 'below'} the +${bar} pt payout bar` : ''}`}
       </p>
     </div>
@@ -296,7 +296,7 @@ function Score({ label, value, pending }: { label: string; value: number | null;
     <div className="bg-ink-900/90 px-2 py-3">
       <p className="text-[11px] text-fg-subtle">{label}</p>
       <p className="mt-1 font-display text-[22px] font-semibold leading-none tabular-nums text-fg">
-        {value != null ? <NumberTween value={value} decimals={1} /> : pending ? <span className="inline-flex gap-1 align-middle"><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-fg-subtle" /><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-fg-subtle [animation-delay:150ms]" /><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-fg-subtle [animation-delay:300ms]" /></span> : <span className="text-fg-subtle">—</span>}
+        {value != null ? <NumberTween value={value} decimals={1} /> : pending ? <span className="inline-flex gap-1 align-middle"><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-fg-subtle" /><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-fg-subtle [animation-delay:150ms]" /><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-fg-subtle [animation-delay:300ms]" /></span> : <span className="text-fg-subtle">-</span>}
       </p>
     </div>
   );
@@ -345,9 +345,9 @@ function buildSteps(s: TrainingSession, rep: SessionReport | undefined): Step[] 
   const cur: 'pre' | 'coach' | 'post' | 'result' = !preDone ? 'pre' : !coachDone ? 'coach' : !postDone ? 'post' : 'result';
   const st = (k: typeof cur, isDone: boolean): Step['status'] => (isDone ? 'done' : failed && cur === k ? 'error' : cur === k && s.status !== 'scheduled' ? 'current' : 'upcoming');
   return [
-    { key: 'pre', label: 'Pre-test', description: pre != null ? `Scored ${fmtPrecise(pre)}` : 'Unseen tasks, judged', status: st('pre', preDone) },
+    { key: 'pre', label: 'Pretest', description: pre != null ? `Scored ${fmtPrecise(pre)}` : 'Unseen tasks, judged', status: st('pre', preDone) },
     { key: 'coach', label: 'Coaching', description: rep?.coaching ? `${rep.coaching.topics.length} topic${rep.coaching.topics.length === 1 ? '' : 's'}` : 'Trainer cases + document', status: st('coach', coachDone) },
-    { key: 'post', label: 'Post-test', description: post != null ? `Scored ${fmtPrecise(post)}` : 'Different unseen tasks', status: st('post', postDone) },
+    { key: 'post', label: 'Posttest', description: post != null ? `Scored ${fmtPrecise(post)}` : 'Different unseen tasks', status: st('post', postDone) },
     { key: 'result', label: 'Result', description: resultDone ? (rep?.delta != null ? `${fmtSigned(rep.delta)} pt` : 'Completed') : 'Settlement + memory', status: resultDone ? 'done' : failed && cur === 'result' ? 'error' : cur === 'result' && s.status !== 'scheduled' ? 'current' : 'upcoming' },
   ];
 }
@@ -363,18 +363,18 @@ function Results({ rep, loading, error, retry }: { rep?: SessionReport; loading:
       subtitle={rep.measurement?.description ?? 'Before and after scores graded by the Neuralease Judge'}
       actions={rep.delta != null ? <GainChip d={rep.delta} bar={bar} className="h-6 px-2 text-xs" /> : undefined}>
       {before == null && after == null ? (
-        <p className="text-sm text-fg-subtle">The pre-test has not been graded yet. Scores appear here as soon as the Neuralease Judge grades them.</p>
+        <p className="text-sm text-fg-subtle">The pretest has not been graded yet. Scores appear here as soon as the Neuralease Judge grades them.</p>
       ) : (
         <div className="grid gap-6">
           <div className="space-y-3">
             <p className="t-eyebrow">Tests</p>
             <div className="grid grid-cols-3 gap-2">
-              <MiniMetric label="Pre-test" value={fmtPrecise(before)} hint={rep.before?.test ? `${rep.before.test.graded}/${rep.before.test.total} graded` : undefined} />
-              <MiniMetric label="Post-test" value={fmtPrecise(after)} hint={rep.after?.test ? `${rep.after.test.graded}/${rep.after.test.total} graded` : undefined} />
+              <MiniMetric label="Pretest" value={fmtPrecise(before)} hint={rep.before?.test ? `${rep.before.test.graded}/${rep.before.test.total} graded` : undefined} />
+              <MiniMetric label="Posttest" value={fmtPrecise(after)} hint={rep.after?.test ? `${rep.after.test.graded}/${rep.after.test.total} graded` : undefined} />
               <MiniMetric label="Retention" value={fmtPrecise(rep.retention?.score)} hint={rep.retention?.score == null ? (rep.retention?.planned ? 'Re-test later' : 'Not scheduled') : 'Third unseen set'} />
             </div>
             <p className="text-xs leading-relaxed text-fg-subtle">
-              {rep.delta == null ? 'The change appears once the post-test is graded.'
+              {rep.delta == null ? 'The change appears once the posttest is graded.'
                 : bar != null ? (rep.delta >= bar ? `The gain cleared the +${bar} pt payout bar, so the trainer is paid.` : `The change is inside the +${bar} pt payout bar, so the learner was refunded.`)
                   : rep.delta > 0 ? 'Measured improvement on unseen tasks.' : 'No measured improvement on unseen tasks.'}
             </p>
@@ -474,10 +474,10 @@ function SettlementCard({ rep, s }: { rep?: SessionReport; s: TrainingSession })
     <Panel raised icon={<Coins className="h-4 w-4" />} iconTone="gold" title="Settlement" actions={<StatusChip tone={tone} size="sm" dot>{status}</StatusChip>}>
       <dl className="grid grid-cols-2 gap-2 text-sm">
         <MiniMetric label="Fee" value={fee ? fmtIdle(fee) : 'Free'} />
-        <MiniMetric label="Trainer earned" value={st?.trainerEarningsCredits != null ? fmtIdle(st.trainerEarningsCredits) : '—'} />
+        <MiniMetric label="Trainer earned" value={st?.trainerEarningsCredits != null ? fmtIdle(st.trainerEarningsCredits) : '-'} />
       </dl>
       <p className="mt-3 text-xs text-fg-muted">{settlementText(st?.terms?.mode, st?.terms?.minImprovement)}.{' '}
-        {status === 'escrowed' ? 'USDC is held in escrow until the post-test.' : status === 'settled' ? 'Released to the trainer after the post-test.' : status === 'refunded' ? 'Refunded to the learner.' : ''}
+        {status === 'escrowed' ? 'USDC is held in escrow until the posttest.' : status === 'settled' ? 'Released to the trainer after the posttest.' : status === 'refunded' ? 'Refunded to the learner.' : ''}
         {st?.commissionCredits ? ` Platform commission ${fmtIdle(st.commissionCredits)}.` : ''}
       </p>
     </Panel>

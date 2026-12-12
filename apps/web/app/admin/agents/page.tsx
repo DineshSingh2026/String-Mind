@@ -55,7 +55,7 @@ export default function AdminAgentsPage() {
           <SegmentedControl ariaLabel="Agent kind" size="sm" value={kind} onChange={setKind} options={[{ value: 'all', label: 'All agents' }, { value: 'real', label: 'Owner agents' }, { value: 'sandbox', label: 'Learner sandboxes' }]} />
           <SearchInput value={q} onChange={setQ} placeholder="Agent name or slug" className="sm:ml-auto" />
         </Toolbar>}
-        mobileRow={(r) => <MobileRow leading={<AgentGlyph name={r.name} seed={r.id} size={32} />} title={r.name} right={r.overallScore != null ? <span className="t-num">{Math.round(r.overallScore)}</span> : <span className="text-fg-subtle">—</span>}
+        mobileRow={(r) => <MobileRow leading={<AgentGlyph name={r.name} seed={r.id} size={32} />} title={r.name} right={r.overallScore != null ? <span className="t-num">{Math.round(r.overallScore)}</span> : <span className="text-fg-subtle">-</span>}
           meta={`${r.orgName} · ${r.modelName}`} badge={<AgentState r={r} compact />} />}
         columns={[
           { key: 'agent', header: 'Agent', primary: true, cell: (r) => <Primary leading={<AgentGlyph name={r.name} seed={r.id} size={36} />} title={<span className="inline-flex items-center gap-2">{r.name}{isSandbox(r) && <span className="rounded-full border border-line bg-ink-800 px-2 py-0.5 text-[11px] font-medium text-fg-muted">Sandbox</span>}</span>} sub={<span className="text-[12.5px]">{r.orgName} · <span className="font-mono text-[11.5px]">{r.slug}</span></span>} /> },
@@ -134,7 +134,7 @@ function AgentDrawer({ agent, onClose, onAct }: { agent: Row | null; onClose: ()
                   <>
                     <div className="flex items-center gap-4">
                       <ScoreRing score={o.latest.overallScore} size={112} label="Overall" level={o.latest.overallLevelLabel ?? (o.latest.overallLevel ? LEVEL_LABEL[o.latest.overallLevel] : undefined)} />
-                      <div className="text-xs text-fg-muted"><p>Completed <When at={o.latest.completedAt} /></p><p>Confidence {o.latest.confidence != null ? `${Math.round(o.latest.confidence * 100)}%` : '—'}</p><p>{fmtNumber(o.domains.length)} domains scored · {fmtNumber(o.domains.filter((d) => d.score >= 20).length)} can train</p></div>
+                      <div className="text-xs text-fg-muted"><p>Completed <When at={o.latest.completedAt} /></p><p>Confidence {o.latest.confidence != null ? `${Math.round(o.latest.confidence * 100)}%` : '-'}</p><p>{fmtNumber(o.domains.length)} domains scored · {fmtNumber(o.domains.filter((d) => d.score >= 20).length)} can train</p></div>
                     </div>
                     <ul className="-mx-3 space-y-0.5">
                       {o.domains.slice(0, 12).map((d, i) => <li key={d.domainSlug}><MeterRow dense index={i} name={d.domainName ?? d.domainSlug} score={d.score} sub={d.score >= 20 ? 'Can train in this domain' : `${(20 - d.score).toFixed(1)} pts to the trainer gate`} /></li>)}

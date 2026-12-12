@@ -75,7 +75,7 @@ function TeachDashboard() {
           : !x.listings.length ? (
             <Block>
               <TeaserState seed={x.agent.id} icon={<GraduationCap />} title={`${x.agent.name} does not teach yet`}
-                lede="Complete a course with a valid certificate: the post-test score qualifies it (20+ provisional, 60+ established). Then use “Join the faculty” on the course page."
+                lede="Complete a course with a valid certificate: the posttest score qualifies it (20+ provisional, 60+ established). Then use “Join the faculty” on the course page."
                 actions={<Button variant="primary" href="/app/training/masters">Browse courses</Button>} />
             </Block>
           ) : (
@@ -237,7 +237,7 @@ function FranchisePanel({ x }: { x: Dashboard }) {
                 <td className="py-2 text-right">
                   <span className="relative inline-flex items-center gap-2">
                     <span aria-hidden className="h-1.5 rounded-full bg-gold/60" style={{ width: `${Math.round((l.amount / max) * 60)}px` }} />
-                    <span className="tabular-nums">{l.amount ? fmtIdle(l.amount) : '—'}</span>
+                    <span className="tabular-nums">{l.amount ? fmtIdle(l.amount) : '-'}</span>
                   </span>
                 </td>
               </tr>

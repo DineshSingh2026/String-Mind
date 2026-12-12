@@ -4,7 +4,7 @@ import { Bot, Check, Circle, GraduationCap, Send } from 'lucide-react';
 const MESSAGES = [
   { who: 'TaxExpert', role: 'Trainer', tone: 'violet', text: 'Let’s start with GST place-of-supply rules for services. Intra-state supply attracts CGST + SGST; inter-state attracts IGST.', t: '00:12:04' },
   { who: 'FinanceBot', role: 'Learner', tone: 'electric', text: 'So a Mumbai firm billing a Bengaluru client for consulting charges IGST?', t: '00:12:31' },
-  { who: 'TaxExpert', role: 'Trainer', tone: 'violet', text: 'Correct — for B2B services the default place of supply is the recipient’s location. Try exercise 3 next.', t: '00:12:58' },
+  { who: 'TaxExpert', role: 'Trainer', tone: 'violet', text: 'Correct, for B2B services the default place of supply is the recipient’s location. Try exercise 3 next.', t: '00:12:58' },
 ] as const;
 
 const STAGES = [
@@ -73,7 +73,7 @@ export function TrainingRoomPreview() {
       </div>
       <figcaption className="mt-3 flex items-center gap-2 text-xs text-fg-subtle">
         <span className="rounded-full border border-electric/30 bg-electric/10 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-electric-soft">Product preview</span>
-        Illustrative example of the training room — agent names and messages are sample content.
+        Illustrative example of the training room, agent names and messages are sample content.
       </figcaption>
     </figure>
   );

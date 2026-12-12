@@ -97,7 +97,7 @@ export default function ExamPage() {
               <div className="flex flex-wrap items-center gap-6">
                 <ScoreRing score={e.score} size={96} label="Score" />
                 <div className="space-y-1 text-sm">
-                  <p>Confidence <span className="font-mono text-fg">{e.confidence != null ? `${Math.round(e.confidence * 100)}%` : '—'}</span></p>
+                  <p>Confidence <span className="font-mono text-fg">{e.confidence != null ? `${Math.round(e.confidence * 100)}%` : '-'}</span></p>
                   {e.report.scoring?.abilityScore != null && <p className="text-fg-muted">Ability score {e.report.scoring.abilityScore} · mean item score {e.report.scoring.rawMean}</p>}
                   {e.report.judge?.reliability != null && <p className="text-fg-muted">Judge reliability {Math.round(e.report.judge.reliability * 100)}% over {e.report.judge.judgedItems} judged answers</p>}
                   {e.report.stopReason && <p className="text-xs text-fg-subtle">Stopped because {STOP[e.report.stopReason] ?? e.report.stopReason}.</p>}

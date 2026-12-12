@@ -284,7 +284,7 @@ export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed
               return (
                 <Link key={t.href} href={t.href} aria-label={t.label} aria-current={on ? 'page' : undefined}
                   className={cn('relative flex min-w-0 flex-col items-center justify-center gap-1 text-[12px] font-medium leading-none transition-colors', on ? 'text-fg' : 'text-fg-muted hover:text-fg')}>
-                  <span className={cn('relative flex h-8 w-14 items-center justify-center rounded-full transition', on && 'text-white')}>
+                  <span className={cn('relative flex h-8 w-14 items-center justify-center rounded-full transition', on && 'text-paper')}>
                     {on && <motion.span layoutId="tab-pill" aria-hidden transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 40 }} className="absolute inset-0 rounded-full bg-navy" />}
                     <Icon className="relative h-[19px] w-[19px]" />
                   </span>

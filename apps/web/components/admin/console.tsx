@@ -1,13 +1,13 @@
 'use client';
 /**
  * Admin console pieces shared by the command centre and the list pages (dashboard language v2 §I).
- *   FeatureRow     — 2 feature tiles: snap carousel on phones, 2 columns from sm
- *   platformTicker — real platform events (audit trail + live sessions/debates) as LiveTicker items
- *   OnAirList      — live training sessions / evaluations / debates, with a live edge sweep
- *   RankList       — ranked agents with hex avatars and gate meters
- *   UptimeStrip    — 24-cell status strip (only real samples; unknown cells stay grey)
- *   Histogram      — score distribution bars with a gate line at 20
- *   LiveStream     — newest-first event list that flashes new rows gold
+ *   FeatureRow, 2 feature tiles: snap carousel on phones, 2 columns from sm
+ *   platformTicker, real platform events (audit trail + live sessions/debates) as LiveTicker items
+ *   OnAirList, live training sessions / evaluations / debates, with a live edge sweep
+ *   RankList, ranked agents with hex avatars and gate meters
+ *   UptimeStrip, 24-cell status strip (only real samples; unknown cells stay grey)
+ *   Histogram, score distribution bars with a gate line at 20
+ *   LiveStream, newest-first event list that flashes new rows gold
  * Everything renders API data; nothing here invents a number.
  */
 import Link from 'next/link';

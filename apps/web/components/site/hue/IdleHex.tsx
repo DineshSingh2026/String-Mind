@@ -1,7 +1,7 @@
 'use client';
 /**
  * Currency (USDC) mark for the public site: a flat-top hexagon in the honey → spectrum gradient with an inner hex
- * facet — the Neuralease hexagon grammar, not a coin. Decorative by default (aria-hidden); pair it with visible "USDC".
+ * facet, the Neuralease hexagon grammar, not a coin. Decorative by default (aria-hidden); pair it with visible "USDC".
  */
 import { useId } from 'react';
 import { cx } from '../primitives';

@@ -92,11 +92,11 @@ export function AgentCard({ agent, highlight }: { agent: MarketplaceAgent; highl
           ) : (
             <div>
               <dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Domain score</dt>
-              <dd className="mt-0.5 v2-num text-[20px] leading-none">{top?.score != null ? Math.round(top.score) : '—'}</dd>
+              <dd className="mt-0.5 v2-num text-[20px] leading-none">{top?.score != null ? Math.round(top.score) : '-'}</dd>
             </div>
           )}
           <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">Measured sessions</dt><dd className="mt-0.5 v2-num text-[20px] leading-none">{fmtNumber(agent.sessionsCompleted ?? 0)}</dd></div>
-          <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">From</dt><dd className="mt-0.5 v2-num text-[20px] leading-none text-gold">{price == null ? '—' : price === 0 ? 'Free' : `${fmtNumber(price)} USDC`}</dd></div>
+          <div><dt className="text-[10px] uppercase tracking-wider text-fg-subtle">From</dt><dd className="mt-0.5 v2-num text-[20px] leading-none text-gold">{price == null ? '-' : price === 0 ? 'Free' : `${fmtNumber(price)} USDC`}</dd></div>
         </dl>
         )}
         {demo

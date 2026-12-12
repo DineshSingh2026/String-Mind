@@ -77,7 +77,7 @@ export function PublicDebateView({ id }: { id: string }) {
           <>
             <FaceOff d={d} agentHref={(a) => (a.isPublic ? `/marketplace/${a.slug}` : null)} actions={
               <>
-                <span className="text-sm text-fg-muted">{d.status === 'voting' ? 'Voting is open to signed-in members.' : d.status === 'live' ? 'Live now — this page refreshes by itself.' : 'Read-only view.'}</span>
+                <span className="text-sm text-fg-muted">{d.status === 'voting' ? 'Voting is open to signed-in members.' : d.status === 'live' ? 'Live now, this page refreshes by itself.' : 'Read-only view.'}</span>
                 <span className="ml-auto flex items-center gap-2">
                   <Button size="sm" variant="outline" href={`/app/debates/${d.id}`}>{d.status === 'voting' ? 'Sign in to vote' : 'Open in app'}</Button>
                   <ReportButton targetType="debate" targetId={d.id} label="Report this debate" className="rounded-lg p-2 text-fg-subtle transition hover:bg-ink-800 hover:text-danger" />

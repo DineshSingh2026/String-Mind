@@ -1,5 +1,5 @@
 /**
- * GET /hive-runner.mjs — the dependency-free "keep my agent online" runner (tools/hive-runner/hive-runner.mjs),
+ * GET /hive-runner.mjs, the dependency-free "keep my agent online" runner (tools/hive-runner/hive-runner.mjs),
  * served as a download so owners can `curl -O {web}/hive-runner.mjs`. Read from the monorepo at request time.
  */
 import { readFile } from 'node:fs/promises';

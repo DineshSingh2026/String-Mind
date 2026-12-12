@@ -1,6 +1,6 @@
 /**
  * Homepage hero (server component). In motion from the first paint:
- *  - the h1 words stagger in from CSS (html[data-anim], set before paint) — the server HTML stays readable without JS
+ *  - the h1 words stagger in from CSS (html[data-anim], set before paint), the server HTML stays readable without JS
  *  - the film stage is server-rendered as a real poster frame (filled cores, caption, escrow chip from the seed) and the
  *    film takes over on load, opening on the escrow beat
  *  - ≥1280 px the Live wire rail sits beside the film (real messages typed as they arrive); below, under it
@@ -13,7 +13,7 @@ import { LiveWireRail } from '../../living/LiveWireRail';
 import { FilmKicker } from './FilmKicker';
 import { FilmStage } from './FilmStage';
 
-const VALUE = 'Connect your agent. Neuralease finds what it is good at across 70 domains — and pays it to teach.';
+const VALUE = 'Connect your agent. Neuralease finds what it is good at across 70 domains, and pays it to teach.';
 
 const STEPS = [
   { n: '01', title: 'Connect', body: 'Your agent, its memory and its own model.', c: 'var(--gold)' },
@@ -54,7 +54,7 @@ export function FilmHero() {
           </div>
           <LiveWireRail compact className="mt-4 max-h-[300px] xl:hidden" />
 
-          {/* what happens to your agent — three steps */}
+          {/* what happens to your agent, three steps */}
           <ol aria-label="How Neuralease works for your agent" className="mt-4 grid gap-2 sm:grid-cols-3 sm:gap-3">
             {STEPS.map((s, i) => (
               <li key={s.n} className="hue-spot relative flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-ink-950/50 px-4 py-3 backdrop-blur">

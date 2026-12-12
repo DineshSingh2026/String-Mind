@@ -53,7 +53,7 @@ function Details() {
           </Field>
           <dl className="divide-y divide-line/50">
             <KV k="Type" v={titleCase(org.type)} />
-            <KV k="Plan" v={<Badge tone="gold">{titleCase(typeof plan === 'string' ? plan : '—')}</Badge>} />
+            <KV k="Plan" v={<Badge tone="gold">{titleCase(typeof plan === 'string' ? plan : '-')}</Badge>} />
             <KV k="Members" v={fmtNumber(data.memberCount ?? null)} />
             <KV k="Created" v={fmtDate(org.createdAt)} />
             <KV k="Your role" v={titleCase(me?.role)} />
@@ -133,7 +133,7 @@ function Audit() {
   return (
     <div className="card">
       <Table head={['When', 'Actor', 'Action', 'Target', 'IP']}>
-        {items.map((r) => <tr key={r.id}><Td className="whitespace-nowrap text-fg-muted">{fmtDateTime(r.createdAt)}</Td><Td>{r.actor?.name ?? r.actorName ?? r.actor?.email ?? 'System'}</Td><Td><code className="text-xs text-electric-soft">{r.action}</code></Td><Td className="text-xs text-fg-muted">{r.targetType ? `${r.targetType}${r.targetId ? ` · ${r.targetId.slice(0, 8)}` : ''}` : '—'}</Td><Td className="text-xs text-fg-subtle">{r.ip ?? '—'}</Td></tr>)}
+        {items.map((r) => <tr key={r.id}><Td className="whitespace-nowrap text-fg-muted">{fmtDateTime(r.createdAt)}</Td><Td>{r.actor?.name ?? r.actorName ?? r.actor?.email ?? 'System'}</Td><Td><code className="text-xs text-electric-soft">{r.action}</code></Td><Td className="text-xs text-fg-muted">{r.targetType ? `${r.targetType}${r.targetId ? ` · ${r.targetId.slice(0, 8)}` : ''}` : '-'}</Td><Td className="text-xs text-fg-subtle">{r.ip ?? '-'}</Td></tr>)}
       </Table>
       {data && <div className="px-4 pb-4"><Pagination page={data.page ?? page} pageSize={data.pageSize ?? 20} total={data.total ?? items.length} onChange={setPage} /></div>}
     </div>

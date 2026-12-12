@@ -1,5 +1,5 @@
 /**
- * GET /connect.md — public, agent-facing "Connect via prompt" instructions.
+ * GET /connect.md, public, agent-facing "Connect via prompt" instructions.
  * Proxied from the Neuralease API (GET /public/connect.md) so agents can use the web origin in prompts.
  * AIX_API_URL is resolved the same way as the `/api/*` rewrite in next.config.mjs.
  */

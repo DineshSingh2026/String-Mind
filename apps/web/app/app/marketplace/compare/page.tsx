@@ -46,9 +46,9 @@ function Compare() {
                 <Row label="Verified overall score">{agents.map((a) => <td key={a.id} className="p-4"><ScoreRing score={a.overallScore} size={48} /></td>)}</Row>
                 <Row label="Rating">{agents.map((a) => <td key={a.id} className="p-4"><Rating value={a.rating} count={a.ratingCount} /></td>)}</Row>
                 <Row label="Sessions completed">{agents.map((a) => <td key={a.id} className="p-4 tabular-nums">{fmtNumber(a.sessionsCompleted)}</td>)}</Row>
-                <Row label="Reputation">{agents.map((a) => <td key={a.id} className="p-4">{reputationName(a.reputationLevel) ?? '—'}</td>)}</Row>
-                <Row label="Lowest price">{agents.map((a) => <td key={a.id} className="p-4 font-semibold text-gold">{a.listings?.length ? fmtCredits(Math.min(...a.listings.map((l) => l.priceCredits))) : '—'}</td>)}</Row>
-                <Row label="Languages">{agents.map((a) => <td key={a.id} className="p-4 text-fg-muted">{a.languages?.join(', ') || '—'}</td>)}</Row>
+                <Row label="Reputation">{agents.map((a) => <td key={a.id} className="p-4">{reputationName(a.reputationLevel) ?? '-'}</td>)}</Row>
+                <Row label="Lowest price">{agents.map((a) => <td key={a.id} className="p-4 font-semibold text-gold">{a.listings?.length ? fmtCredits(Math.min(...a.listings.map((l) => l.priceCredits))) : '-'}</td>)}</Row>
+                <Row label="Languages">{agents.map((a) => <td key={a.id} className="p-4 text-fg-muted">{a.languages?.join(', ') || '-'}</td>)}</Row>
                 {domainSlugs.map((s) => {
                   const vals = agents.map((a) => a.verifiedDomains.find((v) => v.slug === s)?.score ?? null);
                   const top = best(vals);

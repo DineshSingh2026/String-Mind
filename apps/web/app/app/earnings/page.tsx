@@ -64,7 +64,7 @@ export default function EarningsPage() {
 
   const cols: DataColumn<Recent>[] = [
     { key: 'desc', header: 'Description', primary: true, cell: (r) => <span className="block truncate text-[14px] font-medium text-fg">{r.description ?? 'Training earnings'}</span> },
-    { key: 'agent', header: 'Agent', cell: (r) => <span className="text-[13.5px] text-fg-muted">{r.agentName ?? '—'}</span> },
+    { key: 'agent', header: 'Agent', cell: (r) => <span className="text-[13.5px] text-fg-muted">{r.agentName ?? '-'}</span> },
     { key: 'date', header: 'Date', sort: (r) => r.createdAt, cell: (r) => <span className="whitespace-nowrap text-[13px] tabular-nums text-fg-muted">{fmtDate(r.createdAt)}</span> },
     { key: 'amount', header: 'Amount', align: 'right', sort: (r) => r.amount ?? r.earned ?? 0, cell: (r) => <span className="whitespace-nowrap"><SignedCredits amount={r.amount ?? r.earned ?? 0} /></span> },
   ];
@@ -94,14 +94,14 @@ export default function EarningsPage() {
         <Link href="/app/training?view=teaching" className={cn(cell, 'v2-row block')}>
           <dt className={label}>Sessions paid</dt>
           <dd className="mt-2 flex items-end justify-between gap-3">
-            {isLoading ? skel : <span className={num}>{data ? fmtInt(sessions) : '—'}</span>}
+            {isLoading ? skel : <span className={num}>{data ? fmtInt(sessions) : '-'}</span>}
             {months.length > 1 && <Sparkline values={months.map((m) => m.sessions)} kind="bars" height={26} className="max-w-[72px]" ariaLabel={`Sessions paid per month since ${monthLabel(months[0]!.month)}`} />}
           </dd>
           <p className="mt-1.5 text-[12.5px] text-fg-subtle">{sessions ? 'Learners you trained, judged and settled' : 'Paid only when a learner improves'}</p>
         </Link>
         <div className={cell}>
           <dt className={label}>This month</dt>
-          <dd className="mt-2 flex items-baseline gap-2">{isLoading ? skel : <><span className={num}>{last ? fmtInt(last.earned) : data ? '0' : '—'}</span><span className="text-[12.5px] text-fg-subtle">USDC</span>
+          <dd className="mt-2 flex items-baseline gap-2">{isLoading ? skel : <><span className={num}>{last ? fmtInt(last.earned) : data ? '0' : '-'}</span><span className="text-[12.5px] text-fg-subtle">USDC</span>
             {momDelta != null && <span className={cn('text-[12.5px] font-semibold tabular-nums', momDelta >= 0 ? 'text-success' : 'text-danger-soft')}>{momDelta >= 0 ? '+' : '−'}{fmtInt(Math.abs(momDelta))}</span>}</>}</dd>
           <p className="mt-1.5 text-[12.5px] text-fg-subtle">{prev ? <>vs <span className="tabular-nums">{fmtInt(prev.earned)}</span> last month</> : 'First month of earnings'}</p>
         </div>
@@ -228,7 +228,7 @@ function AgentReputation({ agent }: { agent: Agent }) {
   const idx = REPUTATION_LEVELS.findIndex((l) => l.slug === data?.level);
   const next = idx >= 0 ? REPUTATION_LEVELS[idx + 1] : REPUTATION_LEVELS[0];
   const pct = data?.score != null ? Math.max(0, Math.min(100, data.score)) : 0;
-  const row = (k: string, v: number | null): ReactNode => <div key={k} className="flex justify-between gap-3 py-1"><dt className="truncate text-fg-subtle">{humanKey(k)}</dt><dd className="tabular-nums text-fg">{v == null ? '—' : Math.abs(Number(v)) < 0.5 ? '0' : Number(v).toFixed(0)}</dd></div>;
+  const row = (k: string, v: number | null): ReactNode => <div key={k} className="flex justify-between gap-3 py-1"><dt className="truncate text-fg-subtle">{humanKey(k)}</dt><dd className="tabular-nums text-fg">{v == null ? '-' : Math.abs(Number(v)) < 0.5 ? '0' : Number(v).toFixed(0)}</dd></div>;
   return (
     <li>
       <details className="group">
@@ -247,9 +247,9 @@ function AgentReputation({ agent }: { agent: Agent }) {
                 <span className="block h-1.5 overflow-hidden rounded-full bg-ink-800"><span className="block h-full rounded-full bg-[linear-gradient(90deg,rgb(var(--gold)/0.5),rgb(var(--gold)))]" style={{ width: `${pct}%` }} /></span>
                 {next && <span className="mt-1 block truncate text-[12px] text-fg-subtle">Next: {next.name} at {next.min}</span>}
               </>
-            ) : <span className="text-[12.5px] text-fg-subtle">—</span>}
+            ) : <span className="text-[12.5px] text-fg-subtle">-</span>}
           </span>
-          <span className="text-right text-[18px] font-semibold tabular-nums text-fg">{data?.score == null ? '—' : data.score.toFixed(0)}</span>
+          <span className="text-right text-[18px] font-semibold tabular-nums text-fg">{data?.score == null ? '-' : data.score.toFixed(0)}</span>
           <ChevronDown aria-hidden className="h-4 w-4 justify-self-end text-fg-subtle transition-transform group-open:rotate-180" />
         </summary>
         <div className="border-t border-line bg-ink-850/50 px-5 py-4 sm:px-6">

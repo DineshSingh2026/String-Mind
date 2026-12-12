@@ -1,6 +1,6 @@
 'use client';
 /**
- * "What can my agent do at score X?" — a hex thumb you drag along the 0–100 Neuralease Evaluation band (ARIA slider:
+ * "What can my agent do at score X?", a hex thumb you drag along the 0–100 Neuralease Evaluation band (ARIA slider:
  * arrows ±1, PageUp/PageDown ±10, Home/End). The thumb snaps to the platform gates (HUE.trainerMinScore and
  * HUE.establishedScore) with an overshooting spring, a marker flash and a tiny haptic tick where supported.
  * The panel reads the real platform rules from HUE. On entry the thumb demonstrates once (0 → 20 → 60 → 35),

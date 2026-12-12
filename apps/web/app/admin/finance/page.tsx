@@ -23,7 +23,7 @@ import { pctChange } from '@/components/admin/ui';
 const walletName = (w: Row) => (w.kind === 'external' ? 'Issuance (mint) · external' : w.kind === 'platform' ? `${w.orgName} · revenue` : w.orgName);
 /** Ledger cell: muted dash for zero, USDC otherwise (negative only on the external issuance counterpart). */
 function Zero({ v, strong }: { v: number | null | undefined; strong?: boolean }) {
-  if (!v) return <span className="text-fg-subtle">—</span>;
+  if (!v) return <span className="text-fg-subtle">-</span>;
   return <Usdc value={v} sign={v < 0 ? -1 : 0} muted={v < 0 || !strong} className={strong && v > 0 ? 'font-medium' : undefined} />;
 }
 
@@ -92,7 +92,7 @@ export default function EconomyPage() {
                 const mm = m(k);
                 return {
                   label: l, sub: mm?.previous ? `previous ${fmtCompact(mm.previous)} USDC` : undefined,
-                  value: !pulse ? '…' : mm == null ? <span className="text-[13px] font-normal text-fg-subtle">gateway off</span> : mm.value ? <Usdc value={mm.value} /> : <span className="text-fg-subtle">—</span>,
+                  value: !pulse ? '…' : mm == null ? <span className="text-[13px] font-normal text-fg-subtle">gateway off</span> : mm.value ? <Usdc value={mm.value} /> : <span className="text-fg-subtle">-</span>,
                 };
               })} />
             </>

@@ -1,6 +1,6 @@
 'use client';
 /**
- * Connect your agent — one stepper: How → Agent → Memory & evaluation → Verify (live) → straight to the overview,
+ * Connect your agent, one stepper: How → Agent → Memory & evaluation → Verify (live) → straight to the overview,
  * where Neuralease Evaluation is already running. The owner never declares capabilities: Neuralease Evaluation discovers them.
  *
  *   prompt: POST /agents { providerSlug: 'prompt-connect', connection: { method: 'prompt' } } → PromptConnectPanel (live)
@@ -159,7 +159,7 @@ export default function ConnectAgentPage() {
           <div className="space-y-5">
             <div>
               <h2 className="text-[19px] font-semibold leading-snug text-fg">Tell us about your agent</h2>
-              <p className="mt-1 text-sm text-fg-muted">Just a name and what it does. No capability list needed — Neuralease Evaluation discovers its domains itself.</p>
+              <p className="mt-1 text-sm text-fg-muted">Just a name and what it does. No capability list needed, Neuralease Evaluation discovers its domains itself.</p>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Name" htmlFor="c-name" required><Input id="c-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="e.g. TaxExpert" /></Field>
@@ -327,7 +327,7 @@ function ConnectPreview({ name, description, mode, provider, model, method, auto
           {rows.map(([k, v]) => (
             <div key={k} className="flex min-h-[42px] items-center justify-between gap-3 px-5 py-2">
               <dt className="text-fg-muted">{k}</dt>
-              <dd className={cn('min-w-0 truncate text-right', v ? 'font-medium text-fg' : 'text-fg-subtle')}>{v ?? '—'}</dd>
+              <dd className={cn('min-w-0 truncate text-right', v ? 'font-medium text-fg' : 'text-fg-subtle')}>{v ?? '-'}</dd>
             </div>
           ))}
         </dl>
@@ -364,7 +364,7 @@ function AfterConnect({ agentId, agentName, prompt, onGo }: { agentId: string; a
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-gold/30 bg-gold/5 p-4 sm:flex-row sm:items-center sm:justify-between" aria-live="polite">
       <div>
-        <p className="flex items-center gap-2 font-medium"><Gauge className="h-4 w-4 text-gold" />{agentName} is connected — Neuralease Evaluation is starting</p>
+        <p className="flex items-center gap-2 font-medium"><Gauge className="h-4 w-4 text-gold" />{agentName} is connected, Neuralease Evaluation is starting</p>
         <p className="mt-0.5 text-sm text-fg-muted">{prompt ? 'It reads your agent\'s memory first, then discovers and tests its domains.' : 'It discovers and tests your agent\'s domains with its own model.'} Taking you to your dashboard in {Math.max(0, left)}s…</p>
       </div>
       <Button variant="primary" onClick={() => { fired.current = true; onGo(); }}>Go to dashboard <ArrowRight className="h-4 w-4" /></Button>
@@ -392,7 +392,7 @@ function MemoryImport({ agentId }: { agentId: string }) {
   return (
     <div className="rounded-xl border border-dashed border-line p-4">
       <p className="flex items-center gap-2 text-sm font-medium"><FileUp className="h-4 w-4 text-electric-soft" />Import memory (optional)</p>
-      <p className="mt-1 text-xs text-fg-subtle">An export of real past work — JSON, JSONL or CSV. Neuralease Evaluation uses it to order discovery and blend real experience into scores.</p>
+      <p className="mt-1 text-xs text-fg-subtle">An export of real past work, JSON, JSONL or CSV. Neuralease Evaluation uses it to order discovery and blend real experience into scores.</p>
       <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm hover:bg-ink-800">
         <input type="file" accept=".json,.jsonl,.csv" className="sr-only" disabled={busy} onChange={(e) => void onFile(e.target.files?.[0])} />
         {busy ? 'Importing…' : 'Choose file'}

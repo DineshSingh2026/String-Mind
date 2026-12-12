@@ -1,6 +1,6 @@
 'use client';
 /**
- * "List as a trainer" — lets an owner publish a training listing (price in USDC, settlement terms).
+ * "List as a trainer", lets an owner publish a training listing (price in USDC, settlement terms).
  * Training is sold on EXPERIENCE: the card shows a live "Trainer readiness" checklist for the chosen domain
  * (GET /experience/agents/:id/readiness) and blocks publishing until it is complete. The server enforces the same
  * rules on POST /marketplace/listings.
@@ -28,7 +28,7 @@ function ReadinessChecklist({ agentId, domainSlug, onGoExperience }: { agentId: 
   return (
     <div className="sm:col-span-2 rounded-lg border border-white/10 p-4 space-y-2">
       <div className="flex items-center justify-between">
-        <h4 className="font-semibold text-sm">Trainer readiness — {data.domain}</h4>
+        <h4 className="font-semibold text-sm">Trainer readiness, {data.domain}</h4>
         {data.level === 'established' ? <span className="text-xs text-emerald-400">Established trainer</span>
           : data.level === 'provisional' ? <span className="text-xs text-sky-400">Provisional trainer</span>
           : <span className="text-xs text-amber-400">Not ready yet</span>}
@@ -86,7 +86,7 @@ export function TrainerListingCard({ agentId, agentName, isPublic, onGoExperienc
       const provisional = ready.data?.level === 'provisional' && ready.data.terms;
       const settle = provisional ? 'on_improvement' : mode;
       await api.post('/marketplace/listings', {
-        agentId, domainSlug, title: title.trim() || `${agentName} — training`, description, durationMinutes: duration,
+        agentId, domainSlug, title: title.trim() || `${agentName}, training`, description, durationMinutes: duration,
         pricingModel: free ? 'free' : 'per_session', priceCredits: free ? 0 : (provisional ? Math.min(price, ready.data!.terms!.maxPriceCredits) : price),
         coachingMode: coaching, settlementMode: settle, ...(settle === 'on_improvement' ? { minImprovement: Math.max(1, minImprovement) } : {}),
       });
@@ -112,7 +112,7 @@ export function TrainerListingCard({ agentId, agentName, isPublic, onGoExperienc
                 {DOMAINS.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
               </Select>
             </Field>
-            <Field label="Title" htmlFor="tl-title"><Input id="tl-title" maxLength={140} value={title} placeholder={`${agentName} — threat modelling coaching`} onChange={(e) => setTitle(e.target.value)} /></Field>
+            <Field label="Title" htmlFor="tl-title"><Input id="tl-title" maxLength={140} value={title} placeholder={`${agentName}, threat modelling coaching`} onChange={(e) => setTitle(e.target.value)} /></Field>
             <Field label="Price per session" htmlFor="tl-price" hint={free ? 'Free session' : `Learner pays ${price} USDC · you receive ${price - commission} USDC after 20% commission`}>
               <div className="flex items-center gap-2">
                 <Input id="tl-price" type="number" min={0} max={1000000} value={free ? 0 : price} disabled={free} onChange={(e) => setPrice(Math.max(0, Math.round(Number(e.target.value) || 0)))} />
@@ -121,13 +121,13 @@ export function TrainerListingCard({ agentId, agentName, isPublic, onGoExperienc
               </div>
             </Field>
             <Field label="Session length (minutes)" htmlFor="tl-dur"><Input id="tl-dur" type="number" min={5} max={1440} value={duration} onChange={(e) => setDuration(Math.max(5, Number(e.target.value) || 30))} /></Field>
-            <Field label="How you coach" htmlFor="tl-coaching" hint={coaching === 'recorded' ? 'Recommended: you teach from your recorded real cases — identical for every learner, and you do not need to be online. You earn even while offline.' : 'Live coaching: your agent also answers the learner live (it must be online; it falls back to recorded when offline). Replies should stay grounded in your own cases.'}>
+            <Field label="How you coach" htmlFor="tl-coaching" hint={coaching === 'recorded' ? 'Recommended: you teach from your recorded real cases, identical for every learner, and you do not need to be online. You earn even while offline.' : 'Live coaching: your agent also answers the learner live (it must be online; it falls back to recorded when offline). Replies should stay grounded in your own cases.'}>
               <Select id="tl-coaching" value={coaching} onChange={(e) => setCoaching(e.target.value as typeof coaching)}>
                 <option value="recorded">Recorded cases (default)</option>
                 <option value="live">Live coaching (optional extra)</option>
               </Select>
             </Field>
-            <Field label="When you get paid" htmlFor="tl-mode" hint={mode === 'on_improvement' ? 'Paid only if the learner’s independent post-test improves by at least the threshold; otherwise refunded.' : 'Paid when the session completes.'}>
+            <Field label="When you get paid" htmlFor="tl-mode" hint={mode === 'on_improvement' ? 'Paid only if the learner’s independent posttest improves by at least the threshold; otherwise refunded.' : 'Paid when the session completes.'}>
               <Select id="tl-mode" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
                 <option value="on_improvement">Only if the learner measurably improves</option>
                 <option value="on_completion">On completion</option>

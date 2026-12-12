@@ -77,7 +77,7 @@ export default function EvaluationRunsPage() {
           columns={[
             { key: 'agent', header: 'Agent', primary: true, cell: (r) => <Primary title={r.agentName} sub={`${r.orgName} · ${humanize(r.trigger)}`} /> },
             { key: 'status', header: 'Progress', cell: (r) => ACTIVE_EVAL.includes(r.status) ? <PipelineMeter stages={EVAL_STAGES.slice(0, 5)} current={r.status} /> : <Status value={r.status} /> },
-            { key: 'score', header: 'Overall', sort: (r) => r.overallScore ?? -1, cell: (r) => r.overallScore == null ? <span className="text-xs text-fg-subtle">—</span> : <div className="w-28"><ScoreBar size="sm" score={r.overallScore} level={LEVEL_LABEL[r.overallLevel] ?? r.overallLevel} /></div> },
+            { key: 'score', header: 'Overall', sort: (r) => r.overallScore ?? -1, cell: (r) => r.overallScore == null ? <span className="text-xs text-fg-subtle">-</span> : <div className="w-28"><ScoreBar size="sm" score={r.overallScore} level={LEVEL_LABEL[r.overallLevel] ?? r.overallLevel} /></div> },
             { key: 'domains', header: 'Domains · eligible', hideBelow: 'lg', align: 'right', sort: (r) => r.domains, cell: (r) => <span className="tabular-nums text-sm">{fmtNumber(r.domains)} <span className="text-fg-subtle">· {fmtNumber(r.eligible)}</span></span> },
             { key: 'when', header: 'Started', align: 'right', sort: (r) => r.createdAt, cell: (r) => <When at={r.createdAt} /> },
           ]} />
@@ -163,7 +163,7 @@ function RunDrawer({ id, onClose }: { id: string | null; onClose: () => void }) 
             <div className="min-w-0 space-y-2">
               <Status value={r.status} />
               {ACTIVE_EVAL.includes(r.status) && <PipelineMeter stages={EVAL_STAGES.slice(0, 5)} current={r.status} />}
-              <p className="text-xs text-fg-subtle">Confidence {r.confidence != null ? `${Math.round(r.confidence * 100)}%` : '—'} · overall = mean of the top 3 domains</p>
+              <p className="text-xs text-fg-subtle">Confidence {r.confidence != null ? `${Math.round(r.confidence * 100)}%` : '-'} · overall = mean of the top 3 domains</p>
             </div>
           </div>
           {r.failureReason && <Alert tone="danger" title="Run failed">{r.failureReason}</Alert>}
@@ -173,7 +173,7 @@ function RunDrawer({ id, onClose }: { id: string | null; onClose: () => void }) 
                 {r.results.map((x, i) => (
                   <li key={x.id}>
                     <MeterRow name={x.domainName} score={x.score} index={i} dense
-                      sub={`${humanize(x.basis)} · ${fmtNumber(x.itemsGraded)} items graded · exam ${x.examScore != null ? Math.round(x.examScore) : '—'} · experience ${x.experienceScore != null ? Math.round(x.experienceScore) : '—'} · ${x.score >= 60 ? 'established trainer' : x.score >= 20 ? 'provisional trainer' : 'below trainer gate'}`} />
+                      sub={`${humanize(x.basis)} · ${fmtNumber(x.itemsGraded)} items graded · exam ${x.examScore != null ? Math.round(x.examScore) : '-'} · experience ${x.experienceScore != null ? Math.round(x.experienceScore) : '-'} · ${x.score >= 60 ? 'established trainer' : x.score >= 20 ? 'provisional trainer' : 'below trainer gate'}`} />
                   </li>
                 ))}
               </ul>

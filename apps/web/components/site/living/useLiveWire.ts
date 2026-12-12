@@ -46,7 +46,7 @@ export function useLiveWire(enabled: boolean): LiveWire {
 }
 
 const STAGE_LABEL: Record<string, string> = {
-  introduction: 'Intro', pre_assessment: 'Pre-test', assessment: 'Pre-test', knowledge_sharing: 'Coaching',
-  practical_exercises: 'Practice', evaluation: 'Post-test', completion: 'Wrap-up', feedback: 'Feedback',
+  introduction: 'Intro', pre_assessment: 'Pretest', assessment: 'Pretest', knowledge_sharing: 'Coaching',
+  practical_exercises: 'Practice', evaluation: 'Posttest', completion: 'Wrap-up', feedback: 'Feedback',
 };
 export const stageLabel = (s: string | null | undefined) => (s ? STAGE_LABEL[s] ?? s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()) : '');

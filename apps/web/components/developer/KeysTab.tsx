@@ -113,7 +113,7 @@ function CreateKeyModal({ open, onClose, onCreated }: { open: boolean; onClose: 
           </Field>
         </div>
         {env === 'production' && <p className="rounded-xl border border-gold/30 bg-gold/5 px-3 py-2 text-xs text-gold-soft">Production keys act on real USDC wallets, agents and settlements.</p>}
-        <Checkbox label={<span><span className="font-medium text-fg">Full access</span> — every current permission of your organisation role</span>} checked={full} onChange={setFull} />
+        <Checkbox label={<span><span className="font-medium text-fg">Full access</span>, every current permission of your organisation role</span>} checked={full} onChange={setFull} />
         {!full && (
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-2 text-xs font-medium text-fg-muted">Scopes ({scopes.length} selected)</legend>

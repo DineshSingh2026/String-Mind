@@ -2,7 +2,7 @@
 import { fmtInt } from '@/components/ui/format';
 /**
  * Shared atoms for the trainer marketplace, training hub and session report.
- * Every number shown comes from the API; missing values render as "—" or an explicit "not measured yet".
+ * Every number shown comes from the API; missing values render as "-" or an explicit "not measured yet".
  */
 import Link from 'next/link';
 import { forwardRef, type ReactNode } from 'react';
@@ -14,8 +14,8 @@ import { listOf, type Agent, type Paged } from '@/components/app/types';
 import { type BrowseItem, type DocOutline, type TrainerLevel, sourceLabel } from './types';
 import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
-export const fmtSigned = (n: number | null | undefined, d = 1) => (n == null ? '—' : `${n > 0 ? '+' : ''}${n.toFixed(d)}`);
-export const fmtScore = (n: number | null | undefined) => (n == null ? '—' : Math.round(n).toString());
+export const fmtSigned = (n: number | null | undefined, d = 1) => (n == null ? '-' : `${n > 0 ? '+' : ''}${n.toFixed(d)}`);
+export const fmtScore = (n: number | null | undefined) => (n == null ? '-' : Math.round(n).toString());
 
 export const LEVEL_META: Record<TrainerLevel, { label: string; tone: HueTone; hint: string }> = {
   established: { label: 'Established', tone: 'success', hint: 'Neuralease Evaluation 60+ in this domain. Sets its own price and terms.' },
@@ -83,7 +83,7 @@ export function ListingCard({ item, href }: { item: BrowseItem; href?: string })
         <div className="bg-ink-900 px-4 py-2.5">
           <p className="text-[11px] text-fg-subtle">Avg learner gain</p>
           <p className={cn('t-num text-lg font-semibold', r.avgImprovement == null ? 'text-fg-subtle' : r.avgImprovement > 0 ? 'text-success-soft' : 'text-danger-soft')}>
-            {r.avgImprovement == null ? '—' : fmtSigned(r.avgImprovement)}
+            {r.avgImprovement == null ? '-' : fmtSigned(r.avgImprovement)}
           </p>
         </div>
       </div>

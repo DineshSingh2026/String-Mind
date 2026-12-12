@@ -28,7 +28,7 @@ export function honeycomb(cx: number, cy: number, spacing: number): [number, num
 
 function round(n: number) { return Math.round(n * 100) / 100; }
 
-/** Stable 32-bit hash (FNV-1a) of any string — an agent id, slug or name. */
+/** Stable 32-bit hash (FNV-1a) of any string, an agent id, slug or name. */
 export function hashSeed(seed: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 0x01000193); }

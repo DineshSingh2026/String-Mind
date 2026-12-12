@@ -1,6 +1,6 @@
 /**
- * Currency constants + formatting for the web app. Every amount is shown in USDC (course checkout: USDC or USDT on Solana).
- * Function names keep "Idle" for history; what they print is USDC.
+ * Currency constants + formatting for the web app. Course fees are real USDC or USDT on Solana; the welcome balance is shown as
+ * non-withdrawable "test credits" (fmtCredits). Function names keep "Idle" for history.
  *
  * Constants come from `@aix/shared`; this module is the single web-side entry point so every
  * screen formats amounts identically.
@@ -15,7 +15,7 @@ const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
 /** `1000` → `1,000 USDC`. Null-safe (renders an em dash). */
 export function fmtIdle(n: number | null | undefined, opts: { symbol?: boolean; signed?: boolean } = {}) {
-  if (n == null || Number.isNaN(n)) return '—';
+  if (n == null || Number.isNaN(n)) return '-';
   const { symbol = true, signed = false } = opts;
   const sign = signed && n > 0 ? '+' : '';
   const body = `${sign}${nf.format(n)}`;
@@ -47,14 +47,20 @@ export function takeWelcomeBonus(): WelcomeBonusGrant | null {
   } catch { return null; }
 }
 
+/** Display name of the non-withdrawable welcome / test balance. It is not USDC or USDT (those are paid on-chain for courses). */
+export const TEST_CREDIT_NAME = 'test credits';
+
+/** `1000` → `1,000 test credits`. For the welcome / test balance only. */
+export const fmtCredits = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '-' : `${nf.format(n)} ${n === 1 ? 'test credit' : TEST_CREDIT_NAME}`);
+
 /**
  * Legacy ledger/notification text said "credits" / "IDLE" / "Purchased".
- * Present it in USDC terms (display only; stored data is untouched).
+ * Present it as test credits so it is never mistaken for on-chain USDC/USDT (display only; stored data is untouched).
  */
 export function idleText(s: string | null | undefined): string | null {
   if (!s) return s ?? null;
   return s.replace(/^Purchased(?=\s)/i, 'Granted')
-    .replace(/IDLE Tokens?/g, 'USDC').replace(/(^|[^A-Za-z])IDLE(?![A-Za-z])/g, '$1USDC')
-    .replace(/(^|[^A-Za-z])credits?(?![A-Za-z])/gi, '$1USDC')
+    .replace(/IDLE Tokens?/g, TEST_CREDIT_NAME).replace(/(^|[^A-Za-z])IDLE(?![A-Za-z])/g, `$1${TEST_CREDIT_NAME}`)
+    .replace(/(^|[^A-Za-z])credits(?![A-Za-z])/g, `$1${TEST_CREDIT_NAME}`)
     .replace(/^Welcome bonus:/, 'Test credit:');
 }

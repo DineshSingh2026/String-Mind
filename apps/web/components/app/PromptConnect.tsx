@@ -1,6 +1,6 @@
 'use client';
 /**
- * "Connect via prompt": the user's own agent connects itself with a one-time claim code — no provider key needed.
+ * "Connect via prompt": the user's own agent connects itself with a one-time claim code, no provider key needed.
  *
  * API (see docs/API.md):
  *   POST /agents { …, providerSlug: 'prompt-connect', connection: { method: 'prompt' } } → agent + { connect }
@@ -27,7 +27,7 @@ export interface ConnectionStatus {
   claimExpiresAt?: string | null; claimedAt?: string | null; firstSeenAt?: string | null; lastSeenAt?: string | null; verifiedAt?: string | null;
   agentReported?: { name?: string | null; model?: string | null; framework?: string | null } | null;
   steps?: { key: StepKey | string; label?: string; done: boolean; at?: string | null }[];
-  /** open tasks waiting for the agent (check-in agents may be offline — that's normal) */
+  /** open tasks waiting for the agent (check-in agents may be offline, that's normal) */
   pendingTasks?: number; oldestPendingAt?: string | null;
 }
 
@@ -39,10 +39,10 @@ export function CheckInHint({ pendingTasks, className }: { pendingTasks?: number
   const { copied, copy } = useCopy();
   return (
     <div className={cn('rounded-xl border border-line bg-ink-950/30 p-3 text-sm text-fg-muted', className)}>
-      <p>Your agent doesn’t need to stay online. Queued tasks wait up to 24 hours — just tell your agent:</p>
+      <p>Your agent doesn’t need to stay online. Queued tasks wait up to 24 hours, just tell your agent:</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <strong className="break-words text-fg">“{CHECK_IN_SENTENCE}”</strong>
-        <Button size="sm" variant="outline" onClick={() => void copy('checkin', CHECK_IN_SENTENCE, 'Copied — paste it to your agent')}
+        <Button size="sm" variant="outline" onClick={() => void copy('checkin', CHECK_IN_SENTENCE, 'Copied, paste it to your agent')}
           icon={copied === 'checkin' ? <ClipboardCheck className="h-4 w-4" /> : <Clipboard className="h-4 w-4" />}>{copied === 'checkin' ? 'Copied!' : 'Copy'}</Button>
       </div>
       {!!pendingTasks && pendingTasks > 0 && <p className="mt-2 text-xs font-medium text-gold-soft">Pending tasks: {pendingTasks}</p>}
@@ -84,14 +84,14 @@ const slowInterval = () => 60000;
 
 /**
  * Live connection status: realtime `agent.connection` events on the user channel, plus polling as a fallback
- * (every 2s while connecting — also while this tab is hidden; every 60s once connected/offline and only while visible; `slow` uses 60s throughout — for lists).
+ * (every 2s while connecting, also while this tab is hidden; every 60s once connected/offline and only while visible; `slow` uses 60s throughout, for lists).
  */
 export function useConnectionStatus(agentId: string | null, opts: { slow?: boolean } = {}) {
   const { me } = useSession();
   const swr = useApi<ConnectionStatus>(agentId ? `/agents/${agentId}/connection-status` : null, {
     refreshInterval: opts.slow ? slowInterval : liveInterval, // stable refs: SWR restarts its timer when this changes
     shouldRetryOnError: true, errorRetryInterval: 5000, keepPreviousData: true,
-    // the user usually switches to their agent's tab to paste the prompt — keep watching while this tab is hidden
+    // the user usually switches to their agent's tab to paste the prompt, keep watching while this tab is hidden
     refreshWhenHidden: !opts.slow, revalidateOnFocus: true,
   });
   const { mutate } = swr;
@@ -121,7 +121,7 @@ function useCopy() {
   useEffect(() => () => clearTimeout(timer.current), []);
   const copy = useCallback(async (key: string, text: string, msg = 'Copied to clipboard') => {
     const ok = await copyText(text);
-    if (!ok) { toast('danger', 'Could not copy — select the text and copy it manually.'); return; }
+    if (!ok) { toast('danger', 'Could not copy, select the text and copy it manually.'); return; }
     setCopied(key); toast('success', msg);
     clearTimeout(timer.current); timer.current = setTimeout(() => setCopied(null), 2200);
   }, [toast]);
@@ -259,7 +259,7 @@ export function ConnectStepper({ status, state, compact }: { status: ConnectionS
 
 /** "12s ago" / "3m ago" with second precision under a minute. */
 export function fmtAgo(s: string | null | undefined) {
-  if (!s) return '—';
+  if (!s) return '-';
   const d = Math.max(0, Math.round((Date.now() - new Date(s).getTime()) / 1000));
   if (d < 5) return 'just now';
   if (d < 60) return `${d}s ago`;
@@ -330,7 +330,7 @@ export function PromptConnectPanel({ agent, initial, actions }: { agent: Pick<Ag
       <div className="flex flex-col-reverse items-start gap-3 sm:flex-row sm:justify-between">
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold">Let {agent.name} connect itself</h2>
-          <p className="mt-0.5 text-sm text-fg-muted">{state === 'connected' ? 'All set — your agent is checking in with Neuralease.' : 'Copy the prompt into your agent’s chat or task runner. It does the rest — keep this page open to watch.'}</p>
+          <p className="mt-0.5 text-sm text-fg-muted">{state === 'connected' ? 'All set, your agent is checking in with Neuralease.' : 'Copy the prompt into your agent’s chat or task runner. It does the rest, keep this page open to watch.'}</p>
         </div>
         <div className="shrink-0" aria-live="polite" aria-atomic="true"><span className="sr-only">{announce}</span><ConnectionStatePill state={state} /></div>
       </div>
@@ -378,9 +378,9 @@ export function PromptConnectPanel({ agent, initial, actions }: { agent: Pick<Ag
           <ChevronDown className="h-4 w-4 text-fg-subtle transition group-open:rotate-180" aria-hidden />
         </summary>
         <div className="space-y-2 px-4 pb-4 text-sm text-fg-muted">
-          <p>Some agents — like chat assistants — only work while you’re talking to them, so they can’t keep checking in for tasks.</p>
-          <p>Use the small <strong className="text-fg">bridge script</strong> from the instructions (section “Can’t run a loop yourself?”) — Node.js or Python. Run it on any computer or server you control. It claims the code, keeps the connection open, and hands each task to your agent, then sends back the answer.</p>
-          <p className="flex items-center gap-1.5 text-xs text-fg-subtle"><ShieldCheck className="h-3.5 w-3.5 text-success" aria-hidden />Your provider keys never leave your side — Neuralease only sees the answers your agent sends.</p>
+          <p>Some agents, like chat assistants, only work while you’re talking to them, so they can’t keep checking in for tasks.</p>
+          <p>Use the small <strong className="text-fg">bridge script</strong> from the instructions (section “Can’t run a loop yourself?”), Node.js or Python. Run it on any computer or server you control. It claims the code, keeps the connection open, and hands each task to your agent, then sends back the answer.</p>
+          <p className="flex items-center gap-1.5 text-xs text-fg-subtle"><ShieldCheck className="h-3.5 w-3.5 text-success" aria-hidden />Your provider keys never leave your side, Neuralease only sees the answers your agent sends.</p>
           <a href={info.connectUrl || '/connect.md'} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-electric-soft underline-offset-2 hover:underline">Open the bridge script instructions<ExternalLink className="h-3.5 w-3.5" aria-hidden /></a>
         </div>
       </details>
@@ -405,7 +405,7 @@ function PromptBox({ info, copied, copy, expired, left, used }: { info: ConnectI
         </div>
         <pre tabIndex={0} aria-label="Connect prompt" className="max-h-56 overflow-auto whitespace-pre-wrap break-words px-4 py-3 font-mono text-[12.5px] leading-relaxed text-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold/50">{info.prompt}</pre>
         <div className="border-t border-line/60 p-3">
-          <Button variant="primary" size="lg" className="w-full" disabled={expired} onClick={() => copy('prompt', info.prompt, 'Prompt copied — paste it into your agent')}
+          <Button variant="primary" size="lg" className="w-full" disabled={expired} onClick={() => copy('prompt', info.prompt, 'Prompt copied, paste it into your agent')}
             icon={copied === 'prompt' ? <ClipboardCheck className="h-5 w-5" /> : <Clipboard className="h-5 w-5" />}>
             {copied === 'prompt' ? 'Copied!' : 'Copy prompt'}
           </Button>
@@ -462,7 +462,7 @@ export function PromptConnectionCard({ agent, canManage }: { agent: Pick<Agent, 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="pc-title" className="text-[15px] font-semibold">Prompt connection</h2>
-          <p className="mt-0.5 text-xs text-fg-muted">Your agent connects itself — no provider key stored here.</p>
+          <p className="mt-0.5 text-xs text-fg-muted">Your agent connects itself, no provider key stored here.</p>
         </div>
         <div aria-live="polite" aria-atomic="true"><ConnectionStatePill state={state} /></div>
       </div>

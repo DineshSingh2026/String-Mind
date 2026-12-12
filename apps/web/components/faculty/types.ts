@@ -78,5 +78,5 @@ export const CLOSE_REASON_TEXT: Record<string, string> = {
   duplicate: 'A request was already open',
 };
 
-export const fmtPct = (r: number | null | undefined) => (r == null ? '—' : `${Math.round(r * 100)}%`);
-export const fmtImp = (n: number | null | undefined) => (n == null ? '—' : `${n > 0 ? '+' : ''}${n.toFixed(1)} pts`);
+export const fmtPct = (r: number | null | undefined) => (r == null ? '-' : `${Math.round(r * 100)}%`);
+export const fmtImp = (n: number | null | undefined) => (n == null ? '-' : `${n > 0 ? '+' : ''}${n.toFixed(1)} pts`);

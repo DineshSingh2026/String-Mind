@@ -1,11 +1,11 @@
 'use client';
 /**
  * Admin "Ivory & Navy" primitives (v2 premium layer). Admin-only; the shared kit stays untouched.
- *   AdminPanel — v2 card with a serif title, optional subtitle / actions / footer (drop-in for the kit's Panel)
- *   LuxChart   — single-series area chart in navy with a champagne wash: crosshair + tooltip, arrow-key
+ *   AdminPanel, v2 card with a serif title, optional subtitle / actions / footer (drop-in for the kit's Panel)
+ *   LuxChart, single-series area chart in navy with a champagne wash: crosshair + tooltip, arrow-key
  *                inspection, and a visually hidden table of every value (no colour-only meaning)
- *   Delta      — signed change pill: arrow + sign + number (never colour alone)
- *   QuietNote  — calm inline empty / info line
+ *   Delta, signed change pill: arrow + sign + number (never colour alone)
+ *   QuietNote, calm inline empty / info line
  * Every number comes from props (API data). Nothing here invents a value.
  */
 import Link from 'next/link';
@@ -176,7 +176,7 @@ export function LuxChart({ labels, values, seriesLabel, height = 280, labelForma
       {hover != null && (
         <div className="pointer-events-none absolute top-1 z-10 rounded-xl border border-line bg-ink-900 px-3.5 py-2.5 shadow-elev-3" style={{ left: tipLeft, width: tipW }} role="status">
           <p className="text-[11.5px] font-medium text-fg-subtle">{tipFmt(labels[hover]!)}</p>
-          <p className="mt-1 flex items-baseline justify-between gap-3"><span className="text-[12.5px] text-fg-muted">{seriesLabel}</span><span className="v2-num text-[20px] leading-none text-fg">{hv == null ? '—' : valueFormat(hv)}<span className="ml-1 font-sans text-[11px] font-semibold text-fg-subtle">{unitLabel}</span></span></p>
+          <p className="mt-1 flex items-baseline justify-between gap-3"><span className="text-[12.5px] text-fg-muted">{seriesLabel}</span><span className="v2-num text-[20px] leading-none text-fg">{hv == null ? '-' : valueFormat(hv)}<span className="ml-1 font-sans text-[11px] font-semibold text-fg-subtle">{unitLabel}</span></span></p>
         </div>
       )}
       <div className="sr-only">

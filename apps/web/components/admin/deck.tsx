@@ -1,13 +1,13 @@
 'use client';
 /**
  * Admin "deck" pieces in the v2 premium language (Ivory & Navy, champagne finish):
- *   AdminKpi      — headline number tile: medallion, label, serif number, delta pill (arrow + sign), hint, quiet trend
- *   AdminHeader   — page header: champagne eyebrow, serif title, one line of context, actions on the right
- *   SectionLabel  — serif section title row with a right slot
- *   StackMeter    — one stacked horizontal bar + legend with values and shares (identity never colour-only)
- *   VitalCell     — big live number with a label
- *   MiniStat      — compact label/value pair
- * All values come from props (API data). Nothing here invents numbers; null renders "—".
+ *   AdminKpi, headline number tile: medallion, label, serif number, delta pill (arrow + sign), hint, quiet trend
+ *   AdminHeader, page header: champagne eyebrow, serif title, one line of context, actions on the right
+ *   SectionLabel, serif section title row with a right slot
+ *   StackMeter, one stacked horizontal bar + legend with values and shares (identity never colour-only)
+ *   VitalCell, big live number with a label
+ *   MiniStat, compact label/value pair
+ * All values come from props (API data). Nothing here invents numbers; null renders "-".
  */
 import Link from 'next/link';
 import { Children, useState, type CSSProperties, type ReactNode } from 'react';
@@ -57,7 +57,7 @@ export function AdminKpi({ label, value, unit, icon, tone = 'neutral', delta, de
         <>
           <span className="mt-2.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1">
             <span className={cn('v2-num adm-stat-num truncate', shown == null ? 'text-fg-subtle' : 'text-fg')}>
-              {shown == null ? '—' : <NumberTween value={shown} format={typeof shown === 'number' ? (n) => fmtInt(n, Number.isInteger(shown) ? 0 : 1) : undefined} />}
+              {shown == null ? '-' : <NumberTween value={shown} format={typeof shown === 'number' ? (n) => fmtInt(n, Number.isInteger(shown) ? 0 : 1) : undefined} />}
               {unit === '%' && shown != null && <span className="ml-0.5 text-[0.62em]">%</span>}
             </span>
             {unit && unit !== '%' && shown != null && <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gold-soft">{unit}</span>}

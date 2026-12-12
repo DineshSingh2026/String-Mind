@@ -1,7 +1,7 @@
 'use client';
 /**
  * Top-bar atoms for DashboardShell (docs/HUE_UI_KIT.md): IconButton, WalletChip, NotificationButton,
- * ClockChip, SearchButton and a generic UserMenu. All presentational — callers pass real data.
+ * ClockChip, SearchButton and a generic UserMenu. All presentational, callers pass real data.
  */
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
@@ -35,7 +35,7 @@ export function WalletChip({ amount, href = '/app/wallet', loading, className }:
     <Link href={href} aria-label={amount == null ? 'USDC wallet' : `USDC wallet, ${amount.toLocaleString('en-US')} USDC available`}
       className={cn('inline-flex h-9 shrink-0 items-center gap-2 rounded-[10px] border border-line/70 bg-ink-900/70 pl-1.5 pr-3 text-[13px] font-semibold text-fg transition hover:border-line-strong hover:bg-ink-800', className)}>
       <IdleToken size={20} />
-      {loading || amount == null ? <span className="ax-shimmer h-3.5 w-12 rounded bg-ink-700" /> : <span className="t-num tabular-nums">{Math.round(amount).toLocaleString('en-US')}</span>}
+      {loading || amount == null ? <span className="ax-shimmer h-3.5 w-12 rounded bg-ink-700" /> : <span className="t-num tabular-nums">{amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}</span>}
       <span className="hidden text-[10px] font-semibold tracking-[0.12em] text-fg-subtle sm:inline">USDC</span>
     </Link>
   );

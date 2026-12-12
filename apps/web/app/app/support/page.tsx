@@ -41,7 +41,7 @@ export default function SupportPage() {
       </section>
       <Section title="Contact us" subtitle="We usually reply within one business day." className="min-w-0 lg:order-1 lg:col-span-7 xl:col-span-8">
         {sent ? (
-          <div className="space-y-4"><Alert tone="success" title="Message sent"><span className="flex items-center gap-1"><CheckCircle2 className="h-4 w-4" aria-hidden />Thanks — we&apos;ll reply to {f.email}.</span></Alert><Button variant="outline" onClick={() => { setSent(false); setF({ ...f, message: '' }); }}>Send another</Button></div>
+          <div className="space-y-4"><Alert tone="success" title="Message sent"><span className="flex items-center gap-1"><CheckCircle2 className="h-4 w-4" aria-hidden />Thanks, we&apos;ll reply to {f.email}.</span></Alert><Button variant="outline" onClick={() => { setSent(false); setF({ ...f, message: '' }); }}>Send another</Button></div>
         ) : (
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={async (e) => { e.preventDefault(); if (!valid) return; const r = await run('c', () => api.post('/public/contact', { ...f, company: f.company || undefined }), 'Message sent'); if (r !== undefined) setSent(true); }}>
             <Field label="Name" htmlFor="cn" required><Input id="cn" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>

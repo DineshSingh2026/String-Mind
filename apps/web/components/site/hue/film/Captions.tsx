@@ -65,14 +65,14 @@ export function captionAt(film: Film, t: number, m: Marks, escrow = false): Capt
   if (t < m.lensDown2) {
     return { key: 'mem', who: 'Neuralease', tone: 'hue', text: film.memoryLine ?? 'Lesson summary prepared for the learner’s memory', start: m.memory + 0.2, end: m.lensDown2 };
   }
-  // the post-test line clears before the rail's change label draws, so the two never stack
+  // the posttest line clears before the rail's change label draws, so the two never stack
   if (t < m.bracket) {
     return film.postCaption ? { key: 'post', who: 'Neuralease Judge', tone: 'judge', text: film.postCaption, start: m.lensDown2 + 0.4, end: m.bracket } : null;
   }
   return null;
 }
 
-/** The learner's reply bubble (coaching only) — stays up until the next packet lands, so it is always read in full. */
+/** The learner's reply bubble (coaching only), stays up until the next packet lands, so it is always read in full. */
 export function replyAt(film: Film, t: number, m: Marks) {
   if (t < m.coach || t >= m.practice) return null;
   const idx = film.packets.findIndex((p, i) => p.reply && t >= p.reply.at && (i === film.packets.length - 1 || t < film.packets[i + 1].arrive));
@@ -119,7 +119,7 @@ export function Ribbon({ film, t, m, lite, inline, className }: { film: Film; t:
   );
 }
 
-/** Opening title (scene 0) — a composed frame from t = 0: domain and pairing at full opacity, then the Judge takes over. */
+/** Opening title (scene 0), a composed frame from t = 0: domain and pairing at full opacity, then the Judge takes over. */
 export function TitleCard({ film, t, m, L, lite }: { film: Film; t: number; m: Marks; L: StageLayout; lite: boolean }) {
   if (t > m.lensDown + 0.6) return null;
   const out = 1 - prog(t, m.lensDown - 0.2, 0.6);

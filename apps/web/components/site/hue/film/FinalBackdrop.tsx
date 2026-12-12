@@ -1,8 +1,8 @@
 'use client';
 /**
  * Closing-CTA backdrop: the real verdict card of the film's session, dimmed, pinned to the card's right edge and
- * masked out before the buttons. Shown only for a session that settled as PAID — the closing frame never ends on a
- * refund — and never for the example. Otherwise it renders nothing.
+ * masked out before the buttons. Shown only for a session that settled as PAID, the closing frame never ends on a
+ * refund, and never for the example. Otherwise it renders nothing.
  */
 import { useMemo } from 'react';
 import { buildTimeline } from './timeline';

@@ -2,7 +2,7 @@
 /**
  * Page hero for the Train / Live / Market area: a raised spectrum-lit surface with eyebrow, title, description, actions,
  * an optional right-hand visual (`aside`) and a stats strip along the bottom. Every stat value is passed in by the page
- * (computed from the API); `null` renders "—", never a made-up number.
+ * (computed from the API); `null` renders "-", never a made-up number.
  */
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -66,7 +66,7 @@ export function TrainHero({ eyebrow, title, description, actions, meta, aside, s
               <dd className="mt-2">
                 {s.loading ? <span className="ax-shimmer block h-7 w-20 rounded-md bg-ink-800/80" /> : (
                   <span className="flex items-baseline gap-1.5">
-                    <span className={cn('t-num text-[24px] leading-none sm:text-[26px]', s.value == null || isZero(s.value) ? 'text-fg-subtle' : s.tone ? TONE_TEXT[s.tone] : 'text-fg')}>{s.value ?? '—'}</span>
+                    <span className={cn('t-num text-[24px] leading-none sm:text-[26px]', s.value == null || isZero(s.value) ? 'text-fg-subtle' : s.tone ? TONE_TEXT[s.tone] : 'text-fg')}>{s.value ?? '-'}</span>
                     {s.unit && s.value != null && <span className="text-xs font-medium text-fg-subtle">{s.unit}</span>}
                   </span>
                 )}

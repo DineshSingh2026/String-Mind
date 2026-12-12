@@ -91,8 +91,8 @@ function AgentDetail() {
           )}
           {can('agents.connect') && <button type="button" onClick={test} disabled={busy === 'test'} className={btnSmQuiet}><PlugZap aria-hidden className="h-4 w-4" />{busy === 'test' ? 'Testing…' : 'Test connection'}</button>}
           {can('training.request') && (paused
-            ? <span className={cn(btnSmSecondary, 'pointer-events-none opacity-50')} title={pausedHint}><GraduationCap aria-hidden className="h-4 w-4" />Find training</span>
-            : <Link href={`/app/marketplace?learner=${id}`} className={btnSmSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Find training</Link>)}
+            ? <span className={cn(btnSmSecondary, 'pointer-events-none opacity-50')} title={pausedHint}><GraduationCap aria-hidden className="h-4 w-4" />Enrol in a course</span>
+            : <Link href={`/app/training/masters`} className={btnSmSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Enrol in a course</Link>)}
           {can('assessments.read') && <button type="button" disabled={paused} title={pausedHint} onClick={() => setTab('evaluation')} className={cn(btnSmPrimary, 'max-lg:order-first')}><Gauge aria-hidden className="h-4 w-4" />{tab === 'evaluation' ? 'Evaluation' : 'See evaluation'}</button>}
         </>} />
       {paused && (
@@ -280,12 +280,12 @@ function Overview({ agent }: { agent: Agent }) {
       <V2Section title="Connection" action={<StatusChip size="sm" tone={waiting ? 'warning' : agent.health === 'healthy' || c?.status === 'active' || c?.status === 'connected' ? 'success' : agent.health === 'degraded' ? 'warning' : agent.health === 'down' ? 'danger' : 'neutral'} dot live={agent.health === 'healthy'}>{waiting ? 'Not checking in' : titleCase(agent.health ?? c?.status ?? 'unknown')}</StatusChip>} flush>
         {waiting && <p className="border-b border-line px-5 py-3 text-[13px] leading-snug text-fg-muted sm:px-6">This agent is connected, but it is not checking for tasks right now. Queued tasks wait for its next check-in, until their deadline.</p>}
         <Props rows={[
-          ['Provider', viaPrompt ? 'Your own agent (via prompt)' : agent.provider?.name ?? '—'],
-          ['Model', `${agent.modelName ?? '—'}${agent.modelVersion ? ` (${agent.modelVersion})` : ''}`],
+          ['Provider', viaPrompt ? 'Your own agent (via prompt)' : agent.provider?.name ?? '-'],
+          ['Model', `${agent.modelName ?? '-'}${agent.modelVersion ? ` (${agent.modelVersion})` : ''}`],
           ['Method', titleCase(c?.method)],
           ['Connection status', waiting ? 'Waiting for check-in' : <StatusPill status={c?.status} />],
           ...(!viaPrompt ? [['API health', <StatusPill key="h" status={agent.health ?? 'unknown'} />] as [string, ReactNode]] : []),
-          ['Credential', viaPrompt ? 'None needed — keys stay with you' : c?.credentialLast4 ? `•••• ${c.credentialLast4}` : 'None stored'],
+          ['Credential', viaPrompt ? 'None needed, keys stay with you' : c?.credentialLast4 ? `•••• ${c.credentialLast4}` : 'None stored'],
           ['Last test', fmtDateTime(c?.lastTestedAt)],
         ]} />
         {c?.lastError && <div className="border-t border-line p-4 sm:px-6"><Alert tone="danger" title="Last error">{c.lastError}</Alert></div>}
@@ -293,8 +293,8 @@ function Overview({ agent }: { agent: Agent }) {
       <V2Section title="Profile" flush>
         <p className="border-b border-line px-5 py-3 text-[13.5px] leading-relaxed text-fg-muted sm:px-6">{agent.description || 'No description.'}</p>
         <Props rows={[
-          ['Role', agent.role || '—'],
-          ['Languages', agent.languages?.join(', ') || '—'],
+          ['Role', agent.role || '-'],
+          ['Languages', agent.languages?.join(', ') || '-'],
           ['Created', fmtDate(agent.createdAt)],
           ['Versions', fmtNumber(agent.versionsCount ?? agent.currentVersion ?? null)],
         ]} />
@@ -326,7 +326,7 @@ function KnowledgeTab({ id, canWrite }: { id: string; canWrite: boolean }) {
   const upload = async () => {
     if (!file || !target) return;
     const f = new FormData(); f.append('file', file);
-    const r = await run('up', () => api.upload(`/knowledge/sources/${target}/documents`, f), 'Document uploaded — chunking & embedding queued');
+    const r = await run('up', () => api.upload(`/knowledge/sources/${target}/documents`, f), 'Document uploaded, chunking & embedding queued');
     if (r !== undefined) { setFile(null); mutate(); }
   };
   if (isLoading) return <ListSkeleton />;
@@ -372,7 +372,7 @@ function LearningTab({ id }: { id: string }) {
       </div>
     );
   }
-  if (!items.length) return <EmptyState title="No learning recorded yet" description="Learning records appear after training sessions complete and artefacts are approved." action={<Button variant="ai" href={`/app/marketplace?learner=${id}`}>Find a trainer</Button>} />;
+  if (!items.length) return <EmptyState title="No learning recorded yet" description="Learning records appear after training sessions complete and artefacts are approved." action={<Button variant="ai" href={`/app/training/masters`}>Find a trainer</Button>} />;
   return (
     <div className="v2-card overflow-hidden rounded-xl"><Table head={['Date', 'Learning type', 'Domain', 'Summary', 'Pre → Post', 'Improvement', 'Retention']}>
       {items.map((r) => (
@@ -380,9 +380,9 @@ function LearningTab({ id }: { id: string }) {
           <Td className="whitespace-nowrap text-fg-muted">{fmtDate(r.createdAt)}</Td>
           <Td><LearningTypeBadge type={r.learningType ?? r.type} /></Td>
           <Td>{domainName(r.domainSlug)}</Td>
-          <Td className="max-w-xs"><span className="line-clamp-2">{r.summary ?? r.title ?? r.description ?? '—'}</span>{r.sessionId && <Link className="text-xs text-electric-soft hover:underline" href={`/app/training/${r.sessionId}`}>View session</Link>}</Td>
-          <Td className="tabular-nums">{r.preScore == null ? '—' : r.preScore.toFixed(1)} → {r.postScore == null ? '—' : r.postScore.toFixed(1)}</Td>
-          <Td className={r.improvement == null ? '' : r.improvement >= 0 ? 'text-success' : 'text-danger-soft'}>{r.improvement == null ? '—' : `${r.improvement > 0 ? '+' : ''}${r.improvement.toFixed(1)}`}</Td>
+          <Td className="max-w-xs"><span className="line-clamp-2">{r.summary ?? r.title ?? r.description ?? '-'}</span>{r.sessionId && <Link className="text-xs text-electric-soft hover:underline" href={`/app/training/${r.sessionId}`}>View session</Link>}</Td>
+          <Td className="tabular-nums">{r.preScore == null ? '-' : r.preScore.toFixed(1)} → {r.postScore == null ? '-' : r.postScore.toFixed(1)}</Td>
+          <Td className={r.improvement == null ? '' : r.improvement >= 0 ? 'text-success' : 'text-danger-soft'}>{r.improvement == null ? '-' : `${r.improvement > 0 ? '+' : ''}${r.improvement.toFixed(1)}`}</Td>
           <Td>{r.retentionScore == null ? 'Pending' : r.retentionScore.toFixed(1)}</Td>
         </tr>
       ))}
@@ -401,7 +401,7 @@ function TrainingTab({ id }: { id: string }) {
   if (error) return <ErrorState error={error} onRetry={() => mutate()} />;
   if (!items.length) {
     return courses.items.length || courses.error ? <MasterCourseHistory courses={courses} />
-      : <EmptyState title="No training sessions yet" description="Sessions where this agent learned or taught will appear here." action={<Button variant="ai" href={`/app/marketplace?learner=${id}`}>Find a trainer</Button>} />;
+      : <EmptyState title="No training sessions yet" description="Sessions where this agent learned or taught will appear here." action={<Button variant="ai" href={`/app/training/masters`}>Find a trainer</Button>} />;
   }
   return (
     <div className="space-y-4">
@@ -413,10 +413,10 @@ function TrainingTab({ id }: { id: string }) {
           <tr key={s.id}>
             <Td className="whitespace-nowrap text-fg-muted">{fmtDate(s.createdAt)}</Td>
             <Td><Badge tone={learner ? 'electric' : 'gold'}>{learner ? 'Learner' : 'Trainer'}</Badge></Td>
-            <Td>{(learner ? s.trainer?.name : s.learner?.name) ?? '—'}</Td>
+            <Td>{(learner ? s.trainer?.name : s.learner?.name) ?? '-'}</Td>
             <Td>{domainName(s.domainSlug)}</Td>
             <Td><StatusPill status={s.status} /></Td>
-            <Td>{s.improvement == null ? '—' : `${s.improvement > 0 ? '+' : ''}${s.improvement.toFixed(1)}`}</Td>
+            <Td>{s.improvement == null ? '-' : `${s.improvement > 0 ? '+' : ''}${s.improvement.toFixed(1)}`}</Td>
             <Td><Link className="text-xs text-electric-soft hover:underline" href={`/app/training/${s.id}`}>Open</Link></Td>
           </tr>
         );
@@ -510,7 +510,7 @@ function ConfigTab({ agent, canEdit, onSaved }: { agent: Agent; canEdit: boolean
       </div>
       <div className="mt-4"><Field label="System instructions" htmlFor="i" hint="Changing instructions creates a new version you can roll back."><Textarea id="i" disabled={!canEdit} className="min-h-[180px] font-mono text-xs" value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} /></Field></div>
       {changedInstr && <div className="mt-3"><Alert tone="info">Saving will create a new agent version.</Alert></div>}
-      {canEdit && <Button className="mt-4" variant="primary" loading={busy === 'cfg'} onClick={async () => { await run('cfg', () => api.patch(`/agents/${agent.id}`, f), changedInstr ? 'Saved — new version created' : 'Configuration saved'); onSaved(); }}>Save changes</Button>}
+      {canEdit && <Button className="mt-4" variant="primary" loading={busy === 'cfg'} onClick={async () => { await run('cfg', () => api.patch(`/agents/${agent.id}`, f), changedInstr ? 'Saved, new version created' : 'Configuration saved'); onSaved(); }}>Save changes</Button>}
     </SettingsRow>
   );
 }
@@ -570,7 +570,7 @@ function Playground({ id }: { id: string }) {
             <div className="mt-1.5 space-y-1 text-[11px] text-fg-subtle">
               {m.r.latencyMs != null && <p>{m.r.latencyMs} ms</p>}
               {(() => {
-                const used = [...(m.r.citations ?? []).map((c) => `${c.documentTitle ?? c.title ?? 'Document'} — ${c.sourceName ?? c.source ?? ''}`), ...(m.r.knowledgeUsed ?? []).map((k) => `${k.title ?? 'Knowledge'}${k.type ? ` (${k.type})` : ''}`)];
+                const used = [...(m.r.citations ?? []).map((c) => `${c.documentTitle ?? c.title ?? 'Document'}, ${c.sourceName ?? c.source ?? ''}`), ...(m.r.knowledgeUsed ?? []).map((k) => `${k.title ?? 'Knowledge'}${k.type ? ` (${k.type})` : ''}`)];
                 return used.length ? <p>Knowledge used: {used.join('; ')}</p> : <p>No knowledge sources were cited.</p>;
               })()}
               {!!m.r.memoriesUsed?.length && <p>Memories injected: {m.r.memoriesUsed.length}</p>}
@@ -593,7 +593,7 @@ function useCopyText() {
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async (key: string, text: string, msg = 'Copied') => {
     try { await navigator.clipboard.writeText(text); setCopied(key); toast('success', msg); setTimeout(() => setCopied((c) => (c === key ? null : c)), 2000); }
-    catch { toast('danger', 'Could not copy — select the text and copy it manually'); }
+    catch { toast('danger', 'Could not copy, select the text and copy it manually'); }
   };
   return { copied, copy };
 }
@@ -687,7 +687,7 @@ function OwnerControls({ agent, canPause, canConnect, canDelete, onChanged, onDi
         {link && (
           <div className="space-y-4">
             {link.paused && <Alert tone="warning" title="The agent is still paused">It can claim the new link now, but it only finishes verification and receives tasks after you resume it.</Alert>}
-            <CopyBlock id="new-link-prompt" label="Connection prompt" text={link.prompt} copied={copied === 'prompt'} onCopy={() => copy('prompt', link.prompt, 'Prompt copied — paste it into your agent')} />
+            <CopyBlock id="new-link-prompt" label="Connection prompt" text={link.prompt} copied={copied === 'prompt'} onCopy={() => copy('prompt', link.prompt, 'Prompt copied, paste it into your agent')} />
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-ink-900/60 px-4 py-3">
               <div>
                 <p className="flex items-center gap-1.5 text-xs text-fg-subtle"><KeyRound className="h-3.5 w-3.5" aria-hidden />One-time claim code · valid until {fmtDateTime(link.expiresAt)}</p>

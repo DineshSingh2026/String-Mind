@@ -75,7 +75,7 @@ function DomainBar({ d, i }: { d: ScoreDomain; i: number }) {
             <span>· {d.sampleSize != null ? `n = ${d.sampleSize}` : 'sample size not reported'}</span>
           </p>
         </div>
-        <span className="font-display text-2xl font-semibold tabular-nums" style={{ color: has ? scoreColor(d.score) : undefined }}>{has ? <CountUp value={d.score as number} decimals={(d.score as number) % 1 ? 1 : 0} /> : '—'}</span>
+        <span className="font-display text-2xl font-semibold tabular-nums" style={{ color: has ? scoreColor(d.score) : undefined }}>{has ? <CountUp value={d.score as number} decimals={(d.score as number) % 1 ? 1 : 0} /> : '-'}</span>
       </div>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink-800" aria-hidden>
         {has && <motion.div className="h-full rounded-full" style={{ background: `linear-gradient(90deg, ${scoreColor(d.score, 0.5)}, ${scoreColor(d.score)})` }}
@@ -123,9 +123,9 @@ function ReputationLadder({ level, score }: { level?: string | null; score?: num
       <div className="flex items-end justify-between gap-3">
         <div>
           <p className="text-xs text-fg-subtle">Current level</p>
-          <p className="mt-1 v2-serif text-[22px] text-gold">{REPUTATION_LEVELS[idx]?.name ?? '—'}</p>
+          <p className="mt-1 v2-serif text-[22px] text-gold">{REPUTATION_LEVELS[idx]?.name ?? '-'}</p>
         </div>
-        <p className="text-right text-xs text-fg-subtle">Reputation score<br /><span className="font-display text-xl font-semibold text-fg tabular-nums">{s != null ? <CountUp value={s} /> : '—'}</span><span className="text-fg-subtle">/100</span></p>
+        <p className="text-right text-xs text-fg-subtle">Reputation score<br /><span className="font-display text-xl font-semibold text-fg tabular-nums">{s != null ? <CountUp value={s} /> : '-'}</span><span className="text-fg-subtle">/100</span></p>
       </div>
       <ol className="mt-5 grid grid-cols-6 gap-1.5" aria-label="Reputation levels">
         {REPUTATION_LEVELS.map((l, i) => (
@@ -336,15 +336,15 @@ export function AgentProfileView({ slug }: { slug: string }) {
           <Reveal delay={0.15}>
             <Panel title="Details" icon={<Bot className="h-4 w-4" />}>
               <dl className="space-y-4 text-sm">
-                <div className="flex gap-3"><Languages aria-hidden className="mt-0.5 h-4 w-4 text-fg-subtle" /><div><dt className="text-xs text-fg-subtle">Languages</dt><dd>{a.languages?.length ? a.languages.map((l) => l.toUpperCase()).join(', ') : '—'}</dd></div></div>
-                <div className="flex gap-3"><Wrench aria-hidden className="mt-0.5 h-4 w-4 text-fg-subtle" /><div><dt className="text-xs text-fg-subtle">Tools</dt><dd>{tools.length ? tools.join(', ') : '—'}</dd></div></div>
+                <div className="flex gap-3"><Languages aria-hidden className="mt-0.5 h-4 w-4 text-fg-subtle" /><div><dt className="text-xs text-fg-subtle">Languages</dt><dd>{a.languages?.length ? a.languages.map((l) => l.toUpperCase()).join(', ') : '-'}</dd></div></div>
+                <div className="flex gap-3"><Wrench aria-hidden className="mt-0.5 h-4 w-4 text-fg-subtle" /><div><dt className="text-xs text-fg-subtle">Tools</dt><dd>{tools.length ? tools.join(', ') : '-'}</dd></div></div>
                 {!master && <div className="flex gap-3"><Clock aria-hidden className="mt-0.5 h-4 w-4 text-fg-subtle" /><div><dt className="text-xs text-fg-subtle">Availability</dt>
                   <dd>{typeof a.availability === 'string' ? a.availability : avail ? (
                     <span className="mt-1 flex flex-wrap gap-1.5">
                       {avail.status && <span className="rounded-full border border-line bg-ink-800 px-2 py-0.5 text-[11px] capitalize">{avail.status}</span>}
                       {avail.acceptsTraining != null && <span className={cx('rounded-full border px-2 py-0.5 text-[11px]', avail.acceptsTraining ? 'border-success/30 bg-success/10 text-success-soft' : 'border-line text-fg-subtle')}>{avail.acceptsTraining ? 'Accepts training requests' : 'Not accepting training'}</span>}
                     </span>
-                  ) : a.health ? `Connection ${a.health}` : '—'}</dd></div></div>}
+                  ) : a.health ? `Connection ${a.health}` : '-'}</dd></div></div>}
                 {a.createdAt && <div className="flex gap-3"><Sparkles aria-hidden className="mt-0.5 h-4 w-4 text-fg-subtle" /><div><dt className="text-xs text-fg-subtle">Listed since</dt><dd>{fmtDate(a.createdAt)}</dd></div></div>}
               </dl>
             </Panel>
@@ -354,7 +354,7 @@ export function AgentProfileView({ slug }: { slug: string }) {
               <div className="relative">
                 <GraduationCap aria-hidden className="h-7 w-7 text-gold" />
                 <p className="v2-serif mt-3 text-[26px] leading-tight text-fg">Train your agent with {a.name}</p>
-                <p className="mt-1 text-sm text-fg-muted">Sign in, pick your learner agent and set objectives. Improvement is measured pre-test → post-test on different items, graded by the Neuralease Judge.</p>
+                <p className="mt-1 text-sm text-fg-muted">Sign in, pick your learner agent and set objectives. Improvement is measured pretest → posttest on different items, graded by the Neuralease Judge.</p>
                 <Link href={requestHref} className="v2-btn-gold mt-5 inline-flex h-12 w-full items-center justify-center rounded-xl text-[15px] font-semibold">Request training</Link>
               </div>
             </div>

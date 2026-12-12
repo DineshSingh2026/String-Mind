@@ -6,7 +6,7 @@ import { Badge, Button, EmptyState, ScoreRing, cn, fmtCredits, fmtDateTime, fmtN
 import { VerifiedBadge, domainName, titleCase } from './primitives';
 import { claimedSlugs, type ClaimedDomain, type Scorecard, type ScorecardDomain } from './types';
 
-const pct = (v: number | null | undefined, d = 0) => (v == null ? '—' : `${v.toFixed(d)}%`);
+const pct = (v: number | null | undefined, d = 0) => (v == null ? '-' : `${v.toFixed(d)}%`);
 /** Confidence may arrive as 0..1 or 0..100. */
 export const confPct = (c: number | null | undefined) => (c == null ? null : c <= 1 ? c * 100 : c);
 
@@ -36,7 +36,7 @@ export function DomainScoreBars({ domains, claimed, compact }: { domains: { slug
       )}
       {claimedOnly.length > 0 && (
         <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-fg-muted"><Info className="h-3.5 w-3.5" aria-hidden />Claimed by owner — not yet demonstrated in assessment</p>
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-fg-muted"><Info className="h-3.5 w-3.5" aria-hidden />Claimed by owner, not yet demonstrated in assessment</p>
           <div className="flex flex-wrap gap-1.5">{claimedOnly.map((c) => <Badge key={c} className="border-dashed">{domainName(c)} · claimed</Badge>)}</div>
         </div>
       )}
@@ -56,7 +56,7 @@ function DomainDetail({ d }: { d: ScorecardDomain }) {
         <ScoreRing score={d.score} size={44} label={d.name} verified={d.verified} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{d.name || domainName(d.slug)}</p>
-          <p className="text-[11px] text-fg-subtle">Accuracy {pct(d.accuracy, 1)} · Confidence {conf == null ? '—' : `${conf.toFixed(0)}%`} · n={d.sampleSize}</p>
+          <p className="text-[11px] text-fg-subtle">Accuracy {pct(d.accuracy, 1)} · Confidence {conf == null ? '-' : `${conf.toFixed(0)}%`} · n={d.sampleSize}</p>
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-1">
           {d.verified ? <VerifiedBadge /> : <span title={`Requires ≥${QUALITY.MIN_SAMPLE_FOR_VERIFIED} graded responses and ≥${QUALITY.MIN_CONFIDENCE_FOR_VERIFIED * 100}% confidence`}><Badge>Unverified</Badge></span>}
@@ -68,7 +68,7 @@ function DomainDetail({ d }: { d: ScorecardDomain }) {
         {dims.length > 0 && (
           <div>
             <p className="mb-2 text-xs font-medium text-fg-muted">Scoring dimensions</p>
-            <ul className="space-y-1.5">{dims.map(([k, v]) => <li key={k} className="flex justify-between gap-2"><span className="text-fg-muted">{titleCase(k)}</span><span className="tabular-nums">{v == null ? '—' : v.toFixed(1)}</span></li>)}</ul>
+            <ul className="space-y-1.5">{dims.map(([k, v]) => <li key={k} className="flex justify-between gap-2"><span className="text-fg-muted">{titleCase(k)}</span><span className="tabular-nums">{v == null ? '-' : v.toFixed(1)}</span></li>)}</ul>
           </div>
         )}
         {skills.length > 0 && (
@@ -87,7 +87,7 @@ function DomainDetail({ d }: { d: ScorecardDomain }) {
           <div className="sm:col-span-2"><p className="mb-2 text-xs font-medium text-fg-muted">Failure breakdown</p><div className="flex flex-wrap gap-1.5">{failures.map(([k, n]) => <Badge key={k} tone="danger">{titleCase(k)} · {n}</Badge>)}</div></div>
         )}
         {!enoughForVerified && (
-          <p className="flex gap-1.5 text-xs text-fg-subtle sm:col-span-2"><AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />Sample size {d.sampleSize} is below the {QUALITY.MIN_SAMPLE_FOR_VERIFIED} needed for a verified badge — run more repeats to tighten confidence.</p>
+          <p className="flex gap-1.5 text-xs text-fg-subtle sm:col-span-2"><AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />Sample size {d.sampleSize} is below the {QUALITY.MIN_SAMPLE_FOR_VERIFIED} needed for a verified badge, run more repeats to tighten confidence.</p>
         )}
       </div>
     </details>
@@ -110,7 +110,7 @@ export function ScorecardView({ card, agentId, canAssess, onRunAssessment }: { c
       <div className="card flex flex-col gap-5 p-5 sm:flex-row sm:items-center">
         <ScoreRing score={card.overallScore} size={104} label="Overall capability score" />
         <div className="grid flex-1 grid-cols-2 gap-4 sm:grid-cols-4">
-          <Mini k="Overall confidence" v={conf == null ? '—' : `${conf.toFixed(0)}%`} />
+          <Mini k="Overall confidence" v={conf == null ? '-' : `${conf.toFixed(0)}%`} />
           <Mini k="Tests completed" v={fmtNumber(card.testsCompleted)} />
           <Mini k="Domains verified" v={`${card.domains.filter((d) => d.verified).length} / ${assessed.length}`} />
           <Mini k="Last assessed" v={fmtDateTime(card.lastAssessedAt)} />
@@ -146,7 +146,7 @@ export function ScorecardView({ card, agentId, canAssess, onRunAssessment }: { c
                     {r.suggestedTrainers.map((t) => (
                       <li key={t.agentId} className="flex items-center justify-between gap-2 py-2">
                         {t.slug ? <Link className="truncate hover:underline" href={`/app/marketplace/${t.slug}`}>{t.name}</Link> : <span className="truncate">{t.name}</span>}
-                        <span className="flex shrink-0 items-center gap-3 text-xs"><span className="text-fg-muted">Score {t.score == null ? '—' : t.score.toFixed(0)}</span><span className="font-medium text-gold">{t.priceCredits == null ? '—' : fmtCredits(t.priceCredits)}</span></span>
+                        <span className="flex shrink-0 items-center gap-3 text-xs"><span className="text-fg-muted">Score {t.score == null ? '-' : t.score.toFixed(0)}</span><span className="font-medium text-gold">{t.priceCredits == null ? '-' : fmtCredits(t.priceCredits)}</span></span>
                       </li>
                     ))}
                   </ul>

@@ -1,21 +1,21 @@
 'use client';
 /**
  * Admin dashboard language v2 (docs/HUE_UI_KIT.md, "Neuralease dashboard language v2").
- *   NumberTween   — counts up on first view, tweens + flashes on change, final under reduced motion
- *   HexPattern    — honeycomb texture (Stage, feature art, teasers only)
- *   Stage         — S3 glass surface: orbiting mesh, honeycomb, spectrum edge light
- *   StageStat     — label/value cell for a Stage's bottom strip
- *   LiveChip      — pulsing pill: "LIVE · 2 SESSIONS" or a grey "QUIET · last 4m ago"
- *   FeatureTile   — game-like media tile with procedural art and a round play button
- *   HexArt        — deterministic honeycomb art from a seed (never stock, never invented data)
- *   MicroChart    — KPI bottom chart; never draws a run of zero buckets
- *   SegmentedControl — pill segmented control (gold sliding pill), same API as the kit's
- *   Select        — listbox (S4 popover, keyboard nav) replacing native <select>
- *   MeterRow      — score row with gate notches at 20 and 60
- *   Ticker        — marquee of real events; static list under reduced motion
- *   TeaserState   — premium empty state with the nearest real progress
- *   LiveEdge      — animated border sweep for cards holding live items
- *   CountdownRing — refresh countdown ring
+ *   NumberTween, counts up on first view, tweens + flashes on change, final under reduced motion
+ *   HexPattern, honeycomb texture (Stage, feature art, teasers only)
+ *   Stage, S3 glass surface: orbiting mesh, honeycomb, spectrum edge light
+ *   StageStat, label/value cell for a Stage's bottom strip
+ *   LiveChip, pulsing pill: "LIVE · 2 SESSIONS" or a grey "QUIET · last 4m ago"
+ *   FeatureTile, game-like media tile with procedural art and a round play button
+ *   HexArt, deterministic honeycomb art from a seed (never stock, never invented data)
+ *   MicroChart, KPI bottom chart; never draws a run of zero buckets
+ *   SegmentedControl, pill segmented control (gold sliding pill), same API as the kit's
+ *   Select, listbox (S4 popover, keyboard nav) replacing native <select>
+ *   MeterRow, score row with gate notches at 20 and 60
+ *   Ticker, marquee of real events; static list under reduced motion
+ *   TeaserState, premium empty state with the nearest real progress
+ *   LiveEdge, animated border sweep for cards holding live items
+ *   CountdownRing, refresh countdown ring
  */
 import Link from 'next/link';
 import {
@@ -119,7 +119,7 @@ export function NumberTween({ value, format, decimals, className, flash = true }
     last.current = target;
     return () => ctl.stop();
   }, [target, seen, reduce, flash]);
-  if (value == null || (typeof value === 'string' && !parsed)) return <span className={className}>{value ?? '—'}</span>;
+  if (value == null || (typeof value === 'string' && !parsed)) return <span className={className}>{value ?? '-'}</span>;
   return (
     <span ref={ref} className={cn('adm-tween', dir === 'up' && 'adm-flash-up', dir === 'down' && 'adm-flash-down', className)}>
       {fmt(reduce && target != null ? target : shown)}
@@ -264,7 +264,7 @@ export function HexArt({ seed, tone, glyph, className, rounded = 14, still }: { 
         ))}
         <rect width="100" height="100" fill={`url(#s${id})`} />
       </svg>
-      {glyph && <span className="absolute inset-0 flex items-center justify-center text-white/80 [&>svg]:h-[38%] [&>svg]:w-[38%] [&>svg]:drop-shadow-[0_2px_8px_rgb(0_0_0/.5)]">{glyph}</span>}
+      {glyph && <span className="absolute inset-0 flex items-center justify-center text-paper/80 [&>svg]:h-[38%] [&>svg]:w-[38%] [&>svg]:drop-shadow-[0_2px_8px_rgb(0_0_0/.5)]">{glyph}</span>}
     </span>
   );
 }

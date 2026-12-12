@@ -1,5 +1,5 @@
 'use client';
-/** Animated verified-score ring. `null` → "—" (never invents a score). Draws in when scrolled into view. */
+/** Animated verified-score ring. `null` → "-" (never invents a score). Draws in when scrolled into view. */
 import { useId } from 'react';
 import { motion } from "framer-motion";
 import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
@@ -44,7 +44,7 @@ export function ScoreRingFx({ score, size = 64, stroke = 5, label = 'Verified sc
         )}
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="font-display font-semibold tabular-nums text-fg" style={{ fontSize: Math.max(11, size * 0.26) }}>{has ? (pct % 1 === 0 ? pct : pct.toFixed(1)) : '—'}</span>
+        <span className="font-display font-semibold tabular-nums text-fg" style={{ fontSize: Math.max(11, size * 0.26) }}>{has ? (pct % 1 === 0 ? pct : pct.toFixed(1)) : '-'}</span>
         {showLabel && <span className="mt-1 text-[9px] uppercase tracking-wider text-fg-subtle">{has ? 'verified' : 'not assessed'}</span>}
       </span>
     </div>

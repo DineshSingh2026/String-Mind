@@ -1,12 +1,12 @@
 'use client';
 /**
  * Layout pieces for the admin Evaluation / Training / Trust & safety / System pages (design language v3):
- *   Notice       — one slim status line (tone dot + title + text) instead of a big boxed alert
- *   useHashTab   — in-page tabs that survive reloads and deep links (#prices)
- *   TabBar       — the toolbar row that holds those tabs (left) and filters / count (right)
- *   SettingsGroup / SettingsRow — Stripe-style settings: label column + controls, hairline sections
- *   PropList     — label/value rows for a right rail or a drawer
- *   About        — small "About this page" disclosure for policy text that should not crowd the header
+ *   Notice, one slim status line (tone dot + title + text) instead of a big boxed alert
+ *   useHashTab, in-page tabs that survive reloads and deep links (#prices)
+ *   TabBar, the toolbar row that holds those tabs (left) and filters / count (right)
+ *   SettingsGroup / SettingsRow, Stripe-style settings: label column + controls, hairline sections
+ *   PropList, label/value rows for a right rail or a drawer
+ *   About, small "About this page" disclosure for policy text that should not crowd the header
  * Nothing here fetches or invents data; every value comes from props.
  */
 import { useEffect, useState, type ReactNode } from 'react';
@@ -88,7 +88,7 @@ export function PropList({ items, className }: { items: [ReactNode, ReactNode][]
       {items.map(([k, v], i) => (
         <div key={i} className="flex min-h-[44px] min-w-0 items-center justify-between gap-4 py-2">
           <dt className="shrink-0 text-fg-subtle">{k}</dt>
-          <dd className="min-w-0 truncate text-right font-medium text-fg">{v ?? <span className="text-fg-subtle">—</span>}</dd>
+          <dd className="min-w-0 truncate text-right font-medium text-fg">{v ?? <span className="text-fg-subtle">-</span>}</dd>
         </div>
       ))}
     </dl>

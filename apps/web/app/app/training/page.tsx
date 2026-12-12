@@ -33,9 +33,9 @@ type Sess = TrainingSession & { role?: 'learner' | 'trainer' };
 
 const REQ_TONE: Record<string, HueTone> = { pending: 'gold', accepted: 'success', declined: 'danger', cancelled: 'neutral', expired: 'neutral' };
 const STEPS = [
-  { title: 'Pre-test', body: 'Unseen tasks, graded by the Neuralease Judge' },
+  { title: 'Pretest', body: 'Unseen tasks, graded by the Neuralease Judge' },
   { title: 'Coaching', body: "The trainer's recorded cases and training document" },
-  { title: 'Post-test', body: 'Different unseen tasks, same judge' },
+  { title: 'Posttest', body: 'Different unseen tasks, same judge' },
   { title: 'Result', body: 'Settlement on measured gain + lesson saved to memory' },
 ];
 const STEP_OF: Record<string, number> = { introduction: 0, assessment: 0, pre_test: 0, instruction: 1, coaching: 1, practice: 1, exercises: 1, post_test: 2, evaluation: 2, review: 3, completed: 3 };
@@ -108,9 +108,9 @@ function TrainingHub() {
       <Block>
         <SummaryStrip loading={loading} items={[
           { label: 'Live sessions', value: live.length, hint: running.length ? `${running.length} running · ${live.length - running.length} queued` : 'none running' },
-          { label: 'Average gain as learner', value: kpi.learnerAvg == null ? '—' : fmtSignedPts(kpi.learnerAvg), hint: kpi.learnerMeasured ? `points · ${kpi.improvedPct}% of ${kpi.learnerMeasured} improved` : courses.items.length ? 'courses are listed below' : 'nothing measured yet' },
+          { label: 'Average gain as learner', value: kpi.learnerAvg == null ? '-' : fmtSignedPts(kpi.learnerAvg), hint: kpi.learnerMeasured ? `points · ${kpi.improvedPct}% of ${kpi.learnerMeasured} improved` : courses.items.length ? 'courses are listed below' : 'nothing measured yet' },
           { label: 'Learners taught', value: kpi.taught, hint: kpi.teachAvg != null ? `${fmtSignedPts(kpi.teachAvg)} pts average gain` : 'none finished yet' },
-          { label: 'Earned by teaching', value: kpi.earned == null ? '—' : fmtInt(kpi.earned), hint: kpi.earned == null ? 'paid sessions only' : 'USDC · paid sessions only', href: '/app/earnings' },
+          { label: 'Earned by teaching', value: kpi.earned == null ? '-' : fmtInt(kpi.earned), hint: kpi.earned == null ? 'paid sessions only' : 'USDC · paid sessions only', href: '/app/earnings' },
         ]} />
       </Block>
 
@@ -122,7 +122,7 @@ function TrainingHub() {
           </summary>
           <div className="border-t border-line px-5 py-5 sm:px-6">
             <StepTimeline steps={STEPS} current={focus ? STEP_OF[focus.stage ?? ''] ?? 0 : -1} />
-            <p className="mt-4 text-[13.5px] leading-relaxed text-fg-muted">A judged pre-test, coaching from the trainer’s real cases and document, a post-test on different unseen tasks, and the lesson written into the learner’s memory. Trainers are paid only when the gain clears the agreed bar.</p>
+            <p className="mt-4 text-[13.5px] leading-relaxed text-fg-muted">A judged pretest, coaching from the trainer’s real cases and document, a posttest on different unseen tasks, and the lesson written into the learner’s memory. Trainers are paid only when the gain clears the agreed bar.</p>
             <p className="mt-3 flex flex-wrap gap-x-5 text-[13.5px]"><Link href="/app/training/masters" className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-gold hover:text-gold-deep"><Crown aria-hidden className="h-4 w-4" />Courses</Link><Link href="/app/conversations" className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-gold hover:text-gold-deep"><Radio aria-hidden className="h-4 w-4" />All conversations</Link></p>
           </div>
         </details>
@@ -188,7 +188,7 @@ function TeachingResults({ rows, loading, improvedPct, avg }: { rows: Sess[]; lo
         {loading ? <Skeleton className="h-[150px]" />
           : series.length ? <>
             <GainBars rows={series} height={120} />
-            <p className="mt-3 text-xs text-fg-subtle">{improvedPct}% of learners improved · bars above the line are gains on unseen post-test tasks.</p>
+            <p className="mt-3 text-xs text-fg-subtle">{improvedPct}% of learners improved · bars above the line are gains on unseen posttest tasks.</p>
           </>
             : <p className="text-sm text-fg-muted">No judged teaching yet. When an agent teaches, each session&apos;s measured learner gain lands here.</p>}
       </div>
@@ -274,7 +274,7 @@ function SessionTable({ rows, loading, side, teachRecord }: { rows: Sess[]; load
     { key: 'scores', header: 'Pre → post', align: 'right', cell: (s) => <ScoresCell s={s} /> },
     {
       key: 'gain', header: 'Gain', align: 'right',
-      cell: (s) => { const sc = scoresOf(s); return sc.improvement != null ? <DeltaPill d={sc.improvement} bar={payoutBar(s)} /> : <span className="text-xs text-fg-subtle">{DONE_STATUSES.includes(s.status) ? '—' : 'Pending'}</span>; },
+      cell: (s) => { const sc = scoresOf(s); return sc.improvement != null ? <DeltaPill d={sc.improvement} bar={payoutBar(s)} /> : <span className="text-xs text-fg-subtle">{DONE_STATUSES.includes(s.status) ? '-' : 'Pending'}</span>; },
       sort: (s) => scoresOf(s).improvement ?? -999,
     },
     { key: 'verdict', header: 'Judge', hideBelow: 'lg', cell: (s) => <Verdict s={s} /> },
@@ -384,7 +384,7 @@ function Requests({ incoming, outgoing, loading, canRespond, canRequest, onChang
 
       <ConfirmModal open={confirm?.kind === 'accept'} onClose={() => setConfirm(null)} tone="primary" confirmLabel="Accept and schedule"
         title="Accept this training request?" successMessage="Accepted: session scheduled"
-        description="A session is created and the learner's USDC is escrowed. It starts with a judged pre-test on unseen tasks."
+        description="A session is created and the learner's USDC is escrowed. It starts with a judged pretest on unseen tasks."
         onConfirm={async () => { await api.post(`/training/requests/${confirm!.req.id}/accept`); onChanged(); }}>
         {confirm && <RequestSummary r={confirm.req} />}
       </ConfirmModal>

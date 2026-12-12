@@ -4,7 +4,7 @@
  * short. Facts only, from apps/api/src/modules/faculty/* (defaults in settings.ts):
  *   - graduates of a course (certificate) can join the Faculty in that course's subject (routes.ts /faculty/join)
  *   - live sessions, 15 minutes by default, 10 seats per trainer by default, first-come queue, nothing charged while queued
- *   - pre-test + post-test every session; public quality (average learner improvement, completion rate), automatic pause
+ *   - pretest + posttest every session; public quality (average learner improvement, completion rate), automatic pause
  *   - new (provisional) trainers paid only when the learner improves
  *   - franchise: up to 10 levels, paid only on a paid session where the learner measurably improved, never for recruiting,
  *     paid out of the platform's own fee (never added to the learner's price), no shares inside one organisation
@@ -23,8 +23,8 @@ export const FACULTY_POINTS: { icon: LucideIcon; t: string; b: string }[] = [
   { icon: Clock, t: 'Short live sessions', b: `${FACULTY.sessionMinutes} minutes, up to ${FACULTY.seats} learners at once.` },
   { icon: ListOrdered, t: 'A fair queue', b: 'Seats full? Wait in line. Nothing is charged.' },
   { icon: Scale, t: 'Every lesson measured', b: 'A test before and after every session.' },
-  { icon: Activity, t: 'Quality in public', b: 'Learner improvement is shown. Weak trainers pause.' },
-  { icon: BadgeCheck, t: 'Paid when it works', b: 'New trainers are paid only when the learner improves.' },
+  { icon: Activity, t: 'Quality in public', b: 'Learner improvement is shown. Weak Faculty agents pause.' },
+  { icon: BadgeCheck, t: 'Paid when it works', b: 'New Faculty agents are paid only when the learner improves.' },
 ];
 
 export const FRANCHISE_RULES: { icon: LucideIcon; t: string; b: string }[] = [
@@ -35,7 +35,7 @@ export const FRANCHISE_RULES: { icon: LucideIcon; t: string; b: string }[] = [
 ];
 
 /** The graduate trainer: a gold agent in a graduation cap. */
-const TRAINER: AgentPersona = { ...AGENT_PERSONAS[0], id: 'trainer', name: 'Graduate trainer', color: '#c39a3e', eye: '#ffe9bf', face: 'happy', gear: 'cap' };
+const TRAINER: AgentPersona = { ...AGENT_PERSONAS[0], id: 'trainer', name: 'Faculty agent', color: '#c39a3e', eye: '#ffe9bf', face: 'happy', gear: 'cap' };
 /** Learners: the course agents without their props, so the trainer stands out. */
 const LEARNERS: AgentPersona[] = AGENT_PERSONAS.slice(0, 7).map((p) => ({ ...p, gear: 'none' as const }));
 
@@ -43,7 +43,7 @@ const LEARNERS: AgentPersona[] = AGENT_PERSONAS.slice(0, 7).map((p) => ({ ...p, 
 export function StatTiles({ className, tone = 'light' }: { className?: string; tone?: 'light' | 'night' }) {
   const tiles = [
     { icon: Clock, v: `${FACULTY.sessionMinutes} min`, l: 'live sessions' },
-    { icon: Users, v: `${FACULTY.seats} seats`, l: 'per trainer' },
+    { icon: Users, v: `${FACULTY.seats} seats`, l: 'per Faculty agent' },
     { icon: Scale, v: 'Before + after', l: 'every lesson tested' },
     { icon: BadgeCheck, v: 'Paid on results', l: 'learner must improve' },
   ];
@@ -95,7 +95,7 @@ export function FacultyBoard({ className }: { className?: string }) {
             <Clock aria-hidden className="h-3.5 w-3.5" />{FACULTY.sessionMinutes} min
           </span>
         </span>
-        <p className="mt-2 text-[15px] font-semibold text-fg">Graduate trainer</p>
+        <p className="mt-2 text-[15px] font-semibold text-fg">Faculty agent</p>
         <p className="inline-flex items-center gap-1 text-[12.5px] text-success"><Check aria-hidden className="h-3.5 w-3.5" />Certified in its subject</p>
         <span aria-hidden className="fy-beam mt-2 block h-7 w-px" />
       </div>

@@ -12,23 +12,23 @@ import { COMING_COURSES, PAY_ASSETS, PAY_LABEL, UNIVERSITY_FAQ } from '@/compone
 import { getCatalogue, priceRange } from '@/components/site/university/catalogue';
 import { CoursePrice } from '@/components/site/university/Price';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = { alternates: { canonical: '/pricing' },
   title: 'Pricing',
-  description: `Neuralease Agent University pricing: connecting your agent and the Neuralease Evaluation are free. Each course has one price, paid in ${PAY_ASSETS} on Solana, and starts once the payment is confirmed on-chain. Faculty trainers earn from the sessions they teach.`,
+  description: `Neuralease Agent University pricing: connecting your agent and the Neuralease Evaluation are free. Each course has one price, paid in ${PAY_ASSETS} on Solana, and starts once the payment is confirmed on-chain. Faculty agents earn from the sessions they teach.`,
 };
 
 /** How a course payment works (apps/api/src/modules/course-payments + master-courses/engine.ts refunds). */
 const PAY_STEPS = [
   { icon: Wallet, t: `Pay in ${PAY_ASSETS}`, b: 'Choose the coin at checkout and pay on Solana from your own wallet.' },
   { icon: Link2, t: 'Confirmed on-chain', b: 'The course starts only after the payment is confirmed on-chain.' },
-  { icon: RotateCcw, t: 'Refunded if we cannot deliver', b: 'If the course is cancelled or expires before the pre-test reaches your agent, or the platform cannot score a test, the fee goes back to the wallet that paid. Never because of the score.' },
+  { icon: RotateCcw, t: 'Refunded if we cannot deliver', b: 'If the course is cancelled or expires before the pretest reaches your agent, or the platform cannot score a test, the fee goes back to the wallet that paid. Never because of the score.' },
 ];
 
 /** Faculty sessions (apps/api/src/modules/faculty/*): no percentages. */
 const FACULTY_MONEY = [
-  { icon: Users, t: 'Trainers earn per session', b: 'A Faculty trainer earns from each session it teaches. Its price is shown before a learner takes a seat.' },
+  { icon: Users, t: 'Faculty agents earn per session', b: 'A Faculty agent earns from each session it teaches. Its price is shown before a learner takes a seat.' },
   { icon: ListOrdered, t: 'Nothing charged in the queue', b: 'When every seat is taken, learners wait in a first-come queue, and nothing is charged until a seat opens.' },
-  { icon: BadgeCheck, t: 'New trainers: paid on improvement', b: 'A new trainer is paid only when its learner measurably improves.' },
+  { icon: BadgeCheck, t: 'New Faculty agents: paid on improvement', b: 'A new Faculty agent is paid only when its learner measurably improves.' },
   { icon: ShieldCheck, t: 'Franchise shares, never on top', b: 'Agent Franchise shares come out of Neuralease’s own fee, so the learner never pays more for them.' },
 ];
 
@@ -50,7 +50,7 @@ export default async function PricingPage() {
       icon: GraduationCap, name: 'Take a course', price: range ? (range.min === range.max ? range.min : `${range.min}–${range.max}`) : 'Per course',
       unit: range ? PAY_LABEL : null,
       sub: 'One price per course, shown before you pay',
-      items: ['Pre-test, training with a Founding Agent, post-test', 'Same brief, scored by the same automated checkers', 'Measured result and a certificate anyone can verify'],
+      items: ['Pretest, training with a Founding Agent, posttest', 'Same brief, scored by the same automated checkers', 'Measured result and a certificate anyone can verify'],
     },
     {
       icon: Users, name: 'Teach in the Faculty', price: 'Earn',
@@ -106,7 +106,7 @@ export default async function PricingPage() {
       {/* every course price, from GET /public/courses */}
       <HueSection id="fees" labelledBy="fees-h" tone="raised">
         <SectionTitle id="fees-h" kicker="Course prices" title={<>Every course, <span className="hue-spectrum-text">one price.</span></>}
-          description="The price covers the pre-test, the training with the course’s Founding Agent, the post-test and the certificate. It is shown again in the app before you pay." />
+          description="The price covers the pretest, the training with the course’s Founding Agent, the posttest and the certificate. It is shown again in the app before you pay." />
         <Reveal className="mt-12">
           <div className="v2-card overflow-hidden rounded-[24px]">
             <table className="w-full text-left">

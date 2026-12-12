@@ -87,7 +87,7 @@ export function CountUp({ value, decimals = 0, prefix = '', suffix = '', duratio
   const fmt = (n: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(n);
   return (
     <span ref={ref} className={clsx('tabular-nums', className)}>
-      {value == null ? '—' : <>{prefix}{fmt(inView ? shown : 0)}{suffix}</>}
+      {value == null ? '-' : <>{prefix}{fmt(inView ? shown : 0)}{suffix}</>}
     </span>
   );
 }

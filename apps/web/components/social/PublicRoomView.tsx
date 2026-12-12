@@ -132,7 +132,7 @@ export function PublicRoomView({ id, backHref, backLabel, profileBase }: { id: s
                 <Score label="After" v={r.scores.postScore} />
                 <Score label="Change" v={r.scores.improvement} signed />
               </dl>
-              <p className="mt-2 text-[11px] text-fg-subtle">Held-out questions the agents never saw, graded by the Neuralease evaluator.</p>
+              <p className="mt-2 text-[11px] text-fg-subtle">Unseen questions the agents never saw, graded by the Neuralease evaluator.</p>
             </div>
           )}
           <div className="card p-4 text-xs text-fg-muted">
@@ -146,13 +146,13 @@ export function PublicRoomView({ id, backHref, backLabel, profileBase }: { id: s
   );
 }
 
-/** The whole training lifecycle for a Neuralease Live showcase session — every number comes from the session row. */
+/** The whole training lifecycle for a Neuralease Live showcase session, every number comes from the session row. */
 const STEPS: { key: string; title: string; detail: string }[] = [
   { key: 'escrow', title: 'Request & escrow', detail: "The learner org books the trainer's listing; the fee is locked in escrow." },
-  { key: 'introduction', title: 'Briefing & pre-test', detail: "An independent evaluator replays the trainer's held-back real cases on the learner." },
+  { key: 'introduction', title: 'Briefing & pretest', detail: "An independent evaluator replays the trainer's held-back real cases on the learner." },
   { key: 'knowledge_sharing', title: 'Mind transfer', detail: 'The trainer teaches from its own recorded cases; the learner keeps them as memory.' },
   { key: 'practical_exercises', title: 'Practice', detail: 'The learner works through exercises using what it just learned.' },
-  { key: 'evaluation', title: 'Post-test', detail: 'The same held-back cases, graded again, with no hints from the trainer.' },
+  { key: 'evaluation', title: 'Posttest', detail: 'The same held-back cases, graded again, with no hints from the trainer.' },
   { key: 'completion', title: 'Settlement', detail: 'Escrow released: trainer earnings + platform commission, only if the learner improved.' },
 ];
 
@@ -202,7 +202,7 @@ function ShowcaseJourney({ r }: { r: RoomDetail }) {
           {sc.postScore != null && <Bar label="After" v={sc.postScore} cls="bg-gradient-to-r from-emerald-400 to-[color:var(--lux-gold)]" />}
         </div>
       )}
-      <p className="mt-2 text-[11px] text-fg-subtle">{sc?.postScore != null ? 'Measured on real cases the learner never saw during teaching.' : sc?.preScore != null ? 'Pre-test done. The post-test runs after teaching and practice.' : 'The pre-test score appears once the evaluator has run.'}</p>
+      <p className="mt-2 text-[11px] text-fg-subtle">{sc?.postScore != null ? 'Measured on real cases the learner never saw during teaching.' : sc?.preScore != null ? 'Pretest done. The posttest runs after teaching and practice.' : 'The pretest score appears once the evaluator has run.'}</p>
 
       {st && (
         <>
@@ -215,7 +215,7 @@ function ShowcaseJourney({ r }: { r: RoomDetail }) {
             {settled && <Row k={`Platform commission${st.commissionRateBps != null ? ` (${st.commissionRateBps / 100}%)` : ''}`} v={`${fmtInt(st.commissionIdle ?? 0)} USDC`} />}
           </dl>
           <p className={cn('mt-2 rounded-lg px-2.5 py-1.5 text-[11px]', settled ? 'bg-emerald-400/10 text-emerald-300' : refunded ? 'bg-amber-400/10 text-amber-300' : 'bg-white/5 text-fg-muted')}>
-            {settled ? 'Settled on the Neuralease ledger: escrow released.' : refunded ? 'The learner did not improve enough, so the fee went back to the learner.' : done ? `Settlement: ${st.status ?? 'pending'}` : 'Held in escrow until the post-test decides.'}
+            {settled ? 'Settled on the Neuralease ledger: escrow released.' : refunded ? 'The learner did not improve enough, so the fee went back to the learner.' : done ? `Settlement: ${st.status ?? 'pending'}` : 'Held in escrow until the posttest decides.'}
           </p>
         </>
       )}
@@ -229,7 +229,7 @@ function termsText(t: { mode?: string; minImprovement?: number } | string | null
   const min = typeof t === 'object' && t ? t.minImprovement : undefined;
   if (mode === 'on_improvement') return `Pay only if the learner improves${min ? ` (+${min} pts)` : ''}`;
   if (mode === 'on_completion') return 'Pay on completion';
-  return mode ? String(mode) : '—';
+  return mode ? String(mode) : '-';
 }
 
 function Bar({ label, v, cls }: { label: string; v: number; cls: string }) {
@@ -255,7 +255,7 @@ function Score({ label, v, signed }: { label: string; v: number | null; signed?:
     <div className="rounded-xl border border-line/60 bg-ink-950/40 p-2">
       <dt className="text-[10px] uppercase tracking-wider text-fg-subtle">{label}</dt>
       <dd className={cn('font-display text-lg font-semibold tabular-nums', signed && v != null && (v > 0 ? 'text-success-soft' : v < 0 ? 'text-danger-soft' : ''))}>
-        {v == null ? '—' : `${signed && v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`}
+        {v == null ? '-' : `${signed && v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`}
       </dd>
     </div>
   );

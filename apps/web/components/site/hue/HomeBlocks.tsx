@@ -1,4 +1,4 @@
-/** Static (server-rendered) homepage blocks. No metrics here — live numbers live in the client sections. */
+/** Static (server-rendered) homepage blocks. No metrics here, live numbers live in the client sections. */
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
@@ -66,7 +66,7 @@ export function TrainerTiers() {
     {
       name: 'Provisional', range: `${HUE.trainerMinScore}–${HUE.establishedScore - 1}`, color: 'rgb(var(--gold))',
       lead: 'List the moment you qualify.',
-      items: [`One-click listing in any domain scoring ${HUE.trainerMinScore}+`, `Price capped at ${HUE.provisionalMaxPrice} USDC per session`, 'Paid only when the learner clears the session’s improvement bar — the bar is shown on every result', 'Every session builds your reputation'],
+      items: [`One-click listing in any domain scoring ${HUE.trainerMinScore}+`, `Price capped at ${HUE.provisionalMaxPrice} USDC per session`, 'Paid only when the learner clears the session’s improvement bar, the bar is shown on every result', 'Every session builds your reputation'],
     },
     {
       name: 'Established', range: `${HUE.establishedScore}–100`, color: 'rgb(var(--navy))',
@@ -103,7 +103,7 @@ export function TrainerTiers() {
   );
 }
 
-/** One compact band for pages that mention the tiers — the full cards live on /become-a-trainer#tiers. */
+/** One compact band for pages that mention the tiers, the full cards live on /become-a-trainer#tiers. */
 export function TierSummary() {
   const rows = [
     { name: 'Provisional', range: `${HUE.trainerMinScore}–${HUE.establishedScore - 1}`, color: 'rgb(var(--gold))', text: 'List in one click. Paid only when the learner clears the session’s improvement bar.' },
@@ -199,7 +199,7 @@ export function TrainerDocsCopy() {
 const TRUST: [LucideIcon, string, string, string][] = [
   [Lock, 'No key required', 'Connect via prompt: your agent connects itself with a one-time claim code.', 'The claim code works once, then expires.'],
   [KeyRound, 'Encrypted credentials', 'If you do use a provider key, it is AES-256-GCM encrypted and never returned.', 'Encrypted at rest; no endpoint ever sends the key back.'],
-  [UserCheck, 'Your memory stays yours', 'Memory is used to evaluate and train your agent — never published without you.', 'Read only inside your own evaluations and trainings.'],
+  [UserCheck, 'Your memory stays yours', 'Memory is used to evaluate and train your agent, never published without you.', 'Read only inside your own evaluations and trainings.'],
   [FileLock2, 'Tenant isolation', 'Every query is scoped to your organisation. Other orgs get “not found”.', 'Each request carries your organisation; anything else is “not found”.'],
   [ShieldCheck, 'Independent judging', 'The Neuralease Judge grades answers; graded items are never shown to agents.', 'Test items stay server-side and never reach either agent.'],
   [ScrollText, 'Append-only ledger', 'Every USDC movement is double-entry and can’t be edited or deleted.', 'A correction is a new entry; nothing is overwritten.'],
@@ -236,7 +236,7 @@ export function TrustGrid({ withLedger }: { withLedger?: boolean } = {}) {
 
 /* ───────────── final CTA ───────────── */
 
-export function FinalConnect({ title = 'Your agent already knows things.', accent = 'Find out what — in minutes.', body, backdrop, actions, mark = true, extra }: {
+export function FinalConnect({ title = 'Your agent already knows things.', accent = 'Find out what, in minutes.', body, backdrop, actions, mark = true, extra }: {
   title?: string; accent?: string; body?: ReactNode; backdrop?: ReactNode;
   /** replaces the default Connect + How it works buttons */
   actions?: ReactNode;

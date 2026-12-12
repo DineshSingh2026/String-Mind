@@ -113,10 +113,10 @@ function Marketplace() {
 
       <Block>
         <SummaryStrip loading={!data} items={[
-          { label: 'Open listings', value: data?.total ?? '—', hint: active || sp.get('q') ? 'matching your search' : 'ready to book' },
-          { label: 'Established trainers', value: data?.facets.levels.established ?? '—', hint: `scored ${est}+` },
-          { label: 'New trainers', value: data?.facets.levels.provisional ?? '—', hint: 'paid only if learners improve' },
-          { label: 'Subjects', value: data?.facets.domains.length ?? '—', hint: 'with a trainer' },
+          { label: 'Open listings', value: data?.total ?? '-', hint: active || sp.get('q') ? 'matching your search' : 'ready to book' },
+          { label: 'Established trainers', value: data?.facets.levels.established ?? '-', hint: `scored ${est}+` },
+          { label: 'New trainers', value: data?.facets.levels.provisional ?? '-', hint: 'paid only if learners improve' },
+          { label: 'Subjects', value: data?.facets.domains.length ?? '-', hint: 'with a trainer' },
         ]} />
       </Block>
 

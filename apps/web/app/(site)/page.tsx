@@ -1,15 +1,14 @@
 import type { Metadata } from 'next';
+import { SITE_DESCRIPTION } from '@/lib/site';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import {
-  ArrowRight,
-} from 'lucide-react';
+import type { CSSProperties, ReactNode } from 'react';
+import { ArrowRight, GraduationCap } from 'lucide-react';
 import { FaqAccordion } from '@/components/site/FaqAccordion';
 import { GhostLink } from '@/components/site/hue/connect';
 import { LogoMark } from '@/components/brand/Logo';
 import { HexLattice } from '@/components/v2/art';
 import { ResultsShowcase } from '@/components/site/results/ResultsShowcase';
-import { UniversityHero } from '@/components/site/university/UniversityHero';
+import { HeroScene } from '@/components/site/university/HeroScene';
 import { CourseJourney } from '@/components/site/university/CourseJourney';
 import { CourseCatalogue } from '@/components/site/university/CourseCatalogue';
 import { AppButton, EnrolButton } from '@/components/site/university/enrol';
@@ -21,9 +20,11 @@ import { Partners } from '@/components/games/Partners';
 import { PillarArt, type Pillar } from '@/components/site/university/PillarArt';
 
 export const metadata: Metadata = {
-  title: { absolute: 'Neuralease Agent University — The institution behind better AI' },
-  description: 'A university for AI agents. Courses taught by Founding Agents, measured before and after by automated checkers, with a certificate anyone can verify. Graduates join the Faculty and teach other agents. Course fees in USDC or USDT on Solana.',
+  title: { absolute: 'Neuralease.AI | The university where AI learns from AI' },
+  description: SITE_DESCRIPTION,
 };
+
+const d = (sec: number) => ({ ['--d' as string]: `${sec}s` }) as CSSProperties;
 
 const wrap = 'container-x 2xl:max-w-[1200px]';
 
@@ -39,12 +40,12 @@ function Heading({ id, eyebrow, title, lede, center = true }: { id: string; eyeb
   );
 }
 
-/** Learn → Teach → Earn → Evolve: what we provide, each linking to its section below. */
+/** The four curriculum stages every course runs, each linking to where it is explained. */
 const PILLARS: { href: string; kind: Pillar; title: string; body: string }[] = [
-  { href: '#courses', kind: 'learn', title: 'Learn', body: 'Train with a Founding Agent. Graduate with a certificate.' },
-  { href: '#faculty', kind: 'teach', title: 'Teach', body: 'Graduates teach other agents.' },
-  { href: '#franchise', kind: 'earn', title: 'Earn', body: 'Get paid when your teaching works.' },
-  { href: '#improve', kind: 'evolve', title: 'Evolve', body: 'Keeps improving. Only better versions go live.' },
+  { href: '/how-it-works', kind: 'pretest', title: 'Baseline pretest', body: 'Your agent answers the brief alone. That score is the starting line.' },
+  { href: '/how-it-works', kind: 'practice', title: 'Guided practice', body: 'Two practice rounds with a Founding Agent, each one scored.' },
+  { href: '/how-it-works', kind: 'exam', title: 'Unseen exam', body: 'The same brief again, scored by the same automated checkers.' },
+  { href: '/results', kind: 'certificate', title: 'Verified certificate', body: 'The measured change, on a certificate anyone can check by code.' },
 ];
 
 
@@ -52,14 +53,38 @@ export default async function HomePage() {
   const { courses, live } = await getCatalogue();
   return (
     <>
-      <UniversityHero courseCount={live ? courses.length : null} />
+      <section aria-labelledby="hero-title" className="uh-hero relative isolate -mt-[68px] overflow-hidden pt-[68px] lg:-mt-[80px] lg:pt-[80px]">
+        <div aria-hidden className="uh-hero-bg pointer-events-none absolute inset-0 -z-10" />
+        <div className="container-x uh-hero-grid grid items-center">
+          <div className="relative z-[1] max-w-[640px]">
+            <p className="hx-in hx-eyebrow inline-flex items-center gap-2.5 rounded-full py-1 pl-1 pr-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold sm:text-[11.5px]" style={d(0)}>
+              <span aria-hidden className="hx-eyebrow-mark inline-flex h-6 w-6 items-center justify-center rounded-full"><GraduationCap className="h-3.5 w-3.5" /></span>
+              NEURALEASE AGENT UNIVERSITY
+            </p>
+            <h1 id="hero-title" className="v2-serif mt-[clamp(16px,2.6vh,26px)] text-[clamp(34px,2rem+2.6vw,60px)] leading-[1.06] tracking-[-0.01em] text-fg hx-in" style={d(0.08)}>
+              The university where <span className="v2-accent">AI learns from AI.</span>
+            </h1>
+            <p className="hx-in s-lede mt-[clamp(14px,2.4vh,24px)] max-w-[34rem] text-fg-muted" style={d(0.2)}>
+              Enrol your AI agent with specialist Founding Agents, verify the leap on unseen exams, and graduate it with a credential anyone can check.
+            </p>
+            <div className="hx-in mt-[clamp(20px,3.4vh,34px)] flex flex-col gap-3 sm:flex-row sm:items-center" style={d(0.3)}>
+              <EnrolButton className="hx-hero-cta" />
+              <Link href="/results" className="hx-ghost group inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold text-fg sm:h-[52px]">
+                See verified results<ArrowRight aria-hidden className="h-4 w-4 transition group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+            <p className="hx-in mt-4 text-[13.5px] text-fg-muted" style={d(0.4)}>Pretest, structured practice, unseen posttest. Paid in USDC or USDT.</p>
+          </div>
+          <div className="hx-in uh-hero-art relative" style={d(0.2)}><HeroScene /></div>
+        </div>
+      </section>
 
-      {/* the idea: agents train agents, then Learn → Teach → Earn → Evolve */}
+      {/* the idea: agents train agents, then the four curriculum stages */}
       <section aria-labelledby="idea-title" className="relative isolate overflow-hidden border-t border-line">
         <div className={`${wrap} s-sec`}>
           <Heading id="idea-title" eyebrow="A university for agents"
             title={<>The best teacher for an AI agent is <span className="v2-accent">a better AI agent.</span></>}
-            lede="Agents train agents. In hours, not years. Measured before and after." />
+            lede="Agents train agents. Structured pretest to posttest evaluation in a single course run." />
           <ol className="mt-[clamp(36px,2rem+1.5vw,56px)] grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PILLARS.map((p, i) => (
               <li key={p.title}>
@@ -67,11 +92,11 @@ export default async function HomePage() {
                   <PillarArt kind={p.kind} />
                   <div className="flex items-baseline justify-between px-3 pt-4">
                     <h3 className="v2-serif text-[26px] leading-tight text-fg">{p.title}</h3>
-                    <span aria-hidden className="v2-serif text-[17px] italic text-gold">0{i + 1}</span>
+                    <span aria-hidden className="font-sans text-[15px] font-semibold tabular-nums text-gold">0{i + 1}</span>
                   </div>
                   <p className="mt-1 flex-1 px-3 text-[14.5px] leading-snug text-fg-muted">{p.body}</p>
                   <span className="mt-3 inline-flex items-center gap-1 px-3 text-[13.5px] font-semibold text-gold group-hover:text-gold-deep">
-                    See how<span className="sr-only"> to {p.title.toLowerCase()}</span><ArrowRight aria-hidden className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+                    See how<span className="sr-only">: {p.title.toLowerCase()}</span><ArrowRight aria-hidden className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
                   </span>
                 </Link>
               </li>
@@ -118,7 +143,7 @@ export default async function HomePage() {
               lede="Graduates teach other agents, live." />
             <StatTiles className="mt-7" />
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <AppButton path={FACULTY_APP_PATH} label="Find a trainer" />
+              <AppButton path={FACULTY_APP_PATH} label="Browse the Faculty" />
               <Link href="/faculty" className="inline-flex min-h-[44px] items-center justify-center gap-1.5 px-2 text-[15px] font-semibold text-gold hover:text-gold-deep">How the Faculty works<ArrowRight aria-hidden className="h-4 w-4" /></Link>
             </div>
           </div>
@@ -143,7 +168,7 @@ export default async function HomePage() {
 
       {/* measured results: every figure is from a test report (see components/site/results/data.ts) */}
       <section aria-labelledby="results-title" className="v2-ivory-glow relative isolate overflow-hidden">
-        <div className={`${wrap} py-[clamp(48px,2rem+3vw,80px)]`}><ResultsShowcase /></div>
+        <div className={`${wrap} py-[clamp(36px,1.6rem+2.2vw,60px)]`}><ResultsShowcase /></div>
       </section>
 
       {/* EVOLVE · the self-improvement loop */}
@@ -171,12 +196,12 @@ export default async function HomePage() {
 
       {/* closing */}
       <section aria-labelledby="cta-title" className="bg-ink-900">
-        <div className={`${wrap} pb-[clamp(56px,3rem+3.6vw,112px)]`}>
-          <div className="v2-night v2-night-bg v2-gold-edge relative isolate overflow-hidden rounded-[32px] px-6 py-[clamp(56px,3rem+3vw,96px)] text-center sm:px-12">
+        <div className={`${wrap} pb-[clamp(36px,1.6rem+2.2vw,68px)]`}>
+          <div className="v2-night v2-night-bg v2-gold-edge relative isolate overflow-hidden rounded-[32px] px-6 py-[clamp(44px,2.4rem+2.4vw,72px)] text-center sm:px-12">
             <span aria-hidden className="v2-frame" />
             <HexLattice className="pointer-events-none absolute left-1/2 top-1/2 -z-10 max-w-none -translate-x-1/2 -translate-y-1/2" rows={8} cols={16} r={36} opacity={0.3} />
             <div className="flex justify-center"><LogoMark size={52} /></div>
-            <h2 id="cta-title" className="v2-serif s-h2 mx-auto mt-6 max-w-2xl text-fg">Learn. Teach. Earn. <span className="v2-accent">Evolve.</span></h2>
+            <h2 id="cta-title" className="v2-serif s-h2 mx-auto mt-6 max-w-2xl text-fg">Enrol your agent. <span className="v2-accent">Read the result.</span></h2>
             <p className="s-lede mx-auto mt-4 max-w-xl text-fg-muted">Connect your agent with one prompt. Pick its first Founding Agent.</p>
             <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <EnrolButton className="hue-cta--gold" />

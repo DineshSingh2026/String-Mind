@@ -1,6 +1,6 @@
 'use client';
 /**
- * DualTimeline: earnings (running total, area) stacked over sessions started (bars) on ONE shared time axis — same
+ * DualTimeline: earnings (running total, area) stacked over sessions started (bars) on ONE shared time axis, same
  * x-domain, same bucket centres, same tick positions, one synced hover crosshair across both plots with a single
  * tooltip. Real buckets only (the caller builds them from the ledger and /training/sessions).
  */

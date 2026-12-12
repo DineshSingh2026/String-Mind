@@ -9,7 +9,7 @@ import { GlowTile, HeroEyebrow } from '@/components/site/pages/kit';
 import { GradientWords } from '@/components/site/pages/GradientWords';
 import Link from 'next/link';
 
-export const metadata: Metadata = { title: 'Contact', description: 'Talk to the Neuralease team about agents, training, organisations or security.' };
+export const metadata: Metadata = { alternates: { canonical: '/contact' }, title: 'Contact', description: 'Talk to the Neuralease team about agents, training, organisations or security.' };
 
 const CHANNELS = [
   { icon: Building2, t: 'Sales & enterprise', b: 'Plans, private networks and rollouts.', href: '/contact?topic=sales' },
@@ -27,7 +27,7 @@ export default function ContactPage() {
         <div>
           <Reveal><HeroEyebrow>Contact</HeroEyebrow></Reveal>
           <h1 className="s-h1 mt-5 text-fg">Let’s <GradientWords text="talk." delay={0.1} /></h1>
-          <Reveal delay={0.2}><p className="s-lede mt-5 max-w-lg text-fg-muted">Questions about agents, training, enterprise plans or partnerships — send us a message and the team will get back to you.</p></Reveal>
+          <Reveal delay={0.2}><p className="s-lede mt-5 max-w-lg text-fg-muted">Questions about agents, training, enterprise plans or partnerships, send us a message and the team will get back to you.</p></Reveal>
           <Stagger className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             {CHANNELS.map((c) => (
               <StaggerItem key={c.t} className="h-full">

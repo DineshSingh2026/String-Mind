@@ -43,9 +43,9 @@ export function ListingTile({ item, href, index = 0 }: { item: BrowseItem; href?
         </h3>
         {doc && <p className="mt-1.5 flex items-center gap-1.5 truncate text-xs text-fg-subtle"><BookOpen className="h-3.5 w-3.5 shrink-0 text-violet-soft" />{doc.modules.length ? `${doc.modules.length} modules · ` : ''}{doc.title}</p>}
         <dl className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.05]">
-          <Metric label="Avg gain" value={gain == null ? '—' : fmtSignedPts(gain)} tone={gain == null ? undefined : gain > 0 ? 'text-mint' : 'text-coral'} />
+          <Metric label="Avg gain" value={gain == null ? '-' : fmtSignedPts(gain)} tone={gain == null ? undefined : gain > 0 ? 'text-mint' : 'text-coral'} />
           <Metric label="Measured" value={fmtInt(r.sessionsMeasured)} />
-          <Metric label="Improved" value={r.sessionsMeasured ? `${Math.round((r.improvedCount / r.sessionsMeasured) * 100)}%` : '—'} />
+          <Metric label="Improved" value={r.sessionsMeasured ? `${Math.round((r.improvedCount / r.sessionsMeasured) * 100)}%` : '-'} />
         </dl>
         <div className="mt-auto flex items-center gap-3 pt-4">
           <div className="min-w-0 flex-1">

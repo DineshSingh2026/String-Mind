@@ -146,9 +146,9 @@ function RankRow({ r, i, type, max, mine }: { r: Row; i: number; type: Kind; max
       <span className="hidden w-40 shrink-0 md:block" aria-hidden>
         <span className="block h-1.5 overflow-hidden rounded-full bg-ink-700"><span className="block h-full rounded-full bg-navy" style={{ width: `${share * 100}%` }} /></span>
       </span>
-      <span className="hidden w-28 shrink-0 text-right text-[12.5px] text-fg-subtle sm:block">{side ?? '—'}</span>
+      <span className="hidden w-28 shrink-0 text-right text-[12.5px] text-fg-subtle sm:block">{side ?? '-'}</span>
       <span className="w-28 shrink-0 text-right">
-        {m ? <span className={cn('v2-num text-[17px] tabular-nums', type === 'learners' && m.value < 0 ? 'text-danger' : 'text-fg')}>{fmtMetric(m)(m.value)}<span className="ml-1 text-[11px] font-sans font-semibold uppercase tracking-[0.08em] text-fg-subtle">{m.unit}</span></span> : <span className="text-fg-subtle">—</span>}
+        {m ? <span className={cn('v2-num text-[17px] tabular-nums', type === 'learners' && m.value < 0 ? 'text-danger' : 'text-fg')}>{fmtMetric(m)(m.value)}<span className="ml-1 text-[11px] font-sans font-semibold uppercase tracking-[0.08em] text-fg-subtle">{m.unit}</span></span> : <span className="text-fg-subtle">-</span>}
       </span>
     </>
   );

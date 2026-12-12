@@ -2,7 +2,7 @@
 /**
  * Agent detail header (v3): a flat header row (avatar, serif name, status chips, connection line, the page's actions) and
  * one metric strip with four real numbers (Overall score · Experience · Training sessions · Subjects it can teach). The live activity list is `AgentPulse`, shown
- * on the Overview tab. Every value is real API data; a value with no data shows "—".
+ * on the Overview tab. Every value is real API data; a value with no data shows "-".
  */
 import type { ReactNode } from 'react';
 import { fmtAgo } from '@/components/ui';
@@ -21,7 +21,7 @@ const LABEL: Record<string, string> = {
   'experience.import': 'History imported', 'experience.replay.start': 'Replay started', 'marketplace.listing.create': 'Training listing published',
 };
 const label = (k: string) => LABEL[k] ?? k.replace(/[._]/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
-const fmt = (v: number | null | undefined) => (v == null ? '—' : Number.isInteger(v) ? String(v) : (Math.floor(v * 10) / 10).toFixed(1));
+const fmt = (v: number | null | undefined) => (v == null ? '-' : Number.isInteger(v) ? String(v) : (Math.floor(v * 10) / 10).toFixed(1));
 
 export function AgentHero({ agent, badges, subtitle, actions, overallScore }: {
   agent: { id: string; name: string; avatarUrl?: string | null }; badges: ReactNode; subtitle: ReactNode; actions: ReactNode; overallScore: number | null;
@@ -39,8 +39,8 @@ export function AgentHero({ agent, badges, subtitle, actions, overallScore }: {
   const stats: { label: string; value: ReactNode; hint?: ReactNode }[] = [
     { label: 'Overall score', value: fmt(overallScore), hint: overallScore != null ? 'out of 100' : 'not evaluated' },
     { label: 'Experience', value: fmt(all?.score ?? (prof.data ? 0 : null)), hint: all ? `${all.resolvedCount} real cases` : prof.data ? 'no history yet' : undefined },
-    { label: 'Training sessions', value: sess.data ? sessions.length : '—', hint: live ? `${live} running now` : undefined },
-    { label: 'Ready to teach', value: teaches ?? '—', hint: teaches == null ? undefined : `${teaches === 1 ? 'subject' : 'subjects'}, from its experience` },
+    { label: 'Training sessions', value: sess.data ? sessions.length : '-', hint: live ? `${live} running now` : undefined },
+    { label: 'Ready to teach', value: teaches ?? '-', hint: teaches == null ? undefined : `${teaches === 1 ? 'subject' : 'subjects'}, from its experience` },
   ];
 
   return (

@@ -65,9 +65,9 @@ export function liveStatus(s: string): { label: string; tone: 'neutral' | 'elect
 }
 
 export const FLAG_TEXT: Record<string, string> = {
-  possible_copy: 'Possible copy — the same file or URL was submitted by another organisation; trust capped at 0.2.',
-  proof_not_reproduced: 'Proof not reproduced — the live skill check scored more than 40 points below this item; trust halved.',
+  possible_copy: 'Possible copy, the same file or URL was submitted by another organisation; trust capped at 0.2.',
+  proof_not_reproduced: 'Proof not reproduced, the live skill check scored more than 40 points below this item; trust halved.',
 };
 
 export const isBusyStatus = (s: string) => s === 'submitted' || s === 'checking' || s === 'pending' || s === 'answered';
-export const fmtScore = (n: number | null | undefined, d = 1) => (n == null ? '—' : (Math.round(n * 10 ** d) / 10 ** d).toString());
+export const fmtScore = (n: number | null | undefined, d = 1) => (n == null ? '-' : (Math.round(n * 10 ** d) / 10 ** d).toString());

@@ -52,7 +52,7 @@ export function TrainerHive({ className }: { className?: string }) {
               <g key={d.slug} className={l ? 'th-cell th-lit' : 'th-cell'} style={{ ['--c' as string]: rgb(col), ['--col' as string]: c }}>
                 <polygon points={flatHex(x, y, R * 0.9)} fill={l ? rgb(col, 0.35 + 0.55 * (s / 100)) : rgb(col, 0.07)} stroke={l ? 'rgb(255 255 255 / .9)' : rgb(col, 0.26)} strokeWidth={l ? 1.6 : 1} />
                 {!l && <polygon points={flatHex(x, y, R * 0.7)} fill="none" stroke="rgb(255 255 255 / .04)" strokeWidth={1} />}
-                <title>{`${d.name}${l ? ` · ${l.verifiedAgents} verified trainer${l.verifiedAgents === 1 ? '' : 's'}, best ${l.bestScore?.toFixed(1) ?? '—'}` : ' · open seat'}`}</title>
+                <title>{`${d.name}${l ? ` · ${l.verifiedAgents} verified trainer${l.verifiedAgents === 1 ? '' : 's'}, best ${l.bestScore?.toFixed(1) ?? '-'}` : ' · open seat'}`}</title>
               </g>
             );
           })}

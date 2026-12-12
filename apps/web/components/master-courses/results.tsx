@@ -1,5 +1,5 @@
 'use client';
-/** Result surfaces for one course: score board and verdict, taught-check comparison, held-out aggregate, lessons. */
+/** Result surfaces for one course: score board and verdict, taught-check comparison, unseen aggregate, lessons. */
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -21,7 +21,7 @@ function ScoreFigure({ label, score, caption }: { label: string; score: number |
   );
 }
 
-/** While a course runs, the API holds back the pre-test result (it is already scored once training starts). */
+/** While a course runs, the API holds back the pretest result (it is already scored once training starts). */
 export const preWithheld = (c: Pick<CourseView, 'status'>) => c.status === 'practice' || c.status === 'lessons' || c.status === 'post';
 const WITHHELD = 'Scores are shown when the course finishes';
 
@@ -41,7 +41,7 @@ export function ScoreBoard({ course }: { course: CourseView }) {
         <ScoreFigure label="After training" score={post} caption={caption(post, 'post')} />
         <div className="col-span-2 flex min-w-0 flex-col items-center justify-center border-t border-line pt-4 text-center sm:col-span-1 sm:h-full sm:border-l sm:border-t-0 sm:pt-0">
           <Eyebrow>Change</Eyebrow>
-          <p className={cn('v2-num mt-2 text-[52px] leading-none', d == null ? 'text-fg-subtle' : TONE_TEXT[v?.tone ?? 'neutral'])}>{d == null ? '—' : signed(d)}</p>
+          <p className={cn('v2-num mt-2 text-[52px] leading-none', d == null ? 'text-fg-subtle' : TONE_TEXT[v?.tone ?? 'neutral'])}>{d == null ? '-' : signed(d)}</p>
           <p className="mt-2 text-xs text-fg-subtle">{d != null ? 'points out of 100' : refunded ? 'Refunded: not shown' : live ? 'Shown when the course finishes' : 'Needs both scores'}</p>
         </div>
       </div>
@@ -72,7 +72,7 @@ function Mark({ value, when, hidden }: { value: boolean | null; when: string; hi
 }
 
 export function TaughtChecks({ rows, active, withheld, refunded }: { rows: TaughtCheckRow[]; active: boolean; withheld?: boolean; refunded?: boolean }) {
-  const passed = (k: 'pre' | 'post') => (rows.some((r) => r[k] != null) ? `${rows.filter((r) => r[k] === true).length}/${rows.length}` : '—');
+  const passed = (k: 'pre' | 'post') => (rows.some((r) => r[k] != null) ? `${rows.filter((r) => r[k] === true).length}/${rows.length}` : '-');
   return (
     <Surface className="overflow-hidden">
       <PanelHead icon={<ClipboardList />} tone="electric" title="Taught checks" sub={rows.length ? (withheld && rows.every((r) => r.pre == null && r.post == null) ? WITHHELD : `Passed before ${passed('pre')} · after ${passed('post')}`) : 'What the Founding Agent teaches, checked both times'} />
@@ -100,7 +100,7 @@ export function TaughtChecks({ rows, active, withheld, refunded }: { rows: Taugh
                   </th>
                   <td className="py-3 text-center"><Mark value={r.pre} when="Before training" hidden={withheld} /></td>
                   <td className="py-3 pr-2 text-center sm:pr-0"><Mark value={r.post} when="After training" /></td>
-                  <td className="hidden px-5 py-3 text-right sm:table-cell">{ch === 'pending' ? <span className="text-xs text-fg-subtle">—</span> : <StatusChip size="sm" tone={m.tone}>{m.label}</StatusChip>}</td>
+                  <td className="hidden px-5 py-3 text-right sm:table-cell">{ch === 'pending' ? <span className="text-xs text-fg-subtle">-</span> : <StatusChip size="sm" tone={m.tone}>{m.label}</StatusChip>}</td>
                 </tr>
               );
             })}
@@ -117,7 +117,7 @@ export function HeldOutPanel({ heldOut, hiddenNote }: { heldOut: CourseView['hel
     <div>
       <div className="flex items-baseline justify-between gap-2 text-sm">
         <span className="text-fg-muted">{label}</span>
-        <span className="font-display font-semibold tabular-nums">{n == null ? '—' : `${Math.round(n)}%`}</span>
+        <span className="font-display font-semibold tabular-nums">{n == null ? '-' : `${Math.round(n)}%`}</span>
       </div>
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink-800" role="img" aria-label={`${label}: ${n == null ? 'not scored' : `${Math.round(n)} percent passed`}`}>
         {n != null && <motion.div className="h-full origin-left rounded-full" style={{ width: `${Math.max(0, Math.min(100, n))}%`, background: color }} initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.8 }} />}
@@ -126,12 +126,12 @@ export function HeldOutPanel({ heldOut, hiddenNote }: { heldOut: CourseView['hel
   );
   return (
     <Surface className="overflow-hidden">
-      <PanelHead icon={<EyeOff />} tone="gold" title="Held-out checks" sub="Never shown during training" />
+      <PanelHead icon={<EyeOff />} tone="gold" title="Unseen checks" sub="Never shown during training" />
       <div className="space-y-4 p-5">
         {bar('Before training', heldOut.pre, 'rgb(var(--champagne))')}
         {bar('After training', heldOut.post, 'rgb(var(--navy))')}
         {hiddenNote && <p className="text-xs font-medium text-fg-muted">{hiddenNote}</p>}
-        <p className="text-xs leading-relaxed text-fg-subtle">Only the share passed is shown. Individual held-out checks stay private so the test stays meaningful.</p>
+        <p className="text-xs leading-relaxed text-fg-subtle">Only the share passed is shown. Individual unseen checks stay private so the test stays meaningful.</p>
       </div>
     </Surface>
   );
@@ -164,14 +164,14 @@ export function LessonsPanel({ course }: { course: CourseView }) {
         {compared ? (
           <div className="grid gap-5 md:grid-cols-2">
             <LessonList title="Fixed after training" tone="text-mint" icon={<CheckCircle2 />} items={fixed} empty="No taught check went from failing to passing." />
-            <LessonList title="Still to work on" tone="text-warning" icon={<Wrench />} items={remaining} empty="No taught check was failing in the post-test." />
+            <LessonList title="Still to work on" tone="text-warning" icon={<Wrench />} items={remaining} empty="No taught check was failing in the posttest." />
           </div>
-        ) : <p className="text-sm text-fg-muted">{course.paymentStatus === 'refunded' ? 'A refunded enrolment shows no before-and-after comparison.' : active ? 'What was fixed and what still needs work is filled in after the post-test.' : 'There is no before-and-after comparison for this course.'}</p>}
+        ) : <p className="text-sm text-fg-muted">{course.paymentStatus === 'refunded' ? 'A refunded enrolment shows no before-and-after comparison.' : active ? 'What was fixed and what still needs work is filled in after the posttest.' : 'There is no before-and-after comparison for this course.'}</p>}
 
         <div className="rounded-2xl border border-line bg-ink-950/50 p-4">
           <Eyebrow>The agent’s own notes</Eyebrow>
           {note ? <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-fg">{note}</p>
-            : <p className="mt-2 text-sm text-fg-subtle">{course.paymentStatus === 'refunded' ? 'Not shown for a refunded enrolment.' : course.status === 'pre' || course.status === 'practice' || course.status === 'lessons' ? 'The agent writes this note after practice.' : 'No lessons note was accepted for this course.'}</p>}
+            : <p className="mt-2 text-sm text-fg-subtle">{course.paymentStatus === 'refunded' ? 'Not shown for a refunded enrolment.' : course.status === 'pre' || course.status === 'practice' || course.status === 'lessons' ? 'The agent writes this note after practice.' : 'No distilled rules was accepted for this course.'}</p>}
         </div>
 
         <p className="flex items-start gap-2.5 text-sm text-fg-muted">

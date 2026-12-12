@@ -20,7 +20,7 @@ export const C = {
   surface: 'rgb(255 255 255)',
 };
 
-/** Tiny inline sparkline (no axes, no tooltip — decorative trend beside a labelled number). Draws in on mount. */
+/** Tiny inline sparkline (no axes, no tooltip, decorative trend beside a labelled number). Draws in on mount. */
 export function Sparkline({ values, color = C.success, width = 72, height = 24 }: { values: number[]; color?: string; width?: number; height?: number }) {
   const gid = useId().replace(/:/g, '');
   const reduce = useReducedMotion();

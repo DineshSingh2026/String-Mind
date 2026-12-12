@@ -46,7 +46,7 @@ export function ReportButton({ targetType, targetId, label = 'Report', className
     try {
       await api.post('/owner/reports', { targetType, targetId, reason, details: details.trim() });
       setReported(true); setOpen(false); setReason(''); setDetails('');
-      toast('success', 'Thanks — our moderators will review this.');
+      toast('success', 'Thanks, our moderators will review this.');
     } catch (e) {
       if (e instanceof ApiError && e.code === 'already_reported') {
         setReported(true); setOpen(false);

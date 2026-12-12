@@ -1,9 +1,9 @@
 'use client';
 /**
- * Holographic globe — hand-written 2D canvas with 3D projection.
+ * Holographic globe, hand-written 2D canvas with 3D projection.
  * Wireframe (lat/long) + dotted shell in electric blue, gold orbit rings with occlusion (back half behind the
  * sphere, front half over it), satellites, and `points` drawn as glowing nodes on the surface. Arcs connect
- * weighted points (decorative "discovery" arcs — they carry no numbers).
+ * weighted points (decorative "discovery" arcs, they carry no numbers).
  */
 import { useMemo, useRef } from 'react';
 import { clsx } from 'clsx';
@@ -63,7 +63,7 @@ export function HoloGlobe({ className, size, points = [], showLabels = true }: {
     g.addColorStop(0, `rgba(${RGB.electric},0.22)`); g.addColorStop(0.45, `rgba(${RGB.violet},0.08)`); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 
-    // orbit rings — back halves first
+    // orbit rings, back halves first
     const ringPts = RINGS.map((rg) => {
       const pts: { x: number; y: number; z: number }[] = [];
       for (let k = 0; k <= 96; k++) {

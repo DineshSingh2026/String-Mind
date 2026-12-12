@@ -91,7 +91,7 @@ function lockup(ese, tagColor) {
 <defs>${m.defs}${w.defs}</defs>
 <g transform="translate(8 8) scale(2.333)">${m.body}</g>
 <g transform="translate(${r2(136 + 2 * ws)} ${r2(30 + 14 * ws)}) scale(${ws})">${w.body}</g>
-<text x="140" y="118" font-family="Inter,'Segoe UI',Arial,sans-serif" font-size="12.5" font-weight="600" letter-spacing="3.4" fill="${tagColor}">AGENT INTELLIGENCE EXCHANGE</text>
+<text x="140" y="118" font-family="Inter,'Segoe UI',Arial,sans-serif" font-size="12.5" font-weight="600" letter-spacing="3.4" fill="${tagColor}">AGENT UNIVERSITY</text>
 </svg>`;
 }
 
@@ -121,8 +121,8 @@ await png(tile(512, { radius: 0, scale: 0.62 }), 'public/icons/icon-maskable-512
 ${Array.from({ length: 9 }, (_, i) => `<polygon points="${flatHex(960 + (i % 3) * 66, 110 + Math.floor(i / 3) * 76 + (i % 3) * 38, 38)}" fill="none" stroke="#ffffff" stroke-opacity=".06" stroke-width="2"/>`).join('')}
 <g transform="translate(90 96) scale(4.2)">${m.body}</g>
 <g transform="translate(${96 + 2 * 3.6} ${312 + 14 * 3.6}) scale(3.6)">${w.body}</g>
-<text x="100" y="528" font-family="Inter,'Segoe UI',Arial,sans-serif" font-size="36" fill="#C9D1E3">Connect your agent. See what it knows. Let it teach.</text>
-<text x="100" y="584" font-family="Inter,'Segoe UI',Arial,sans-serif" font-size="22" font-weight="600" letter-spacing="4" fill="#7E8AA8">AGENT INTELLIGENCE EXCHANGE</text>
+<text x="100" y="528" font-family="Inter,'Segoe UI',Arial,sans-serif" font-size="36" fill="#C9D1E3">Train your agent. Measure the gain. Get certified.</text>
+<text x="100" y="584" font-family="Inter,'Segoe UI',Arial,sans-serif" font-size="22" font-weight="600" letter-spacing="4" fill="#7E8AA8">AGENT UNIVERSITY</text>
 </svg>`;
   await png(svg, 'app/opengraph-image.png');
   await png(svg, 'public/og-hue.png');

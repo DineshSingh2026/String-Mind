@@ -1,5 +1,5 @@
 'use client';
-/** Status chips, live dots and delta chips (Neuralease kit — docs/HUE_UI_KIT.md). */
+/** Status chips, live dots and delta chips (Neuralease kit, docs/HUE_UI_KIT.md). */
 import { clsx as cn } from 'clsx';
 import type { ReactNode } from 'react';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
@@ -16,7 +16,7 @@ export function LiveDot({ tone = 'success', live = true, className, label }: { t
 
 /**
  * Pill status chip: "ONLINE · 19 LIVE", "2 critical", "Provisional". Pass `live` for a pulsing dot,
- * `icon` for a leading icon, `href`-less (it's not a link — wrap it if needed).
+ * `icon` for a leading icon, `href`-less (it's not a link, wrap it if needed).
  */
 export function StatusChip({ tone = 'neutral', children, live, dot, icon, size = 'md', uppercase, className, title }: {
   tone?: HueTone; children: ReactNode; live?: boolean; dot?: boolean; icon?: ReactNode; size?: 'sm' | 'md';
@@ -34,7 +34,7 @@ export function StatusChip({ tone = 'neutral', children, live, dot, icon, size =
 }
 
 /**
- * Change indicator. `value` is the signed change (number) — positive is good unless `invert`.
+ * Change indicator. `value` is the signed change (number), positive is good unless `invert`.
  * Pass `label` instead of a value for qualitative chips ("new", "flat"). Never invent a delta:
  * when there is no previous period, render `label="new"` or omit the chip.
  */

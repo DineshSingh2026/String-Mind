@@ -2,7 +2,7 @@
 /**
  * User dashboard building blocks (v2 "Ivory & Navy"), used only under /app. They sit next to components/v2 (PageHeader,
  * Card, Stat, NextStep) and follow the same rules: one primary action, at most four headline numbers, detail one click
- * away, plain words. Nothing here fetches data or invents values: callers pass real API values or `null` ("—").
+ * away, plain words. Nothing here fetches data or invents values: callers pass real API values or `null` ("-").
  */
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -79,7 +79,7 @@ export function ScoreDial({ score, size = 52, label = 'Overall score', caption }
   const has = typeof score === 'number' && Number.isFinite(score);
   const s = has ? Math.max(0, Math.min(100, score)) : 0;
   const sw = size >= 80 ? 5 : 3; const r = size / 2 - sw; const c = 2 * Math.PI * r;
-  const txt = has ? (Number.isInteger(Math.floor(s * 10) / 10) ? String(Math.floor(s * 10) / 10) : (Math.floor(s * 10) / 10).toFixed(1)) : '—';
+  const txt = has ? (Number.isInteger(Math.floor(s * 10) / 10) ? String(Math.floor(s * 10) / 10) : (Math.floor(s * 10) / 10).toFixed(1)) : '-';
   return (
     <span className="inline-flex shrink-0 flex-col items-center gap-1">
       <span className="relative inline-flex items-center justify-center" style={{ width: size, height: size }} role="img" aria-label={has ? `${label} ${txt} out of 100` : `${label}: not measured yet`}>
@@ -103,7 +103,7 @@ export function ScoreLine({ name, score, gate = 20, sub, right, href }: { name: 
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-baseline gap-3">
           <span className="min-w-0 flex-1 truncate text-[14.5px] font-medium text-fg">{name}</span>
-          <span className="v2-num shrink-0 text-[19px] leading-none text-fg">{has ? (Math.floor(pct * 10) / 10).toString() : '—'}</span>
+          <span className="v2-num shrink-0 text-[19px] leading-none text-fg">{has ? (Math.floor(pct * 10) / 10).toString() : '-'}</span>
         </span>
         <span className="relative mt-2 block h-1.5 rounded-full bg-ink-700" aria-hidden>
           <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.max(has ? 1.5 : 0, pct)}%`, background: pct >= gate ? 'rgb(var(--navy))' : 'rgb(var(--champagne))' }} />

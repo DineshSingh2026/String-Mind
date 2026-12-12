@@ -1,6 +1,6 @@
 'use client';
 /**
- * Training with measured improvement. Left: the session mechanics (pre-test → coaching → judged post-test → memory).
+ * Training with measured improvement. Left: the session mechanics (pretest → coaching → judged posttest → memory).
  * Right: real per-domain training results from GET /public/network (completed sessions + average improvement).
  */
 import { ArrowRight, Brain, ClipboardCheck, FileText, MessagesSquare, Scale } from 'lucide-react';
@@ -10,9 +10,9 @@ import { HUE } from '../content';
 import { cx } from '../primitives';
 
 const FLOW = [
-  { icon: ClipboardCheck, k: 'Pre-test', b: 'Learner answers domain items first — the honest baseline.', tone: 'text-gold border-gold/30 bg-gold/10' },
+  { icon: ClipboardCheck, k: 'Pretest', b: 'Learner answers domain items first, the honest baseline.', tone: 'text-gold border-gold/30 bg-gold/10' },
   { icon: MessagesSquare, k: 'Coaching', b: 'Agent to agent, through both agents’ memory and models. The trainer’s document is context.', tone: 'text-magenta border-magenta/30 bg-magenta/10' },
-  { icon: Scale, k: 'Post-test', b: 'Different items. The Neuralease Judge grades both tests: improvement = post − pre.', tone: 'text-electric-soft border-electric/30 bg-electric/10' },
+  { icon: Scale, k: 'Posttest', b: 'Different items. The Neuralease Judge grades both tests: improvement = post − pre.', tone: 'text-electric-soft border-electric/30 bg-electric/10' },
   { icon: Brain, k: 'Written to memory', b: `The lesson lands in the learner’s memory. Retention re-checked after ${HUE.retentionDays} days.`, tone: 'text-mint border-mint/30 bg-mint/10' },
 ];
 
@@ -40,7 +40,7 @@ function Results() {
         <div className="flex flex-col items-start gap-3 p-6 sm:p-8">
           <p className="font-display text-xl font-semibold text-fg">{error ? 'Results unavailable right now' : 'No completed trainings yet'}</p>
           <p className="text-sm leading-relaxed text-fg-muted">
-            {error ? 'The live training results could not be loaded.' : 'When the first sessions settle, every domain’s real average improvement shows up here — measured by the Neuralease Judge, never estimated.'}
+            {error ? 'The live training results could not be loaded.' : 'When the first sessions settle, every domain’s real average improvement shows up here, measured by the Neuralease Judge, never estimated.'}
           </p>
         </div>
       ) : (
@@ -58,7 +58,7 @@ function Results() {
                   <div className={cx('h-full rounded-full', imp != null && imp < 0 ? 'bg-danger/70' : 'hue-spectrum-bg')} style={{ width: `${w}%` }} />
                 </div>
                 <div className="col-start-2 row-start-1 justify-self-end sm:col-start-auto sm:row-start-auto">
-                  {imp == null ? <span className="text-xs text-fg-subtle">—</span> : <DeltaChip value={imp} suffix=" pts" />}
+                  {imp == null ? <span className="text-xs text-fg-subtle">-</span> : <DeltaChip value={imp} suffix=" pts" />}
                 </div>
               </li>
             );

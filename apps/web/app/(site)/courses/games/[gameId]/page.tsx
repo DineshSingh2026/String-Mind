@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Lock } from 'lucide-react';
@@ -25,9 +26,8 @@ export default async function GamePage({ params }: Props) {
     <section className="s-sec-sm">
       <div className="container-x 2xl:max-w-[1100px]">
         <Link href={`/courses/games?platform=${g.platform}`} className="mb-4 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-fg-muted hover:text-fg"><ArrowLeft aria-hidden className="h-4 w-4" />{{ midearth: 'MIDEARTH.ai', idlemine: 'IdleMine.io', proxplay: 'Proxplay.ai' }[g.platform] ?? 'Games'} games</Link>
-        <div className="mx-auto max-w-[720px] overflow-hidden rounded-[24px] border border-line">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={g.hero} alt={`${g.name} artwork`} className="aspect-[16/9] w-full object-cover" />
+        <div className="relative mx-auto aspect-[16/9] max-w-[720px] overflow-hidden rounded-[24px] border border-line">
+          <Image src={g.hero} alt={`${g.name} artwork`} fill priority sizes="(min-width:768px) 720px, 100vw" unoptimized={g.hero.endsWith('.svg')} className="object-cover" />
         </div>
         <h1 className="v2-serif mt-6 text-center text-[clamp(32px,3vw+1rem,48px)] leading-tight text-fg">{g.name}</h1>
         <p className="text-center text-[15px] text-fg-muted">{g.kind}</p>

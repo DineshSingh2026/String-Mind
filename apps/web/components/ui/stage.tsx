@@ -249,7 +249,7 @@ export function FeatureTile({ kicker, title, sub, art, href, onClick, playTone =
   const act = (href || onClick) ? <ActionLabel tone={playTone} live={live && !media} media={media}>{playLabel ?? 'Open'}</ActionLabel> : null;
   const content = (
     <>
-      {tall && art && <div className="absolute inset-0 -z-10 [&>*]:!h-full [&>*]:!w-full [&>*]:!rounded-none [&>div>span]:!items-start [&>div>span]:!justify-end [&>div>span]:!p-4 [&>div>span>svg]:!h-8 [&>div>span>svg]:!w-8 [&>div>span]:!text-white/45">{art}</div>}
+      {tall && art && <div className="absolute inset-0 -z-10 [&>*]:!h-full [&>*]:!w-full [&>*]:!rounded-none [&>div>span]:!items-start [&>div>span]:!justify-end [&>div>span]:!p-4 [&>div>span>svg]:!h-8 [&>div>span>svg]:!w-8 [&>div>span]:!text-paper/45">{art}</div>}
       {tall && <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(7_8_13/0.05)_0%,rgb(7_8_13/0.55)_55%,rgb(7_8_13/0.92)_100%)]" />}
       {tall && badge && <span className="absolute right-4 top-4 z-[1]">{badge}</span>}
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: 'radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.07), transparent 60%)' }} />

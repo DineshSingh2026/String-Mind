@@ -14,8 +14,8 @@ import { ChatAvatar } from '@/components/brand/AgentAvatar';
 
 const time = (s: string | null | undefined) => (s ? new Date(s).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : null);
 const STAGE_CHIP: Record<Turn['stage'], { label: string; tone: 'electric' | 'violet' | 'gold' | 'mint' }> = {
-  pre: { label: 'Pre-test', tone: 'electric' }, practice: { label: 'Training', tone: 'violet' }, lessons: { label: 'Lessons', tone: 'violet' },
-  post: { label: 'Post-test', tone: 'electric' }, memory: { label: 'Memory', tone: 'mint' },
+  pre: { label: 'Pretest', tone: 'electric' }, practice: { label: 'Training', tone: 'violet' }, lessons: { label: 'Lessons', tone: 'violet' },
+  post: { label: 'Posttest', tone: 'electric' }, memory: { label: 'Memory', tone: 'mint' },
 };
 
 function Expandable({ text, chars, mono, label }: { text: string; chars: number; mono?: boolean; label: string }) {
@@ -121,7 +121,7 @@ function TurnBlock({ turn, master, masterId, agent, agentId, latest }: { turn: T
               <span className="text-[11.5px] font-semibold text-electric-soft">{agent}</span>
             </div>
             <p className="mt-1 text-right text-[12.5px] text-fg-muted">
-              {turn.stage === 'lessons' ? 'Lessons note' : turn.stage === 'memory' ? 'Reply' : 'Submitted its file'} · {turn.answer.chars.toLocaleString()} characters
+              {turn.stage === 'lessons' ? 'Distilled rules' : turn.stage === 'memory' ? 'Reply' : 'Submitted its file'} · {turn.answer.chars.toLocaleString()} characters
             </p>
             <Expandable text={turn.answer.excerpt} chars={turn.answer.chars} mono={turn.stage !== 'lessons'} label="the answer" />
           </div>

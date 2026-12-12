@@ -44,7 +44,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Semantic status chip: the word is always written; tint backs it up (green good, amber in flight, red bad). Live states pulse. */
 export function Status({ value, label, tone, live }: { value: unknown; label?: ReactNode; tone?: HueTone; live?: boolean }) {
-  if (value === null || value === undefined || value === '') return <span className="text-xs text-fg-subtle">—</span>;
+  if (value === null || value === undefined || value === '') return <span className="text-xs text-fg-subtle">-</span>;
   const t = tone ?? statusTone(value);
   const isLive = (live ?? LIVE.includes(String(value).toLowerCase())) && t !== 'danger';
   const text = label ?? capital(humanize(value));
@@ -59,13 +59,13 @@ export function Status({ value, label, tone, live }: { value: unknown; label?: R
 /* ───────────── small renderers ───────────── */
 
 export function When({ at, relative = true }: { at: string | Date | null | undefined; relative?: boolean }) {
-  if (!at) return <span className="text-xs text-fg-subtle">—</span>;
+  if (!at) return <span className="text-xs text-fg-subtle">-</span>;
   return <time dateTime={new Date(at).toISOString()} title={fmtDateTime(at)} className="whitespace-nowrap text-xs text-fg-muted" suppressHydrationWarning>{relative ? fmtRelative(at) : fmtDateTime(at)}</time>;
 }
 
 export function IdCode({ id, chars = 8 }: { id: string | null | undefined; chars?: number }) {
   const [done, setDone] = useState(false);
-  if (!id) return <span className="text-xs text-fg-subtle">—</span>;
+  if (!id) return <span className="text-xs text-fg-subtle">-</span>;
   return (
     <button type="button" title={`${id} · copy`} onClick={(e) => { e.stopPropagation(); void navigator.clipboard?.writeText(id).then(() => { setDone(true); setTimeout(() => setDone(false), 1200); }); }}
       className="inline-flex items-center gap-1 rounded-md px-1 font-mono text-[11px] text-fg-subtle transition hover:bg-ink-800 hover:text-fg">
@@ -75,7 +75,7 @@ export function IdCode({ id, chars = 8 }: { id: string | null | undefined; chars
 }
 
 export function Idle({ value, signed, className }: { value: number | null | undefined; signed?: boolean; className?: string }) {
-  return <span className={cn('whitespace-nowrap tabular-nums', className)}>{value == null ? '—' : fmtIdle(value, { signed })}</span>;
+  return <span className={cn('whitespace-nowrap tabular-nums', className)}>{value == null ? '-' : fmtIdle(value, { signed })}</span>;
 }
 
 export function Primary({ title, sub, leading }: { title: ReactNode; sub?: ReactNode; leading?: ReactNode }) {
@@ -115,7 +115,7 @@ export function DetailList({ items, cols = 2 }: { items: [ReactNode, ReactNode][
       {items.map(([k, v], i) => (
         <div key={i} className="min-w-0 border-b border-line/40 pb-2.5">
           <dt className="t-eyebrow mb-1">{k}</dt>
-          <dd className="min-w-0 break-words text-fg">{v ?? <span className="text-fg-subtle">—</span>}</dd>
+          <dd className="min-w-0 break-words text-fg">{v ?? <span className="text-fg-subtle">-</span>}</dd>
         </div>
       ))}
     </dl>

@@ -23,7 +23,7 @@ export function FaqAccordion({ items, defaultOpen = 0, highlight }: { items: { q
               <button id={bid} type="button" aria-expanded={isOpen} aria-controls={pid} onClick={() => setOpen(isOpen ? null : i)}
                 className="flex min-h-[60px] w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15.5px] font-semibold text-fg transition hover:bg-ink-850 sm:px-7">
                 <span>{highlight ? highlight(it.q) : it.q}</span>
-                <span className={cx('inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all duration-300', isOpen ? 'rotate-45 border-navy bg-navy text-white' : 'border-line-strong text-fg-muted')}>
+                <span className={cx('inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all duration-300', isOpen ? 'rotate-45 border-navy bg-navy text-paper' : 'border-line-strong text-fg-muted')}>
                   <Plus aria-hidden className="h-4 w-4" />
                 </span>
               </button>

@@ -2,11 +2,11 @@
 /**
  * Page-local layout pieces for the admin Overview, Live ops, People and Money pages (design language v3).
  * Layout only: every value comes from props (API data); nothing here fetches or invents a number.
- *   Usdc        — amount with its unit in small caps ("1,200 USDC"), tabular, for right-aligned ledger cells
- *   StripCell   — one cell of a `.v2-strip` metric strip (label, serif number + unit, one line of context)
- *   About       — quiet "About this page" disclosure for policy text that used to make headers long
- *   TabBar      — underline tabs (role=tablist, arrow keys) with optional counts
- *   PropRows    — label / value property list separated by hairlines (side rails, drawers)
+ *   Usdc, amount with its unit in small caps ("1,200 USDC"), tabular, for right-aligned ledger cells
+ *   StripCell, one cell of a `.v2-strip` metric strip (label, serif number + unit, one line of context)
+ *   About, quiet "About this page" disclosure for policy text that used to make headers long
+ *   TabBar, underline tabs (role=tablist, arrow keys) with optional counts
+ *   PropRows, label / value property list separated by hairlines (side rails, drawers)
  */
 import Link from 'next/link';
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
@@ -21,7 +21,7 @@ export function Usdc({ value, unit = 'USDC', sign, className, muted, raw }: {
   /** value is already a formatted string (e.g. a token amount from the API); printed as is */
   raw?: boolean;
 }) {
-  if (value == null || value === '') return <span className="text-fg-subtle">—</span>;
+  if (value == null || value === '') return <span className="text-fg-subtle">-</span>;
   const n = typeof value === 'number' ? value : Number(value);
   const body = raw || typeof value === 'string' ? String(value) : nf.format(Math.abs(n));
   const prefix = sign === 1 ? '+' : sign === -1 ? '−' : '';

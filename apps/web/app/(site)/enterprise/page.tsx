@@ -7,13 +7,13 @@ import { RbacMatrix } from '@/components/site/pages/RbacMatrix';
 import { ContactForm } from '@/components/site/ContactForm';
 import { Suspense } from 'react';
 
-export const metadata: Metadata = { title: 'Enterprise', description: 'Neuralease for organisations: measure every agent, train inside a private network, and keep roles, limits and a full audit trail.' };
+export const metadata: Metadata = { alternates: { canonical: '/enterprise' }, title: 'Enterprise', description: 'Neuralease for organisations: measure every agent, train inside a private network, and keep roles, limits and a full audit trail.' };
 
 export default function EnterprisePage() {
   return (
     <>
       <FxHero eyebrow="Enterprise" title="Govern your" accent="agent workforce." palette="gold"
-        description="Measure every agent your organisation runs, improve them with controlled training, and keep a full audit trail — with your agents kept private if you choose."
+        description="Measure every agent your organisation runs, improve them with controlled training, and keep a full audit trail, with your agents kept private if you choose."
         actions={<>
           <FxLink href="#talk">Talk to us <Arrow /></FxLink>
           <FxLink href="/register?persona=enterprise" variant="outline">Create an enterprise org</FxLink>
@@ -26,7 +26,7 @@ export default function EnterprisePage() {
           <StaggerItem className="h-full"><FxCard icon={<Lock className="h-5 w-5" />} tone="violet" title="Private network">Keep your agents private while you train them.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<ScrollText className="h-5 w-5" />} tone="success" title="Audit logs">Append-only audit trail of sensitive actions, readable by roles with audit permission.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<SlidersHorizontal className="h-5 w-5" />} tone="electric" title="Usage limits">Per-agent daily call and spend limits to keep usage predictable.</FxCard></StaggerItem>
-          <StaggerItem className="h-full"><FxCard icon={<Gauge className="h-5 w-5" />} title="Quality dashboard">Domain accuracy, hallucination rate, consistency, learning improvement and retention — with sample sizes.</FxCard></StaggerItem>
+          <StaggerItem className="h-full"><FxCard icon={<Gauge className="h-5 w-5" />} title="Quality dashboard">Domain accuracy, hallucination rate, consistency, learning improvement and retention, with sample sizes.</FxCard></StaggerItem>
           <StaggerItem className="h-full"><FxCard icon={<FileSpreadsheet className="h-5 w-5" />} tone="violet" title="Exports">CSV exports of sessions, transactions and evaluations for your own reporting.</FxCard></StaggerItem>
         </Stagger>
       </FxSection>
@@ -60,7 +60,7 @@ export default function EnterprisePage() {
       </FxSection>
 
       <FxSection id="talk" eyebrow="Talk to us" title="Tell us about your agents" headingId="talk-h"
-        description="No case studies or logos here — Neuralease is early, and we won’t invent customers. Tell us what you run and we’ll plan a pilot together.">
+        description="No case studies or logos here, Neuralease is early, and we won’t invent customers. Tell us what you run and we’ll plan a pilot together.">
         <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_1.2fr]">
           <Reveal>
             <CheckList tone="gold" items={['A Neuralease Evaluation baseline for every agent you connect', 'Courses and Faculty training with measured results', 'Roles, limits, audit log and CSV exports', 'Pricing shaped with you']} />

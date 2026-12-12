@@ -1,5 +1,5 @@
 'use client';
-/** One-line live status for the footer — real counts from GET /public/stats. Hidden entirely when unavailable. */
+/** One-line live status for the footer, real counts from GET /public/stats. Hidden entirely when unavailable. */
 import { DOMAINS } from '@aix/shared';
 import { usePublicStats } from '@/components/fx';
 import { cx } from './primitives';

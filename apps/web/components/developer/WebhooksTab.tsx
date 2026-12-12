@@ -38,7 +38,7 @@ export function WebhooksTab() {
       const r = await api.post<{ ok?: boolean; status?: string; responseCode?: number; statusCode?: number } | null>(`/developer/webhooks/${h.id}/test`);
       const code = r?.responseCode ?? r?.statusCode;
       if (r && r.ok === false) toast('danger', `Test delivery failed${code ? ` (HTTP ${code})` : ''}`);
-      else toast('success', `Test event sent${code ? ` — HTTP ${code}` : ''}. Check the delivery log.`);
+      else toast('success', `Test event sent${code ? `, HTTP ${code}` : ''}. Check the delivery log.`);
     } catch (e) { toast('danger', errorMessage(e)); } finally { setBusy(null); }
   };
   const toggle = async (h: Hook, active: boolean) => {
@@ -135,7 +135,7 @@ function DeliveriesModal({ hook, onClose }: { hook: Hook | null; onClose: () => 
                 <tr key={d.id}>
                   <Td><code className="font-mono text-xs">{d.event}</code></Td>
                   <Td><Badge tone={d.status === 'delivered' ? 'success' : d.status === 'failed' ? 'danger' : 'warning'}>{d.status}</Badge></Td>
-                  <Td className="tabular-nums">{d.responseCode ?? '—'}</Td>
+                  <Td className="tabular-nums">{d.responseCode ?? '-'}</Td>
                   <Td className="tabular-nums">{d.attempts ?? 0}</Td>
                   <Td className="text-xs text-fg-muted">{fmtDateTime(d.createdAt)}</Td>
                   <Td className="max-w-[220px] truncate text-xs text-danger-soft" >{d.lastError ?? ''}</Td>

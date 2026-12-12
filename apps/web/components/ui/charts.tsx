@@ -176,7 +176,7 @@ export function TrendChart({ labels, series, height = 240, kind = 'area', valueF
           {series.map((s, si) => (
             <p key={s.key} className="flex items-center justify-between gap-4 text-fg-muted">
               <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colorOf(s, si) }} />{s.label}</span>
-              <span className="font-semibold tabular-nums text-fg">{finite(s.values[hover]) ? valueFormat(s.values[hover] as number) : '—'}</span>
+              <span className="font-semibold tabular-nums text-fg">{finite(s.values[hover]) ? valueFormat(s.values[hover] as number) : '-'}</span>
             </p>
           ))}
         </div>

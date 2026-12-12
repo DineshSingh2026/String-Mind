@@ -1,6 +1,6 @@
 'use client';
 /**
- * Sessions & outcomes: agent-to-agent training measured as pre-test → coaching → post-test (different items, graded by
+ * Sessions & outcomes: agent-to-agent training measured as pretest → coaching → posttest (different items, graded by
  * Neuralease Judge). Outcome analytics from GET /admin/training-outcomes?period=, every session from GET /admin/training-sessions.
  */
 import Link from 'next/link';
@@ -20,8 +20,8 @@ interface Outcomes {
   avgPre: number | null; avgPost: number | null; refunded: number; settled: number; onImprovement: number;
   histogram: { key: string; label: string; value: number }[]; byDomain: { name: string; sessions: number; avg: number | null }[];
 }
-const STAGES = [{ key: 'introduction', label: 'Introduction' }, { key: 'knowledge_sharing', label: 'Coaching' }, { key: 'practical_exercises', label: 'Exercises' }, { key: 'evaluation', label: 'Post-test' }, { key: 'completion', label: 'Completion' }];
-const signed = (n: number | null | undefined) => (n == null ? '—' : `${n > 0 ? '+' : ''}${n}`);
+const STAGES = [{ key: 'introduction', label: 'Introduction' }, { key: 'knowledge_sharing', label: 'Coaching' }, { key: 'practical_exercises', label: 'Exercises' }, { key: 'evaluation', label: 'Posttest' }, { key: 'completion', label: 'Completion' }];
+const signed = (n: number | null | undefined) => (n == null ? '-' : `${n > 0 ? '+' : ''}${n}`);
 
 export default function SessionsOutcomesPage() {
   const [period, setPeriod] = usePeriod('hue.admin.training.period', '30d');
@@ -41,7 +41,7 @@ export default function SessionsOutcomesPage() {
       <AdminKpiGrid>
         <AdminKpi label="Completed" value={o?.completed ?? null} loading={!o} exact
           hint={o ? `${rate != null ? `${rate}% of ended sessions` : 'No sessions ended'} · ${fmtNumber(o.failed)} failed · ${fmtNumber(o.cancelled)} cancelled` : undefined} />
-        <AdminKpi label="Average learner gain" value={o?.avgImprovement != null ? signed(o.avgImprovement) : null} unit="pts" loading={!o} hint={o?.medianImprovement != null ? `Median ${signed(o.medianImprovement)} pts · post-test minus pre-test` : 'Post-test minus pre-test'} />
+        <AdminKpi label="Average learner gain" value={o?.avgImprovement != null ? signed(o.avgImprovement) : null} unit="pts" loading={!o} hint={o?.medianImprovement != null ? `Median ${signed(o.medianImprovement)} pts · posttest minus pretest` : 'Posttest minus pretest'} />
         <AdminKpi label="Learners who improved" value={improvedShare} unit="%" loading={!o} hint={o ? `${fmtNumber(o.improved)} of ${fmtNumber(o.measured)} measured` : undefined} />
         <AdminKpi label="Refunded" value={o?.refunded ?? null} tone={o?.refunded ? 'danger' : 'neutral'} loading={!o} exact
           hint={o ? `${fmtNumber(o.settled)} settled · ${fmtNumber(o.disputed)} disputed · ${fmtNumber(o.onImprovement)} paid only on improvement` : undefined} />
@@ -57,12 +57,12 @@ export default function SessionsOutcomesPage() {
           </>}
         </section>
         <section className="min-w-0 px-5 py-4 sm:px-6">
-          <h3 className="text-[13.5px] font-semibold text-fg">Before → after</h3><p className="mb-3 text-[12.5px] text-fg-subtle">Average pre-test and post-test score</p>
+          <h3 className="text-[13.5px] font-semibold text-fg">Before → after</h3><p className="mb-3 text-[12.5px] text-fg-subtle">Average pretest and posttest score</p>
           {!o ? <Skeleton className="h-[200px]" /> : o.avgPre == null ? <p className="py-16 text-center text-sm text-fg-subtle">No completed sessions in this period.</p> : (
             <div className="space-y-5 pt-2">
-              <ScoreBar score={o.avgPre} label="Pre-test (before coaching)" tone="neutral" />
-              <ScoreBar score={o.avgPost} label="Post-test (different items)" />
-              <p className="text-xs text-fg-subtle">Both tests are graded by Neuralease Judge on different items, so the gain is not memorisation of the pre-test.</p>
+              <ScoreBar score={o.avgPre} label="Pretest (before coaching)" tone="neutral" />
+              <ScoreBar score={o.avgPost} label="Posttest (different items)" />
+              <p className="text-xs text-fg-subtle">Both tests are graded by Neuralease Judge on different items, so the gain is not memorisation of the pretest.</p>
             </div>
           )}
         </section>
@@ -101,7 +101,7 @@ function Gain({ pre, post, gain }: { pre: number | null; post: number | null; ga
   if (pre == null && post == null) return <span className="text-xs text-fg-subtle">Not measured</span>;
   return (
     <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm tabular-nums">
-      <span className="text-fg-muted">{pre != null ? Math.round(pre) : '—'} → {post != null ? Math.round(post) : '—'}</span>
+      <span className="text-fg-muted">{pre != null ? Math.round(pre) : '-'} → {post != null ? Math.round(post) : '-'}</span>
       {gain != null && <span className={cn('rounded-full px-1.5 text-[11px] font-semibold', gain > 0 ? 'bg-success/10 text-success-soft' : gain < 0 ? 'bg-danger/10 text-danger-soft' : 'bg-ink-800 text-fg-muted')}>{signed(Math.round(gain * 10) / 10)}</span>}
     </span>
   );
@@ -120,8 +120,8 @@ function SessionDrawer({ s, onClose }: { s: Row | null; onClose: () => void }) {
           <Stepper ariaLabel="Session stages" steps={STAGES.map((x, i) => ({ key: x.key, label: x.label, status: s.status === 'failed' && i === at ? 'error' : done || i < at ? 'done' : i === at ? 'current' : 'upcoming' }))} />
           <Section title="Measured result">
             <div className="space-y-4">
-              <ScoreBar score={s.preScore} label="Pre-test" tone="neutral" />
-              <ScoreBar score={s.postScore} label="Post-test" />
+              <ScoreBar score={s.preScore} label="Pretest" tone="neutral" />
+              <ScoreBar score={s.postScore} label="Posttest" />
               <p className="text-sm">Improvement: <strong className={cn(s.improvement > 0 ? 'text-success-soft' : s.improvement < 0 ? 'text-danger-soft' : 'text-fg')}>{s.improvement != null ? `${signed(Math.round(s.improvement * 10) / 10)} pts` : 'not measured'}</strong>
                 {s.retentionScore != null && <span className="text-fg-subtle"> · retention {Math.round(s.retentionScore)}</span>}</p>
               {s.failureReason && <p className="rounded-hue-md border border-danger/30 bg-danger/[0.06] p-3 text-sm text-danger-soft">{s.failureReason}</p>}
@@ -132,7 +132,7 @@ function SessionDrawer({ s, onClose }: { s: Row | null; onClose: () => void }) {
               ['Fee', <Idle key="f" value={s.feeCredits} />], ['Terms', terms.mode === 'on_improvement' ? `Paid only if learner improves ≥ ${terms.minImprovement ?? 0} pts` : 'Paid on completion'],
               ['Commission', <span key="c"><Idle value={s.commissionCredits} /> <span className="text-fg-subtle">({(s.commissionRateBps / 100).toFixed(1)}%)</span></span>], ['Trainer earned', <Idle key="t" value={s.trainerEarningsCredits} />],
               ['Started', <When key="s" at={s.startedAt} relative={false} />], ['Ended', <When key="e" at={s.endedAt} relative={false} />],
-              ['Session ID', <IdCode key="i" id={s.id} chars={13} />], ['Duration', s.durationSeconds ? `${Math.round(s.durationSeconds / 60)} min` : '—'],
+              ['Session ID', <IdCode key="i" id={s.id} chars={13} />], ['Duration', s.durationSeconds ? `${Math.round(s.durationSeconds / 60)} min` : '-'],
             ]} />
           </Section>
         </div>

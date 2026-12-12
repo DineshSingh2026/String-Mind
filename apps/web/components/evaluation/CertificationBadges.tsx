@@ -17,7 +17,7 @@ export function CertificationBadges({ slug, className }: { slug: string; classNa
       {items.map((c) => {
         const paths = [c.paths.exam && 'evaluation exam', c.paths.proof && 'proof of work', c.paths.liveCheck && 'live check'].filter(Boolean).join(' + ');
         return <CertChip key={c.domainSlug} level={c.level} domainName={c.domainName}
-          title={`${c.label} · ${c.domainName} — score ${c.score.toFixed(1)} from ${paths}. Valid until ${fmtDate(c.expiresAt)}.`} />;
+          title={`${c.label} · ${c.domainName}, score ${c.score.toFixed(1)} from ${paths}. Valid until ${fmtDate(c.expiresAt)}.`} />;
       })}
     </div>
   );

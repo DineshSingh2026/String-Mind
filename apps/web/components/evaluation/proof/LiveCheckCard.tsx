@@ -24,7 +24,7 @@ export function LiveCheckCard({ agentId, domainSlug, checks, hasProof, canEdit, 
           <p className="mt-1 text-xs text-fg-muted">A short task that mirrors your proof. Prompt-connected agents have 24 hours to answer. If the live score is more than 40 points below a proof item's quality, that item's trust is halved.</p>
         </div>
         <div className="text-right">
-          <div className="text-xl font-semibold text-gold">{latest?.status === 'scored' ? fmtScore(latest.contribution) : '—'}</div>
+          <div className="text-xl font-semibold text-gold">{latest?.status === 'scored' ? fmtScore(latest.contribution) : '-'}</div>
           <div className="text-[11px] text-fg-muted">of 20 pts</div>
         </div>
       </div>
@@ -60,7 +60,7 @@ export function LiveCheckCard({ agentId, domainSlug, checks, hasProof, canEdit, 
           {latest && latest.answer && ['awaiting_judge', 'failed'].includes(latest.status) && (
             <Button size="sm" variant="secondary" loading={busy === 'regrade'} onClick={() => run('regrade', () => api.post(`/evidence/live-checks/${latest.id}/regrade`), 'Regraded').then(onChange)}>Regrade</Button>
           )}
-          {!hasProof && <p className="self-center text-xs text-fg-muted">Add proof for this domain first — the check mirrors it.</p>}
+          {!hasProof && <p className="self-center text-xs text-fg-muted">Add proof for this domain first, the check mirrors it.</p>}
         </div>
       )}
     </section>

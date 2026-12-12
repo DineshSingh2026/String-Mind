@@ -48,7 +48,7 @@ export default function AgentsPage() {
   const [sort, setSort] = useState<{ key: 'name' | 'score'; dir: 'asc' | 'desc' }>({ key: 'score', dir: 'desc' });
   const { busy, run } = useAction();
   const test = (a: A) => run(`test-${a.id}`, () => api.post<{ ok: boolean; latencyMs?: number; error?: string }>(`/agents/${a.id}/test`),
-    (r) => r.ok ? `${a.name} connected · ${r.latencyMs ?? '—'} ms` : `Test failed: ${r.error ?? 'unknown error'}`).then(() => mutate());
+    (r) => r.ok ? `${a.name} connected · ${r.latencyMs ?? '-'} ms` : `Test failed: ${r.error ?? 'unknown error'}`).then(() => mutate());
 
   const active = agents.filter(isActive).length;
   const scored = agents.filter((a) => states[a.id]?.score != null);
@@ -78,7 +78,7 @@ export default function AgentsPage() {
           { label: 'Agents', value: agents.length },
           { label: 'Active now', value: <>{active}<span className="text-fg-subtle">/{agents.length}</span></> },
           { label: 'Can teach', value: trainers.length, hint: trainers.length ? 'subject score 20+' : 'none yet', loading: !fleet.data },
-          { label: 'Average overall score', value: avg == null ? '—' : fmtScore1(avg), hint: avg == null ? undefined : 'out of 100', loading: !fleet.data },
+          { label: 'Average overall score', value: avg == null ? '-' : fmtScore1(avg), hint: avg == null ? undefined : 'out of 100', loading: !fleet.data },
         ]} />
       )}
 
@@ -173,9 +173,9 @@ function AgentsTable({ rows, states, sort, onSort, actionsFor }: {
                     </Link>
                   </td>
                   <td className={td}><AgentStatus a={a} /></td>
-                  <td className={cn(td, 'hidden text-[13px] lg:table-cell')}>{b ? <span className="text-fg-muted">{shortDomain(b.domainName)} · <span className="v2-num text-[15px] text-fg">{fmtScore1(b.score)}</span></span> : <span className="text-fg-subtle">—</span>}</td>
+                  <td className={cn(td, 'hidden text-[13px] lg:table-cell')}>{b ? <span className="text-fg-muted">{shortDomain(b.domainName)} · <span className="v2-num text-[15px] text-fg">{fmtScore1(b.score)}</span></span> : <span className="text-fg-subtle">-</span>}</td>
                   <td className={cn(td, 'text-[13px]', sub.ok ? 'font-medium text-success' : 'text-fg-muted')}>{sub.text}</td>
-                  <td className={cn(td, 'text-right')}><span className="v2-num text-[18px] tabular-nums text-fg">{st?.running ? '—' : fmtScore1(st?.score)}</span></td>
+                  <td className={cn(td, 'text-right')}><span className="v2-num text-[18px] tabular-nums text-fg">{st?.running ? '-' : fmtScore1(st?.score)}</span></td>
                   <td className={cn(td, 'hidden whitespace-nowrap text-right text-[12.5px] text-fg-muted xl:table-cell')}>{fmtAgo(a.connection?.lastTestedAt)}</td>
                   <td className={cn(td, 'text-right')}>
                     <div className="relative z-[1] flex items-center justify-end gap-1">
@@ -200,7 +200,7 @@ function AgentsTable({ rows, states, sort, onSort, actionsFor }: {
                   <span className="block truncate text-[15px] font-semibold text-fg">{a.name}</span>
                   <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px]"><AgentStatusDot a={a} /><span aria-hidden className="text-fg-subtle">·</span><span className={cn('truncate', sub.ok ? 'font-medium text-success' : 'text-fg-subtle')}>{sub.text}</span></span>
                 </span>
-                <span className="v2-num shrink-0 text-[20px] leading-none text-fg">{st?.running ? '—' : fmtScore1(st?.score)}</span>
+                <span className="v2-num shrink-0 text-[20px] leading-none text-fg">{st?.running ? '-' : fmtScore1(st?.score)}</span>
               </Link>
               <MoreMenu items={actionsFor(a)} label={`More actions for ${a.name}`} />
             </li>
@@ -262,7 +262,7 @@ function AgentCard({ a, st, more }: { a: A; st: EvalState; more: MoreItem[] }) {
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end">
-          <span className="v2-num text-[24px] leading-none text-fg">{st.running ? '—' : fmtScore1(st.score)}</span>
+          <span className="v2-num text-[24px] leading-none text-fg">{st.running ? '-' : fmtScore1(st.score)}</span>
           <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">Overall</span>
         </div>
       </div>

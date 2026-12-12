@@ -2,7 +2,7 @@
 /**
  * Admin command-centre shell (/admin). Built on DashboardShell. Live status comes from
  * GET /admin/system-health (status, DB latency, job queue); nothing here is simulated.
- * Nav lives in ADMIN_NAV_GROUPS — edit it there.
+ * Nav lives in ADMIN_NAV_GROUPS, edit it there.
  */
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
@@ -127,7 +127,7 @@ function attentionBadges(cc: AttentionCounts | undefined): Record<string, { badg
 }
 
 export type AdminHealth = { status?: string; db?: { ok?: boolean; latencyMs?: number }; jobs?: { failed?: number; queued?: number; running?: number } };
-/** Shared, cached health poll (30 s) — pages can call it too without extra requests. */
+/** Shared, cached health poll (30 s), pages can call it too without extra requests. */
 export function useAdminHealth() { return useApi<AdminHealth>('/admin/system-health', { refreshInterval: 30000 }); }
 export function healthTone(h: AdminHealth | undefined, error?: unknown): HueTone {
   if (error) return 'danger';

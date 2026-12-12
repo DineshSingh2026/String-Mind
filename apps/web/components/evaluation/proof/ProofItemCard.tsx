@@ -23,7 +23,7 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
 }
 const yes = (b: unknown) => (b ? 'Yes' : 'No');
 
-/** Kind-specific automated check results (static only — nothing is executed). */
+/** Kind-specific automated check results (static only, nothing is executed). */
 export function CheckResults({ e }: { e: Evidence }) {
   const c = e.checks ?? {};
   const rows: [string, React.ReactNode][] = [];
@@ -36,7 +36,7 @@ export function CheckResults({ e }: { e: Evidence }) {
     rows.push(['Licence', c.licence ?? 'None']);
     if (c.manifests) rows.push(['Dependency manifest', c.manifests.length ? c.manifests.join(', ') : 'None']);
     if (c.commits) rows.push(['Commits', `${c.commits.total ?? `${c.commits.sample}+`} · ${c.commits.authors} author(s) · last ${c.commits.daysSinceLast ?? '?'} days ago`]);
-    if (c.meta?.fork) rows.push(['Fork', 'Yes — judged as a fork']);
+    if (c.meta?.fork) rows.push(['Fork', 'Yes, judged as a fork']);
   } else if (e.kind === 'website' || e.kind === 'link') {
     if (c.status != null) rows.push(['HTTP status', c.status]);
     if (c.https != null) rows.push(['HTTPS', yes(c.https)]);
@@ -62,7 +62,7 @@ export function CheckResults({ e }: { e: Evidence }) {
       {c.note && <p className="mt-2 text-xs text-fg-muted">{c.note}</p>}
       {Array.isArray(c.notes) && c.notes.map((n: string) => <p key={n} className="mt-2 text-xs text-warning">{n}</p>)}
       {c.error && <p className="mt-2 text-xs text-danger-soft">{c.error}</p>}
-      <p className="mt-2 text-[11px] text-fg-subtle">Static checks only — Neuralease never runs submitted code.</p>
+      <p className="mt-2 text-[11px] text-fg-subtle">Static checks only, Neuralease never runs submitted code.</p>
     </div>
   );
 }
@@ -106,7 +106,7 @@ export function ProofItemCard({ e, onChange, canEdit }: { e: Evidence; onChange:
           {e.url && <a href={e.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-electric-soft hover:underline">{e.url}<ExternalLink className="h-3 w-3 shrink-0" aria-hidden /></a>}
         </div>
         <div className="text-right">
-          <div className="text-xl font-semibold text-gold">{e.evidenceScore != null ? fmtScore(e.evidenceScore) : '—'}</div>
+          <div className="text-xl font-semibold text-gold">{e.evidenceScore != null ? fmtScore(e.evidenceScore) : '-'}</div>
           <div className="text-[11px] text-fg-muted">of 80 pts</div>
         </div>
       </div>
@@ -115,7 +115,7 @@ export function ProofItemCard({ e, onChange, canEdit }: { e: Evidence; onChange:
 
       {urlKind && e.ownershipStatus !== 'verified' && methods.length > 0 && (
         <div className="mt-3 rounded-xl border border-line/70 bg-ink-900/60 p-3">
-          <p className="text-xs font-medium">Prove you control this {e.kind === 'git_repo' ? 'repository' : 'site'} — verified proof gets up to {e.kind === 'git_repo' ? '1.0' : e.kind === 'website' ? '0.95' : '0.9'} trust instead of {e.kind === 'link' ? '0.4' : '0.5'}.</p>
+          <p className="text-xs font-medium">Prove you control this {e.kind === 'git_repo' ? 'repository' : 'site'}, verified proof gets up to {e.kind === 'git_repo' ? '1.0' : e.kind === 'website' ? '0.95' : '0.9'} trust instead of {e.kind === 'link' ? '0.4' : '0.5'}.</p>
           <ul className="mt-2 space-y-2">
             {methods.map((m) => (
               <li key={m.key} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
@@ -125,7 +125,7 @@ export function ProofItemCard({ e, onChange, canEdit }: { e: Evidence; onChange:
             ))}
           </ul>
           {canEdit && <Button className="mt-3" size="sm" variant="primary" loading={busy === 'verify'} icon={<ShieldCheck className="h-3.5 w-3.5" />}
-            onClick={() => run('verify', () => api.post<Evidence & { verification?: { verified: boolean } }>(`/evidence/${e.id}/verify-ownership`), (r) => (r.ownershipStatus === 'verified' ? 'Ownership verified' : 'Token not found yet — check the placement and try again')).then(onChange)}>
+            onClick={() => run('verify', () => api.post<Evidence & { verification?: { verified: boolean } }>(`/evidence/${e.id}/verify-ownership`), (r) => (r.ownershipStatus === 'verified' ? 'Ownership verified' : 'Token not found yet, check the placement and try again')).then(onChange)}>
             Verify ownership
           </Button>}
           {e.checks?.ownership?.attempts && e.ownershipStatus === 'failed' && (
@@ -149,7 +149,7 @@ export function ProofItemCard({ e, onChange, canEdit }: { e: Evidence; onChange:
                 {Array.isArray(j.redFlagsFired) && j.redFlagsFired.length > 0 && <p className="mt-1 text-xs text-danger-soft">Red flags: {j.redFlagsFired.join('; ')}</p>}
                 {j.truncation?.truncated && <p className="mt-1 text-[11px] text-fg-subtle">Judged on the first {j.truncation.sentChars.toLocaleString()} of {j.truncation.originalChars.toLocaleString()} characters.</p>}
               </>
-            ) : j.status === 'awaiting_judge' ? <p className="text-xs text-fg-muted">Under admin review — no score is guessed in the meantime.</p>
+            ) : j.status === 'awaiting_judge' ? <p className="text-xs text-fg-muted">Under admin review, no score is guessed in the meantime.</p>
               : j.reason ? <p className="text-xs text-fg-muted">{j.reason}</p> : <p className="text-xs text-fg-muted">{j.error ?? 'Not judged yet.'}</p>}
           </div>
           <div><h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Score</h4><ScoreBreakdown e={e} /><p className="mt-2 text-[11px] text-fg-subtle">Submitted {fmtDateTime(e.createdAt)}</p></div>

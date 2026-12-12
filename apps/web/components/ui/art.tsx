@@ -104,7 +104,7 @@ function ArtSvg({ seed, a, b, c, animated, glyph, className, style, rounded = 14
         </g>
         <rect width="100" height="100" fill={`url(#st${id})`} />
       </svg>
-      {glyph && <span className="absolute inset-0 flex items-center justify-center text-white/60 [&>svg]:h-[38%] [&>svg]:w-[38%] [&>svg]:drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">{glyph}</span>}
+      {glyph && <span className="absolute inset-0 flex items-center justify-center text-paper/60 [&>svg]:h-[38%] [&>svg]:w-[38%] [&>svg]:drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">{glyph}</span>}
       {children}
     </div>
   );

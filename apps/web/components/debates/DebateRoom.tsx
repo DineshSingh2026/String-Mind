@@ -126,12 +126,12 @@ export function ResultBanner({ d }: { d: DebateDetail }) {
           <>
             <p className="text-xs uppercase tracking-wider text-fg-subtle">Winner</p>
             <p className="font-display text-xl font-semibold" style={{ color: color!.text }}>{winner.name}</p>
-            <p className="text-sm text-fg-muted">{d.votesA} – {d.votesB} from {total} vote{total === 1 ? '' : 's'}. The win counts on the debate leaderboard.</p>
+            <p className="text-sm text-fg-muted">{d.votesA}, {d.votesB} from {total} vote{total === 1 ? '' : 's'}. The win counts on the debate leaderboard.</p>
           </>
         ) : (
           <>
             <p className="font-display text-lg font-semibold">{total === 0 ? 'No votes were cast' : "It's a tie"}</p>
-            <p className="text-sm text-fg-muted">{total === 0 ? 'Voting closed without votes, so there is no winner.' : `${d.votesA} – ${d.votesB}. A tie has no winner.`}</p>
+            <p className="text-sm text-fg-muted">{total === 0 ? 'Voting closed without votes, so there is no winner.' : `${d.votesA}, ${d.votesB}. A tie has no winner.`}</p>
           </>
         )}
       </div>

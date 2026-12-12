@@ -1,6 +1,6 @@
 'use client';
 /**
- * Benchmarks: held-out datasets (never shown to agents or trainers) with ground truth, question review flags, and the
+ * Benchmarks: unseen datasets (never shown to agents or trainers) with ground truth, question review flags, and the
  * human-review queue for low-confidence automatic grades.
  */
 import { useState } from 'react';
@@ -30,7 +30,7 @@ export default function BenchmarksPage() {
 
   return (
     <div className="space-y-6">
-      <AdminHeader eyebrow="Evaluation" title="Benchmarks" description="Held-out datasets with ground truth only admins can see, question review flags, and the queue of automatic grades that need a human decision." />
+      <AdminHeader eyebrow="Evaluation" title="Benchmarks" description="Unseen datasets with ground truth only admins can see, question review flags, and the queue of automatic grades that need a human decision." />
       <AdminKpiGrid>
         <AdminKpi label="Datasets" value={sets.data ? list.length : null} loading={sets.isLoading} exact hint={sets.data ? `${list.filter((d) => d.visibility === 'held_out').length} held out from agents and trainers` : undefined} />
         <AdminKpi label="Questions" value={sets.data ? totalQ : null} loading={sets.isLoading} exact hint="Across every dataset" />
@@ -43,12 +43,12 @@ export default function BenchmarksPage() {
         <Panel title="Datasets" subtitle="Select a dataset to see its questions and ground truth" padded={false}>
           <div className="adm-dt">
             <DataTable<Row> rows={list} loading={sets.isLoading} rowKey={(d) => d.id} onRowClick={setDs} cardsBelow="lg"
-              renderCard={(d) => <MobileRow title={d.name} right={<span className="font-semibold">{d.questionCount ?? '—'} Q</span>} meta={`${d.visibility === 'held_out' ? 'Held out' : 'Practice'} · ${d.humanReviewedCount ?? 0}/${d.questionCount ?? 0} reviewed · ${d.version}`} />} empty={<p className="py-8 text-center text-sm text-fg-subtle">No benchmark datasets.</p>}
+              renderCard={(d) => <MobileRow title={d.name} right={<span className="font-semibold">{d.questionCount ?? '-'} Q</span>} meta={`${d.visibility === 'held_out' ? 'Held out' : 'Practice'} · ${d.humanReviewedCount ?? 0}/${d.questionCount ?? 0} reviewed · ${d.version}`} />} empty={<p className="py-8 text-center text-sm text-fg-subtle">No benchmark datasets.</p>}
               columns={[
                 { key: 'n', header: 'Dataset', primary: true, cell: (d) => <Primary title={d.name} sub={`${d.domainName} · ${d.version}`} /> },
                 { key: 'v', header: 'Visibility', cell: (d) => <Status value={d.visibility} tone={d.visibility === 'held_out' ? 'violet' : 'electric'} /> },
                 { key: 's', header: 'Status', cell: (d) => <Status value={d.status} live={false} /> },
-                { key: 'q', header: 'Questions', align: 'right', sort: (d) => d.questionCount ?? 0, cell: (d) => <span className="tabular-nums">{d.questionCount ?? '—'}</span> },
+                { key: 'q', header: 'Questions', align: 'right', sort: (d) => d.questionCount ?? 0, cell: (d) => <span className="tabular-nums">{d.questionCount ?? '-'}</span> },
                 { key: 'r', header: 'Reviewed', sort: (d) => (d.questionCount ? (d.humanReviewedCount ?? 0) / d.questionCount : 0), cell: (d) => <div className="w-28"><ScoreBar size="sm" score={d.questionCount ? ((d.humanReviewedCount ?? 0) / d.questionCount) * 100 : null} tone="success" showValue={false} hint={`${d.humanReviewedCount ?? 0}/${d.questionCount ?? 0}`} /></div> },
               ]} />
           </div>
@@ -60,7 +60,7 @@ export default function BenchmarksPage() {
           columns={[
             { key: 'a', header: 'Agent', primary: true, cell: (r) => <Primary title={r.agent?.name} sub={r.domainSlug} /> },
             { key: 'q', header: 'Question', cell: (r) => <p className="line-clamp-2 max-w-md text-xs text-fg-muted">{r.question?.prompt}</p> },
-            { key: 's', header: 'Auto score', align: 'right', cell: (r) => <div className="text-right"><span className="font-semibold tabular-nums">{r.score != null ? Number(r.score).toFixed(0) : '—'}</span>{r.failureCategory && <p className="text-[12px] text-[rgb(118_68_4)]">{humanize(r.failureCategory)}</p>}</div> },
+            { key: 's', header: 'Auto score', align: 'right', cell: (r) => <div className="text-right"><span className="font-semibold tabular-nums">{r.score != null ? Number(r.score).toFixed(0) : '-'}</span>{r.failureCategory && <p className="text-[12px] text-[rgb(118_68_4)]">{humanize(r.failureCategory)}</p>}</div> },
             { key: 'w', header: 'Graded', align: 'right', hideBelow: 'lg', cell: (r) => <When at={r.createdAt} /> },
           ]} />
       )}
@@ -115,7 +115,7 @@ function JudgeDrawer({ row, onClose }: { row: Row | null; onClose: () => void })
           <Section title="Question"><p className="whitespace-pre-wrap break-words">{row.question?.prompt}</p></Section>
           {row.question?.groundTruth != null && <Section title="Ground truth"><JsonBlock value={row.question.groundTruth} maxHeight={160} /></Section>}
           <Section title="Agent response"><p className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-line bg-ink-950/50 p-3 text-fg-muted">{row.response}</p></Section>
-          <p className="text-xs text-fg-subtle">Automatic score {row.score != null ? Number(row.score).toFixed(0) : '—'} · {row.evaluator} · {humanize(row.evaluationMethod)}</p>
+          <p className="text-xs text-fg-subtle">Automatic score {row.score != null ? Number(row.score).toFixed(0) : '-'} · {row.evaluator} · {humanize(row.evaluationMethod)}</p>
           <SegmentedControl ariaLabel="Verdict" fullWidth value={verdict} onChange={setVerdict} options={[{ value: 'upheld', label: 'Uphold automatic grade' }, { value: 'overturned', label: 'Overturn' }]} />
           <Field label="Corrected score (0–100, optional)" htmlFor="hr-score" error={valid ? undefined : 'Must be 0–100'}><Input id="hr-score" type="number" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} /></Field>
           <Field label="Notes" htmlFor="hr-notes"><Textarea id="hr-notes" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>

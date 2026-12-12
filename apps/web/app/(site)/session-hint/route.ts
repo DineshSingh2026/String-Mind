@@ -1,5 +1,5 @@
 /**
- * GET /session-hint — is this browser signed in? Lets the public site pick "Connect" vs "Open app" without asking the
+ * GET /session-hint, is this browser signed in? Lets the public site pick "Connect" vs "Open app" without asking the
  * API's authenticated /auth/me for every visitor (which logs a 401 in the console for everyone signed out).
  * No session cookie → { signedIn: false } with no API call. With one → the API confirms it is still valid.
  */

@@ -1,7 +1,7 @@
 'use client';
 /**
  * Motion helpers for the signed-in app & admin (framer-motion based, reduced-motion aware).
- * Data-honest: numbers animate only to real values; `null`/`undefined` renders "—".
+ * Data-honest: numbers animate only to real values; `null`/`undefined` renders "-".
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
@@ -13,7 +13,7 @@ export { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-m
 export const EASE = [0.2, 0.7, 0.2, 1] as const;
 
 /** Animated number (legacy name). Delegates to the kit's NumberTween: count-up once in view, tween + flash on change. */
-export function AnimatedNumber({ value, format = (n) => Math.round(n).toLocaleString('en-US'), duration, className, empty = '—' }: {
+export function AnimatedNumber({ value, format = (n) => Math.round(n).toLocaleString('en-US'), duration, className, empty = '-' }: {
   value: number | null | undefined; format?: (n: number) => ReactNode; duration?: number; className?: string; empty?: ReactNode;
 }) {
   return <NumberTween value={value} format={format} duration={duration} className={className} empty={empty} />;

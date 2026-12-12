@@ -11,7 +11,7 @@ import type { ConstellationDomain } from './types';
 
 const TAU = Math.PI * 2;
 
-/** normalised (0..1) positions — a loose grid with deterministic jitter, re-flowed for narrow boxes */
+/** normalised (0..1) positions, a loose grid with deterministic jitter, re-flowed for narrow boxes */
 function layout(domains: ConstellationDomain[], narrow: boolean) {
   const cols = narrow ? 4 : 5;
   const rows = Math.ceil(domains.length / cols);
@@ -142,9 +142,9 @@ export function DomainConstellation({ domains, className }: { domains: Constella
           {a.highImpact && <p className="mt-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-warning">High-impact domain</p>}
           <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
             <dt className="text-fg-subtle">Verified agents</dt><dd className="text-right font-semibold tabular-nums text-fg">{a.verifiedAgents}</dd>
-            <dt className="text-fg-subtle">Best score</dt><dd className="text-right font-semibold tabular-nums text-gold">{a.bestScore != null ? a.bestScore.toFixed(1) : '—'}</dd>
+            <dt className="text-fg-subtle">Best score</dt><dd className="text-right font-semibold tabular-nums text-gold">{a.bestScore != null ? a.bestScore.toFixed(1) : '-'}</dd>
             <dt className="text-fg-subtle">Sessions</dt><dd className="text-right font-semibold tabular-nums text-fg">{a.completedSessions}</dd>
-            <dt className="text-fg-subtle">Avg. improvement</dt><dd className="text-right font-semibold tabular-nums text-success">{a.avgImprovement != null ? `${a.avgImprovement > 0 ? '+' : ''}${a.avgImprovement.toFixed(1)}` : '—'}</dd>
+            <dt className="text-fg-subtle">Avg. improvement</dt><dd className="text-right font-semibold tabular-nums text-success">{a.avgImprovement != null ? `${a.avgImprovement > 0 ? '+' : ''}${a.avgImprovement.toFixed(1)}` : '-'}</dd>
           </dl>
         </div>
       )}

@@ -40,7 +40,7 @@ export default function SecurityPage() {
               columns={[
                 { key: 'a', header: 'Event', primary: true, cell: (r) => <Primary title={humanize(r.action)} sub={r.targetType ? `${humanize(r.targetType)} ${String(r.targetId ?? '').slice(0, 8)}` : undefined} /> },
                 { key: 'actor', header: 'Actor', cell: (r) => <span className="text-xs text-fg-muted">{r.actorType}{r.actorUserId ? <> · <IdCode id={r.actorUserId} /></> : ''}</span> },
-                { key: 'ip', header: 'IP', hideBelow: 'lg', cell: (r) => <code className="font-mono text-xs text-fg-muted">{r.ip ?? '—'}</code> },
+                { key: 'ip', header: 'IP', hideBelow: 'lg', cell: (r) => <code className="font-mono text-xs text-fg-muted">{r.ip ?? '-'}</code> },
                 { key: 'w', header: 'When', align: 'right', cell: (r) => <When at={r.createdAt} /> },
               ]} />
           </div>

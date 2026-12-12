@@ -1,11 +1,11 @@
 'use client';
 /**
- * HiveField — the always-on ambient layer behind every public page (one fixed canvas pair, pointer-events none).
+ * HiveField, the always-on ambient layer behind every public page (one fixed canvas pair, pointer-events none).
  *  A · aurora: three soft radial blobs on Lissajous paths (47 / 61 / 73 s), drawn at 1/8 resolution and scaled up by
  *      CSS, tinted by the active section tone and its two spectrum neighbours (600 ms cross-fade).
  *  B · hex lattice: flat-top hexes breathing on a value-noise wave; the cursor warms nearby cells with spectrum colour,
  *      clicks send a ripple ring, scroll velocity makes the field flow, and every REAL new live message flashes a mint
- *      cell near the hero (emitLivePulse from useLiveWire — never decorative).
+ *      cell near the hero (emitLivePulse from useLiveWire, never decorative).
  * Budget: one shared rAF (bus.onTick), 30 fps idle / 60 fps while the pointer or page moves (24 fps on phones), DPR ≤ 1.5,
  * density halves if two consecutive frames exceed 4 ms. Reduced motion / low power: a single still frame, no loop.
  */

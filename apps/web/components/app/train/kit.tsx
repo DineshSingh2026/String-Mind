@@ -3,7 +3,7 @@
  * Neuralease Dashboard Language v2, area kit for Train / Live / Market (/app/training, marketplace, Neuralease Live, knowledge).
  * Stage (S3), FeatureTile, DomainArt / AgentArt, StatStrip, NumberTween, LiveChip, PillTabs, MeterRow, TeaserState,
  * Listbox (replaces native <select>), ActivityTicker, PageStagger. Every number shown is passed in from the API;
- * null renders "—". Motion is transform/opacity only and respects prefers-reduced-motion.
+ * null renders "-". Motion is transform/opacity only and respects prefers-reduced-motion.
  */
 import Link from 'next/link';
 import {
@@ -22,18 +22,18 @@ export const kit = s;
 
 /* ═════════════════════ formatting (en-US only) ═════════════════════ */
 const INT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-export const fmtInt = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '—' : INT.format(n));
+export const fmtInt = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '-' : INT.format(n));
 /** Scores: one decimal unless whole (19.9, 13, 20). */
 export function fmtPts(n: number | null | undefined) {
-  if (n == null || Number.isNaN(n)) return '—';
+  if (n == null || Number.isNaN(n)) return '-';
   const v = Math.floor(n * 10 + 1e-9) / 10;
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
 /** Gate UI always shows one decimal and never rounds up across the gate (19.96 → 19.9). */
-export const fmtGate = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '—' : (Math.floor(n * 10) / 10).toFixed(1));
-export const fmtSignedPts = (n: number | null | undefined) => (n == null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}`);
+export const fmtGate = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '-' : (Math.floor(n * 10) / 10).toFixed(1));
+export const fmtSignedPts = (n: number | null | undefined) => (n == null ? '-' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}`);
 export function fmtAgo(at: string | Date | null | undefined) {
-  if (!at) return '—';
+  if (!at) return '-';
   const sec = Math.max(0, (Date.now() - new Date(at).getTime()) / 1000);
   if (sec < 45) return 'just now';
   if (sec < 3600) return `${Math.max(1, Math.round(sec / 60))}m ago`;
@@ -41,7 +41,7 @@ export function fmtAgo(at: string | Date | null | undefined) {
   if (sec < 86400 * 30) return `${Math.round(sec / 86400)}d ago`;
   return new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
-export const fmtDay = (at: string | Date | null | undefined) => (at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—');
+export const fmtDay = (at: string | Date | null | undefined) => (at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '-');
 
 /** Tone → CSS RGB triplet variable (for --tone / glows). */
 export const TONE_VAR: Record<HueTone, string> = {
@@ -130,7 +130,7 @@ export function NumberTween({ value, decimals = 0, format, className }: {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [value, inView, reduce, fmt]);
-  if (value == null) return <span className={className}>—</span>;
+  if (value == null) return <span className={className}>-</span>;
   return <span ref={ref} className={cn('t-num tabular-nums', s.num, className)}>{fmt(reduce ? value : 0)}</span>;
 }
 
@@ -227,7 +227,7 @@ export function DomainArt({ seed, slug, icon, colors, className, glyph = true, a
       </svg>
       {glyph && (slug || icon) && (
         <span className="absolute inset-0 grid place-items-center">
-          <DomainIcon slug={slug ?? undefined} icon={icon ?? undefined} className={cn('h-[38%] w-[38%] text-white/60 drop-shadow-[0_2px_10px_rgb(0_0_0/0.6)]', glyphClassName)} />
+          <DomainIcon slug={slug ?? undefined} icon={icon ?? undefined} className={cn('h-[38%] w-[38%] text-paper/60 drop-shadow-[0_2px_10px_rgb(0_0_0/0.6)]', glyphClassName)} />
         </span>
       )}
     </div>
@@ -657,7 +657,7 @@ export function ActivityTicker({ items, idleText = 'Quiet right now', label = 'L
                 {it.domain && <span className="rounded-full border border-white/[0.08] bg-ink-800/80 px-2 py-0.5 text-[11px] text-fg-muted">{it.domain}</span>}
                 {it.value && <span className={cn('font-display font-semibold tabular-nums', TONE_TXT[it.value.tone ?? 'gold'])}>{it.value.text}</span>}
                 {it.at && <span className="text-xs text-fg-subtle">{fmtAgo(it.at)}</span>}
-                <span aria-hidden className="ml-3 text-white/10">◆</span>
+                <span aria-hidden className="ml-3 text-paper/10">◆</span>
               </span>
             ))}
           </Marquee>

@@ -66,14 +66,14 @@ export default function TrainersPage() {
         </Toolbar>}
         tableClassName="table-fixed"
         mobileRow={(r) => <MobileRow title={r.title} right={<Idle value={r.pricingModel === 'free' ? 0 : r.priceCredits} />}
-          meta={<>{r.agentName} · score {r.score != null ? Math.round(r.score) : '—'} · <span className={TIER_TEXT[r.tier]}>{TIER_LABEL[r.tier]}</span></>}
+          meta={<>{r.agentName} · score {r.score != null ? Math.round(r.score) : '-'} · <span className={TIER_TEXT[r.tier]}>{TIER_LABEL[r.tier]}</span></>}
           badge={r.status !== 'active' || r.moderation !== 'visible' ? <Status value={r.moderation !== 'visible' ? r.moderation : r.status} live={false} /> : undefined} />}
         columns={[
           { key: 'listing', header: 'Listing', primary: true, cell: (r) => <Primary title={<span title={r.title}>{r.title}</span>} sub={`${r.agentName} · ${r.orgName}`} /> },
           { key: 'domain', header: 'Domain', hideBelow: 'lg', className: 'w-[190px]', cell: (r) => <span className="block truncate text-xs text-fg-muted" title={r.domainName}>{r.domainName}</span> },
           { key: 'score', header: 'Neuralease score', className: 'w-[150px]', sort: (r) => r.score ?? -1, cell: (r) => <div><ScoreCell score={r.score} /><p className={`mt-1 text-[10.5px] ${TIER_TEXT[r.tier] ?? 'text-fg-subtle'}`}>{TIER_LABEL[r.tier]}</p></div> },
           { key: 'price', header: 'Price', align: 'right', className: 'w-[120px]', sort: (r) => r.priceCredits, cell: (r) => <div className="text-right"><Idle value={r.pricingModel === 'free' ? 0 : r.priceCredits} className="text-sm" /><p className="truncate text-[11px] text-fg-subtle">{r.settlementMode === 'on_improvement' ? `if +${r.minImprovement ?? 0} pts` : 'on completion'}</p></div> },
-          { key: 'outcomes', header: 'Sessions · gain', align: 'right', className: 'w-[150px]', hideBelow: 'lg', sort: (r) => r.completed, cell: (r) => <span className="tabular-nums text-sm">{fmtNumber(r.completed)}<span className="text-fg-subtle"> · {r.avgImprovement != null ? `${r.avgImprovement > 0 ? '+' : ''}${r.avgImprovement}` : '—'}</span></span> },
+          { key: 'outcomes', header: 'Sessions · gain', align: 'right', className: 'w-[150px]', hideBelow: 'lg', sort: (r) => r.completed, cell: (r) => <span className="tabular-nums text-sm">{fmtNumber(r.completed)}<span className="text-fg-subtle"> · {r.avgImprovement != null ? `${r.avgImprovement > 0 ? '+' : ''}${r.avgImprovement}` : '-'}</span></span> },
           { key: 'docs', header: 'Docs', align: 'right', className: 'w-[72px]', hideBelow: 'xl', cell: (r) => <span className="tabular-nums text-sm">{fmtNumber(r.docs)}</span> },
           { key: 'state', header: 'State', align: 'right', className: 'w-[128px]', cell: (r) => <ListingState r={r} /> },
         ]} />
@@ -88,7 +88,7 @@ export default function TrainersPage() {
             <ScoreBar score={open.score} label={`Neuralease Evaluation · ${open.domainName}`} markers={TRAINER_MARKERS}
               level={TIER_LABEL[open.tier]} hint={open.tier === 'unmeasured' ? 'No Neuralease Evaluation result in this domain yet: the gate used the best legacy measured score.' : open.tier === 'provisional' ? 'Provisional: capped price, paid only when the learner improves.' : undefined} />
             <dl className="v2-strip grid grid-cols-3">
-              {([['Completed', fmtNumber(open.completed), 'sessions'], ['Average gain', open.avgImprovement ?? '—', 'points'], ['Earned', <Idle key="e" value={open.earned} />, null]] as const).map(([l, v, h]) => (
+              {([['Completed', fmtNumber(open.completed), 'sessions'], ['Average gain', open.avgImprovement ?? '-', 'points'], ['Earned', <Idle key="e" value={open.earned} />, null]] as const).map(([l, v, h]) => (
                 <div key={l} className="min-w-0 px-4 py-3"><dt className="truncate text-[12.5px] font-medium text-fg-muted">{l}</dt><dd className="mt-1 truncate text-[20px] font-semibold tabular-nums text-fg">{v}</dd>{h && <dd className="text-[11.5px] text-fg-subtle">{h}</dd>}</div>
               ))}
             </dl>

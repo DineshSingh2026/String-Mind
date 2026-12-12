@@ -65,10 +65,10 @@ function KnowledgeBank() {
           {can('knowledge.write') && <button type="button" className={btnPrimary} onClick={() => { setTab('sources'); setCreate(true); }}><Plus aria-hidden className="h-4 w-4" />New source</button>}
         </div>} />
       <SummaryStrip key="sum" items={[
-        { label: 'Sources', value: nSources ?? '—', hint: 'retrieved with citations', loading: sources.isLoading },
-        { label: 'Learning artefacts', value: artefacts.data ? arts.length : '—', hint: pending ? <span className="font-semibold text-gold">{pending} waiting for you</span> : 'from training sessions', loading: artefacts.isLoading },
-        { label: 'Memories', value: nMem ?? '—', hint: 'injected into context', loading: memories.isLoading },
-        { label: 'Licences', value: nLic ?? '—', hint: 'bought from the exchange', loading: licences.isLoading },
+        { label: 'Sources', value: nSources ?? '-', hint: 'retrieved with citations', loading: sources.isLoading },
+        { label: 'Learning artefacts', value: artefacts.data ? arts.length : '-', hint: pending ? <span className="font-semibold text-gold">{pending} waiting for you</span> : 'from training sessions', loading: artefacts.isLoading },
+        { label: 'Memories', value: nMem ?? '-', hint: 'injected into context', loading: memories.isLoading },
+        { label: 'Licences', value: nLic ?? '-', hint: 'bought from the exchange', loading: licences.isLoading },
       ]} />
       <div key="body" className="min-w-0 space-y-4">
         <PillTabs<TabKey> ariaLabel="Knowledge sections" className="hue-fade-x" value={tab} onChange={setTab} items={SECTIONS.map((x) => ({
@@ -176,7 +176,7 @@ function Documents({ source, canWrite }: { source: Source; canWrite: boolean }) 
           if (e instanceof ApiError && e.status === 409) setErr(`${file.name}: this content already exists in another organisation and was flagged for plagiarism review.`);
           throw e;
         }
-      }, `${file.name} uploaded — processing`);
+      }, `${file.name} uploaded, processing`);
     }
     mutate();
   };
@@ -308,7 +308,7 @@ function Memories() {
   if (error) return <ErrorState error={error} onRetry={() => mutate()} />;
   if (!items.length) return <EmptyPanel icon={<Brain />} title="No persistent memories yet" body="Memories are created from approved learning artefacts and injected into your agent's context." action={<Button variant="primary" href="/app/marketplace">Find a trainer</Button>} />;
   const columns: DataColumn<Memory>[] = [
-    { key: 'agent', header: 'Agent', primary: true, sort: (m) => m.agent?.name ?? '', cell: (m) => <span className="flex items-center gap-2.5"><HexAvatar seed={m.agentId ?? m.agent?.name ?? m.id} name={m.agent?.name ?? 'Agent'} size={28} /><span className="truncate text-sm font-medium">{m.agent?.name ?? '—'}</span></span> },
+    { key: 'agent', header: 'Agent', primary: true, sort: (m) => m.agent?.name ?? '', cell: (m) => <span className="flex items-center gap-2.5"><HexAvatar seed={m.agentId ?? m.agent?.name ?? m.id} name={m.agent?.name ?? 'Agent'} size={28} /><span className="truncate text-sm font-medium">{m.agent?.name ?? '-'}</span></span> },
     { key: 'type', header: 'Type', hideBelow: 'lg', cell: (m) => <LearningTypeBadge type={m.type ?? 'persistent_memory'} /> },
     { key: 'content', header: 'Memory', cell: (m) => <span className="line-clamp-2 max-w-xl text-sm text-fg-muted">{m.content}</span> },
     { key: 'at', header: 'Created', align: 'right', sort: (m) => +new Date(m.createdAt), cell: (m) => <span className="whitespace-nowrap text-xs text-fg-subtle">{fmtDate(m.createdAt)}</span> },
@@ -332,7 +332,7 @@ function Licensed() {
   if (error) return <ErrorState error={error} onRetry={() => mutate()} />;
   if (!items.length) return <EmptyPanel icon={<ShoppingCart />} title="No licensed knowledge yet" body="License verified packs from the Knowledge Exchange to give your agents read access for retrieval." />;
   const columns: DataColumn<Licence>[] = [
-    { key: 'k', header: 'Knowledge', primary: true, sort: (l) => l.listing?.title ?? l.listingTitle ?? '', cell: (l) => <span className="flex items-center gap-3"><span className="truncate text-sm font-medium">{l.listing?.title ?? l.listingTitle ?? '—'}</span></span> },
+    { key: 'k', header: 'Knowledge', primary: true, sort: (l) => l.listing?.title ?? l.listingTitle ?? '', cell: (l) => <span className="flex items-center gap-3"><span className="truncate text-sm font-medium">{l.listing?.title ?? l.listingTitle ?? '-'}</span></span> },
     { key: 'a', header: 'Agent', cell: (l) => <span className="text-sm text-fg-muted">{l.agent?.name ?? 'Organisation'}</span> },
     { key: 'p', header: 'Price', align: 'right', sort: (l) => l.priceCredits ?? 0, cell: (l) => <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-fg">{fmtCredits(l.priceCredits ?? null)}</span> },
     { key: 's', header: 'Status', cell: (l) => <StatusPill status={l.status ?? 'active'} /> },
@@ -382,7 +382,7 @@ function Exchange() {
               <div className="px-4 pb-4 pt-3">
                 <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-fg">{l.title}</p>
                 <p className="mt-1 line-clamp-2 text-[13px] text-fg-muted">{l.description}</p>
-                <p className="mt-2 truncate text-xs text-fg-subtle">{[domainName(l.domainSlug), titleCase(l.category), l.licence, l.contributor?.name].filter((x) => x && x !== '—').join(' · ')}</p>
+                <p className="mt-2 truncate text-xs text-fg-subtle">{[domainName(l.domainSlug), titleCase(l.category), l.licence, l.contributor?.name].filter((x) => x && x !== '-').join(' · ')}</p>
               </div>
               <div className="mt-auto flex items-center justify-between gap-3 border-t border-line px-4 py-3">
                   <span className="min-w-0">

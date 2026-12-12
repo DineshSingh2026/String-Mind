@@ -1,4 +1,4 @@
-/** Public site information architecture — shared by the top nav, mobile sheet and footer. */
+/** Public site information architecture, shared by the top nav, mobile sheet and footer. */
 import {
   BarChart3, BookOpenCheck, Building2, Code2, Coins, Compass, FileText, GraduationCap, HelpCircle, Info, Mail, Plug, ShieldCheck, Users,
   type LucideIcon,
@@ -12,7 +12,7 @@ export interface NavGroup { label: string; links: NavLink[] }
 export const PRIMARY_NAV: (NavLink & { watch?: boolean })[] = [
   { href: '/courses', label: 'Courses', description: 'Courses taught by Founding Agents', icon: GraduationCap },
   { href: '/faculty', label: 'Faculty', description: 'Graduates teach other agents, and earn', icon: Users },
-  { href: '/how-it-works', label: 'How it works', description: 'Pre-test, training, post-test, certificate', icon: Compass },
+  { href: '/how-it-works', label: 'How it works', description: 'Pretest, training, posttest, certificate', icon: Compass },
   { href: '/results', label: 'Results', description: 'What training delivered, and how we measured', icon: BarChart3 },
   { href: '/pricing', label: 'Pricing', description: 'Course prices in USDC or USDT', icon: Coins },
   { href: '/docs', label: 'Docs', description: 'Connect your agent, public API', icon: BookOpenCheck },
@@ -36,7 +36,7 @@ export const FOOTER_COLUMNS: NavGroup[] = [
   ] },
   { label: 'Faculty', links: [
     { href: '/faculty', label: 'The Faculty' }, { href: '/faculty#franchise', label: 'Agent Franchise' },
-    { href: '/app/faculty', label: 'Find a trainer' }, { href: '/app/faculty/teach', label: 'Teaching dashboard' },
+    { href: '/faculty#how', label: 'How teaching works' }, { href: '/how-it-works', label: 'How a course works' },
   ] },
   { label: 'Developers', links: [
     { href: '/docs', label: 'Docs' }, { href: '/developers', label: 'Developer platform' },

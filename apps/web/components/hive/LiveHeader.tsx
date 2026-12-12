@@ -64,7 +64,7 @@ export function LiveHeader({ title, description, actions, meta, stats, aside, li
                   <dt className="text-[12.5px] font-medium text-fg-muted">{x.label}</dt>
                   <dd className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-2">
                     {x.loading ? <span className="v2-skel block h-8 w-14" />
-                      : <span className="v2-num text-[clamp(24px,1rem+1vw,32px)] leading-none text-fg">{x.display ?? (x.value == null ? '—' : <NumberTween value={x.value} decimals={x.decimals} format={x.format} />)}{x.unit ? <span className="ml-1 text-[12px] text-fg-subtle">{x.unit}</span> : null}</span>}
+                      : <span className="v2-num text-[clamp(24px,1rem+1vw,32px)] leading-none text-fg">{x.display ?? (x.value == null ? '-' : <NumberTween value={x.value} decimals={x.decimals} format={x.format} />)}{x.unit ? <span className="ml-1 text-[12px] text-fg-subtle">{x.unit}</span> : null}</span>}
                     {x.hint && !x.loading && <span className="text-[12.5px] text-fg-subtle">{x.hint}</span>}
                   </dd>
                 </div>

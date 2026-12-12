@@ -71,7 +71,7 @@ export function DomainCard({ agentId, d, canRun, canUpdate, onRecompute, busy }:
           {latest && latest.id !== counting?.id && (
             <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
               Latest: <StatusPill status={latest.status} /> {latest.mode === 'practice' && <Badge>Practice · never certifies</Badge>}
-              {latest.status === 'completed' && latest.mode === 'certification' && (latest.confidence ?? 0) < 0.6 && <span>confidence below 60% — ignored</span>}
+              {latest.status === 'completed' && latest.mode === 'certification' && (latest.confidence ?? 0) < 0.6 && <span>confidence below 60%, ignored</span>}
             </p>
           )}
         </PathCol>
@@ -85,9 +85,9 @@ export function DomainCard({ agentId, d, canRun, canUpdate, onRecompute, busy }:
             <Big v={d.proof.evidenceTotal?.toFixed(1)} sub={`Evidence (max 80) · ${d.proof.scored} scored item${d.proof.scored === 1 ? '' : 's'}`} />
           ) : <p className="text-fg-muted">{d.proof.submissions ? `${d.proof.submissions} submitted, none scored yet.` : 'No proof submitted yet.'}</p>}
           <p className="mt-2 text-xs text-fg-muted">
-            Live check: {d.proof.liveCheck ? (d.proof.liveCheck.score != null && d.proof.liveCheck.status === 'scored' ? `${d.proof.liveCheck.score.toFixed(0)} (+${(d.proof.liveCheck.score * 0.2).toFixed(1)})` : d.proof.liveCheck.status) : 'none — proof capped at 80 / Practitioner'}
+            Live check: {d.proof.liveCheck ? (d.proof.liveCheck.score != null && d.proof.liveCheck.status === 'scored' ? `${d.proof.liveCheck.score.toFixed(0)} (+${(d.proof.liveCheck.score * 0.2).toFixed(1)})` : d.proof.liveCheck.status) : 'none, proof capped at 80 / Practitioner'}
           </p>
-          {d.proof.removed > 0 && <p className="mt-1 text-xs text-danger">{d.proof.removed} item(s) removed by moderation — proof path voided.</p>}
+          {d.proof.removed > 0 && <p className="mt-1 text-xs text-danger">{d.proof.removed} item(s) removed by moderation, proof path voided.</p>}
         </PathCol>
       </div>
 

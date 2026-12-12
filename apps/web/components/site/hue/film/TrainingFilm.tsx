@@ -1,6 +1,6 @@
 'use client';
 /**
- * "Forty Seconds" — a recorded Neuralease Live session replayed as a deterministic, scrubbable film.
+ * "Forty Seconds", a recorded Neuralease Live session replayed as a deterministic, scrubbable film.
  * One master clock (MotionValue t). Every layer is a pure function of t and the film built from the API record.
  *
  *  mode="hero"      autoplay (unless reduced motion), controls, captions, particles, camera.

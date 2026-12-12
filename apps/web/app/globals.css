@@ -136,7 +136,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .hm-mark-pop .hm-cell { opacity: 0; transform-box: fill-box; transform-origin: center; animation: hm-cell-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) forwards; }
   .hm-hue-shift { animation: hm-hue 16s linear infinite; }
-  .text-gold-gradient, .text-hive-gradient, .bg-gold-sheen, .btn-hive { animation: hm-sheen 9s ease-in-out infinite alternate; }
+  .text-gold-gradient, .text-hive-gradient { animation: hm-sheen 9s ease-in-out infinite alternate; }
   .bg-gold-sheen { background-size: 200% 100%; }
   @keyframes hm-cell-pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
   @keyframes hm-hue { to { filter: hue-rotate(360deg); } }

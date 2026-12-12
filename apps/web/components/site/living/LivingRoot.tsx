@@ -2,7 +2,7 @@
 /**
  * Mounted once in app/(site)/layout.tsx. Owns the living layer for every public page:
  *  - framer-motion defaults (reducedMotion "user") + LazyMotion(domMax: layout + drag) for the m.* components
- *  - the HiveField ambient canvas (persists across navigations — it lives in the layout)
+ *  - the HiveField ambient canvas (persists across navigations, it lives in the layout)
  *  - the section-tone observer: the [data-tone] section crossing the viewport centre tints the field and the nav bar
  *  - the low-power flag (reduced motion, Save-Data, or a ≤4-core phone) → the field draws one still frame
  */

@@ -183,7 +183,7 @@ export function elapsedSeconds(s: TrainingSession, now: number) {
   return Math.max(0, Math.floor((ref - start) / 1000) - paused);
 }
 
-/** "14:05" — short local time for timeline stops. */
+/** "14:05", short local time for timeline stops. */
 export function fmtTimeShort(iso: string) {
   const d = new Date(iso);
   return Number.isNaN(+d) ? '' : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });

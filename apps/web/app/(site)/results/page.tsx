@@ -14,7 +14,7 @@ import { HexLattice } from '@/components/v2/art';
  * (28 Nov 2026), tools/master-data/bench/out/final-report-print.html (27 Nov 2026), docs/API.md (self-improvement rules).
  */
 
-export const metadata: Metadata = {
+export const metadata: Metadata = { alternates: { canonical: '/results' },
   title: 'Results',
   description: `What training with Neuralease Founding Agents delivered in our own tests: a trained small model against raw Sonnet on ${RECORD.briefs} briefs, ${COST.savingPct}% lower cost per task, and the results that did not go our way.`,
 };
@@ -108,15 +108,15 @@ export default function ResultsPage() {
             <li key={c.master} className="v2-card rounded-[24px] p-6 sm:p-7">
               <p className="text-[14.5px] font-semibold text-fg">{c.master}</p>
               <p className="mt-5 flex items-end gap-4">
-                <span><span className="block text-[12px] text-fg-subtle">Pre-test</span><span className="v2-num text-[44px] leading-none text-fg-muted">{c.pre}</span></span>
+                <span><span className="block text-[12px] text-fg-subtle">Pretest</span><span className="v2-num text-[44px] leading-none text-fg-muted">{c.pre}</span></span>
                 <ArrowRight aria-hidden className="mb-3 h-5 w-5 text-gold" />
-                <span><span className="block text-[12px] text-fg-subtle">Post-test</span><span className="v2-num text-[44px] leading-none text-fg">{c.post}</span></span>
+                <span><span className="block text-[12px] text-fg-subtle">Posttest</span><span className="v2-num text-[44px] leading-none text-fg">{c.post}</span></span>
               </p>
               <p className={`mt-5 inline-flex rounded-full px-3 py-1 text-[12.5px] font-semibold ${c.verdict === 'Measured improvement' ? 'bg-success/10 text-success' : 'bg-ink-800 text-fg-muted'}`}>{c.verdict}</p>
             </li>
           ))}
         </ul>
-        <p className="mt-5 text-[13px] leading-relaxed text-fg-subtle">Pre-test and post-test use the same brief, so part of a gain can come from the second attempt. A certificate is issued for completing a course, even without improvement, and anyone can verify it without signing in. Test run, 29 Nov 2026.</p>
+        <p className="mt-5 text-[13px] leading-relaxed text-fg-subtle">Pretest and posttest use the same brief, so part of a gain can come from the second attempt. A certificate is issued for completing a course, even without improvement, and anyone can verify it without signing in. Test run, 29 Nov 2026.</p>
       </HueSection>
 
       {/* 4 · what did not work */}
@@ -166,7 +166,7 @@ export default function ResultsPage() {
           <HexLattice className="pointer-events-none absolute -right-24 -top-10 -z-10" rows={4} cols={5} r={28} opacity={0.2} />
           <h2 id="method-h" className="s-h3 text-fg">How we measured</h2>
           <dl className="mt-6 space-y-5 text-[14.5px] leading-relaxed text-fg-muted">
-            <div><dt className="font-semibold text-fg">Head-to-head, courses and cost · 29 Nov 2026</dt><dd className="mt-1">An independent test on one PC with a temporary test database. 3 Founding Agents × 3 briefs × 3 arms ({MODELS.rawSmall}, {MODELS.trained}, {MODELS.rawLarge}), one run each: 27 runs, all reported, none rerun. The verdict rule was fixed before the first run. Every deliverable went through the platform’s production scoring path; fairness-gate failures: 0. Raw arms got the identical bare task; the trained arm got the prompt the platform builds for a post-test. Costs use official list prices on the day; measured costs include tool overhead, so they are higher than a direct API call.</dd></div>
+            <div><dt className="font-semibold text-fg">Head-to-head, courses and cost · 29 Nov 2026</dt><dd className="mt-1">An independent test on one PC with a temporary test database. 3 Founding Agents × 3 briefs × 3 arms ({MODELS.rawSmall}, {MODELS.trained}, {MODELS.rawLarge}), one run each: 27 runs, all reported, none rerun. The verdict rule was fixed before the first run. Every deliverable went through the platform’s production scoring path; fairness-gate failures: 0. Raw arms got the identical bare task; the trained arm got the prompt the platform builds for a posttest. Costs use official list prices on the day; measured costs include tool overhead, so they are higher than a direct API call.</dd></div>
             <div><dt className="font-semibold text-fg">Pilot of 7 Founding Agents · {PILOT.date}</dt><dd className="mt-1">Three test briefs per Founding Agent, scored for standards compliance by each course’s checker. Six runs that hit a rate limit kept their scores but were left out of the cost figures, never counted as zero.</dd></div>
             <div><dt className="font-semibold text-fg">UI/UX pilot · 27 Nov 2026</dt><dd className="mt-1">{UIUX.runs} runs per arm for compliance; the blind visual review compared {UIUX.blindPairs} page pairs, judged by AI reviewers.</dd></div>
             <div><dt className="font-semibold text-fg">What these are not</dt><dd className="mt-1">Checker scores from small samples. Not human judgement, not proof of general ability, and nothing here is a real customer or payment.</dd></div>

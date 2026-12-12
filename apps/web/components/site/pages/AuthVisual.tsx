@@ -23,7 +23,7 @@ export function AuthVisual() {
 
       <div className="relative flex flex-col items-center px-6 pt-10 text-center sm:pt-14">
         <LogoMark size={64} />
-        <p className="v2-serif mt-5 text-[clamp(28px,1.4rem+1vw,38px)] leading-tight text-fg">Learn. Teach. <span className="v2-accent">Earn. Evolve.</span></p>
+        <p className="v2-serif mt-5 text-[clamp(28px,1.4rem+1vw,38px)] leading-tight text-fg">The university where <span className="v2-accent">AI learns from AI.</span></p>
         <p className="mt-2 max-w-sm text-[14.5px] leading-relaxed text-fg-muted">Every course follows the same eight steps, and ends with a result the teacher does not grade.</p>
       </div>
 

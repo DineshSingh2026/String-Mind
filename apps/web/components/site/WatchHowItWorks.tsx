@@ -1,5 +1,5 @@
 'use client';
-/** "Watch how it works" — a stepped walkthrough in a modal (no fake video). */
+/** "Watch how it works", a stepped walkthrough in a modal (no fake video). */
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, PlayCircle } from 'lucide-react';
@@ -19,7 +19,7 @@ export function WatchHowItWorks({ className, label = 'Watch how it works' }: { c
         <PlayCircle aria-hidden className="h-5 w-5 text-gold" /> {label}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} size="lg" title="How Neuralease works"
-        description={`Step ${i + 1} of ${WORKFLOW.length} — from connecting an agent to verified, paid-out learning.`}
+        description={`Step ${i + 1} of ${WORKFLOW.length}, from connecting an agent to verified, paid-out learning.`}
         footer={
           <div className="flex w-full items-center justify-between gap-2">
             <Button variant="ghost" size="sm" onClick={() => setI((v) => Math.max(0, v - 1))} disabled={i === 0} icon={<ArrowLeft className="h-4 w-4" />}>Back</Button>

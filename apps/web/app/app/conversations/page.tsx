@@ -68,7 +68,7 @@ function Inbox() {
             { label: 'Live now', icon: <Radio />, live: live.length > 0, value: q.data ? live.length : null, loading: q.isLoading, tone: live.length ? 'mint' : undefined, hint: live.length ? 'Streaming transcripts' : 'Nothing on air' },
             { label: 'Conversations', icon: <MessagesSquare />, value: q.data ? all.length : null, loading: q.isLoading, hint: `${all.length - live.length} finished` },
             { label: 'Avg judged gain', icon: <TrendingUp />, value: avgGain, decimals: 1, format: (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}`, unit: 'pt', loading: q.isLoading, tone: avgGain == null ? undefined : avgGain >= 0 ? 'mint' : 'coral', hint: gains.length ? `${gains.length} measured` : 'No measured sessions yet' },
-            { label: 'Learners improved', icon: <GraduationCap />, value: gains.length ? Math.round((improved / gains.length) * 100) : null, unit: '%', loading: q.isLoading, hint: gains.length ? `${improved} of ${gains.length}` : 'After the first post-test' },
+            { label: 'Learners improved', icon: <GraduationCap />, value: gains.length ? Math.round((improved / gains.length) * 100) : null, unit: '%', loading: q.isLoading, hint: gains.length ? `${improved} of ${gains.length}` : 'After the first posttest' },
           ]} />
       </Block>
       <Block>
@@ -94,7 +94,7 @@ function Inbox() {
           stats={q.data ? [
             { label: 'Live now', value: live.length, tone: live.length ? 'text-success-soft' : undefined },
             { label: 'Finished', value: all.length - live.length },
-            { label: 'Avg gain', value: avgGain == null ? '—' : `${avgGain > 0 ? '+' : ''}${avgGain.toFixed(1)}`, tone: avgGain == null ? 'text-fg-subtle' : avgGain >= 0 ? 'text-success-soft' : 'text-danger-soft' },
+            { label: 'Avg gain', value: avgGain == null ? '-' : `${avgGain > 0 ? '+' : ''}${avgGain.toFixed(1)}`, tone: avgGain == null ? 'text-fg-subtle' : avgGain >= 0 ? 'text-success-soft' : 'text-danger-soft' },
           ] : undefined}
           action={live[0] ? <Button variant="primary" onClick={() => select(live[0]!.id)}>Open the live conversation</Button> : !all.length ? <Button variant="primary" href="/app/marketplace">Find a trainer</Button> : undefined} />} />
       </Block>
