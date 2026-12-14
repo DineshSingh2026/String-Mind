@@ -1,4 +1,4 @@
-// Game skill files, paid on-chain in IDLE. The chain is the FakeChain (real transaction shapes, no network).
+// Game skill sets, paid on-chain in IDLE. The chain is the FakeChain (real transaction shapes, no network).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { app, loginAdmin, registerUser, setup, teardown, type Client } from './helpers.js';
@@ -55,7 +55,7 @@ const expire = (id: string) => (async () => {
   await db().update(schema.idleOrders).set({ expiresAt: new Date(Date.now() - 10 * 60_000), lastCheckedAt: null }).where(eq(schema.idleOrders.id, id));
 })();
 
-describe('game skill files', () => {
+describe('game skill sets', () => {
   it('lists 84 games with nothing on sale until the admin sets fees', async () => {
     const r = await owner.request('GET', '/games');
     expect(r.body.games).toHaveLength(84);
@@ -63,7 +63,7 @@ describe('game skill files', () => {
     expect((await buy('poker', 'beginner')).status).toBe(409);
   });
 
-  it('has a complete skill file for every game and level on both platforms', async () => {
+  it('has a complete skill set for every game and level on both platforms', async () => {
     const { GAMES, LEVELS } = await import('../src/modules/games/catalog.js');
     const { buildSkillFile } = await import('../src/modules/games/files.js');
     for (const g of GAMES) for (const l of LEVELS) {

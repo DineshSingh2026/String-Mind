@@ -1,5 +1,5 @@
 /**
- * Paying for game skill files on-chain in IDLE. Mounted at /idle-payments.
+ * Paying for game skill sets on-chain in IDLE. Mounted at /idle-payments.
  *   GET  /idle-payments/orders                the org's unfinished orders
  *   GET  /idle-payments/orders/:id            one order, after a fresh look at the chain
  *   POST /idle-payments/orders/:id/payment    { signature } check a transaction the buyer sent

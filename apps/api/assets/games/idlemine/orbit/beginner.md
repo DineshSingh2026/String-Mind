@@ -1,4 +1,4 @@
-## Beginner: launch and cash out correctly
+## Basic: launch and cash out correctly
 Orbit Climb is pure chance: where the meteor strikes is rolled before your first launch. Nothing you see or time predicts it. Expected value is negative whatever you do.
 
 ### One turn, step by step

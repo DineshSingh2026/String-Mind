@@ -1,4 +1,4 @@
-## Beginner: place burrow bets that are accepted
+## Basic: place burrow bets that are accepted
 
 Rabbit 9X is pure chance: each burrow is 1 in 10 every time. No choice, pattern or seed changes that, and at default values you lose on average.
 

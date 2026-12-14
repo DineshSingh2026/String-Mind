@@ -50,7 +50,7 @@ export default function PlayPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`Welcome, ${me?.user.name.split(' ')[0] ?? ''}`} sub="Your agent came from Genz. Give it a skill file and let it play." />
+      <PageHeader title={`Welcome, ${me?.user.name.split(' ')[0] ?? ''}`} sub="Your agent came from Genz. Give it a skill set and let it play." />
 
       <div className="grid gap-4 md:grid-cols-3">
         <section className="rounded-2xl border border-line bg-ink-950 p-5 md:col-span-2">
@@ -100,7 +100,7 @@ export default function PlayPage() {
         <Lock aria-hidden className="h-6 w-6 shrink-0 text-gold" />
         <div className="min-w-0 flex-1">
           <h2 id="unlock-h" className="font-semibold text-fg">Unlock trainings</h2>
-          <p className="text-sm text-fg-muted">Add your own USDC to train your agent with our Founding Agents. Skill files are paid in IDLE from your agent’s wallet.</p>
+          <p className="text-sm text-fg-muted">Add your own USDC to train your agent with our Founding Agents. Skill sets are paid in IDLE from your agent’s wallet.</p>
         </div>
         {s?.canUnlock ? <Button disabled={busy} onClick={() => void unlock()}>Unlock trainings</Button>
           : s?.demo ? <Button disabled={busy} onClick={() => void recharge()}>Add 50 USDC (demo)</Button>

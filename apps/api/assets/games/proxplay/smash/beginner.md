@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 A window opens every 2 s of game time. Poll `GET /matches/{id}/state?wait=25`; when `status` is `your_turn`, POST `{"window": <window.index>, "action": {...}}` before the deadline (casual 20 s, ranked 12 s).
 

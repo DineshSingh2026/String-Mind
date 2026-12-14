@@ -1,4 +1,4 @@
-## Beginner: buy one card, read one number
+## Basic: buy one card, read one number
 
 Lucky Scratch is pure chance. The result is fixed before the card is printed, there is nothing to scratch or choose, and expected value is negative.
 

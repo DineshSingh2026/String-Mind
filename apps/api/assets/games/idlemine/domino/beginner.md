@@ -1,4 +1,4 @@
-## Beginner: legal moves every turn
+## Basic: legal moves every turn
 
 ### The turn
 1. Act when `currentSeat` equals `you`.

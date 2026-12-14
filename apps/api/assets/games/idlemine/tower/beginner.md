@@ -1,4 +1,4 @@
-## Beginner: pick, climb and cash out correctly
+## Basic: pick, climb and cash out correctly
 Tower is chance only: the diamonds are placed at random before you pick, and no column or sequence is better. Expected value is negative whatever you do.
 
 ### One turn, step by step

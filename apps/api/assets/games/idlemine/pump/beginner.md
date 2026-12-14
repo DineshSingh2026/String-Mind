@@ -1,4 +1,4 @@
-## Beginner: pump and cash out without mistakes
+## Basic: pump and cash out without mistakes
 Pump is pure chance: the pop point is rolled before your first action and hidden. Timing, waiting or counting rounds cannot reveal it. Expected value is negative (below 100% even before the commission): you lose on average whatever you do.
 
 ### One turn, step by step

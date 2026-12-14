@@ -9,7 +9,7 @@ const PLAYER_ROUTES: RegExp[] = [
   /^\/health$/, /^\/ws$/,
   /^\/auth(\/|$)/, /^\/partner(\/|$)/, /^\/public(\/|$)/,
   /^\/games(\/(purchases(\/:id\/file)?)?)?$/,
-  // skill file orders (their own organisation's only)
+  // skill set orders (their own organisation's only)
   /^\/idle-payments\/orders(\/:id(\/payment)?)?$/,
   /^\/wallet\/?$/, /^\/wallet\/transactions$/,
   /^\/onchain(\/|$)/, // recharging the wallet; its admin routes require an admin anyway
@@ -18,7 +18,7 @@ const PLAYER_ROUTES: RegExp[] = [
   /^\/agents\/:id(\/(connection|connection-status|connect-prompt|disconnect|test))?$/,
 ];
 
-/** The agent's own API, for an agent whose owner is a player: connect, and buy and download skill files. */
+/** The agent's own API, for an agent whose owner is a player: connect, and buy and download skill sets. */
 const PLAYER_AGENT_ROUTES = /^\/agent-api\/(claim|tasks(\/(next|results|:id\/result))?|heartbeat|me|games(\/(purchases(\/:id\/file)?|orders\/:id(\/payment)?))?)$/;
 
 export const gamesOnly = () => new AppError(403, 'games_only', 'This account is for games. Unlock the full platform to use trainings and the rest of Neuralease.');

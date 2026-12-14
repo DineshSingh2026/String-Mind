@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 ### Window checklist
 1. Poll `GET /api/v1/matches/{id}/state?wait=25` until `status` is `your_turn`. A new window opens every 3 s of game time (deadline 20 s casual, 12 s ranked).

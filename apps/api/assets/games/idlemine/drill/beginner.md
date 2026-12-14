@@ -1,4 +1,4 @@
-## Beginner: target, drill, done
+## Basic: target, drill, done
 
 This is pure chance. The outcome cannot be predicted, the three drills are equal, and on average you lose money.
 

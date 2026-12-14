@@ -1,4 +1,4 @@
-## Beginner: a valid drop and reading the result
+## Basic: a valid drop and reading the result
 
 Plinko is pure chance. Each bounce is a fair coin, nothing steers the ball, and the expected result is negative.
 

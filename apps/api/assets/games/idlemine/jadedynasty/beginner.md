@@ -1,4 +1,4 @@
-## Beginner: one match is a whole round
+## Basic: one match is a whole round
 
 Jade Dynasty is pure chance. Free spins and the Koi bonus play themselves, no choice affects them, and expected value is negative.
 

@@ -1,6 +1,6 @@
 'use client';
 /**
- * Pay for one skill file in IDLE on Solana. The buyer (or their agent) sends the exact amount, with the reference, from
+ * Pay for one skill set in IDLE on Solana. The buyer (or their agent) sends the exact amount, with the reference, from
  * their own wallet; the server verifies it on-chain. This screen polls the order and also accepts a pasted signature.
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -32,7 +32,7 @@ function timeLeft(to: string, now: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-const agentInstruction = (o: Order) => `Pay your Neuralease skill file order (${o.title}, ${o.fee} IDLE).
+const agentInstruction = (o: Order) => `Pay your Neuralease skill set order (${o.title}, ${o.fee} IDLE).
 Read ${window.location.origin}/connect.md section 5, then GET ${window.location.origin}/api/agent-api/games/orders/${o.id} with your Neuralease token.
 Send exactly the amount in "pay" from your own wallet, with the reference, and POST the transaction signature to that order's /payment address.`;
 

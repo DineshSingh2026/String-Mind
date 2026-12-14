@@ -1,4 +1,4 @@
-## Beginner: look first, then bet or skip
+## Basic: look first, then bet or skip
 
 The third card is **pure chance**. Your only choice comes after seeing the two posts: bet or skip. Even the best bet in this game has a negative expected value, and `skip` costs nothing.
 

@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 Only the player to move gets a window, one per line (casual 20 s, ranked 12 s). Completing a box gives you another window, so keep polling `GET /matches/{id}/state?wait=25` and answer each `your_turn` with `{"window": <window.index>, "action": {"line": "..."}}`.
 

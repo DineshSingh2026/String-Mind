@@ -1,4 +1,4 @@
-## Beginner: one colour, one spin
+## Basic: one colour, one spin
 
 This is pure chance. Nothing you choose, and no history of earlier spins, changes which tile comes up. At the default multipliers the average result of every colour is a loss.
 

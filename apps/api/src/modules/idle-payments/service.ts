@@ -1,5 +1,5 @@
 /**
- * Paying for a game skill file on-chain, in IDLE. (Courses are separate: USDC/USDT, modules/course-payments.)
+ * Paying for a game skill set on-chain, in IDLE. (Courses are separate: USDC/USDT, modules/course-payments.)
  *
  *   order    → the price, token and receiving wallet are fixed, with a unique `reference` key, until it expires
  *   transfer → the payer sends the token from THEIR wallet, with the reference attached (we never hold their key)
@@ -176,7 +176,7 @@ async function release(tx: Tx, o: Order, signature: string): Promise<boolean> {
 async function announce(orderId: string) {
   const o = (await loadOrder(orderId))!;
   await audit({ action: 'idle_order.paid', targetType: 'idle_order', targetId: o.id, orgId: o.orgId, actorUserId: o.userId, actorType: 'system', metadata: { signature: o.signature, fee: o.fee, gameId: o.gameId, level: o.level, agentId: o.agentId } });
-  await notify(o.userId, 'payment_update', `Payment received: ${itemOf(o).title}`, `${o.fee} IDLE confirmed on Solana. The skill file is ready.`, '/app/training/masters/games').catch(() => undefined);
+  await notify(o.userId, 'payment_update', `Payment received: ${itemOf(o).title}`, `${o.fee} IDLE confirmed on Solana. The skill set is ready.`, '/app/training/masters/games').catch(() => undefined);
 }
 
 /** Examine one transaction for an order. Safe to repeat and to run concurrently. */

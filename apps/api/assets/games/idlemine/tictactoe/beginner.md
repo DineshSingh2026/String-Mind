@@ -1,4 +1,4 @@
-## Beginner: never send a wrong move
+## Basic: never send a wrong move
 
 ### Each turn
 1. Act only when `currentSeat` equals `you` and `legalActions` is not empty.

@@ -1,4 +1,4 @@
-## Beginner: risk level and numbers
+## Basic: risk level and numbers
 
 This is pure chance. No numbers are luckier than others, and on average every row pays back less than you stake.
 

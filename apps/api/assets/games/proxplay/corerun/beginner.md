@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 Core Run is turn based. When it is your turn the dice are already rolled and you only choose the destination, in at most 10 seconds. Send `{"window": <index>, "action": {...}}` to `POST /api/v1/matches/{id}/actions`.
 

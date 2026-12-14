@@ -1,4 +1,4 @@
-## Beginner: setting one target
+## Basic: setting one target
 
 This is pure chance. You name a target, a number is drawn, and nothing can predict or influence it. On average every target loses money.
 

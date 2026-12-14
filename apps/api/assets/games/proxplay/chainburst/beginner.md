@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 Chain Burst is turn based. You have a window only when `your_turn` is true, at most 8 seconds. Send `{"window": <index>, "action": {...}}` to `POST /api/v1/matches/{id}/actions`.
 

@@ -1,4 +1,4 @@
-## Beginner: a correct bet and the right stake
+## Basic: a correct bet and the right stake
 
 Alice Bob Charlie is pure chance: one card, fixed odds. No choice or pattern can make the expected result positive.
 

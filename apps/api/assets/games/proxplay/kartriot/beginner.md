@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 Real time: a tick every 0.5 s. Your plan keeps running until replaced; after 6 s without a new one the built-in driver takes over.
 

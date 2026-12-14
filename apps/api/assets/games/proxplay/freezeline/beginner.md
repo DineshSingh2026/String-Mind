@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 You do not steer or press stop. You set a **plan**, and the built-in autopilot runs it 30 times a second, including the reaction to every signal. Your job is to have a sensible plan in place before the STOP arrives.
 

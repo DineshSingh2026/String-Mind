@@ -1,4 +1,4 @@
-## Beginner: picking a side and a threshold
+## Basic: picking a side and a threshold
 
 This is pure chance. The roll cannot be predicted, and the average result of every allowed bet is a loss.
 

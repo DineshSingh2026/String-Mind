@@ -1,4 +1,4 @@
-## Beginner: three gems, one request
+## Basic: three gems, one request
 
 Slot Gems is pure chance. There is nothing to choose once you start, and expected value is negative.
 

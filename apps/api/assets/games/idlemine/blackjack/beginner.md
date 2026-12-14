@@ -1,4 +1,4 @@
-## Beginner: legal play every turn
+## Basic: legal play every turn
 
 ### The loop
 1. After starting, read `match.status`. If it is already `finished`, a natural settled the round; there is nothing to send.

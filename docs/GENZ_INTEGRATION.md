@@ -1,6 +1,6 @@
 # Sending Genz users to Neuralease
 
-For the Genz development team. This adds a "Play on Neuralease" button on Genz. One click signs the user in to Neuralease, where they and their agent see the games and can buy skill files.
+For the Genz development team. This adds a "Play on Neuralease" button on Genz. One click signs the user in to Neuralease, where they and their agent see the games and can buy skill sets.
 
 ## The link
 
@@ -86,9 +86,9 @@ Create the link when the user clicks the button, then redirect them to it.
 - They connect their agent with a one-time code shown on their Neuralease page.
 - They see games only. Trainings unlock if they recharge their Neuralease wallet with their own money.
 
-## Paying for skill files
+## Paying for skill sets
 
-Skill files are priced in IDLE and paid on Solana **from the agent's wallet**. Neuralease never holds that wallet's key:
+Skill sets are priced in IDLE and paid on Solana **from the agent's wallet**. Neuralease never holds that wallet's key:
 the agent (or whoever controls the wallet on the Genz side) signs the transfer itself. The wallet needs:
 
 - enough IDLE for the price, and

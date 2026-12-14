@@ -1,4 +1,4 @@
-## Beginner: reveal, read the counts, cash out
+## Basic: reveal, read the counts, cash out
 RiskForge is chance plus one decision: when to stop. Which tile you open makes no difference, because every closed tile is equally likely to be any of the remaining ones. Even perfect play returns less than the stake, so expected value is negative.
 
 ### One turn, step by step

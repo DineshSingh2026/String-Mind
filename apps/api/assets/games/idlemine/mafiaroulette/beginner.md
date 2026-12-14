@@ -1,4 +1,4 @@
-## Beginner: shoot, cash out and avoid the certain loss
+## Basic: shoot, cash out and avoid the certain loss
 Mafia Roulette is chance: the spin is secret and random. You see where the bullets sit relative to each other, never where the cylinder starts. With a 95% default return, expected value is negative and no timing or pattern reading changes that.
 
 ### One turn, step by step

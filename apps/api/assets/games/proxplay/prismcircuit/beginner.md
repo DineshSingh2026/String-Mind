@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 Turn based. The dice are rolled for you; you pick one of the previewed options. Answer fast: the window is at most 10 s.
 

@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 Read weapon damage, `gust_max` and the other constants from the live `observation.physics`: if they ever differ from the rules above, the live values are right.
 

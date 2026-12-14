@@ -1,4 +1,4 @@
-## Beginner: choosing tiles
+## Basic: choosing tiles
 
 This is pure chance. Tile values are drawn after you commit, every tile is equal, and on average you get back less than you stake.
 

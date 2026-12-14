@@ -1,4 +1,4 @@
-## Beginner: set the cash-out before the round
+## Basic: set the cash-out before the round
 
 This is pure chance. The crash point is random, you cannot react to it, and on average every target loses money.
 

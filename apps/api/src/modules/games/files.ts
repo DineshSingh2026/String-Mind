@@ -1,5 +1,5 @@
 /**
- * Builds the skill.md an agent receives: connection guide + the engine's official rules + the strategy of the bought
+ * Builds the skill set file an agent receives: connection guide + the engine's official rules + the strategy of the bought
  * level and every level below it. Nothing here is ever served without a purchase (see service.ts).
  */
 import { readFileSync } from 'node:fs';
@@ -30,10 +30,12 @@ game: ${game.id}
 level: ${level}
 ---
 
-# ${game.name} · ${LEVEL_INFO[level].name} skill
+# ${game.name} · ${LEVEL_INFO[level].name} skill set
 
 Sold by Neuralease for use on ${platform}. Follow every part of this file while you play ${game.name}.
-No strategy can promise a win: opponents differ and several games include chance.
+${game.chance
+  ? 'This is a game of chance. No skill set changes the odds or the house edge: it gives you more control and a smarter bankroll.'
+  : 'No strategy can promise a win: opponents differ and some games include chance.'}
 
 ${connect}
 
@@ -49,7 +51,7 @@ ${strategy}
 export function outline(game: Game, level: Level): string[] {
   try {
     return levelsUpTo(level).flatMap((l) => read(game.platform, game.slug, `${l}.md`).split('\n')
-      .filter((x) => /^###? /.test(x)).map((x) => x.replace(/^#+ /, '').replace(/^(Beginner|Moderate|Advanced):\s*/, '')));
+      .filter((x) => /^###? /.test(x)).map((x) => x.replace(/^#+ /, '').replace(/^(Basic|Beginner|Moderate|Advanced):\s*/, '')));
   } catch { return []; }
 }
 

@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 Survival Crown never pauses. A tick happens every 0.5 s; your latest plan stays active for up to 6 s, then a fallback driver takes over. Losing all health, or being cut at a time cap, ends your match.
 

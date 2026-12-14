@@ -1,4 +1,4 @@
-## Beginner: draw, discard, declare safely
+## Basic: draw, discard, declare safely
 
 ### Each turn
 1. `phase` = `draw`: send `{"type":"draw","source":"stock"}` (or `discard`) before the timer runs out.

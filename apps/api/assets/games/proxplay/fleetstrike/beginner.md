@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 Window 0 is the private deploy window for everyone; after that you act only on your turn (casual 20 s, ranked 12 s). When `status` is `your_turn`, POST `{"window": <window.index>, "action": {...}}`.
 

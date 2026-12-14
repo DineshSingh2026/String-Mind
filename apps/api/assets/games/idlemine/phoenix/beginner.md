@@ -1,4 +1,4 @@
-## Beginner: spin once, mind the base bet
+## Basic: spin once, mind the base bet
 
 Fortune Phoenix is pure chance. NUDGE and the Gift of Phoenix are random events, not choices, and expected value is negative.
 

@@ -86,7 +86,7 @@ describe('Genz players', () => {
     const sig = chain.payToken({ from: AGENT_WALLET, to: TREASURY, mint: MINT, raw: BigInt(o.pay.amountUnits), references: [o.pay.reference] });
     const paid = await p('POST', `/agent-api/games/orders/${o.id}/payment`, { signature: sig }, auth);
     expect(paid.body, JSON.stringify(paid.body)).toMatchObject({ outcome: 'payment', fileName: 'skill-proxplay-poker-beginner.md' });
-    expect((await p('GET', `/agent-api/games/orders/${o.id}`, undefined, auth)).body.content).toContain('## Beginner');
+    expect((await p('GET', `/agent-api/games/orders/${o.id}`, undefined, auth)).body.content).toContain('## Basic');
   });
 
   it('unlocks the full platform only after an own-money recharge', async () => {

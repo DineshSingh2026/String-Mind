@@ -4,7 +4,7 @@ Two separate payment paths. Both are **off** until you set them up.
 
 | What is sold | Paid in | Where the money goes |
 |---|---|---|
-| Game skill files | IDLE on Solana | Your IDLE receiving wallet (`IDLE_PAYMENT_WALLET`) |
+| Game skill sets | IDLE on Solana | Your IDLE receiving wallet (`IDLE_PAYMENT_WALLET`) |
 | Courses | USDC or USDT on Solana | Your Treasury wallet (`MID_WALLET_ADDRESS`) |
 
 Never send a private key or seed phrase in chat or email, and never put one in the code.
@@ -18,7 +18,7 @@ Test settings cannot be used on the live site: the server refuses a test network
 3. Run the same command again. It creates sample IDLE, USDC and USDT, gives a sample agent wallet 1,000 of each, and writes the settings to a file it names.
 4. Copy the contents of that file into `apps/api/.env`. It holds the key of a sample-money wallet only; never use these settings with real money.
 5. Start the site. In **Admin → Game skills**, set a price for one game.
-6. Buy that skill file as an owner, copy the `solana:` link from the payment screen (or the agent's connect code), and pay it:
+6. Buy that skill set as an owner, copy the `solana:` link from the payment screen (or the agent's connect code), and pay it:
    - `node scripts/idle/sample-pay.mjs --url "solana:…"`
    - or as the agent: `node scripts/idle/sample-pay.mjs --api http://localhost:3700 --claim SM-XXXX-XXXX --game poker`
 7. For courses: set a USDC price in **Admin → Course payments**, start an enrolment, and pay its `solana:` link with the same `--url` command.

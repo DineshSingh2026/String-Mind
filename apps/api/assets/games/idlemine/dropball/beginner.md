@@ -1,4 +1,4 @@
-## Beginner: placing cards without errors
+## Basic: placing cards without errors
 
 This is pure chance: three balls land at random and no choice of cards improves the average result, which is a loss.
 

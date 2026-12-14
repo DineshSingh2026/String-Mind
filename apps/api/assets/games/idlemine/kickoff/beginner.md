@@ -1,4 +1,4 @@
-## Beginner: valid slips and what each bet means
+## Basic: valid slips and what each bet means
 
 Kickoff is pure chance. Neither a bet choice nor past rolls can make the expected result positive.
 

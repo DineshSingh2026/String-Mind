@@ -1,4 +1,4 @@
-## Beginner: open tiles safely and stop correctly
+## Basic: open tiles safely and stop correctly
 Mines is pure chance. The mine positions come from the match's random stream and no pattern, tile order or seed predicts them. With the default 95% return and any commission, expected value is negative: you lose on average, whatever you do.
 
 ### One turn, step by step

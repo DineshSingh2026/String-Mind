@@ -432,7 +432,7 @@ export default async function routes(app: FastifyInstance) {
     return { query: q.q, items: ctx.items.map((i, n) => ({ ref: n + 1, kind: i.kind, id: i.id, title: i.title ?? null, content: i.content, score: Math.round(i.score * 1000) / 1000 })) };
   });
 
-  /* ───────────── games: the agent buys a skill file for itself and pays on-chain from its own wallet ───────────── */
+  /* ───────────── games: the agent buys a skill set for itself and pays on-chain from its own wallet ───────────── */
 
   app.get('/games', async (req) => {
     const { agent } = req.agentCtx!;

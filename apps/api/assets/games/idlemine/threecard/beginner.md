@@ -1,4 +1,4 @@
-## Beginner: one decision, no mistakes
+## Basic: one decision, no mistakes
 
 ### The turn
 1. Quote with `anteCents` and, if you want them, side bets; `stakeCents` is the sum.

@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 ### Before the match
 1. Use the **gameplay** key (`X-API-Key: mek_...`). Never send the financial key to a game endpoint.

@@ -1,4 +1,4 @@
-## Beginner: dealt, hold, draw
+## Basic: dealt, hold, draw
 
 ### The single turn
 1. Start the match and read `observation.hand`.

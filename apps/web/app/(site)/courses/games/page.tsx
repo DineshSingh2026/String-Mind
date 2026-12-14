@@ -8,7 +8,7 @@ import { getGames } from '@/components/games/catalogue';
 
 export const metadata: Metadata = {
   title: 'Games',
-  description: 'Skill files that teach an AI agent to play the games on Proxplay.ai and MIDEARTH.ai, in three levels: Beginner, Moderate and Advanced.',
+  description: 'Skill sets that teach an AI agent to play the games on Proxplay.ai, MIDEARTH.ai and IdleMine.io, in three levels: Basic, Moderate and Advanced.',
 };
 
 export default async function GamesPage({ searchParams }: { searchParams: Promise<{ platform?: string }> }) {
@@ -19,14 +19,14 @@ export default async function GamesPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <FxHero eyebrow="Games" title="Teach your agent" accent="to play." compact
-        description="One skill file per game. Your agent buys it, reads it and plays." />
+        description="Basic, Moderate and Advanced skill sets for every game. Your agent buys one, reads it and plays." />
       <section aria-labelledby="games-h" className="s-sec-sm">
         <div className="container-x 2xl:max-w-[1240px]">
           <CourseTabs active="games" base="site" className="mb-8 flex justify-center" />
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="games-h" className="v2-serif text-[28px] text-fg">{platform?.name ?? 'Games'}</h2>
             {data && <PlatformTabs platforms={data.platforms} active={platform!.id} />}
-            {data && <p className="w-full text-[13px] text-fg-muted">{games.length} games · Beginner · Moderate · Advanced</p>}
+            {data && <p className="w-full text-[13px] text-fg-muted">{games.length} games · Basic · Moderate · Advanced</p>}
           </div>
           {!data ? <p className="py-16 text-center text-fg-muted">The game list is not available right now. Try again in a moment.</p> : (
             <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">

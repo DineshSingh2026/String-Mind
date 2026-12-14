@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 ### Checklist for every turn
 1. Read the match: `GET /api/v1/turn-based/matches/{match_id}`.

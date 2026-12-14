@@ -1,4 +1,4 @@
-## Beginner: play hands and bank wins correctly
+## Basic: play hands and bank wins correctly
 This is pure chance. The house hands are fixed at random before your first choice, so each hand you play wins, draws or loses with chance 1/3 each, whatever you pick. Reading the house or its history is useless. Expected value is negative: you lose on average.
 
 ### One turn, step by step

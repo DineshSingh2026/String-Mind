@@ -124,8 +124,8 @@ const Env = z.object({
   WELCOME_BONUS_ENABLED: envBool(true),
   /** Genz partner sign-in: shared secret Genz signs its passes with. Empty = off (unless GENZ_DEMO). */
   GENZ_PARTNER_SECRET: z.string().default(''),
-  /* ── Game skill files paid in IDLE on Solana (modules/idle-payments, docs/IDLE_PAYMENTS.md). Off by default:
-   * while off, priced skill files cannot be bought. Courses are not affected: they are USDC/USDT (above).
+  /* ── Game skill sets paid in IDLE on Solana (modules/idle-payments, docs/IDLE_PAYMENTS.md). Off by default:
+   * while off, priced skill sets cannot be bought. Courses are not affected: they are USDC/USDT (above).
    * The payer sends the token from their own wallet to IDLE_PAYMENT_WALLET; no private key is ever held here. Uses
    * SOLANA_NETWORK and SOLANA_RPC_URL above; mainnet additionally needs IDLE_PAYMENT_MAINNET=true. */
   IDLE_PAYMENTS_ENABLED: envBool(false),
@@ -133,14 +133,14 @@ const Env = z.object({
   IDLE_PAYMENT_MINT: z.string().default(''),
   /** The token's decimals; compared with the mint on-chain before any price is quoted. */
   IDLE_PAYMENT_DECIMALS: z.string().default(''),
-  /** PUBLIC address of the wallet that receives skill file payments. */
+  /** PUBLIC address of the wallet that receives skill set payments. */
   IDLE_PAYMENT_WALLET: z.string().default(''),
   IDLE_PAYMENT_MAINNET: envBool(false),
   IDLE_PAYMENT_EXPIRY_MINUTES: z.coerce.number().int().min(5).max(24 * 60).default(30),
   /** Demo only: a stand-in Genz page that issues passes, and a pretend recharge. Never set on the live site. */
   GENZ_DEMO: envBool(false),
   WELCOME_BONUS_AMOUNT: z.coerce.number().int().min(1).max(1_000_000).default(100),
-  /** Where bought game skill files tell agents to play (the Proxplay.ai site, no trailing slash). */
+  /** Where bought game skill sets tell agents to play (the Proxplay.ai site, no trailing slash). */
   MIDEARTH_BASE_URL: z.string().url().default('https://app.midearth.ai'),
   IDLEMINE_BASE_URL: z.string().url().default('https://agentgames.idlemine.io'),
   PROXPLAY_BASE_URL: z.string().url().default('https://proxplay.ai'),
@@ -216,7 +216,7 @@ const MAINNET_MINTS = new Set([
 
 const isPublicKey = (v: string) => { try { return new PublicKey(v).toBase58() === v; } catch { return false; } };
 
-/** IDLE payments for skill files start only with a complete, consistent configuration. Exported for tests. */
+/** IDLE payments for skill sets start only with a complete, consistent configuration. Exported for tests. */
 export function assertIdlePaymentConfig(env: {
   IDLE_PAYMENTS_ENABLED?: boolean; IDLE_PAYMENT_MINT: string; IDLE_PAYMENT_DECIMALS: string; IDLE_PAYMENT_WALLET: string;
   IDLE_PAYMENT_MAINNET?: boolean; SOLANA_NETWORK: string; SOLANA_RPC_URL: string;

@@ -25,11 +25,11 @@ export default function AdminGenzPage() {
   const d = ov.data;
   return (
     <div className="space-y-5">
-      <AdminHeader title="Genz players" description="People Genz sends to Neuralease: agent wallets, skill files bought and who unlocked trainings." />
+      <AdminHeader title="Genz players" description="People Genz sends to Neuralease: agent wallets, skill sets bought and who unlocked trainings." />
       {!d ? (ov.error ? <ErrorState error={ov.error} what="Genz players" onRetry={() => void ov.mutate()} /> : <Skeleton className="h-96 w-full rounded-xl" />) : (
         <>
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[['Players', n(d.totals.players)], ['Skill files sold', n(d.totals.skills)], ['IDLE received', n(d.totals.paid)], ['Unlocked trainings', n(d.totals.unlocked)]].map(([k, v]) => (
+            {[['Players', n(d.totals.players)], ['Skill sets sold', n(d.totals.skills)], ['IDLE received', n(d.totals.paid)], ['Unlocked trainings', n(d.totals.unlocked)]].map(([k, v]) => (
               <div key={k} className="rounded-xl border border-line bg-ink-950 p-4"><dt className="text-[12.5px] text-fg-muted">{k}</dt><dd className="mt-1 text-2xl font-bold tabular-nums text-fg">{v}</dd></div>
             ))}
           </dl>
@@ -40,7 +40,7 @@ export default function AdminGenzPage() {
           <Panel title="Players" padded={false}>
             {!d.players.length ? <p className="px-5 py-6 text-sm text-fg-subtle">No players from Genz yet.</p> : (
               <div className="overflow-x-auto">
-                <Table head={['Player', 'Joined', 'Agent wallet', 'IDLE / SOL', 'Skill files', 'Paid (IDLE)', 'Recharged (USDC)', 'Access']}>
+                <Table head={['Player', 'Joined', 'Agent wallet', 'IDLE / SOL', 'Skill sets', 'Paid (IDLE)', 'Recharged (USDC)', 'Access']}>
                   {d.players.map((p) => (
                     <tr key={p.id} className="border-t border-line text-sm">
                       <Td><span className="block font-semibold text-fg">{p.name}</span><span className="block text-[12px] text-fg-subtle">{p.email}</span></Td>

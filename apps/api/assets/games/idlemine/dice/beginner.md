@@ -1,4 +1,4 @@
-## Beginner: one clean roll without mistakes
+## Basic: one clean roll without mistakes
 
 Dice is pure chance. No pick, timing, seed or betting pattern changes the odds, and with the default payouts you lose on average.
 

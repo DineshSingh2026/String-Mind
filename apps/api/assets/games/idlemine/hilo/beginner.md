@@ -1,4 +1,4 @@
-## Beginner: get through a run without errors
+## Basic: get through a run without errors
 
 The deck is random; you choose the direction of each guess and when to stop. The best possible play still returns less than the stake.
 

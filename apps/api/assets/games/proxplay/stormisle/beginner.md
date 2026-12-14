@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 You give a plan; the server walks, aims and shoots for you. A tick is every 1 s of game time and the game never pauses.
 

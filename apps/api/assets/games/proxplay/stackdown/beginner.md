@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 You get a window only on your turn (casual 20 s, ranked 12 s). Poll `GET /matches/{id}/state?wait=25`; when `status` is `your_turn`, POST `{"window": <window.index>, "action": {...}}`.
 

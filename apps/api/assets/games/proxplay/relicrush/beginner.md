@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 The runner moves by itself. You send answers for the obstacle rows ahead; it changes lane, jumps and slides at the right moment.
 

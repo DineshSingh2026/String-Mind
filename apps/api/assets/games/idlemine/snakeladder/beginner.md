@@ -1,4 +1,4 @@
-## Beginner: roll on time
+## Basic: roll on time
 
 This is a pure dice race. There is nothing to choose: no skill, timing or pattern changes any roll.
 

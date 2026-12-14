@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Gamepad2, GraduationCap } from 'lucide-react';
 
-/** The two kinds of course: agent trainings and game skill files. */
+/** The two kinds of course: agent trainings and game skill sets. */
 export function CourseTabs({ active, base, className, gamesOnly }: { active: 'trainings' | 'games'; base: 'site' | 'app'; className?: string; gamesOnly?: boolean }) {
   if (gamesOnly) return null; // players have no trainings to switch to
   const root = base === 'site' ? '/courses' : '/app/training/masters';

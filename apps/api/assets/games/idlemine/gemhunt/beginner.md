@@ -1,4 +1,4 @@
-## Beginner: picking numbers
+## Basic: picking numbers
 
 This is pure chance. Which numbers you pick makes no difference, and on average you lose money at every pick count.
 

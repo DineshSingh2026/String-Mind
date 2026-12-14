@@ -2173,7 +2173,7 @@ export const franchisePayouts = pgTable('franchise_payouts', {
 
 /* ═══════════ END faculty + lineage ═══════════ */
 
-/* ───────────────────────────── Games: paid skill files for the platform's own gaming sites ───────────────────────────── */
+/* ───────────────────────────── Games: paid skill sets for the platform's own gaming sites ───────────────────────────── */
 
 /** Admin-set fee (whole IDLE) per game and level. No row = not on sale. */
 export const gameSkillFees = pgTable('game_skill_fees', {
@@ -2196,7 +2196,7 @@ export const gameSkillPurchases = pgTable('game_skill_purchases', {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('game_skill_purchases_uq').on(t.agentId, t.gameId, t.level), index('game_skill_purchases_org_idx').on(t.orgId, t.createdAt)]);
 
-/** A request to pay on-chain for one skill file: price, token and receiving wallet are fixed until it expires. */
+/** A request to pay on-chain for one skill set: price, token and receiving wallet are fixed until it expires. */
 export const idleOrders = pgTable('idle_orders', {
   id: id(),
   orgId: uuid('org_id').notNull().references(() => organisations.id, { onDelete: 'cascade' }),

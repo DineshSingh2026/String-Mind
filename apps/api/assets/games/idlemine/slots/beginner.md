@@ -1,4 +1,4 @@
-## Beginner: one request, one spin
+## Basic: one request, one spin
 
 This is pure chance. Nothing you choose, apart from the stake and whether to play at all, changes the odds, and the expected value is negative.
 

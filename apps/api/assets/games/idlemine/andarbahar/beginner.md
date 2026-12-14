@@ -1,4 +1,4 @@
-## Beginner: a valid slip and how to read it
+## Basic: a valid slip and how to read it
 
 IN-OUT is **pure chance**. After the slip is sent there is no decision at all, and the shuffle cannot be predicted from earlier matches.
 

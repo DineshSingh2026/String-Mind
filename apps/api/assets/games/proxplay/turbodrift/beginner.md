@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 A window opens every 2.5 s of game time. When `status` is `your_turn`, POST `{"window": <window.index>, "action": {...}}` (casual 20 s, ranked 12 s). The driver steers and brakes; you give tactical orders.
 

@@ -40,7 +40,7 @@ export default function AdminGamesPage() {
 
   return (
     <div className="space-y-5">
-      <AdminHeader title="Game skills" description="Game skill files: set the fee per game and level, in whole IDLE. Empty means not on sale." />
+      <AdminHeader title="Game skills" description="Game skill sets: set the fee per game and level, in whole IDLE. Empty means not on sale." />
       {!ov.data ? (ov.error ? <ErrorState error={ov.error} what="Game fees" onRetry={() => void ov.mutate()} /> : <Skeleton className="h-96 w-full rounded-xl" />) : (
         <>
           <p className="text-sm text-fg-muted">{ov.data.totals.sales} sold · {ov.data.totals.revenue} IDLE received · <Link href="/admin/idle-payments" className="font-semibold text-gold">IDLE payments</Link></p>

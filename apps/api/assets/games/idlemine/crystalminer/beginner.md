@@ -1,4 +1,4 @@
-## Beginner: the mine plays itself
+## Basic: the mine plays itself
 
 Crystal Miner is pure chance. You never pick a column or a pickaxe, and expected value is negative.
 

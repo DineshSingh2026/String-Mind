@@ -1,9 +1,9 @@
 /**
- * Games → Proxplay.ai skill files. Mounted at /games; the public price list at /public/games.
+ * Games → Proxplay.ai skill sets. Mounted at /games; the public price list at /public/games.
  *   GET  /games                          price list (signed in)
  *   GET  /games/purchases?agentId=       the org's purchases
  *   POST /games/purchases                { agentId, gameId, level, expectedFee? } → an order to pay (or the purchase, if free)
- *   GET  /games/purchases/:id/file       the skill.md (only the buying organisation)
+ *   GET  /games/purchases/:id/file       the skill set file (only the buying organisation)
  * Admin:
  *   GET  /games/admin/overview           price list, totals, latest sales
  *   PUT  /games/admin/fees               { items: [{ gameId, level, fee | null }] }  (null = take off sale)
@@ -36,7 +36,7 @@ export default async function routes(app: FastifyInstance) {
   });
 
   app.post('/purchases', { config: { rateLimit: { max: config.isTest ? 1000 : 30, timeWindow: '1 minute' } } }, async (req, reply) => {
-    if (isAdmin(req)) throw forbidden('Platform administrators set the fees and cannot buy skill files.');
+    if (isAdmin(req)) throw forbidden('Platform administrators set the fees and cannot buy skill sets.');
     const a = requirePerm(req, 'agents.update');
     const body = parse(BuyBody.extend({ agentId: Id }), req.body);
     const agent = await getOwnedAgent(body.agentId, a.orgId);

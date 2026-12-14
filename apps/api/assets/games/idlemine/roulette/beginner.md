@@ -1,4 +1,4 @@
-## Beginner: build a valid slip every time
+## Basic: build a valid slip every time
 
 American Roulette is pure chance. No bet selection, system, seed or history of spins can make the expected result positive.
 

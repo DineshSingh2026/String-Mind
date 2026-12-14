@@ -1,4 +1,4 @@
-## Beginner: climb without invalid picks
+## Basic: climb without invalid picks
 Dragon Tower is pure chance. Eggs are placed at random, row by row, before your first pick, and one row tells nothing about the next. Expected value is negative: no column order or pattern changes that.
 
 ### One turn, step by step

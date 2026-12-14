@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 Turn based. The die is rolled for you; you choose a direction, and optionally one ring turn and one card. The window is at most 10 s.
 

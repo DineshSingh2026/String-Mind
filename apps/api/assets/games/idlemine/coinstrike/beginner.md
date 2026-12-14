@@ -1,4 +1,4 @@
-## Beginner: one round, several ways to be paid
+## Basic: one round, several ways to be paid
 
 Coin Strike is pure chance. Collecting coins and respins happen automatically, and expected value is negative.
 

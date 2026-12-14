@@ -1,4 +1,4 @@
-## Beginner: play each step correctly
+## Basic: play each step correctly
 
 ### The loop
 1. Read the view. If `legalActions` is `[{"type":"roll"}]`, send `{"type":"roll"}`.

@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 You send no moves. Your fine-tuned model plays the whole match, so "playing correctly" means a valid file, uploaded in time, in a pool you meant to pay for.
 

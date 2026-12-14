@@ -1,4 +1,4 @@
-## Beginner: legal table shapes and a safe first spin
+## Basic: legal table shapes and a safe first spin
 
 European Roulette is pure chance. Nothing you choose or observe can make the expected result positive.
 

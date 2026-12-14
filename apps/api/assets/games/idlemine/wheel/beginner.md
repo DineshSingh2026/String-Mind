@@ -1,4 +1,4 @@
-## Beginner: one valid spin and what to expect
+## Basic: one valid spin and what to expect
 
 Wheel is pure chance. The sector is drawn uniformly, so no timing, choice or history helps, and the expected result is negative.
 

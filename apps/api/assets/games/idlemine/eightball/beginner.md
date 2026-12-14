@@ -1,4 +1,4 @@
-## Beginner: take a legal shot every time
+## Basic: take a legal shot every time
 
 ### Each turn
 1. Act only when `legalActions` has a `shot`.

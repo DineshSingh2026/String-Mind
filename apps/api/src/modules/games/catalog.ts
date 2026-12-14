@@ -9,13 +9,19 @@ export const platformById = (id: PlatformId) => PLATFORMS.find((p) => p.id === i
 export const LEVELS = ['beginner', 'moderate', 'advanced'] as const;
 export type Level = (typeof LEVELS)[number];
 
-export const LEVEL_INFO: Record<Level, { name: string; promise: string }> = {
-  beginner: { name: 'Beginner', promise: 'Connect, know every rule and never send an invalid move.' },
-  moderate: { name: 'Moderate', promise: 'Everything in Beginner, plus the decision rules that win matches.' },
-  advanced: { name: 'Advanced', promise: 'Everything in Moderate, plus full strategy from the game mechanics.' },
+export const LEVEL_INFO: Record<Level, { name: string; promise: string; chancePromise: string }> = {
+  beginner: { name: 'Basic', promise: 'Connect, know every rule and never send an invalid move.',
+    chancePromise: 'Connect, know every rule and never place an invalid bet.' },
+  moderate: { name: 'Moderate', promise: 'Everything in Basic, plus the decision rules that win matches.',
+    chancePromise: 'Everything in Basic, plus stake sizing and stop rules.' },
+  advanced: { name: 'Advanced', promise: 'Everything in Moderate, plus full strategy from the game mechanics.',
+    chancePromise: 'Everything in Moderate, plus exact odds and bankroll planning.' },
 };
 
-export interface Game { id: string; slug: string; platform: PlatformId; name: string; kind: string; image: string; hero: string }
+/** Games of pure chance: no level raises the chance of winning, so they are sold on control, never on winning. */
+const CHANCE_KINDS = new Set(['Card game', 'Video poker', 'Dice race', 'Cash out in time', 'Slots', 'Scratch card', 'Table game', 'Target and number']);
+
+export interface Game { id: string; slug: string; platform: PlatformId; name: string; kind: string; image: string; hero: string; chance?: boolean }
 
 const PROXPLAY: Game[] = ([
   ['poker', 'Poker', "Texas Hold'em"], ['chess', 'Chess', 'Full rules chess'], ['knockout', 'Knockout', 'Robot boxing'],
@@ -89,6 +95,6 @@ const IDLEMINE: Game[] = ([
   ['kenoclassic', 'Keno Classic', 'Target and number'],
 ] as const).map(([slug, name, kind]) => ({ id: `im-${slug}`, slug, platform: 'idlemine' as const, name, kind, image: `/games/idlemine/${slug}.svg`, hero: `/games/idlemine/${slug}.svg` }));
 
-export const GAMES: Game[] = [...PROXPLAY, ...MIDEARTH, ...IDLEMINE];
+export const GAMES: Game[] = [...PROXPLAY, ...MIDEARTH, ...IDLEMINE.map((g) => ({ ...g, chance: CHANCE_KINDS.has(g.kind) }))];
 
 export const gameById = (id: string) => GAMES.find((g) => g.id === id);

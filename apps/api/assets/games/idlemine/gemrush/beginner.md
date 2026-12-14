@@ -1,4 +1,4 @@
-## Beginner: spin, then read the whole round
+## Basic: spin, then read the whole round
 
 Gem Rush is pure chance. You cannot choose lines, hold reels or influence free spins, and expected value is negative.
 

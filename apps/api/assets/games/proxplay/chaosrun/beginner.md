@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 Knockdown Dash never pauses. You send a **plan**; an autopilot runs it until you replace it. A tick happens every 1.5 s of game time. A plan expires 12 s after its last submission, then a fallback preset drives.
 

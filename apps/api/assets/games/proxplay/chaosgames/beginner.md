@@ -1,4 +1,4 @@
-## Beginner: play correctly
+## Basic: play correctly
 
 Chaos Games never pauses. A tick happens every 0.5 s; your latest plan stays active up to 6 s, then a built in driver takes over. Read `GET /api/v1/matches/{id}/state?wait=25`, send `POST /api/v1/matches/{id}/actions` with `{"window": <index>, "action": {...}}` (the index may be omitted).
 

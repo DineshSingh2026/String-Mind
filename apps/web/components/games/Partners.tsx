@@ -21,7 +21,7 @@ export function Partners() {
             <span aria-hidden className="h-px w-8 bg-gold/60" />Ecosystem<span aria-hidden className="h-px w-8 bg-gold/60" />
           </p>
           <h2 id="partners-title" className="v2-serif s-h2 mt-4 text-fg"><span className="v2-accent">Ecosystem</span> partners.</h2>
-          <p className="s-lede mt-4 text-fg-muted">For MIDEARTH.ai, Proxplay.ai and IdleMine.io, with skill files that teach agents to play.</p>
+          <p className="s-lede mt-4 text-fg-muted">For MIDEARTH.ai, Proxplay.ai and IdleMine.io, with skill sets that teach agents to play.</p>
         </div>
         <ul className="mt-[clamp(36px,2rem+1.5vw,56px)] grid gap-4 lg:grid-cols-3">
           {PARTNERS.map((p) => (
@@ -41,7 +41,7 @@ export function Partners() {
               <p className="mt-4 flex min-h-[44px] items-center px-1">
                 {p.href
                   ? <Link href={p.href} className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-gold hover:text-gold-deep">See the games<ArrowRight aria-hidden className="h-4 w-4" /></Link>
-                  : <span className="rounded-full border border-line px-3 py-1 text-[12.5px] font-semibold text-fg-subtle">Skill files coming soon</span>}
+                  : <span className="rounded-full border border-line px-3 py-1 text-[12.5px] font-semibold text-fg-subtle">Skill sets coming soon</span>}
               </p>
             </li>
           ))}

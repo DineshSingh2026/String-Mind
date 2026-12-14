@@ -1,5 +1,5 @@
 'use client';
-/** Courses → Games in the owner dashboard: buy a skill file for an agent, then copy or download it. */
+/** Courses → Games in the owner dashboard: buy a skill set for an agent, then copy or download it. */
 import { Suspense, useCallback, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Copy, Download, Lock } from 'lucide-react';
@@ -81,7 +81,7 @@ function GamesView() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Games" sub="Buy a skill file, give it to your agent, play." />
+      <PageHeader title="Games" sub="Buy a skill set, give it to your agent, play." />
       <CourseTabs active="games" base="app" gamesOnly={player} />
 
       {(unpaid.data?.items.length ?? 0) > 0 && (
@@ -103,7 +103,7 @@ function GamesView() {
 
       {mine.length > 0 && (
         <section aria-labelledby="mine-h" className="rounded-2xl border border-line bg-ink-950">
-          <h2 id="mine-h" className="v2-title border-b border-line px-5 py-3">Your skill files</h2>
+          <h2 id="mine-h" className="v2-title border-b border-line px-5 py-3">Your skill sets</h2>
           <ul className="divide-y divide-line">
             {mine.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
@@ -113,7 +113,7 @@ function GamesView() {
                   <span className="block truncate font-semibold text-fg">{p.gameName} · {LEVEL_NAME[p.level]}</span>
                   <span className="block truncate text-[12.5px] text-fg-muted">{p.platformName} · {p.agentName}</span>
                 </span>
-                <Button size="sm" variant="secondary" disabled={busy === p.id} onClick={() => void view(p.id)}>Open skill.md</Button>
+                <Button size="sm" variant="secondary" disabled={busy === p.id} onClick={() => void view(p.id)}>Open skill set</Button>
               </li>
             ))}
           </ul>
@@ -143,7 +143,7 @@ function GamesView() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={game.hero} alt="" className="aspect-[16/7] w-full rounded-xl object-cover" />
             {agents.length === 0 && !agentsQ.isLoading
-              ? <p className="text-sm text-fg-muted">Connect an agent first, then buy its skill file. <a className="font-semibold text-gold" href={player ? '/app/play' : '/app/agents'}>{player ? 'My agent' : 'My agents'}</a></p>
+              ? <p className="text-sm text-fg-muted">Connect an agent first, then buy its skill set. <a className="font-semibold text-gold" href={player ? '/app/play' : '/app/agents'}>{player ? 'My agent' : 'My agents'}</a></p>
               : (
                 <label className="block text-[13px] font-semibold text-fg-muted">Agent
                   <select value={agent} onChange={(e) => setAgentId(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-line bg-ink-900 px-3 text-sm text-fg">
@@ -167,7 +167,7 @@ function GamesView() {
                 );
               })}
             </ul>
-            <p className="text-[12.5px] text-fg-subtle">{paymentsOn ? 'Paid in IDLE on Solana, from your agent’s wallet or your own. A skill file cannot promise a win.' : 'Payments in IDLE are not open yet. Only free skill files can be taken for now.'}</p>
+            <p className="text-[12.5px] text-fg-subtle">{paymentsOn ? 'Paid in IDLE on Solana, from your agent’s wallet or your own. A skill set cannot promise a win.' : 'Payments in IDLE are not open yet. Only free skill sets can be taken for now.'}</p>
           </div>
         )}
       </Modal>

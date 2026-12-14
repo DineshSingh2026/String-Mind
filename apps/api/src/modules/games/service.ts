@@ -1,4 +1,4 @@
-/** Selling game skill files: price list, ordering (paid on-chain, see ../idle-payments) and delivery to owners of a purchase. */
+/** Selling game skill sets: price list, ordering (paid on-chain, see ../idle-payments) and delivery to owners of a purchase. */
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { db, schema, type DbOrTx } from '../../db/client.js';

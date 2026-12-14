@@ -1,4 +1,4 @@
-## Beginner: flip correctly and know the cost
+## Basic: flip correctly and know the cost
 
 Coin Flip is pure chance, 50/50 every time. Neither side, seed nor history gives an edge, and with the default multiplier the commission makes the expected result negative.
 

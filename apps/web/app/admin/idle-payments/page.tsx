@@ -1,5 +1,5 @@
 'use client';
-/** Admin → IDLE payments: the settings in use, money that needs a person, and every recent skill file order. */
+/** Admin → IDLE payments: the settings in use, money that needs a person, and every recent skill set order. */
 import { useState } from 'react';
 import { Button, ErrorState, Skeleton, Table, Td, useToast } from '@/components/ui';
 import { AdminPanel as Panel } from '@/components/admin/lux';
@@ -31,11 +31,11 @@ export default function AdminIdlePaymentsPage() {
 
   return (
     <div className="space-y-5">
-      <AdminHeader title="IDLE payments" description="Game skill files paid on Solana. Refunds are sent by you from your own wallet: Neuralease holds no private key." />
+      <AdminHeader title="IDLE payments" description="Game skill sets paid on Solana. Refunds are sent by you from your own wallet: Neuralease holds no private key." />
       {!d ? (ov.error ? <ErrorState error={ov.error} what="IDLE payments" onRetry={() => void ov.mutate()} /> : <Skeleton className="h-96 w-full rounded-xl" />) : (
         <>
           <Panel title={d.settings.enabled ? `On · ${networkName(d.settings.network)}` : 'Off'}>
-            {!d.settings.enabled ? <p className="text-sm text-fg-muted">Priced skill files cannot be bought. See docs/IDLE_PAYMENTS.md to switch payments on.</p> : (
+            {!d.settings.enabled ? <p className="text-sm text-fg-muted">Priced skill sets cannot be bought. See docs/IDLE_PAYMENTS.md to switch payments on.</p> : (
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <div className="min-w-0"><dt className="text-fg-muted">Receiving wallet</dt><dd className="break-all font-mono"><a className={link} href={d.settings.walletUrl!} target="_blank" rel="noreferrer">{d.settings.wallet}</a></dd></div>
                 <div className="min-w-0"><dt className="text-fg-muted">Token (mint)</dt><dd className="break-all font-mono"><a className={link} href={d.settings.mintUrl!} target="_blank" rel="noreferrer">{d.settings.mint}</a></dd></div>
@@ -64,7 +64,7 @@ export default function AdminIdlePaymentsPage() {
           <Panel title="Latest orders" padded={false}>
             {!d.orders.length ? <p className="px-5 py-6 text-sm text-fg-subtle">No orders yet.</p> : (
               <div className="overflow-x-auto">
-                <Table head={['Skill file', 'Agent', 'Price (IDLE)', 'Received', 'Status', 'Created', 'Transaction']}>
+                <Table head={['Skill set', 'Agent', 'Price (IDLE)', 'Received', 'Status', 'Created', 'Transaction']}>
                   {d.orders.map((o) => (
                     <tr key={o.id} className="border-t border-line text-sm">
                       <Td>{o.title}</Td>

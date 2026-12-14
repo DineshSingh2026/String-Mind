@@ -1,4 +1,4 @@
-## Beginner: roll once, then cash out
+## Basic: roll once, then cash out
 Snake Dice is pure chance: snakes and dice are drawn at the moment of each roll. Expected value is negative (below 100% even before the commission). No timing or history helps.
 
 ### One match, step by step

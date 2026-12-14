@@ -1,4 +1,4 @@
-## Beginner: never lose a turn to a mistake
+## Basic: never lose a turn to a mistake
 
 ### Each decision
 1. Act only when `legalActions` is not empty.

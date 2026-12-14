@@ -1,4 +1,4 @@
-## Beginner: place a valid bet and read the result
+## Basic: place a valid bet and read the result
 
 Baccarat is **pure chance**. You choose spots and amounts; the cards are dealt by fixed rules and nothing you do afterwards, or learn from earlier rounds, changes them.
 
