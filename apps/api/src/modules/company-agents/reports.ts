@@ -115,7 +115,7 @@ async function push(conn: Conn, pack: PackRow, enabled: RoleId[]): Promise<{ ok:
 }
 
 const live = (now = new Date()) => and(eq(schema.companyAgentConnections.status, 'connected'), isNull(schema.companyAgentConnections.revokedAt),
-  sql`(${schema.companyAgentConnections.expiresAt} is null or ${schema.companyAgentConnections.expiresAt} > ${now})`);
+  sql`(${schema.companyAgentConnections.expiresAt} is null or ${schema.companyAgentConnections.expiresAt} > ${now.toISOString()}::timestamptz)`);
 
 /** After an approved pack: queue it for every connected agent and push to those with a webhook. */
 export async function deliverToAgents(pack: PackRow) {

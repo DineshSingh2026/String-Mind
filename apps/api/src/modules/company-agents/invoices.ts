@@ -18,7 +18,7 @@ export async function issueInvoices(until = new Date()): Promise<number> {
       from course_payments cp
       left join organisations o on o.id = cp.org_id left join agents a on a.id = cp.agent_id
       left join course_payment_receipts r on r.id = cp.receipt_id
-      where cp.status in ('paid','started') and cp.paid_at is not null and cp.paid_at < ${until}
+      where cp.status in ('paid','started') and cp.paid_at is not null and cp.paid_at < ${until.toISOString()}::timestamptz
         and not exists (select 1 from owner_invoices i where i.source_type = 'course_payment' and i.source_id = cp.id)
       union all
       select 'idle_order', io.id::text, io.org_id::text, io.agent_id::text, o.name,
@@ -26,7 +26,7 @@ export async function issueInvoices(until = new Date()): Promise<number> {
         io.paid_at::text, io.signature
       from idle_orders io
       left join organisations o on o.id = io.org_id left join agents a on a.id = io.agent_id
-      where io.status = 'paid' and io.paid_at is not null and io.paid_at < ${until}
+      where io.status = 'paid' and io.paid_at is not null and io.paid_at < ${until.toISOString()}::timestamptz
         and not exists (select 1 from owner_invoices i where i.source_type = 'idle_order' and i.source_id = io.id)
     ) x order by paid_at asc limit 5000`));
   let issued = 0;

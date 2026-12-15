@@ -60,8 +60,8 @@ export async function buildSnapshot(day: string, s: Settings): Promise<Snapshot>
 /** Audit check: recount from the database and compare with what the PDFs will print. */
 export async function auditCheck(sn: Snapshot, s: Settings): Promise<Check[]> {
   const p = period(sn.day, s.tzOffsetMin);
-  const inv = await one<{ n: number }>(sql`select count(*)::int as n from owner_invoices where paid_at >= ${p.from} and paid_at < ${p.to}`);
-  const users = await one<{ n: number }>(sql`select count(*)::int as n from users where platform_role = 'user' and created_at >= ${p.from} and created_at < ${p.to}`);
+  const inv = await one<{ n: number }>(sql`select count(*)::int as n from owner_invoices where paid_at >= ${p.from.toISOString()}::timestamptz and paid_at < ${p.to.toISOString()}::timestamptz`);
+  const users = await one<{ n: number }>(sql`select count(*)::int as n from users where platform_role = 'user' and created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz`);
   const checks: Check[] = [
     { name: 'Invoices in the PDF', expected: String(inv.n), actual: String(sn.invoices.length), ok: Number(inv.n) === sn.invoices.length || (sn.invoices.length === 500 && Number(inv.n) >= 500) },
     { name: 'Every payment has an invoice', expected: String(sn.paymentsCount), actual: String(Number(inv.n)), ok: sn.paymentsCount === Number(inv.n) },

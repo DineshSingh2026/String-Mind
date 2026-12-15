@@ -37,9 +37,9 @@ export interface Revenue { byAsset: { asset: string; count: number; amount: numb
 export async function revenue(p: Period): Promise<Revenue> {
   const byAsset = await q<{ asset: string; n: number; amount: number }>(sql`
     select asset, count(*)::int as n, coalesce(sum(amount_units / power(10, decimals)), 0)::float8 as amount
-    from course_payments where paid_at >= ${p.from} and paid_at < ${p.to} and status in ('paid','started') group by asset order by asset`);
-  const io = await one<{ n: number; idle: number }>(sql`select count(*)::int as n, coalesce(sum(fee),0)::float8 as idle from idle_orders where status = 'paid' and paid_at >= ${p.from} and paid_at < ${p.to}`);
-  const sk = await one<{ n: number; idle: number }>(sql`select count(*)::int as n, coalesce(sum(fee),0)::float8 as idle from game_skill_purchases where created_at >= ${p.from} and created_at < ${p.to}`);
+    from course_payments where paid_at >= ${p.from.toISOString()}::timestamptz and paid_at < ${p.to.toISOString()}::timestamptz and status in ('paid','started') group by asset order by asset`);
+  const io = await one<{ n: number; idle: number }>(sql`select count(*)::int as n, coalesce(sum(fee),0)::float8 as idle from idle_orders where status = 'paid' and paid_at >= ${p.from.toISOString()}::timestamptz and paid_at < ${p.to.toISOString()}::timestamptz`);
+  const sk = await one<{ n: number; idle: number }>(sql`select count(*)::int as n, coalesce(sum(fee),0)::float8 as idle from game_skill_purchases where created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz`);
   return { byAsset: byAsset.map((r) => ({ asset: r.asset, count: Number(r.n), amount: Number(r.amount) })), idleOrders: { count: Number(io.n), idle: Number(io.idle) }, skillSets: { count: Number(sk.n), idle: Number(sk.idle) } };
 }
 /** Stablecoin total (USDC + USDT are both counted 1:1 in dollars). */
@@ -48,12 +48,12 @@ export const stableTotal = (r: Revenue) => r.byAsset.reduce((s, a) => s + a.amou
 export interface UsersAgents { newUsers: number; totalUsers: number; partnerUsers: number; newAgents: number; activeAgents: number; totalAgents: number }
 export async function usersAgents(p: Period): Promise<UsersAgents> {
   const u = await one<{ n: number; t: number; g: number }>(sql`select
-    count(*) filter (where created_at >= ${p.from} and created_at < ${p.to})::int as n,
+    count(*) filter (where created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz)::int as n,
     count(*) filter (where deleted_at is null)::int as t,
-    count(*) filter (where partner is not null and created_at >= ${p.from} and created_at < ${p.to})::int as g
+    count(*) filter (where partner is not null and created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz)::int as g
     from users where platform_role = 'user'`);
   const a = await one<{ n: number; act: number; t: number }>(sql`select
-    count(*) filter (where created_at >= ${p.from} and created_at < ${p.to})::int as n,
+    count(*) filter (where created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz)::int as n,
     count(*) filter (where deleted_at is null and status = 'active')::int as act,
     count(*) filter (where deleted_at is null)::int as t from agents`);
   return { newUsers: Number(u.n), totalUsers: Number(u.t), partnerUsers: Number(u.g), newAgents: Number(a.n), activeAgents: Number(a.act), totalAgents: Number(a.t) };
@@ -62,13 +62,13 @@ export async function usersAgents(p: Period): Promise<UsersAgents> {
 export interface Courses { started: number; completed: number; certificates: number; activeNow: number; byMaster: { master: string; started: number; completed: number; avgPre: number | null; avgPost: number | null }[] }
 export async function courses(p: Period): Promise<Courses> {
   const c = await one<{ s: number; c: number; cert: number; act: number }>(sql`select
-    count(*) filter (where created_at >= ${p.from} and created_at < ${p.to})::int as s,
-    count(*) filter (where status = 'completed' and completed_at >= ${p.from} and completed_at < ${p.to})::int as c,
-    count(*) filter (where certificate_issued_at >= ${p.from} and certificate_issued_at < ${p.to})::int as cert,
+    count(*) filter (where created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz)::int as s,
+    count(*) filter (where status = 'completed' and completed_at >= ${p.from.toISOString()}::timestamptz and completed_at < ${p.to.toISOString()}::timestamptz)::int as c,
+    count(*) filter (where certificate_issued_at >= ${p.from.toISOString()}::timestamptz and certificate_issued_at < ${p.to.toISOString()}::timestamptz)::int as cert,
     count(*) filter (where status in ('pre','practice','lessons','post'))::int as act from master_courses`);
   const by = await q<{ m: string; s: number; c: number; pre: number | null; post: number | null }>(sql`select master_id as m, count(*)::int as s,
     count(*) filter (where status = 'completed')::int as c, avg(pre_score)::float8 as pre, avg(post_score)::float8 as post
-    from master_courses where created_at >= ${p.from} and created_at < ${p.to} group by master_id order by count(*) desc limit 20`);
+    from master_courses where created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz group by master_id order by count(*) desc limit 20`);
   return {
     started: Number(c.s), completed: Number(c.c), certificates: Number(c.cert), activeNow: Number(c.act),
     byMaster: by.map((r) => ({ master: r.m, started: Number(r.s), completed: Number(r.c), avgPre: r.pre == null ? null : Number(r.pre), avgPost: r.post == null ? null : Number(r.post) })),
@@ -86,14 +86,14 @@ export async function paidItems(p: Period, limit = 500): Promise<PaidItem[]> {
       left join organisations o on o.id = cp.org_id left join agents a on a.id = cp.agent_id
       left join course_payment_receipts r on r.id = cp.receipt_id
       left join owner_invoices inv on inv.source_type = 'course_payment' and inv.source_id = cp.id
-      where cp.status in ('paid','started') and cp.paid_at >= ${p.from} and cp.paid_at < ${p.to}
+      where cp.status in ('paid','started') and cp.paid_at >= ${p.from.toISOString()}::timestamptz and cp.paid_at < ${p.to.toISOString()}::timestamptz
       union all
       select 'idle_order', io.id::text, io.paid_at::text, o.name, a.name, ('Skill set: ' || io.game_id || ' (' || io.level || ')'), 'IDLE',
         io.fee::float8, inv.number, io.signature
       from idle_orders io
       left join organisations o on o.id = io.org_id left join agents a on a.id = io.agent_id
       left join owner_invoices inv on inv.source_type = 'idle_order' and inv.source_id = io.id
-      where io.status = 'paid' and io.paid_at >= ${p.from} and io.paid_at < ${p.to}
+      where io.status = 'paid' and io.paid_at >= ${p.from.toISOString()}::timestamptz and io.paid_at < ${p.to.toISOString()}::timestamptz
     ) x order by paid_at desc limit ${limit}`);
   return rows.map((r) => ({ sourceType: r.st as PaidItem['sourceType'], id: r.id, paidAt: r.paid_at, customer: r.customer ?? '-', agent: r.agent ?? '-', description: r.descr, asset: r.asset, amount: Number(r.amount), invoice: r.invoice, signature: r.sig }));
 }
@@ -116,7 +116,7 @@ export async function invoices(p: Period, limit = 500): Promise<InvoiceRow[]> {
     left join course_payment_receipts r on r.id = cp.receipt_id
     left join idle_orders io on i.source_type = 'idle_order' and io.id = i.source_id
     left join idle_transfers t on t.signature = i.signature
-    where i.paid_at >= ${p.from} and i.paid_at < ${p.to} order by i.seq asc limit ${limit}`);
+    where i.paid_at >= ${p.from.toISOString()}::timestamptz and i.paid_at < ${p.to.toISOString()}::timestamptz order by i.seq asc limit ${limit}`);
   return rows.map((r) => ({
     number: r.number, paidAt: r.paid_at, customer: r.customer, agent: r.agent, description: r.description, asset: r.asset, amount: Number(r.amount), signature: r.signature, sourceType: r.st,
     chain: r.signature ? { network: r.network ?? '', signature: r.signature, explorer: explorerTx(r.signature, r.network ?? ''), payer: r.payer, treasury: r.treasury, mint: r.mint, reference: r.reference, demo: r.signature.startsWith('demo-') } : null,
@@ -162,11 +162,11 @@ export async function dailySeries(days: number, endDayExclusive: string, tz: num
     const d = new Date(Date.parse(`${endDayExclusive}T00:00:00Z`) - i * 86_400_000).toISOString().slice(0, 10);
     const p = period(d, tz);
     const [u, r, c, ag, io] = await Promise.all([
-      one<{ n: number }>(sql`select count(*)::int as n from users where platform_role = 'user' and created_at >= ${p.from} and created_at < ${p.to}`),
-      one<{ a: number; n: number }>(sql`select coalesce(sum(amount_units / power(10, decimals)),0)::float8 as a, count(*)::int as n from course_payments where status in ('paid','started') and paid_at >= ${p.from} and paid_at < ${p.to}`),
-      one<{ n: number }>(sql`select count(*)::int as n from master_courses where created_at >= ${p.from} and created_at < ${p.to}`),
-      one<{ n: number }>(sql`select count(*)::int as n from agents where created_at >= ${p.from} and created_at < ${p.to}`),
-      one<{ a: number; n: number }>(sql`select coalesce(sum(fee),0)::float8 as a, count(*)::int as n from idle_orders where status = 'paid' and paid_at >= ${p.from} and paid_at < ${p.to}`),
+      one<{ n: number }>(sql`select count(*)::int as n from users where platform_role = 'user' and created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz`),
+      one<{ a: number; n: number }>(sql`select coalesce(sum(amount_units / power(10, decimals)),0)::float8 as a, count(*)::int as n from course_payments where status in ('paid','started') and paid_at >= ${p.from.toISOString()}::timestamptz and paid_at < ${p.to.toISOString()}::timestamptz`),
+      one<{ n: number }>(sql`select count(*)::int as n from master_courses where created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz`),
+      one<{ n: number }>(sql`select count(*)::int as n from agents where created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz`),
+      one<{ a: number; n: number }>(sql`select coalesce(sum(fee),0)::float8 as a, count(*)::int as n from idle_orders where status = 'paid' and paid_at >= ${p.from.toISOString()}::timestamptz and paid_at < ${p.to.toISOString()}::timestamptz`),
     ]);
     out.push({ day: d, users: Number(u.n), revenue: Number(r.a), courses: Number(c.n), agents: Number(ag.n), payments: Number(r.n) + Number(io.n), idle: Number(io.a) });
   }
@@ -257,7 +257,7 @@ export async function runTool(tool: ToolId, args: ToolArgs = {}): Promise<Answer
     case 'refunds_report': {
       const rows = await q<{ status: string; kind: string; asset: string; amount: number; reason: string | null; at: string }>(sql`
         select status, kind, asset, (amount_units / power(10, decimals))::float8 as amount, refund_reason as reason, updated_at::text as at
-        from course_payment_receipts where status <> 'accepted' and updated_at >= ${p.from} and updated_at < ${p.to} order by updated_at desc limit 50`);
+        from course_payment_receipts where status <> 'accepted' and updated_at >= ${p.from.toISOString()}::timestamptz and updated_at < ${p.to.toISOString()}::timestamptz order by updated_at desc limit 50`);
       const att = await attention();
       return {
         tool, title: `Refunds · ${p.label}`, period: p.label,
