@@ -36,4 +36,10 @@ export function reportLink(id: string, days = 30): string {
   return `${webOrigin()}/api/company-agents/files/custom/${id}.pdf?exp=${exp}&sig=${sign('custom', id, exp)}`;
 }
 
+/** Private board page for one connection (24 h; dies with the connection). */
+export function boardLink(connectionId: string, hours = 24): { url: string; expiresAt: string } {
+  const exp = Math.floor(Date.now() / 1000) + hours * 3600;
+  return { url: `${webOrigin()}/medha?c=${connectionId}&exp=${exp}&sig=${sign('board', connectionId, exp)}`, expiresAt: new Date(exp * 1000).toISOString() };
+}
+
 export const packLinks = (day: string) => PDF_KINDS.map((k) => ({ kind: k, label: PDF_TITLES[k], url: pdfLink(day, k) }));

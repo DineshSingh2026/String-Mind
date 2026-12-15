@@ -32,10 +32,10 @@ import { PERIOD_HELP, ROLES, ROLE_IDS, type RoleId, SettingsSchema, TOOL_IDS, ty
 import { runTool, watchlist } from './data.js';
 import { ask } from './ask.js';
 import { apiBase, claim, connectionAuth, createConnectorKey, createPromptConnection, listConnections, mcpUrl, pruneStalePending, revokeConnection } from './connect.js';
-import { agentsPayload, answerMarkdown, connectionTools, mcpHandler, reachableAgents } from './mcp.js';
+import { agentsMarkdown, agentsPayload, answerMarkdown, connectionTools, mcpHandler, reachableAgents } from './mcp.js';
 import { type PackRow, buildPack, packView, renderPackPdf, startScheduler } from './pack.js';
 import { issueInvoices } from './invoices.js';
-import { PDF_KINDS, type PdfKind, verifyPdfLink } from './links.js';
+import { PDF_KINDS, type PdfKind, boardLink, verifyPdfLink } from './links.js';
 import { createCustomReport, customReportView, deliveryStatus, inbox, setWebhook } from './reports.js';
 import { renderCustomReport } from './report-pdf.js';
 
@@ -101,6 +101,42 @@ export default async function routes(app: FastifyInstance) {
     return sendPdf(reply, pack, kind);
   });
 
+  /* ───────────── private board (signed link from the connected agent) ───────────── */
+
+  async function boardConn(q: { c?: string; exp?: string; sig?: string }) {
+    const id = String(q.c ?? '');
+    if (!z.string().uuid().safeParse(id).success || !verifyPdfLink('board', id, Number(q.exp), String(q.sig ?? ''))) throw new AppError(403, 'forbidden', 'This board link is not valid or has expired. Ask your agent for a fresh link.');
+    const [c] = await db().select().from(schema.companyAgentConnections).where(eq(schema.companyAgentConnections.id, id)).limit(1);
+    if (!c || c.status !== 'connected' || c.revokedAt || (c.expiresAt && c.expiresAt < new Date())) throw new AppError(403, 'forbidden', 'This agent was disconnected. Connect it again from Admin → Company Agents.');
+    return c;
+  }
+
+  app.get('/board', { config: { public: true } }, async (req) => {
+    const c = await boardConn(req.query as Record<string, string>);
+    const role = c.role as RoleId;
+    const s = await getSettings();
+    const agents = (await reachableAgents(role)).map((r) => ({ id: r, name: ROLES[r].name, role: ROLES[r].role, sees: ROLES[r].sees, color: ROLES[r].color, suggestions: ROLES[r].suggestions, status: 'connected' }));
+    const [pack] = await db().select().from(schema.dailyPacks).where(eq(schema.dailyPacks.status, 'approved')).orderBy(desc(schema.dailyPacks.day)).limit(1);
+    const canSee = (t: ToolId) => connectionTools(role).includes(t);
+    const w = canSee('watchlist') ? await watchlist(s) : null;
+    const questions = await db().select().from(schema.companyAgentQuestions).where(eq(schema.companyAgentQuestions.connectionId, c.id)).orderBy(desc(schema.companyAgentQuestions.createdAt)).limit(8);
+    return {
+      connection: { label: c.label, client: c.clientName, model: c.clientModel, role, name: ROLES[role].name, connectedAt: c.connectedAt, expiresAt: c.expiresAt },
+      agents, pack: pack && canSee('daily_packs') ? packView(pack as unknown as PackRow) : null,
+      alerts: w?.items ?? null, alertsText: w?.text ?? null, packTime: `${String(s.packHour).padStart(2, '0')}:00 ${s.tzLabel}`,
+      recent: questions.map((q) => ({ role: q.role, question: q.question, summary: q.summary, at: q.createdAt })),
+    };
+  });
+
+  app.post('/board/ask', { config: { public: true, rateLimit: { max: config.isTest ? 1000 : 30, timeWindow: '1 minute' } } }, async (req) => {
+    const c = await boardConn(req.query as Record<string, string>);
+    const body = z.object({ agent: RoleEnum, question: z.string().trim().min(1).max(1000) }).parse(req.body);
+    const allowed = await reachableAgents(c.role as RoleId);
+    if (!allowed.includes(body.agent)) throw forbidden(`This board can ask: ${allowed.join(', ')}.`);
+    const r = await ask(body.agent, body.question, { channel: 'api', connectionId: c.id });
+    return r;
+  });
+
   /* ───────────── connected agents ───────────── */
 
   app.post('/v1/connect', { config: { public: true, rateLimit: { max: config.isTest ? 1000 : 10, timeWindow: '1 minute', keyGenerator: (r: FastifyRequest) => `ca-connect:${r.ip}` } } }, async (req) => {
@@ -115,6 +151,9 @@ export default async function routes(app: FastifyInstance) {
       daily: `Every day after ${String((await getSettings()).packHour).padStart(2, '0')}:00 ${(await getSettings()).tzLabel}, each company agent's report is waiting at GET ${apiBase()}/v1/inbox (or POST ${apiBase()}/v1/webhook to get it pushed).`,
       customReports: `Need a report? POST ${apiBase()}/v1/reports {"request": "..."}: the platform builds the finished PDF and returns a link. Do not build reports yourself.`,
       agents: await agentsPayload(role),
+      board: boardLink(connection.id),
+      markdown: agentsMarkdown(await agentsPayload(role), boardLink(connection.id).url),
+      show: 'Show the owner `markdown` (a table of the company agents) and the board link.',
     };
   });
 
@@ -125,7 +164,8 @@ export default async function routes(app: FastifyInstance) {
 
   app.get('/v1/agents', async (req) => {
     const c = await connectionAuth(req);
-    return { connectedAs: c.role, agents: await agentsPayload(c.role as RoleId) };
+    const agents = await agentsPayload(c.role as RoleId), board = boardLink(c.id);
+    return { connectedAs: c.role, agents, board, markdown: agentsMarkdown(agents, board.url) };
   });
 
   app.post('/v1/ask', async (req) => {
@@ -175,6 +215,12 @@ export default async function routes(app: FastifyInstance) {
     if (!connectionTools(c.role as RoleId).includes('watchlist')) throw forbidden('Alerts are for Medha and CEO / Strategy.');
     const w = await watchlist();
     return { alerts: w.items ?? [], summary: w.text };
+  });
+
+  app.get('/v1/board', async (req) => {
+    const c = await connectionAuth(req);
+    const b = boardLink(c.id);
+    return { ...b, markdown: `[Open your company agents board](${b.url}) · private link, valid 24 hours` };
   });
 
   app.get('/v1/inbox', async (req) => {
@@ -383,6 +429,11 @@ ${ROLE_IDS.map((r) => `| ${ROLES[r].name} | \`${r}\` | ${ROLES[r].sees.join(', '
 
 Connected as **Medha** you may ask every agent; connected as one company agent you may ask only that agent.
 \`GET ${base}/v1/agents\` lists the agents you can reach, with example questions.
+Show the owner its \`markdown\` field exactly as given: a table of every company agent marked ✅ Connected.
+When the owner writes @Accounts, @Finance, @Reporting… ask that agent (\`agent\` in /v1/ask).
+
+**Board:** \`GET ${base}/v1/board\` returns a private link (24 h) to a live page with every agent's card, today's PDFs,
+key numbers, alerts and an ask box. Give it whenever the owner wants to *see* the agents or a dashboard.
 
 ## 3. Ask questions
 

@@ -7,6 +7,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ROLES, ROLE_IDS, type RoleId, type ToolId, PERIOD_HELP, TOOL_IDS, getSettings } from './common.js';
 import { type Answer, runTool } from './data.js';
 import { createCustomReport, customReportView, inbox } from './reports.js';
+import { boardLink } from './links.js';
 import { ask, logQuestion } from './ask.js';
 import { type Connection, connectionAuth } from './connect.js';
 
@@ -62,6 +63,10 @@ function toolList(role: RoleId, agents: RoleId[]) {
       annotations: { readOnlyHint: true },
     },
     {
+      name: 'open_board', description: 'A private link (24 h) to the owner’s company agents board: every agent with its status, today’s PDFs, key numbers, alerts and an ask box. Give it when the owner wants to see the agents or a dashboard.',
+      inputSchema: { type: 'object', properties: {} }, annotations: { readOnlyHint: true },
+    },
+    {
       name: 'get_daily_reports', description: 'Each company agent’s daily report (from the audit-checked daily pack) that you have not fetched yet: headlines, items needing attention and finished PDF links. Call it every morning and pass the reports to the owner.',
       inputSchema: { type: 'object', properties: { all: { type: 'boolean', description: 'true: also return reports already fetched (last 7 days).' } } }, annotations: { readOnlyHint: true },
     },
@@ -72,6 +77,17 @@ function toolList(role: RoleId, agents: RoleId[]) {
     },
     ...connectionTools(role).map((t) => ({ name: t, description: TOOL_DESCRIPTIONS[t], inputSchema: { type: 'object', properties: periodProps }, annotations: { readOnlyHint: true } })),
   ];
+}
+
+/** Chat-ready table of the agents a connection can reach (every chat app renders markdown tables). */
+export function agentsMarkdown(list: Awaited<ReturnType<typeof agentsPayload>>, board?: string) {
+  return [
+    `**Your company agents on Neuralease.AI** · ${list.length} connected · read-only`, '',
+    '| Agent | Status | Looks after | Try asking |', '|---|---|---|---|',
+    ...list.map((a) => `| **${a.name}** | ✅ Connected | ${a.sees.join(', ')} | “${a.exampleQuestions[0]}” |`),
+    '', 'Type **@Accounts**, **@Finance**, **@Reporting**… to ask one agent directly.',
+    ...(board ? ['', `[Open your company agents board](${board}) (private link, 24 h)`] : []),
+  ].join('\n');
 }
 
 export async function agentsPayload(role: RoleId) {
@@ -103,7 +119,8 @@ async function handle(msg: Rpc, conn: Connection) {
       try {
         if (name === 'list_company_agents') {
           const list = await agentsPayload(role);
-          return ok(msg.id, { content: [{ type: 'text', text: list.map((a) => `- **${a.name}** (${a.id}): ${a.role}. Sees: ${a.sees.join(', ')}. Try: “${a.exampleQuestions[0]}”`).join('\n') }], structuredContent: { agents: list } });
+          const board = boardLink(conn.id);
+          return ok(msg.id, { content: [{ type: 'text', text: agentsMarkdown(list, board.url) }], structuredContent: { agents: list, board } });
         }
         if (name === 'ask_company_agent') {
           const agent = String(args.agent ?? role) as RoleId;
@@ -111,6 +128,10 @@ async function handle(msg: Rpc, conn: Connection) {
           if (!allowed.includes(agent)) return ok(msg.id, { isError: true, content: [{ type: 'text', text: `This connection cannot ask the ${agent} agent. It can ask: ${allowed.join(', ')}.` }] });
           const r = await ask(agent, String(args.question ?? '').slice(0, 1000), { channel: 'mcp', connectionId: conn.id });
           return ok(msg.id, { content: [{ type: 'text', text: answerMarkdown(r.answer) }], structuredContent: r as unknown as Record<string, unknown> });
+        }
+        if (name === 'open_board') {
+          const b = boardLink(conn.id);
+          return ok(msg.id, { content: [{ type: 'text', text: `[Open your company agents board](${b.url}) · private link, valid until ${b.expiresAt.slice(0, 16).replace('T', ' ')} UTC` }], structuredContent: b });
         }
         if (name === 'get_daily_reports') {
           const r = await inbox(conn, args.all === true);

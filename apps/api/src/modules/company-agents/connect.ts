@@ -50,7 +50,7 @@ export function connectPrompt(role: RoleId, code: string, expiresAt: Date, packH
     `2. Claim this connection: POST ${apiBase()}/v1/connect`,
     `   with JSON {"code": "${code}", "client": {"name": "<your product, e.g. Grok>", "model": "<your model>"}}`,
     '3. Keep the token you receive secret. Send it as "Authorization: Bearer <token>" on every request. Never show it in chat.',
-    `4. Call GET ${apiBase()}/v1/agents and tell me which company agents you can reach. From then on, answer my questions about the platform with POST ${apiBase()}/v1/ask, using only the numbers it returns.`,
+    `4. Call GET ${apiBase()}/v1/agents and show me its "markdown" exactly as given (a table of my company agents) plus the board link. From then on, answer my questions about the platform with POST ${apiBase()}/v1/ask and show its "markdown", using only the numbers it returns. When I write @Accounts, @Finance, @Reporting… ask that agent. Whenever I want to see my agents or a dashboard, call GET ${apiBase()}/v1/board and give me the link.`,
     `5. Daily reports: every morning after ${String(packHour).padStart(2, '0')}:00 ${tzLabel}, fetch GET ${apiBase()}/v1/inbox and give me each agent's report with its PDF link. If you can run scheduled tasks, set one up for this. If you can receive webhooks, register one with POST ${apiBase()}/v1/webhook {"url": "https://..."} and the reports are pushed to you.`,
     `6. Reports and files: when I ask for a report, never build it yourself. POST ${apiBase()}/v1/reports {"request": "<what I asked for, with the period>"}; the platform returns a finished PDF link. Give me that link.`,
     '',

@@ -195,6 +195,37 @@ describe('company agents', () => {
     expect((await call('POST', '/company-agents/mcp', key, { jsonrpc: '2.0', id: 5, method: 'ping' })).status).toBe(401);
   });
 
+  it('gives the connected agent a chat table and a private board link', async () => {
+    const ag = await call('GET', '/company-agents/v1/agents', token);
+    expect(ag.status).toBe(200);
+    expect(ag.body.markdown).toContain('| Agent | Status |');
+    expect(ag.body.markdown.match(/✅ Connected/g)).toHaveLength(7);
+    const b = await call('GET', '/company-agents/v1/board', token);
+    expect(b.body.url).toContain('/medha?c=');
+    const qs = b.body.url.split('?')[1] as string;
+    const board = await app.inject({ method: 'GET', url: `/company-agents/board?${qs}` });
+    expect(board.statusCode, board.body).toBe(200);
+    expect(board.json().agents).toHaveLength(7);
+    expect(board.json().agents.every((a: any) => a.status === 'connected')).toBe(true);
+    expect(board.json().connection.client).toBe('Grok');
+    const asked = await app.inject({ method: 'POST', url: `/company-agents/board/ask?${qs}`, payload: { agent: 'accounts', question: 'invoices last 7 days' } });
+    expect(asked.statusCode, asked.body).toBe(200);
+    expect(asked.json().answer.text).toBeTruthy();
+    // tampered signature, or a link for another connection, is refused
+    expect((await app.inject({ method: 'GET', url: `/company-agents/board?${qs.replace(/sig=./, 'sig=0')}` })).statusCode).toBe(403);
+    // an accounts-only connection's board only reaches accounts
+    const k = await owner.request('POST', '/company-agents/admin/connections', { role: 'accounts', label: 'Acc board', method: 'connector', password: 'AixAdmin!2026' });
+    const kb = await call('GET', '/company-agents/v1/board', k.body.key);
+    const kqs = kb.body.url.split('?')[1];
+    expect((await app.inject({ method: 'GET', url: `/company-agents/board?${kqs}` })).json().agents.map((a: any) => a.id)).toEqual(['accounts']);
+    expect((await app.inject({ method: 'POST', url: `/company-agents/board/ask?${kqs}`, payload: { agent: 'finance', question: 'revenue' } })).statusCode).toBe(403);
+    await owner.request('POST', `/company-agents/admin/connections/${k.body.id}/revoke`);
+    expect((await app.inject({ method: 'GET', url: `/company-agents/board?${kqs}` })).statusCode).toBe(403);
+    // MCP open_board
+    const mcpList = await call('POST', '/company-agents/mcp', token, { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'open_board', arguments: {} } });
+    expect(mcpList.body.result.content[0].text).toContain('/medha?c=');
+  });
+
   it('switching an agent off blocks its connections', async () => {
     const ov = await owner.request('GET', '/company-agents/admin/overview');
     const s = { ...ov.body.settings, enabledRoles: ['medha', 'accounts', 'finance', 'reporting', 'health', 'ceo'] };
