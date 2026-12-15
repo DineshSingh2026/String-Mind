@@ -169,6 +169,20 @@
       "when": 1796993139107,
       "tag": "0023_genz_players",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797324315638,
+      "tag": "0024_company_agents",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797329810154,
+      "tag": "0025_company_agent_delivery",
+      "breakpoints": true
     }
   ]
 }

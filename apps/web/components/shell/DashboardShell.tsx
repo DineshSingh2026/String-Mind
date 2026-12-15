@@ -25,6 +25,8 @@ import { useDocumentHiddenFlag } from '@/components/ui/motion';
 export interface ShellNavItem {
   href: string;
   label: string;
+  /** shown only to the super admin (owner) */
+  ownerOnly?: boolean;
   icon: ComponentType<{ className?: string }>;
   /** count or short text on the right (e.g. 3, "27,588 USDC", "new") */
   badge?: ReactNode;

@@ -7,7 +7,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { LayoutDashboard, Users, Bot, Plug, FlaskConical, GraduationCap, Crown, ShieldAlert, Landmark, Percent, CreditCard, Siren, Gavel, ScrollText, Lock, Settings, Cog, HeartPulse, LogOut, ShieldX, Search, Sparkles, Scale, LibraryBig, Wallet, Radio, Gauge, Store, FileText, ArrowLeftRight, CircleDollarSign, Gamepad2, Gift, Network, Coins } from 'lucide-react';
+import { LayoutDashboard, Users, Bot, Plug, FlaskConical, GraduationCap, Crown, ShieldAlert, Landmark, Percent, CreditCard, Siren, Gavel, ScrollText, Lock, Settings, Cog, HeartPulse, LogOut, ShieldX, Search, Sparkles, Scale, LibraryBig, Wallet, Radio, Gauge, Store, FileText, ArrowLeftRight, CircleDollarSign, Gamepad2, Gift, Network, Coins, BrainCircuit } from 'lucide-react';
 import { Avatar, Button, Spinner, StatusChip } from '@/components/ui';
 import type { HueTone } from '@/components/ui/tokens';
 import { LogoMark } from '@/components/brand/Logo';
@@ -23,6 +23,7 @@ import '../admin/admin.css';
 export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
   { label: 'Home', icon: LayoutDashboard, items: [
     { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
+    { href: '/admin/company-agents', label: 'Company Agents', icon: BrainCircuit, ownerOnly: true },
     { href: '/admin/live', label: 'Live ops', icon: Radio },
   ] },
   { label: 'People', icon: Users, items: [
@@ -181,8 +182,9 @@ function AdminFrame({ children }: { children: ReactNode }) {
   const live = useApi<{ sessions?: { count?: number }; evaluations?: { count?: number } }>('/admin/live', { refreshInterval: 30000 });
   const onAir = (live.data?.sessions?.count ?? 0) + (live.data?.evaluations?.count ?? 0);
   if (onAir > 0) badges['/admin/live'] = { badge: onAir, badgeTone: 'success' };
-  const nav = ADMIN_NAV_GROUPS.map((g) => ({ ...g, items: g.items.map((it) => (it.href === '/admin/health' ? { ...it, dot: tone } : it.href === '/admin/jobs' && data?.jobs?.failed ? { ...it, badge: data.jobs.failed, badgeTone: 'danger' as const } : badges[it.href] ? { ...it, ...badges[it.href] } : it)) }));
-  const flat = ADMIN_NAV_GROUPS.flatMap((g) => g.items);
+  const isOwner = me?.user.platformRole === 'super_admin';
+  const nav = ADMIN_NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((it) => isOwner || !it.ownerOnly).map((it) => (it.href === '/admin/health' ? { ...it, dot: tone } : it.href === '/admin/jobs' && data?.jobs?.failed ? { ...it, badge: data.jobs.failed, badgeTone: 'danger' as const } : badges[it.href] ? { ...it, ...badges[it.href] } : it)) }));
+  const flat = ADMIN_NAV_GROUPS.flatMap((g) => g.items).filter((it) => isOwner || !it.ownerOnly);
   const signOut = async () => { await api.post('/auth/logout').catch(() => undefined); window.location.href = '/sign-in'; };
   return (
     <DashboardShell

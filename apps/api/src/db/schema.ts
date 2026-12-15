@@ -2241,3 +2241,127 @@ export const idleTransfers = pgTable('idle_transfers', {
   handledAt: timestamp('handled_at', { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [index('idle_transfers_order_idx').on(t.orderId)]);
+
+/* ───────────────────────────── Company agents: the owner's agent (Medha), company agents, invoices, daily pack ───────────────────────────── */
+
+/**
+ * One connection of an outside agent to the company-agents API (modules/company-agents). Super admins only.
+ *   method 'prompt'     the owner pastes a prompt holding a one-time code (code_hash, valid 24 h); the agent claims it
+ *                       and receives its own token (token_hash). Status pending → connected.
+ *   method 'connector'  the key is shown once in the admin panel, for MCP connectors (status connected at once).
+ * The token is read-only and limited to the connection's role (medha = everything). Revoke = revoked_at.
+ */
+export const companyAgentConnections = pgTable('company_agent_connections', {
+  id: id(),
+  /** medha | accounts | finance | reporting | fraud | health | ceo */
+  role: text('role').notNull(),
+  label: text('label').notNull(),
+  /** 'prompt' | 'connector' */
+  method: text('method').notNull(),
+  createdBy: uuid('created_by').notNull().references(() => users.id),
+  codeHash: text('code_hash'),
+  codeExpiresAt: timestamp('code_expires_at', { withTimezone: true }),
+  tokenHash: text('token_hash'),
+  /** last characters of the token, for the key list */
+  tokenHint: text('token_hint'),
+  clientName: text('client_name'),
+  clientModel: text('client_model'),
+  /** 'pending' | 'connected' | 'revoked' */
+  status: text('status').notNull().default('pending'),
+  connectedAt: timestamp('connected_at', { withTimezone: true }),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  /** optional HTTPS endpoint the connected agent registered to receive its daily reports (signed POST) */
+  webhookUrl: text('webhook_url'),
+  /** HMAC-SHA256 key for that webhook (shown to the agent once) */
+  webhookSecret: text('webhook_secret'),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex('company_agent_connections_token_uq').on(t.tokenHash).where(sql`token_hash is not null`),
+  uniqueIndex('company_agent_connections_code_uq').on(t.codeHash).where(sql`code_hash is not null`),
+  index('company_agent_connections_status_idx').on(t.status, t.createdAt),
+]);
+
+/** Every question asked of a company agent (admin panel or connected agent) and what answered it. */
+export const companyAgentQuestions = pgTable('company_agent_questions', {
+  id: id(),
+  connectionId: uuid('connection_id').references(() => companyAgentConnections.id, { onDelete: 'set null' }),
+  userId: uuid('user_id'),
+  /** company agent that answered */
+  role: text('role').notNull(),
+  /** 'admin' | 'api' | 'mcp' */
+  channel: text('channel').notNull(),
+  question: text('question').notNull(),
+  tool: text('tool'),
+  ok: boolean('ok').notNull().default(true),
+  summary: text('summary').notNull().default(''),
+  createdAt: createdAt(),
+}, (t) => [index('company_agent_questions_created_idx').on(t.createdAt)]);
+
+/** Invoices issued by the Accounts agent: one per paid course checkout or paid IDLE order. Numbered NL-YYYY-000001. */
+export const ownerInvoices = pgTable('owner_invoices', {
+  id: id(),
+  number: text('number').notNull(),
+  seq: integer('seq').notNull(),
+  /** 'course_payment' | 'idle_order' */
+  sourceType: text('source_type').notNull(),
+  sourceId: uuid('source_id').notNull(),
+  orgId: uuid('org_id'),
+  agentId: uuid('agent_id'),
+  customer: text('customer').notNull().default(''),
+  description: text('description').notNull(),
+  /** 'USDC' | 'USDT' | 'IDLE' */
+  asset: text('asset').notNull(),
+  /** decimal string in whole units, e.g. "49.5" */
+  amount: text('amount').notNull(),
+  paidAt: timestamp('paid_at', { withTimezone: true }).notNull(),
+  signature: text('signature'),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex('owner_invoices_number_uq').on(t.number),
+  uniqueIndex('owner_invoices_seq_uq').on(t.seq),
+  uniqueIndex('owner_invoices_source_uq').on(t.sourceType, t.sourceId),
+  index('owner_invoices_paid_idx').on(t.paidAt),
+]);
+
+/** One daily pack per owner-local day: the numbers behind its five PDFs, the audit check, and delivery. */
+export const dailyPacks = pgTable('daily_packs', {
+  id: id(),
+  /** YYYY-MM-DD in the owner's time zone */
+  day: text('day').notNull(),
+  /** 'approved' | 'held' */
+  status: text('status').notNull(),
+  snapshot: jsonb('snapshot').$type<Record<string, unknown>>().notNull(),
+  checks: jsonb('checks').$type<{ name: string; expected: string; actual: string; ok: boolean }[]>().notNull().default([]),
+  deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+  deliveredTo: text('delivered_to'),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('daily_packs_day_uq').on(t.day)]);
+
+/** Daily agent reports sent to a connected agent: pushed to its webhook, or waiting in its inbox until it fetches them. */
+export const companyAgentDeliveries = pgTable('company_agent_deliveries', {
+  id: id(),
+  connectionId: uuid('connection_id').notNull().references(() => companyAgentConnections.id, { onDelete: 'cascade' }),
+  /** daily pack day (YYYY-MM-DD) */
+  day: text('day').notNull(),
+  /** 'waiting' | 'pushed' | 'fetched' | 'failed' */
+  status: text('status').notNull().default('waiting'),
+  attempts: integer('attempts').notNull().default(0),
+  lastError: text('last_error'),
+  pushedAt: timestamp('pushed_at', { withTimezone: true }),
+  fetchedAt: timestamp('fetched_at', { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('company_agent_deliveries_uq').on(t.connectionId, t.day), index('company_agent_deliveries_day_idx').on(t.day)]);
+
+/** Custom reports built on request (by a connected agent or the owner): the answers are stored, the PDF is rendered on demand. */
+export const companyReports = pgTable('company_reports', {
+  id: id(),
+  connectionId: uuid('connection_id').references(() => companyAgentConnections.id, { onDelete: 'set null' }),
+  userId: uuid('user_id'),
+  role: text('role').notNull(),
+  title: text('title').notNull(),
+  request: text('request').notNull(),
+  answers: jsonb('answers').notNull(),
+  createdAt: createdAt(),
+}, (t) => [index('company_reports_created_idx').on(t.createdAt)]);
