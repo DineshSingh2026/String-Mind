@@ -11,7 +11,7 @@
  *   PATCH  /admin/masters/:id             { action: 'publish' | 'unpublish' | 'pause' | 'resume' } and/or { maxCreditsPerDay | null }
  *                                         and/or { testerOrgIds: uuid[] (orgs that may enrol while draft), enabled: boolean }
  *                                         and/or { courseFee: integer IDLE >= 0 | null } (null = price not set: not enrollable)
- *                                         and/or { coursePrice: { amount: "25.00" (USD), assets: ['USDC','USDT'] } | null }
+ *                                         and/or { coursePrice: { amount: "25.00" (USD), idle?: "500", assets: ['USDC','USDT','IDLE'] } | null }
  *                                         (stablecoin price, used when COURSE_PAYMENT_RAIL=stablecoin; amount "0" = free;
  *                                         stored as integer micro-USD, every change audit-logged with the previous price)
  *
@@ -40,7 +40,7 @@ import { listMasters } from '../master-courses/bundle.js';
 import { scorerStatus } from '../master-courses/scorer-client.js';
 import { disabledMasters } from '../master-courses/engine.js';
 import type { MasterId, MasterInfo } from '../master-courses/types.js';
-import { COURSE_ASSETS, checkoutAvailability, coursePriceOf, parseCoursePrice, priceView, stablecoinRail, type CoursePrice } from '../course-payments/price.js';
+import { COURSE_ASSETS, checkoutAvailability, coursePriceOf, isFreePrice, parseCoursePrice, priceView, stablecoinRail, type CoursePrice } from '../course-payments/price.js';
 
 type ScorerStatus = Awaited<ReturnType<typeof scorerStatus>>;
 
@@ -74,8 +74,8 @@ function ownerView(a: Agent, domain: string | null, b: Map<string, MasterInfo>, 
   if (state === 'paused') return closed('Users see it as closed: the master is paused.');
   if (stablecoinRail()) {
     const price = coursePriceOf(m);
-    if (!price && m?.courseFee !== 0) return closed('Users see it as closed: no USDC/USDT price is set (use 0 for free).');
-    if (price && price.units !== '0') { const co = checkoutAvailability(); if (!co.ok) return closed(`Users see it as closed: ${co.reason}`); }
+    if (!price && m?.courseFee !== 0) return closed('Users see it as closed: no price is set (use 0 for free).');
+    if (price && !isFreePrice(price)) { const co = checkoutAvailability(); if (!co.ok) return closed(`Users see it as closed: ${co.reason}`); }
   } else if (typeof m?.courseFee !== 'number') return closed('Users see it as closed: no training fee is set (use 0 for free).');
   if (a.usageLimits?.maxCreditsPerDay === 0) return closed('Users cannot enrol: the daily enrolment cap is 0.');
   return { ownerStatus: 'open' as const, ownerReason: 'Users can see it and enrol an agent.' };
@@ -155,7 +155,9 @@ const PatchBody = z.object({
   courseFee: z.number().int().min(0).max(10_000_000).nullable().optional(),
   coursePrice: z.object({
     amount: z.string().trim().regex(/^\d{1,7}(\.\d{1,6})?$/, 'a USD amount with at most 6 decimals, e.g. 25 or 25.50'),
-    assets: z.array(z.enum(COURSE_ASSETS)).max(2),
+    assets: z.array(z.enum(COURSE_ASSETS)).max(3),
+    /** whole IDLE, needed to accept IDLE */
+    idle: z.string().trim().regex(/^\d{1,12}$/, 'a whole number of IDLE').nullable().optional(),
   }).nullable().optional(),
 }).refine((b) => b.action !== undefined || b.maxCreditsPerDay !== undefined || b.testerOrgIds !== undefined || b.enabled !== undefined || b.courseFee !== undefined || b.coursePrice !== undefined,
   { message: 'Provide an action, maxCreditsPerDay, testerOrgIds, enabled, courseFee and/or coursePrice' });
@@ -295,7 +297,7 @@ export default async function masters(app: FastifyInstance) {
     }
     let coursePrice: CoursePrice | null | undefined;
     if (body.coursePrice !== undefined) {
-      try { coursePrice = body.coursePrice === null ? null : parseCoursePrice(body.coursePrice.amount, body.coursePrice.assets); } catch (e) { throw unprocessable(e instanceof Error ? e.message : 'Invalid price'); }
+      try { coursePrice = body.coursePrice === null ? null : parseCoursePrice(body.coursePrice.amount, body.coursePrice.assets, body.coursePrice.idle); } catch (e) { throw unprocessable(e instanceof Error ? e.message : 'Invalid price'); }
     }
     if (body.testerOrgIds !== undefined || body.enabled !== undefined || body.courseFee !== undefined || coursePrice !== undefined) {
       const testerOrgIds = body.testerOrgIds !== undefined ? [...new Set(body.testerOrgIds)] : meta.testerOrgIds;

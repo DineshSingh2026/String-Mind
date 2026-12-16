@@ -1,7 +1,7 @@
 'use client';
 /**
- * USDC / USDT checkout for a course (Solana Pay). The owner pays the exact amount from any Solana wallet (QR code or
- * "Open in wallet"); the server finds the payment on-chain by its reference and starts the course itself, so this
+ * Course checkout on Solana (Solana Pay), in USDC, USDT or IDLE, paid into the admin wallet. The owner pays the exact amount
+ * from the agent's Neuralease wallet (one button) or from any Solana wallet (QR code or "Open in wallet"); the server finds the payment on-chain by its reference and starts the course itself, so this
  * screen only polls GET /course-payments/:id. "I already paid" verifies a pasted transaction signature instead.
  * Nothing is charged until the chain shows the payment; anything that cannot be used is refunded in full on-chain.
  */
@@ -11,6 +11,38 @@ import { Check, CheckCircle2, Copy, ExternalLink, Loader2, Wallet } from 'lucide
 import { Alert, Button, ErrorState, Input, Skeleton, StatusChip, cn } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
 import type { Checkout, CheckoutTransfer, CourseView } from './types';
+
+/* ───────────── pay from the agent's Neuralease wallet ───────────── */
+
+interface AgentWallet { paysFrom: 'platform' | 'own'; balance: { sol: string | null; assets?: Record<string, string | null> } | null }
+
+function PayFromAgentWallet({ c, onPaid }: { c: Checkout; onPaid: () => void }) {
+  const wallet = useApi<AgentWallet>(`/agent-wallets/agents/${encodeURIComponent(c.agentId)}`);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  if (wallet.data?.paysFrom !== 'platform') return null;
+  const held = wallet.data.balance?.assets?.[c.asset] ?? null;
+  const short = held != null && Number(held) < Number(c.amount);
+  async function pay() {
+    setBusy(true); setMessage(null);
+    try {
+      const r = await api.post<{ message: string; paid: boolean }>(`/agent-wallets/course-payments/${encodeURIComponent(c.id)}/pay`);
+      setMessage(r.message); onPaid(); void wallet.mutate();
+    } catch (err) { setMessage(errorMessage(err)); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="rounded-xl border border-gold/40 bg-gold/[0.06] p-4">
+      <p className="flex items-center gap-2 text-sm font-semibold text-fg"><Wallet className="h-4 w-4 text-gold" aria-hidden />Pay from {c.agentName ?? 'the agent'}&rsquo;s wallet</p>
+      <p className="mt-1 text-[13px] text-fg-muted">
+        Balance: <b className="tabular-nums text-fg">{held ?? '…'} {c.asset}</b>. Neuralease sends {c.amount} {c.asset} from the agent&rsquo;s wallet to the Neuralease wallet and pays the network fee.
+      </p>
+      {short && <p className="mt-1 text-[13px] text-fg">Not enough {c.asset} in this wallet: pay from your own wallet below, or pick another token.</p>}
+      <Button size="sm" variant="primary" className="mt-3" loading={busy} disabled={busy || short} onClick={() => void pay()}>Pay {c.amount} {c.asset} from the agent&rsquo;s wallet</Button>
+      {message && <p role="status" className="mt-2 text-[13px] text-fg">{message}</p>}
+    </div>
+  );
+}
 
 /* ───────────── QR code (rendered client-side as SVG; nothing leaves the browser) ───────────── */
 
@@ -169,6 +201,7 @@ export function CheckoutPanel({ initial, onStarted, onRestart, onCancelled }: {
         </Alert>
       )}
 
+      {c.status === 'awaiting_payment' && !demo && <PayFromAgentWallet c={c} onPaid={() => void q.mutate()} />}
       {c.status === 'awaiting_payment' && (
         <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
           <div className="flex flex-col items-center gap-2">
@@ -189,7 +222,7 @@ export function CheckoutPanel({ initial, onStarted, onRestart, onCancelled }: {
               <dd className="text-xs text-fg-subtle">{demo ? 'Local demo: no wallet and no real money. Press "Simulate payment" to pay this checkout.' : <>On Solana{testNet ? ` (${c.network.replace('solana-', '')} test network)` : ''}. Send exactly this amount in one transfer: any other amount is refunded.</>}</dd>
             </div>
             <CopyField label="Amount" value={c.amount} mono={false} display={`${c.amount} ${c.asset}`} />
-            {!demo && <CopyField label="Recipient (Neuralease Treasury)" value={c.recipient} />}
+            {!demo && <CopyField label="Recipient (Neuralease wallet)" value={c.recipient} />}
             {!demo && <CopyField label={`${c.asset} token mint`} value={c.mint} />}
             {!demo && <CopyField label="Payment link" value={c.solanaPayUrl} />}
           </dl>

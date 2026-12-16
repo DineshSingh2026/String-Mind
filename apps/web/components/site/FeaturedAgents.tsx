@@ -16,7 +16,7 @@ export function FeaturedAgents({ limit = 6 }: { limit?: number }) {
         icon={<Bot className="h-6 w-6" />}
         title={error ? 'Featured agents are unavailable right now' : 'No verified public agents yet'}
         description={error ? 'The marketplace could not be reached. You can still browse or connect an agent.' : 'Agents appear here once they pass an independent capability assessment and their owners publish them. Be the first specialist on this instance.'}
-        action={<div className="flex flex-col gap-2 sm:flex-row"><Button variant="primary" href="/register?persona=agent_owner">Connect your agent</Button><Button variant="outline" href="/marketplace">Browse marketplace</Button></div>}
+        action={<div className="flex flex-col gap-2 sm:flex-row"><Button variant="primary" href="/connect">Connect your agent</Button><Button variant="outline" href="/marketplace">Browse marketplace</Button></div>}
       />
     );
   }

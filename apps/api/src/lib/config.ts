@@ -1,4 +1,5 @@
-import { PublicKey } from '@solana/web3.js';
+import { Keypair, PublicKey } from '@solana/web3.js';
+import bs58 from 'bs58';
 import 'dotenv/config';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
@@ -56,6 +57,8 @@ const Env = z.object({
   JOB_POLL_MS: z.coerce.number().default(750),
   DISABLE_JOBS: envBool(false),
   SEED_DEMO: envBool(true),
+  /** LOCAL SCRIPTS ONLY: lets POST /auth/register make an account with an email. Owners join at /connect; production ignores this. */
+  ALLOW_EMAIL_REGISTER: envBool(false),
   /** Neuralease Live showcase stream (modules/hive-live): demo debates + public training rooms always in progress. Unset → follows SEED_DEMO. */
   HIVE_LIVE: z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1').optional(),
   /**
@@ -139,11 +142,17 @@ const Env = z.object({
   IDLE_PAYMENT_DECIMALS: z.string().default(''),
   /** PUBLIC address of the wallet that receives skill set payments. */
   IDLE_PAYMENT_WALLET: z.string().default(''),
+  /** Owner decision 2026-12-16: the admin wallet is the ONE wallet of the platform: it receives every payment (skill sets
+   *  and courses, in IDLE/USDC/USDT), sends every bonus and the SOL for agent wallets, pays network fees and refunds.
+   *  Its base58 secret key, as a protected host setting. Must match IDLE_PAYMENT_WALLET, or the API refuses to start.
+   *  Required with AGENT_WALLETS_ENABLED. Never log it. */
+  IDLE_PAYMENT_WALLET_KEY: z.string().default(''),
   IDLE_PAYMENT_MAINNET: envBool(false),
   IDLE_PAYMENT_EXPIRY_MINUTES: z.coerce.number().int().min(5).max(24 * 60).default(30),
   /** Platform wallets for agents their owners connect (modules/agent-wallets). Off by default. Needs IDLE_PAYMENTS_ENABLED
    *  and the wallet master seed (keys.ts). Self-registered and partner agents never get one: they pay from their own wallet.
-   *  The owner's one-time bonus and the network fees come from the bonus pool wallet (derived from the master seed). */
+   *  The owner's one-time bonus, a little SOL for each agent wallet and the network fees come from the admin wallet
+   *  (IDLE_PAYMENT_WALLET_KEY is required). */
   AGENT_WALLETS_ENABLED: envBool(false),
   /** Owner opt-in: run the LIVE site on a Solana test network (devnet/testnet) to rehearse payments with test tokens.
    * Only IDLE payments and agent wallets; the on-chain gateway (ONCHAIN_ENABLED) stays refused. Never set on mainnet. */
@@ -201,7 +210,7 @@ export const SOLANA_GENESIS_HASHES: Record<string, string> = {
   'solana-devnet': 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG',
   'solana-testnet': '4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY',
 };
-const MAINNET_MINTS = new Set([
+export const MAINNET_MINTS = new Set([
   'BjcRmwm8e25RgjkyaFE56fc7bxRgGPw96JUkXRJFEroT', // IDLEMINE
   'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', // USDC
   'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', // USDT
@@ -240,13 +249,23 @@ const isPublicKey = (v: string) => { try { return new PublicKey(v).toBase58() ==
 
 /** IDLE payments for skill sets start only with a complete, consistent configuration. Exported for tests. */
 export function assertIdlePaymentConfig(env: {
-  IDLE_PAYMENTS_ENABLED?: boolean; IDLE_PAYMENT_MINT: string; IDLE_PAYMENT_DECIMALS: string; IDLE_PAYMENT_WALLET: string;
+  IDLE_PAYMENTS_ENABLED?: boolean; IDLE_PAYMENT_MINT: string; IDLE_PAYMENT_DECIMALS: string; IDLE_PAYMENT_WALLET: string; IDLE_PAYMENT_WALLET_KEY?: string;
+  AGENT_WALLETS_ENABLED?: boolean;
   IDLE_PAYMENT_MAINNET?: boolean; SOLANA_NETWORK: string; SOLANA_RPC_URL: string;
 }): void {
   if (!env.IDLE_PAYMENTS_ENABLED) return;
   const problems: string[] = [];
   if (!isPublicKey(env.IDLE_PAYMENT_MINT)) problems.push('IDLE_PAYMENT_MINT must be the token mint address');
   if (!isPublicKey(env.IDLE_PAYMENT_WALLET) || !PublicKey.isOnCurve(new PublicKey(env.IDLE_PAYMENT_WALLET).toBytes())) problems.push('IDLE_PAYMENT_WALLET must be the public address of a wallet (not a token account)');
+  // the admin wallet is the ONE wallet that sends bonuses, agent-wallet SOL and fees: agent wallets need its key
+  // no key yet: the site still runs; bonuses, SOL and refunds wait (with a note on Admin → Agent wallets) until it is set
+  if (env.AGENT_WALLETS_ENABLED && !env.IDLE_PAYMENT_WALLET_KEY?.trim()) console.warn('[config] AGENT_WALLETS_ENABLED without IDLE_PAYMENT_WALLET_KEY: bonuses, SOL and refunds wait until the admin wallet key is set');
+  if (env.IDLE_PAYMENT_WALLET_KEY?.trim()) {
+    let signer: string | null = null;
+    try { signer = Keypair.fromSecretKey(bs58.decode(env.IDLE_PAYMENT_WALLET_KEY.trim())).publicKey.toBase58(); } catch { /* reported below */ }
+    if (!signer) problems.push('IDLE_PAYMENT_WALLET_KEY is not a valid base58 Solana secret key');
+    else if (signer !== env.IDLE_PAYMENT_WALLET) problems.push('IDLE_PAYMENT_WALLET_KEY does not belong to IDLE_PAYMENT_WALLET: refusing to start so it can never sign as the wrong wallet');
+  }
   if (!/^\d{1,2}$/.test(env.IDLE_PAYMENT_DECIMALS) || Number(env.IDLE_PAYMENT_DECIMALS) > 18) problems.push('IDLE_PAYMENT_DECIMALS must be set to the token\'s decimals (0-18)');
   if (!env.SOLANA_RPC_URL) problems.push('SOLANA_RPC_URL is required');
   if (env.SOLANA_NETWORK === 'solana-mainnet') {

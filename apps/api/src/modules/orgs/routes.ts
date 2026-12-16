@@ -56,7 +56,10 @@ export default async function routes(app: FastifyInstance) {
     const body = parse(z.object({ email: z.string().trim().toLowerCase().email(), role: z.enum(ORG_ROLES) }), req.body);
     if (body.role === 'owner' && a.orgRole !== 'owner') throw forbidden('Only owners can add another owner');
     const [u] = await db().select().from(schema.users).where(eq(schema.users.email, body.email)).limit(1);
-    if (!u || u.status !== 'active') throw new AppError(404, 'not_found', 'No active Neuralease user with that email — ask them to sign up first');
+    // an address nobody has verified proves nothing: it must not bring its account into the organisation
+    if (!u || u.status !== 'active' || (u.signupVia === 'connect' && !u.emailVerifiedAt)) {
+      throw new AppError(404, 'not_found', 'No Neuralease user with that email. Ask them to connect an agent, then save and verify this email.');
+    }
     const [existing] = await db().select().from(schema.memberships)
       .where(and(eq(schema.memberships.orgId, a.orgId), eq(schema.memberships.userId, u.id))).limit(1);
     if (existing) throw conflict('That user is already a member of this organisation');

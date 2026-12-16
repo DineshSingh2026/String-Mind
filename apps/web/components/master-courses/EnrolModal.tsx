@@ -20,7 +20,7 @@ import { Listbox, StepTimeline } from '@/components/app/train/kit';
 import { COURSE_STEPS, deliverableLine, isActive } from './model';
 import { BodyPortal } from './BodyPortal';
 import { AgentOnlineCard } from './AgentLink';
-import type { AgentReadiness, Checkout, CourseView, MasterListItem, StableAsset } from './types';
+import type { AgentReadiness, Checkout, CourseAsset, CourseView, MasterListItem } from './types';
 
 /** Mirrors engine.ts: 7 days from the last attempt's start, 3 attempts per 90 days; undelivered cancellations don't count. */
 const RETAKE_RULE = 'Starting this course blocks the same agent from retaking this Founding Agent for 7 days from the start, however it ends, and it can take it at most 3 times in 90 days. A course cancelled before the pretest reaches your agent does not count.';
@@ -90,8 +90,10 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
   const waived = live.payment === 'waived';
   // paid in USDC / USDT through a checkout (the IDLE fee is then not a price)
   const stable = live.payment === 'stablecoin';
-  const assets: StableAsset[] = stable ? live.price?.assets ?? [] : [];
-  const [asset, setAsset] = useState<StableAsset | ''>('');
+  const assets: CourseAsset[] = stable ? live.price?.assets ?? [] : [];
+  const [asset, setAsset] = useState<CourseAsset | ''>('');
+  // the amount in the chosen token: the USD price for USDC/USDT (1:1), the IDLE price for IDLE
+  const amountIn = (a: CourseAsset | '') => (a === 'IDLE' ? live.price?.idle ?? '' : live.price?.amount ?? '');
   useEffect(() => { if (stable && (!asset || !assets.includes(asset)) && assets[0]) setAsset(assets[0]); }, [stable, asset, assets]);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const fee = live.courseFee;
@@ -113,7 +115,7 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
 
   const ready = !!agentId && free.some((a) => a.id === agentId) && !priceMissing && (!paid || (balance != null && !short)) && !!rd && !offline;
   const agentName = list.find((a) => a.id === agentId)?.name ?? 'your agent';
-  const startLabel = stable ? `Pay ${live.price?.amount ?? ''} ${asset || 'USDC or USDT'}` : paid ? `Pay ${fmtIdle(fee)} and start` : 'Start course';
+  const startLabel = stable ? `Pay ${amountIn(asset)} ${asset || assets.join(' or ')}` : paid ? `Pay ${fmtIdle(fee)} and start` : 'Start course';
 
   async function openCheckout() {
     if (submitting.current || !ready || !asset) return;
@@ -186,7 +188,7 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
       footer={confirming ? (
         <div className="flex w-full flex-col gap-2.5">
           <p role="status" className="text-sm text-fg">
-            {stable ? <>You will pay <b>{live.price?.amount} {asset}</b> on Solana from your own wallet. The course for {agentName} starts as soon as the payment is confirmed.</>
+            {stable ? <>You will pay <b>{amountIn(asset)} {asset}</b> on Solana, from your agent&rsquo;s wallet or your own. The course for {agentName} starts as soon as the payment is confirmed.</>
               : paid ? <><b>{fmtIdle(fee)}</b> will be taken from your wallet now to start this course for {agentName}.</> : <>Start this course for {agentName} now? No fee is charged.</>} A retake of this Founding Agent is then blocked for 7 days.
           </p>
           <div className="flex justify-end gap-2">
@@ -251,7 +253,7 @@ function Inner({ master, courses, onClose }: { master: MasterListItem; courses: 
               </div>
             )}
             {stable && (
-              <p className="px-4 py-2.5 text-xs text-fg-subtle">Paid on Solana from any wallet (Phantom, Solflare and others). Your agent must stay online until the payment is confirmed.</p>
+              <p className="px-4 py-2.5 text-xs text-fg-subtle">Paid on Solana from your agent&rsquo;s Neuralease wallet or any wallet (Phantom, Solflare and others). Your agent must stay online until the payment is confirmed.</p>
             )}
             {paid && (
               <>

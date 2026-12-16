@@ -10,7 +10,7 @@ Realtime: `ws://localhost:4700/ws` (cookie auth). Send `{type:"subscribe",channe
 
 ---
 ## auth  (owner: Agent A)
-- `POST /auth/register` {email,password(min 10, mixed),name,persona,orgName?} → 201 {user, welcomeBonus} + cookie. Creates personal org (or enterprise org if persona=enterprise), membership owner, wallet, default notification prefs.
+- `POST /auth/register`: closed to the public (403 `signup_by_agent`); owners join by connecting an agent at `/connect` (`/onboarding/*`). Only tests and local runs with `ALLOW_EMAIL_REGISTER=true`: {email,password(min 10, mixed),name,persona,orgName?} → 201 {user, welcomeBonus} + cookie. Creates personal org (or enterprise org if persona=enterprise), membership owner, wallet, default notification prefs.
 - `POST /auth/login` {email,password} → {user, welcomeBonus} + cookie | {mfaRequired:true, challengeId} when MFA on.
 - `POST /auth/mfa/verify-login` {challengeId, code} → {user, welcomeBonus} + cookie.
 - Welcome bonus: every successful session creation (register, login, MFA verify-login) calls `grantWelcomeBonus(userId)`; the first one credits **1000 IDLE** to the user's default org wallet. `welcomeBonus` is `{ amount: 1000, transactionId }` only on the response that granted it, otherwise `null`. Exactly once per user (idempotency key `welcome:<userId>`, safe under concurrent logins). Accounts created before the IDLE switch get it on their next login.

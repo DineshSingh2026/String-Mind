@@ -12,7 +12,9 @@ import type { OrgRole, Permission } from '@aix/shared';
 export interface Me {
   user: { id: string; email: string; name: string; platformRole: 'user' | 'admin' | 'super_admin'; persona: string; mfaEnabled: boolean;
     /** 'games' = a partner's player: only Games and their own agent (enforced by the API) */
-    access?: 'full' | 'games'; partner?: string | null };
+    access?: 'full' | 'games'; partner?: string | null;
+    /** connected an agent and has not set an email and password yet (name is "Guest", email is a placeholder) */
+    guest?: boolean };
   org: { id: string; name: string; slug: string; type: string; plan: string } | null;
   role: OrgRole | null;
   permissions: Permission[];

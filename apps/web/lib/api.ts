@@ -12,6 +12,9 @@ export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) { super(message); }
 }
 
+/** Opens the "save your account" dialog (components/connect/SaveAccount.tsx). */
+export const SAVE_ACCOUNT_EVENT = 'nl:save-account';
+
 const ORG_KEY = 'aix.org';
 export function getActiveOrg(): string | null {
   try { return localStorage.getItem(ORG_KEY); } catch { return null; }
@@ -70,6 +73,8 @@ async function request<T>(method: string, path: string, body?: unknown, init?: R
   const json = text ? (() => { try { return JSON.parse(text); } catch { return text; } })() : null;
   if (!res.ok) {
     const e = json?.error;
+    // money needs a verified email: show where to set it, next to the error the page shows itself
+    if (e?.code === 'verify_email' && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(SAVE_ACCOUNT_EVENT, { detail: { reason: e.message } }));
     throw new ApiError(res.status, e?.code ?? 'error', e?.message ?? `Request failed (${res.status})`, e?.details);
   }
   return json as T;

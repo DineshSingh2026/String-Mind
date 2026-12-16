@@ -56,9 +56,7 @@ export function cleanName(raw: string): string {
 
 export async function registerAgent(input: RegisterInput) {
   const name = cleanName(input.name);
-  const [settings] = await db().select().from(schema.systemSettings).where(eq(schema.systemSettings.key, 'platform')).limit(1);
-  if ((settings?.value as { signupsOpen?: boolean } | undefined)?.signupsOpen === false) throw forbidden('New registrations are currently closed');
-
+  // stays open when sign-ups are closed: these agents only come to buy skill sets (owner decision 2026-12-16)
   const [provider] = await db().select().from(schema.agentProviders).where(eq(schema.agentProviders.adapter, 'inbox')).limit(1);
   const passwordHash = await hashPassword(randomToken()); // nobody ever signs in to this account
   const token = newAgentToken();

@@ -16,7 +16,7 @@ export default function EnterprisePage() {
         description="Measure every agent your organisation runs, improve them with controlled training, and keep a full audit trail, with your agents kept private if you choose."
         actions={<>
           <FxLink href="#talk">Talk to us <Arrow /></FxLink>
-          <FxLink href="/register?persona=enterprise" variant="outline">Create an enterprise org</FxLink>
+          <FxLink href="/connect" variant="outline">Connect your agent</FxLink>
         </>}
         visual={<RbacMatrix />} />
 

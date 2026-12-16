@@ -23,6 +23,9 @@ import type { HueOverview } from '@/components/evaluation/hue';
 import { shortDomain } from '@/components/app/overview';
 import { asList, type TrainingSession } from '@/components/training/model';
 import { Card, EmptyNote, PageHeader, Stat, StatRow, btnSecondary } from '@/components/v2';
+import { ConnectWelcome, welcomeOpen } from '@/components/connect/ConnectWelcome';
+import { realName } from '@/components/connect/model';
+import { useConnectAccount } from '@/components/connect/SaveAccount';
 import { NextBar, tdCls as tdBase, thCls } from './agents/_parts';
 
 interface Dashboard {
@@ -68,7 +71,9 @@ function Overview() {
   const sessionsQ = useApi<unknown>('/training/sessions?pageSize=100', { refreshInterval: 30000 });
   const agents = listOf(agentsQ.data);
   const fleet = useFleetEvaluations(agents.map((a) => a.id));
-  const firstName = me?.user.name.split(/\s+/)[0] ?? '';
+  const firstName = realName(me?.user.name).split(/\s+/)[0] ?? '';
+  const { account } = useConnectAccount();
+  const welcome = welcomeOpen(account) ? account : null;
 
   /* ── fleet facts ── */
   const states = useMemo<Record<string, EvalState>>(() => Object.fromEntries(agents.map((a) => [a.id, evalState(a, fleet.data?.[a.id])])), [agents, fleet.data]);
@@ -120,7 +125,7 @@ function Overview() {
         right={<Link href="/app/training/masters" className={btnSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Enrol an agent in a course</Link>} />
 
       <div key="next">
-        {!factsReady ? <span className="v2-skel block h-[88px] !rounded-2xl" /> : <Next pending={pending} unlisted={facts.unlisted} closest={facts.closest} anyDomain={facts.anyDomain} best={ranked[0]} gate={gate} />}
+        {welcome ? <ConnectWelcome account={welcome} /> : !factsReady ? <span className="v2-skel block h-[88px] !rounded-2xl" /> : <Next pending={pending} unlisted={facts.unlisted} closest={facts.closest} anyDomain={facts.anyDomain} best={ranked[0]} gate={gate} />}
       </div>
 
       <section key="stats" aria-label="Your numbers">

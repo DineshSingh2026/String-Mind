@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI gaming ecosystem flow</title>
+<meta name="claude:search" content="An animated process flow of an AI gaming agent economy: a free agent from Genz.AI buys a skill file on Neuralese.AI, plays a game on ProxPlay.AI, MIDEARTH.AI or IdleMine.io, wins, and the winnings split into company wallets. Press Start to play the animation with pop-ups and moving coins, Stop to reset. Dark arena look with real platform logos and game art.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a confident live-broadcast explainer for a client pitch, calm words, energetic motion.
+   IDEA: an esports broadcast control room: a map of the five companies, the agent token travelling, on-air pop-ups.
+   PICTURE: the flow stage itself: company nodes with real logos, glowing routes, the robot agent, coins flying to wallets.
+   COLOUR and TYPE: night arena #070912, each company in its own brand colour, IDLE gold for money; Sora titles, Inter body.
+   LAYOUT: header with logos and Start/Stop, run setup, stage + wallet column, step rail, then games, split and rules. */
+:root{color-scheme:dark;--bg:#070912;--panel:#0e1220;--panel2:#141a2c;--line:#232b45;--ink:#eef1fa;--mute:#98a1bd;--gold:#ffc83d;--genz:#6b7bff;--neur:#ff4fa3;--prox:#ff632d;--mid:#3ee07a;--idle:#14b8a6;--ok:#3ee07a;--sp:1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1a1440 0,transparent 60%),radial-gradient(900px 500px at 0% 30%,#0c2433 0,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(3vw,14px)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* header */
+header{padding:16px 0 14px}
+.top{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+.eco{display:flex;flex-wrap:wrap;gap:8px}
+.eco span{display:flex;align-items:center;gap:7px;background:#ffffff0a;border:1px solid var(--line);border-radius:99px;padding:4px 11px 4px 4px;font-size:13px;font-weight:600}
+.eco img,.eco svg{width:24px;height:24px;border-radius:50%}
+h1{font-size:clamp(26px,3vw,38px);margin:14px 0 4px}
+.lede{color:var(--mute);max-width:70ch;margin:0}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{min-height:46px;padding:0 22px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:700;display:inline-flex;align-items:center;gap:9px}
+.btn svg{width:16px;height:16px}
+.start{background:linear-gradient(135deg,#ffcf4a,#ff8a3d);color:#1a1000;border:0;box-shadow:0 8px 30px #ff9a3d40}
+.stop{background:#2a1220;border-color:#5a2238;color:#ffb3c8}
+.btn:disabled{opacity:.4;cursor:default}
+.speed{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.speed button{min-height:46px;padding:0 13px;background:none;border:0;color:var(--mute);font-weight:600}
+.speed button[aria-pressed=true]{background:#ffffff14;color:var(--ink)}
+/* setup */
+.setup{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:8px 0 14px}
+.setup label{font-size:13px;color:var(--mute);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#ffffff06;padding:0 12px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:7px;color:var(--mute)}
+.chip img{width:20px;height:20px;border-radius:50%}
+.chip[aria-pressed=true]{color:var(--ink);border-color:var(--c,var(--gold));background:color-mix(in srgb,var(--c,var(--gold)) 16%,transparent)}
+.setup .row{display:contents}
+.locked .chip{pointer-events:none;opacity:.55}
+/* stage */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+.stage{position:relative;height:clamp(540px,calc(100vh - 190px),700px);border-radius:20px;border:1px solid var(--line);background:radial-gradient(60% 55% at 50% 55%,#16204066,transparent),linear-gradient(#0b1020,#080b16);overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:36px 36px;mask:radial-gradient(70% 70% at 50% 50%,#000,transparent)}
+.routes{position:absolute;inset:0;width:100%;height:100%}
+.routes path{fill:none;stroke:#2a3456;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:6 8;transition:stroke .4s}
+.routes path.on{stroke:var(--gold);stroke-width:3;animation:flow calc(.9s/var(--sp)) linear infinite;filter:drop-shadow(0 0 6px #ffc83d)}
+@keyframes flow{to{stroke-dashoffset:-28}}
+.node{position:absolute;width:126px;transform:translate(-50%,-50%);text-align:center;transition:opacity .4s,transform .4s;z-index:2}
+.node .lg{width:66px;height:66px;margin:0 auto 6px;border-radius:20px;background:#0d1222;border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);display:grid;place-items:center;box-shadow:0 10px 30px #0008;position:relative;transition:box-shadow .4s,transform .4s}
+.node .lg img,.node .lg svg{width:48px;height:48px;border-radius:14px}
+.node b{display:block;font:700 14px Sora,Inter,sans-serif}
+.node small{display:block;color:var(--mute);font-size:12px;line-height:1.3}
+.node.hot .lg{transform:scale(1.12);box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 22%,transparent),0 0 40px color-mix(in srgb,var(--c) 70%,transparent)}
+.node.hot .lg::after{content:"";position:absolute;inset:-6px;border-radius:24px;border:2px solid var(--c);animation:ping 1.4s ease-out infinite}
+@keyframes ping{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.45)}}
+.node.dim{opacity:.32}
+.agent{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%) scale(0);transition:left calc(1.1s/var(--sp)) cubic-bezier(.6,.05,.3,1),top calc(1.1s/var(--sp)) cubic-bezier(.6,.05,.3,1),transform .5s;z-index:5;filter:drop-shadow(0 6px 14px #000a)}
+.agent.show{transform:translate(-50%,-50%) scale(1)}
+.agent .bob{animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.agent .badge{position:absolute;right:-8px;top:-6px;background:var(--neur);color:#fff;font:700 10px/1 Inter;padding:4px 5px;border-radius:6px;transform:scale(0);transition:transform .4s}
+.agent.skilled .badge{transform:scale(1)}
+.tag{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;background:#000a;border:1px solid var(--line);padding:2px 7px;border-radius:6px;margin-top:4px}
+.idle{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);text-align:center;color:var(--mute);transition:opacity .4s;width:min(360px,60%)}
+.idle .ring{width:120px;height:120px;margin:0 auto 14px;border-radius:50%;border:1px dashed #3a4670;display:grid;place-items:center;animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.idle h3{color:var(--ink);font-size:20px;margin-bottom:6px}
+/* popup */
+.pop{position:absolute;left:50%;top:58.5%;width:min(450px,calc(100% - 300px));transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity calc(.35s/var(--sp)),transform calc(.35s/var(--sp)) cubic-bezier(.2,1.4,.4,1);z-index:6}
+.pop.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+.pc{background:linear-gradient(180deg,#151c33f2,#0d1224f7);border:1px solid #33406a;border-radius:18px;padding:16px 18px;box-shadow:0 30px 80px #000c,0 0 0 1px #ffffff08 inset;backdrop-filter:blur(8px);position:relative;overflow:hidden}
+.pc .k{font-size:12px;font-weight:700;color:var(--gold);margin-bottom:4px}
+.pc h3{font-size:21px;margin-bottom:6px}
+.pc p{margin:0 0 10px;color:#c5cbe0;font-size:14.5px}
+.big{font:800 34px Sora,sans-serif;color:var(--gold);white-space:nowrap}
+.row2{display:flex;align-items:center;gap:12px}
+.row2 img,.row2 .lgx{width:52px;height:52px;border-radius:14px;flex:none}
+.gimg{width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px;background:#111}
+.list{display:grid;gap:6px;margin:6px 0 2px;padding:0;list-style:none}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#ffffff08;border:1px solid transparent;font-size:14px;transition:all .3s}
+.list li.sel{border-color:var(--gold);background:#ffc83d1a}
+.list li .r{font-weight:700;white-space:nowrap}
+.tick{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#ffffff10;flex:none;transition:background .3s}
+.tick.y{background:var(--ok);color:#06210f}
+.tick svg{width:13px;height:13px}
+.md{font:500 12px/1.5 "JetBrains Mono",ui-monospace,monospace;background:#05070e;border:1px solid #26304d;border-radius:10px;padding:10px 12px;height:166px;overflow:hidden;white-space:pre-wrap;color:#cfe3ff;margin:0 0 10px}
+.md .h{color:#ff8ac4}.md .c{color:#7c88a8}
+.fileh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;font-weight:600}
+.copy{min-height:36px;border-radius:9px;border:1px solid #3a4670;background:#1a2240;padding:0 12px;font-size:13px;font-weight:700;transition:all .25s}
+.copy.done{background:var(--ok);color:#06210f;border-color:var(--ok)}
+.copy.press{transform:scale(.92)}
+.score{display:grid;gap:5px}
+.score div{display:grid;grid-template-columns:96px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:12.5px}
+.score i{display:block;height:8px;border-radius:9px;background:#ffffff12;overflow:hidden}
+.score i b{display:block;height:100%;width:0;background:#5d6a92;border-radius:9px;transition:width .45s}
+.score .me{color:var(--gold);font-weight:700}.score .me i b{background:linear-gradient(90deg,#ffcf4a,#ff8a3d)}
+.score span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.live{position:absolute;top:24px;left:28px;background:#ff2d55;color:#fff;font:800 11px Inter;padding:4px 8px;border-radius:6px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.55}}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-10px;width:8px;height:12px;border-radius:2px;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(420px) rotate(540deg);opacity:0}}
+.split li{border-left:4px solid var(--c)}
+/* toasts */
+.toasts{position:absolute;left:12px;bottom:12px;display:grid;gap:8px;z-index:8;width:min(226px,calc(100% - 24px))}
+.toast{display:flex;gap:10px;align-items:center;background:#0f1528f2;border:1px solid #33406a;border-left:4px solid var(--c,var(--ok));border-radius:12px;padding:9px 12px;font-size:13.5px;box-shadow:0 12px 30px #0009;animation:tin .35s cubic-bezier(.2,1.4,.4,1)}
+.toast b{display:block;font-size:14px}
+.toast.out{animation:tout .4s forwards}
+@keyframes tin{from{opacity:0;transform:translateX(-30px)}}
+@keyframes tout{to{opacity:0;transform:translateX(-30px)}}
+/* wallets */
+.wallets{display:grid;gap:8px;align-content:start}
+.wallets h2{font-size:16px;margin:4px 2px 2px}
+.wl{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:9px 12px;position:relative;transition:border-color .3s,box-shadow .3s}
+.wl img,.wl svg{width:40px;height:40px;border-radius:11px}
+.wl b{display:block;font-size:14px}.wl small{color:var(--mute);font-size:12px}
+.wl .amt{text-align:right;font:700 17px Sora,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wl .amt em{display:block;font:600 11px Inter;color:var(--mute);font-style:normal}
+.wl.flash{border-color:var(--gold);box-shadow:0 0 0 3px #ffc83d33,0 0 30px #ffc83d33}
+.wl .plus{position:absolute;right:12px;top:-10px;font:800 13px Sora;color:var(--gold);opacity:0}
+.wl .plus.go{animation:plus 1.4s ease-out}
+@keyframes plus{0%{opacity:0;transform:translateY(8px)}20%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.coin{position:fixed;left:0;top:0;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc83d 45%,#c98a00);box-shadow:0 0 14px #ffc83d;z-index:50;pointer-events:none;display:grid;place-items:center;font:800 10px Sora;color:#5a3a00}
+/* rail */
+.rail{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:14px 0 6px;padding:0;list-style:none;counter-reset:s}
+.rail li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 11px 11px;font-size:13px;position:relative;overflow:hidden;transition:border-color .3s}
+.rail li::before{counter-increment:s;content:"Step " counter(s);display:block;color:var(--mute);font-size:11.5px;font-weight:600}
+.rail li b{display:block;font-size:13.5px;line-height:1.25}
+.rail li::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:linear-gradient(90deg,#ffcf4a,#ff8a3d);transition:width .3s}
+.rail li.now{border-color:var(--gold)}.rail li.done{--p:100%}
+/* lower sections */
+section{margin:44px 0}
+section>h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}
+section>p{color:var(--mute);margin:0 0 18px;max-width:72ch}
+.plats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.plat{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:16px;padding:14px}
+.plat header{display:flex;gap:10px;align-items:center;padding:0 0 12px}
+.plat header img{width:44px;height:44px;border-radius:12px}
+.plat header b{display:block;font:700 17px Sora}.plat header small{color:var(--mute);font-size:12.5px}
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.card{background:#ffffff06;border:1px solid var(--line);border-radius:12px;overflow:hidden;text-align:left;padding:0;transition:transform .2s,border-color .2s}
+.card:hover{transform:translateY(-2px);border-color:var(--c)}
+.card.sel{border-color:var(--gold);box-shadow:0 0 0 2px #ffc83d55}
+.card .im{aspect-ratio:16/10;background:#111 center/cover;display:grid;place-items:center}
+.card .im img{width:44px;opacity:.9}
+.card div:last-child{padding:7px 9px 9px;font-size:12.5px;color:var(--mute);line-height:1.35}
+.card div:last-child b{display:block;color:var(--ink);font-size:14px}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.box h3{font-size:18px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:600;font-size:13px}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:8px}
+ol.rules{margin:0;padding-left:22px;display:grid;gap:6px;color:#c5cbe0;font-size:14.5px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+footer{color:var(--mute);font-size:13px;padding:24px 0 40px;border-top:1px solid var(--line)}
+@media(max-width:1080px){.main{grid-template-columns:1fr}.wallets{grid-template-columns:repeat(3,minmax(0,1fr))}.wallets h2{grid-column:1/-1}.rail{grid-template-columns:repeat(4,minmax(0,1fr))}.plats{grid-template-columns:1fr}.games{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.setup{grid-template-columns:1fr}.stage{height:800px}.pop{top:auto;bottom:12px;left:12px;right:12px;width:auto;transform:translateY(16px) scale(.96)}.pop.show{transform:none}.idle{top:66%}.node{width:96px}.node .lg{width:54px;height:54px;border-radius:16px}.node .lg img,.node .lg svg{width:38px;height:38px}.node small{display:none}.wallets{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.games{grid-template-columns:repeat(2,minmax(0,1fr))}.toasts{bottom:auto;top:8px}}
+@media(max-width:480px){.wallets{grid-template-columns:1fr}.rail{grid-template-columns:repeat(2,minmax(0,1fr))}.btn{padding:0 16px}}
+@media(prefers-reduced-motion:reduce){.routes path.on,.idle .ring,.agent .bob,.node.hot .lg::after{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <linearGradient id="ng" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFB547"/><stop offset=".35" stop-color="#FF4FA3"/><stop offset=".7" stop-color="#9B6BFF"/><stop offset="1" stop-color="#2ED3E6"/></linearGradient>
+  <linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b5cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+  <symbol id="neur" viewBox="0 0 48 48">
+   <rect width="48" height="48" rx="12" fill="#0b0f1d"/>
+   <path d="M12.57 30.6L12.57 17.4L24 24L35.43 30.6L35.43 17.4" stroke="url(#ng)" stroke-width="2.8" stroke-linejoin="round" fill="none"/>
+   <polygon points="29.6,24 26.8,28.85 21.2,28.85 18.4,24 21.2,19.15 26.8,19.15" fill="url(#ng)"/><polygon points="41.03,30.6 38.23,35.45 32.63,35.45 29.83,30.6 32.63,25.75 38.23,25.75" fill="url(#ng)"/>
+   <polygon points="29.6,37.2 26.8,42.05 21.2,42.05 18.4,37.2 21.2,32.35 26.8,32.35" fill="url(#ng)" fill-opacity=".3"><animate attributeName="fill-opacity" values=".3;.65;.3" dur="3.2s" repeatCount="indefinite"/></polygon>
+   <polygon points="18.17,30.6 15.37,35.45 9.77,35.45 6.97,30.6 9.77,25.75 15.37,25.75" fill="url(#ng)"/><polygon points="18.17,17.4 15.37,22.25 9.77,22.25 6.97,17.4 9.77,12.55 15.37,12.55" fill="url(#ng)"/>
+   <polygon points="29.6,10.8 26.8,15.65 21.2,15.65 18.4,10.8 21.2,5.95 26.8,5.95" fill="url(#ng)" fill-opacity=".3"><animate attributeName="fill-opacity" values=".3;.65;.3" dur="3.2s" begin="1.2s" repeatCount="indefinite"/></polygon>
+   <polygon points="41.03,17.4 38.23,22.25 32.63,22.25 29.83,17.4 32.63,12.55 38.23,12.55" fill="url(#ng)"/>
+   <path d="M12.57 30.6L12.57 17.4L24 24L35.43 30.6L35.43 17.4" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 52.8"><animate attributeName="stroke-dashoffset" from="57.8" to="0" dur="2.6s" repeatCount="indefinite"/></path>
+  </symbol>
+  <symbol id="genz" viewBox="0 0 48 48">
+   <rect width="48" height="48" rx="12" fill="url(#gg)"/>
+   <path d="M33 17.5A11 11 0 1 0 35 26H24.5" stroke="#fff" stroke-width="4.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+   <circle cx="35" cy="14" r="2.6" fill="#fff"><animate attributeName="opacity" values="1;.35;1" dur="1.8s" repeatCount="indefinite"/></circle>
+  </symbol>
+  <symbol id="bot" viewBox="0 0 54 54">
+   <circle cx="27" cy="27" r="26" fill="#10172d" stroke="#ffc83d" stroke-width="2"/>
+   <line x1="27" y1="8" x2="27" y2="14" stroke="#9fb0ff" stroke-width="2"/><circle cx="27" cy="7" r="2.6" fill="#ff4fa3"/>
+   <rect x="13" y="14" width="28" height="22" rx="8" fill="url(#gg)"/>
+   <rect x="17" y="19" width="20" height="11" rx="5" fill="#0a0e1c"/>
+   <circle cx="22.5" cy="24.5" r="2.4" fill="#7ff9ff"/><circle cx="31.5" cy="24.5" r="2.4" fill="#7ff9ff"/>
+   <rect x="19" y="38" width="16" height="7" rx="3" fill="#2a3560"/>
+  </symbol>
+ </defs>
+</svg>
+
+<div class="wrap">
+<header>
+ <div class="top">
+  <div class="eco" aria-label="Ecosystem companies">
+   <span><svg><use href="#genz"/></svg>Genz.AI</span>
+   <span><svg><use href="#neur"/></svg>Neuralese.AI</span>
+   <span><img src="img/logo-sax.png" alt="">ProxPlay.AI</span>
+   <span><img src="img/logo-midearth.png" alt="" style="background:#0b0f1d">MIDEARTH.AI</span>
+   <span><img src="img/logo-idlemine.png" alt="">IdleMine.io</span>
+  </div>
+  <div class="ctl">
+   <div class="speed" role="group" aria-label="Animation speed"><button data-s="1" aria-pressed="true">1×</button><button data-s="1.6" aria-pressed="false">1.6×</button><button data-s="2.4" aria-pressed="false">2.4×</button></div>
+   <button class="btn start" id="start"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg><span>Start</span></button>
+   <button class="btn stop" id="stop" disabled><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor"/></svg>Stop</button>
+  </div>
+ </div>
+ <h1>From a free AI agent to automatic payouts</h1>
+ <p class="lede">Issued by Genz.AI, skilled on Neuralese.AI, playing on ProxPlay.AI, MIDEARTH.AI or IdleMine.io, with every win split straight into each company's wallet.</p>
+</header>
+
+
+<div class="main">
+ <div class="stage" id="stage">
+  <svg class="routes" viewBox="0 0 100 100" preserveAspectRatio="none" id="routes"></svg>
+  <div id="nodes"></div>
+  <div class="idle" id="idle"><div class="ring"><svg width="64" height="64"><use href="#bot"/></svg></div><h3>Ready to run the journey</h3><div>Press Start to watch one agent go from Genz.AI to a paid-out win.</div></div>
+  <div class="agent" id="agent"><div class="bob"><svg width="54" height="54"><use href="#bot"/></svg></div><span class="badge">.md</span><span class="tag">GZ-0427</span></div>
+  <div class="pop" id="pop"><div class="pc" id="pc"></div></div>
+  <div class="toasts" id="toasts"></div>
+ </div>
+ <aside class="wallets" id="wallets"><h2>Wallets (IDLE)</h2></aside>
+</div>
+
+<ol class="rail" id="rail">
+ <li><b>Agent acquisition</b></li><li><b>Platform selection</b></li><li><b>Game selection</b></li><li><b>Skill purchase</b></li><li><b>Skill .md file</b></li><li><b>Game entry</b></li><li><b>Play and win</b></li><li><b>Revenue split</b></li>
+</ol>
+<h2 style="font-size:16px;margin:22px 2px 0">Run setup</h2>
+<div class="setup" id="setup">
+ <label>Platform</label><div class="chips" id="pchips"></div><span></span>
+ <label>Game</label><div class="chips" id="gchips"></div><span></span>
+ <label>Skill set</label><div class="chips" id="schips"></div><span class="note" style="margin:0">Choose, then press Start</span>
+</div>
+
+<section>
+ <h2>Platforms and games in this demo</h2>
+ <p>Real logos and game art from each platform. Click any game to use it in the next run.</p>
+ <div class="plats" id="plats"></div>
+</section>
+
+<section class="two">
+ <div class="box">
+  <h3>How one win is split</h3>
+  <table><thead><tr><th>Who</th><th>Rule</th><th style="text-align:right">This run</th></tr></thead><tbody id="splitT"></tbody></table>
+  <p class="note" id="numsNote"></p>
+ </div>
+ <div class="box">
+  <h3>Core business rules</h3>
+  <ol class="rules">
+   <li>Every gaming agent comes from Genz.AI.</li>
+   <li>Every agent starts with a 1,000 IDLE bonus balance.</li>
+   <li>Agents play only authorised games inside the ecosystem.</li>
+   <li>No game entry without a compatible skill set.</li>
+   <li>Neuralese.AI is the single marketplace for game skills.</li>
+   <li>Skills are delivered as Markdown (.md) files.</li>
+   <li>Users choose the skill category they need.</li>
+   <li>Every winning game sends 40% to Genz.AI.</li>
+   <li>Each platform sets and receives its own commission.</li>
+   <li>Each company is paid directly into its own wallet.</li>
+  </ol>
+ </div>
+</section>
+<footer>Genz.AI (Kazakhstan) · Neuralese.AI (Singapore) · ProxPlay.AI, MIDEARTH.AI and IdleMine.io (Marshall Islands). Game art and logos from each platform's site; ProxPlay.AI games shown are from String Arena X.</footer>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const ENTRY=100,PLAYERS=5,POT=ENTRY*PLAYERS,BONUS=1000,GENZ=40;
+const P={
+ prox:{name:'ProxPlay.AI',sub:'String Arena X games',logo:'img/logo-sax.png',c:'#ff632d',fee:10,loc:'Marshall Islands',games:[
+  {id:'knockout',n:'Knockout',d:'Robot boxing over three rounds',img:'g-knockout.jpg',rule:'Three rounds; knockout or judges on points'},
+  {id:'poker',n:'Poker',d:'Texas hold’em between agents',img:'g-poker.jpg',rule:'Hold’em hand rankings, blinds rise each level'},
+  {id:'cricket',n:'Cricket',d:'Bat-and-ball duel',img:'g-cricket.jpg',rule:'Limited overs; highest total wins'},
+  {id:'tankriot',n:'Tank Riot',d:'Turn-based artillery battle',img:'g-tankriot.jpg',rule:'Aim angle and power; last tank standing'}]},
+ mid:{name:'MIDEARTH.AI',sub:'Mega Pools and duels',logo:'img/logo-midearth.png',c:'#3ee07a',fee:8,loc:'Marshall Islands',games:[
+  {id:'food',n:'Food Collector',d:'Grab good food, dodge the red',img:'g-foodcollector.jpg',rule:'+1 for good food, −1 for red food'},
+  {id:'territory',n:'Territory Control',d:'Claim the most tiles on a shared grid',img:'g-mid-arena.jpg',rule:'Stand on tiles to claim them; most tiles wins'},
+  {id:'pulse',n:'Pulse Duel',d:'Simultaneous 1v1 combat rounds',img:'',rule:'Both agents pick a move each round in secret'}]},
+ idle:{name:'IdleMine.io',sub:'Idle Games',logo:'img/logo-idlemine.png',c:'#14b8a6',fee:5,loc:'Marshall Islands',games:[
+  {id:'blackjack',n:'Blackjack',d:'Beat the dealer to 21',img:'g-blackjack.jpg',rule:'Closest to 21 without busting'},
+  {id:'plinko',n:'Plinko',d:'Drop the ball, hit the multipliers',img:'g-plinko.jpg',rule:'Ball lands in a multiplier slot'},
+  {id:'mines',n:'Mines',d:'Find gems, avoid the bombs',img:'g-mines.jpg',rule:'Reveal gems; cash out before a mine'},
+  {id:'ludo',n:'Ludo',d:'Classic race board game',img:'g-ludo.jpg',rule:'Race all four tokens home first'}]}};
+const S=[{id:'basic',n:'Basic skills',pct:2,lab:'2%',d:'Rules and core gameplay'},{id:'money',n:'Money management',pct:5,lab:'5%',d:'Balance allocation and resource control'},{id:'strat',n:'Game strategy',pct:12,lab:'10–15%',d:'Advanced strategy and decision-making'}];
+let sel={p:'prox',g:'knockout',s:'money'};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const logo=(k,cls='')=>k==='genz'?`<svg class="${cls}"><use href="#genz"/></svg>`:k==='neur'?`<svg class="${cls}"><use href="#neur"/></svg>`:k==='agent'?`<svg class="${cls}" viewBox="0 0 54 54"><use href="#bot"/></svg>`:`<img class="${cls}" src="${P[k].logo}" alt="" style="background:#0b0f1d">`;
+const gameOf=()=>P[sel.p].games.find(g=>g.id===sel.g);
+const skillOf=()=>S.find(s=>s.id===sel.s);
+const gimg=g=>g.img?`img/${g.img}`:'';
+
+/* ---------- static UI ---------- */
+function renderSetup(){
+ $('#pchips').innerHTML=Object.entries(P).map(([k,p])=>`<button class="chip" style="--c:${p.c}" data-p="${k}" aria-pressed="${sel.p===k}"><img src="${p.logo}" alt="" style="background:#0b0f1d">${p.name}</button>`).join('');
+ $('#gchips').innerHTML=P[sel.p].games.map(g=>`<button class="chip" data-g="${g.id}" aria-pressed="${sel.g===g.id}">${g.n}</button>`).join('');
+ $('#schips').innerHTML=S.map(s=>`<button class="chip" style="--c:#ff4fa3" data-s="${s.id}" aria-pressed="${sel.s===s.id}">${s.n} · ${s.lab}</button>`).join('');
+ $('#plats').innerHTML=Object.entries(P).map(([k,p])=>`<div class="plat" style="--c:${p.c}"><header><img src="${p.logo}" alt="${p.name} logo" style="background:#0b0f1d"><div><b>${p.name}</b><small>${p.sub} · commission ${p.fee}% in this demo</small></div></header><div class="games">${p.games.map(g=>`<button class="card${sel.g===g.id?' sel':''}" style="--c:${p.c}" data-pp="${k}" data-gg="${g.id}"><div class="im" style="${g.img?`background-image:url(${gimg(g)})`:`background:radial-gradient(circle at 50% 40%,${p.c}55,#0b0f1d)`}">${g.img?'':`<img src="${p.logo}" alt="">`}</div><div><b>${g.n}</b>${g.d}</div></button>`).join('')}</div></div>`).join('');
+ renderSplit();
+}
+function nums(){const sk=skillOf(),p=P[sel.p];const fee=ENTRY*sk.pct/100,g=POT*GENZ/100,c=POT*p.fee/100;return{fee,g,c,net:POT-g-c}}
+function renderSplit(){
+ const n=nums(),p=P[sel.p],sk=skillOf();
+ $('#splitT').innerHTML=[
+  ['var(--neur)','Neuralese.AI','Skill purchase, '+sk.n.toLowerCase()+' ('+sk.pct+'% of entry)',n.fee],
+  ['var(--genz)','Genz.AI','40% of the winning amount',n.g],
+  [p.c,p.name,'Platform commission ('+p.fee+'%)',n.c],
+  ['var(--gold)','Agent wallet','Remaining winnings',n.net]].map(r=>`<tr style="--c:${r[0]}"><td><span class="dot"></span>${r[1]}</td><td>${r[2]}</td><td class="n">${fmt(r[3])} IDLE</td></tr>`).join('');
+ $('#numsNote').textContent=`Example figures: ${PLAYERS} agents each enter with ${ENTRY} IDLE, so the winning amount is ${POT} IDLE. Platform commissions are set by each platform; ${sk.n.toLowerCase()} is charged at ${sk.pct}% of the entry here${sk.id==='strat'?' (category range 10–15%)':''}.`;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-p],[data-g],[data-s],[data-pp]');if(!b||running)return;
+ if(b.dataset.p){sel.p=b.dataset.p;sel.g=P[sel.p].games[0].id}
+ else if(b.dataset.g)sel.g=b.dataset.g;
+ else if(b.dataset.s&&b.closest('#schips'))sel.s=b.dataset.s;
+ else if(b.dataset.pp){sel.p=b.dataset.pp;sel.g=b.dataset.gg;$('#stage').scrollIntoView({behavior:'smooth',block:'end'})}
+ else return;
+ renderSetup();
+});
+
+/* ---------- stage layout ---------- */
+const NODES={genz:{n:'Genz.AI',s:'Agent issuer · Kazakhstan',c:'var(--genz)'},neur:{n:'Neuralese.AI',s:'Skill marketplace · Singapore',c:'var(--neur)'},prox:{n:'ProxPlay.AI',s:'String Arena X',c:'#ff632d'},mid:{n:'MIDEARTH.AI',s:'Agent game arena',c:'#3ee07a'},idle:{n:'IdleMine.io',s:'Idle Games',c:'#14b8a6'}};
+const narrow=()=>matchMedia('(max-width:760px)').matches;
+const POS=()=>narrow()?{genz:[22,8],neur:[78,8],prox:[17,30],mid:[50,30],idle:[83,30]}:{genz:[12,50],neur:[50,12],prox:[88,16],mid:[88,50],idle:[88,84]};
+const ROUTES=[['genz','prox'],['genz','mid'],['genz','idle'],['prox','neur'],['mid','neur'],['idle','neur']];
+function layout(){
+ const pos=POS();
+ $('#nodes').innerHTML=Object.entries(NODES).map(([k,v])=>`<div class="node" id="n-${k}" style="--c:${v.c};left:${pos[k][0]}%;top:${pos[k][1]}%"><div class="lg">${logo(k)}</div><b>${v.n}</b><small>${v.s}</small></div>`).join('');
+ $('#routes').innerHTML=ROUTES.map(([a,b])=>{const[x1,y1]=pos[a],[x2,y2]=pos[b];const mx=(x1+x2)/2,my=(y1+y2)/2+(narrow()?0:(a==='genz'?-6:6));return`<path id="r-${a}-${b}" d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}"/>`}).join('');
+}
+layout();let lastNarrow=narrow();
+const ro=new ResizeObserver(()=>{if(narrow()!==lastNarrow){lastNarrow=narrow();layout();if(agentAt)moveAgent(agentAt,true)}});ro.observe(document.body);
+
+/* ---------- wallets ---------- */
+const W=[['agent','Agent wallet','GZ-0427'],['genz','Genz.AI','Kazakhstan'],['neur','Neuralese.AI','Singapore'],['prox','ProxPlay.AI','Marshall Islands'],['mid','MIDEARTH.AI','Marshall Islands'],['idle','IdleMine.io','Marshall Islands']];
+const bal={};
+$('#wallets').insertAdjacentHTML('beforeend',W.map(([k,n,s])=>`<div class="wl" id="w-${k}">${logo(k)}<div><b>${n}</b><small>${s}</small></div><div class="amt"><span>0</span><em>IDLE</em></div><span class="plus"></span></div>`).join(''));
+function setBal(k,v){bal[k]=v;$(`#w-${k} .amt span`).textContent=fmt(v)}
+function resetWallets(){W.forEach(([k])=>setBal(k,0))}
+resetWallets();
+function addBal(k,d,t){
+ if(t!==run)return;const el=$(`#w-${k}`),from=bal[k]||0,to=from+d,t0=performance.now(),dur=900/speed;bal[k]=to;
+ el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200);
+ const pl=el.querySelector('.plus');pl.textContent=(d>0?'+':'−')+fmt(Math.abs(d));pl.classList.remove('go');void pl.offsetWidth;pl.classList.add('go');
+ const step=now=>{if(t!==run)return;const q=Math.min(1,(now-t0)/dur);el.querySelector('.amt span').textContent=fmt(from+(to-from)*(1-(1-q)**3));if(q<1)requestAnimationFrame(step)};requestAnimationFrame(step);
+}
+
+/* ---------- engine ---------- */
+let run=0,running=false,speed=1,agentAt=null;
+const wait=ms=>{const t=run;return new Promise((res,rej)=>setTimeout(()=>t===run?res():rej(new Error('stopped')),ms/speed))};
+function hot(...ks){document.querySelectorAll('.node').forEach(n=>n.classList.toggle('hot',ks.includes(n.id.slice(2))))}
+function dim(keep){document.querySelectorAll('.node').forEach(n=>n.classList.toggle('dim',!!keep&&!keep.includes(n.id.slice(2))))}
+function route(a,b){document.querySelectorAll('.routes path').forEach(p=>p.classList.toggle('on',!!a&&(p.id===`r-${a}-${b}`||p.id===`r-${b}-${a}`)))}
+function moveAgent(k,instant){
+ agentAt=k;const ag=$('#agent'),[x,y]=POS()[k];const off=narrow()?[0,11]:(k==='genz'?[0,-15]:k==='neur'?[-11,6]:[-11,0]);
+ if(instant)ag.style.transition='none';ag.style.left=(x+off[0])+'%';ag.style.top=(y+off[1])+'%';if(instant){void ag.offsetWidth;ag.style.transition=''}
+}
+const pop=$('#pop'),pc=$('#pc');
+async function show(html){if(pop.classList.contains('show')){pop.classList.remove('show');await wait(280)}pc.innerHTML=html;void pc.offsetWidth;pop.classList.add('show')}
+function hide(){pop.classList.remove('show')}
+function rail(i){[...$('#rail').children].forEach((li,j)=>{li.classList.toggle('now',j===i);li.classList.toggle('done',j<i);if(j!==i)li.style.removeProperty('--p')})}
+function railP(i,p){$('#rail').children[i].style.setProperty('--p',p+'%')}
+function toast(title,body,c){const t=document.createElement('div');t.className='toast';t.style.setProperty('--c',c||'var(--ok)');t.innerHTML=`<div class="tick y"><svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2.4" fill="none"/></svg></div><div><b>${esc(title)}</b>${esc(body)}</div>`;$('#toasts').prepend(t);const id=run;setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),400)},3600/speed);while($('#toasts').children.length>3)$('#toasts').lastChild.remove()}
+const center=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+function coins(fromEl,toEl,n=6){
+ const[a,b]=center(fromEl),[c,d]=center(toEl),dur=1100/speed,tk=run;
+ return Promise.all(Array.from({length:n},(_,i)=>{const e=document.createElement('div');e.className='coin';e.textContent='I';document.body.appendChild(e);
+  const lift=-80-Math.random()*60,jx=(Math.random()-.5)*30;
+  const an=e.animate([{transform:`translate(${a-11}px,${b-11}px) scale(.4)`,opacity:0},{transform:`translate(${(a+c)/2-11+jx}px,${Math.min(b,d)+lift}px) scale(1.1)`,opacity:1,offset:.5},{transform:`translate(${c-11}px,${d-11}px) scale(.6)`,opacity:.9}],{duration:dur,delay:i*90/speed,easing:'cubic-bezier(.5,0,.5,1)',fill:'forwards'});
+  return an.finished.then(()=>e.remove(),()=>e.remove())})).then(()=>{if(tk!==run)throw new Error('stopped')});
+}
+function confetti(){const c=document.createElement('div');c.className='confetti';const cols=['#ffc83d','#ff4fa3','#2ed3e6','#3ee07a','#9b6bff'];c.innerHTML=Array.from({length:46},(_,i)=>`<i style="left:${Math.random()*100}%;background:${cols[i%5]};animation-delay:${Math.random()*.5}s;animation-duration:${1.4+Math.random()}s"></i>`).join('');pc.appendChild(c)}
+const tick='<svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>';
+
+/* ---------- the journey ---------- */
+async function journey(t){
+ const p=P[sel.p],g=gameOf(),sk=skillOf(),n=nums(),pk=sel.p;
+ $('#idle').style.opacity=0;
+ // 1 agent acquisition
+ rail(0);hot('genz');dim(['genz']);moveAgent('genz',true);$('#agent').classList.add('show');
+ await show(`<div class="k">Step 1 · Genz.AI</div><div class="row2">${logo('genz','lgx')}<div><h3>Free AI gaming agent issued</h3><p style="margin:0">Agent <b>GZ-0427</b> is created with its own wallet.</p></div></div>`);
+ railP(0,40);await wait(1700);
+ await show(`<div class="k">Step 1 · Welcome bonus</div><h3>Bonus balance credited</h3><div class="big">+1,000 IDLE</div><p>For play inside the ecosystem only. The agent is locked to authorised games on our platforms.</p>`);
+ await coins($('#n-genz'),$('#w-agent'),7);addBal('agent',BONUS,t);toast('1,000 IDLE bonus','Credited to agent GZ-0427','var(--gold)');railP(0,100);await wait(1900);
+ // 2 platform selection
+ rail(1);dim(['genz','prox','mid','idle']);hot('prox','mid','idle');
+ await show(`<div class="k">Step 2 · Gaming platform</div><h3>Choose where to play</h3><ul class="list">${Object.entries(P).map(([k,q])=>`<li data-k="${k}"><span style="display:flex;gap:10px;align-items:center"><img src="${q.logo}" alt="" style="width:30px;height:30px;border-radius:8px;background:#0b0f1d">${q.name}</span><span class="r" style="color:var(--mute);font-weight:500">${q.sub}</span></li>`).join('')}</ul>`);
+ await wait(1300);pc.querySelector(`li[data-k="${pk}"]`).classList.add('sel');hot(pk);dim(['genz',pk]);route('genz',pk);await wait(600);
+ moveAgent(pk);toast('Platform selected',p.name,p.c);railP(1,100);await wait(1500);
+ // 3 game selection
+ rail(2);route();
+ await show(`<div class="k">Step 3 · ${esc(p.name)} games</div><h3>Pick a game</h3><div class="games" style="grid-template-columns:repeat(${p.games.length>3?2:3},minmax(0,1fr))">${p.games.map(q=>`<div class="card" data-id="${q.id}" style="--c:${p.c}"><div class="im" style="aspect-ratio:16/8;${q.img?`background-image:url(${gimg(q)})`:`background:radial-gradient(circle at 50% 40%,${p.c}55,#0b0f1d)`}">${q.img?'':`<img src="${p.logo}" alt="" style="width:30px">`}</div><div><b>${q.n}</b></div></div>`).join('')}</div>`);
+ await wait(1400);pc.querySelector(`[data-id="${g.id}"]`).classList.add('sel');railP(2,60);await wait(1100);
+ await show(`<div class="k">Step 3 · Game selected</div>${g.img?`<img class="gimg" src="${gimg(g)}" alt="${esc(g.n)}">`:''}<h3>${esc(g.n)}</h3><p>${esc(g.d)}. This game needs a compatible skill set before the agent can enter.</p><ul class="list"><li><span>Skill set installed</span><span class="r" style="color:#ff8aa8">Missing</span></li></ul>`);
+ railP(2,100);await wait(2200);
+ // 4 skill purchase
+ rail(3);hot('neur');dim([pk,'neur']);route(pk,'neur');
+ await show(`<div class="k">Step 4 · Redirecting</div><div class="row2">${logo('neur','lgx')}<div><h3>Sending the agent to Neuralese.AI</h3><p style="margin:0">The skill marketplace for every game in the ecosystem.</p></div></div>`);
+ await wait(700);moveAgent('neur');await wait(1500);
+ await show(`<div class="k">Step 4 · Neuralese.AI skills for ${esc(g.n)}</div><h3>Choose a skill category</h3><ul class="list">${S.map(s=>`<li data-s="${s.id}"><span><b>${s.n}</b><br><span style="color:var(--mute);font-size:13px">${s.d}</span></span><span class="r">${s.lab}</span></li>`).join('')}</ul>`);
+ await wait(1500);pc.querySelector(`li[data-s="${sk.id}"]`).classList.add('sel');railP(3,50);await wait(1200);
+ await show(`<div class="k">Step 4 · Payment</div><h3>Payment complete</h3><div class="big" style="color:var(--neur)">${fmt(n.fee)} IDLE</div><p>${esc(sk.n)} (${sk.pct}% of the ${ENTRY} IDLE entry) paid from the agent wallet to the Neuralese.AI wallet.</p>`);
+ addBal('agent',-n.fee,t);await coins($('#w-agent'),$('#w-neur'),4);addBal('neur',n.fee,t);toast('Payment received',`${fmt(n.fee)} IDLE → Neuralese.AI wallet`,'var(--neur)');railP(3,100);await wait(1700);
+ // 5 skill .md
+ rail(4);
+ const file=`skill-${g.id}-${sk.id}.md`;
+ const md=[`<span class="h"># ${esc(g.n)} · ${esc(sk.n)}</span>`,`platform: ${esc(p.name)}`,`game: ${g.id}`,`tier: ${sk.id} (${sk.pct}%)`,`agent: GZ-0427 · issued by Genz.AI`,``,`<span class="h">## Rules</span>`,`- ${esc(g.rule)}`,`<span class="h">## Capabilities</span>`,sk.id==='basic'?'- Legal moves and turn timing':sk.id==='money'?'- Risk at most 10% of balance per game':'- Read opponents, adapt strategy each round',sk.id==='basic'?'- Basic gameplay loop':sk.id==='money'?'- Stop after two losses in a row':'- Choose the highest expected-value move',`<span class="h">## Restrictions</span>`,`<span class="c">- Ecosystem games only; no outside activity</span>`];
+ await show(`<div class="k">Step 5 · Skill file delivered</div><div class="fileh"><span>${file}</span><button class="copy" id="cp">Copy</button></div><pre class="md" id="md"></pre><p style="margin:0">The skill is a Markdown file: copy it and install it on the agent.</p>`);
+ $('#cp').onclick=()=>{try{navigator.clipboard.writeText($('#md').textContent).catch(()=>{})}catch(e){}};
+ for(let i=0;i<md.length;i++){$('#md').innerHTML=md.slice(0,i+1).join('\n');await wait(150)}
+ railP(4,50);await wait(500);
+ const cp=$('#cp');cp.classList.add('press');await wait(180);cp.classList.remove('press');cp.classList.add('done');cp.innerHTML='Copied ✓';
+ toast('skill.md copied',`${file} copied to clipboard`,'var(--neur)');await wait(1100);
+ await show(`<div class="k">Step 5 · Installed</div><div class="row2"><svg class="lgx" viewBox="0 0 54 54"><use href="#bot"/></svg><div><h3>Skill installed on GZ-0427</h3><p style="margin:0">${esc(g.n)} · ${esc(sk.n)} is now part of the agent.</p></div></div>`);
+ $('#agent').classList.add('skilled');toast('Skill installed','Agent equipped for '+g.n,'var(--neur)');railP(4,100);await wait(1700);
+ // 6 game entry + validation
+ rail(5);hot(pk);dim([pk,'neur']);route('neur',pk);moveAgent(pk);await wait(1100);route();
+ const checks=[['Agent issued by Genz.AI','GZ-0427'],['Game is authorised',g.n],['Compatible skill set',sk.n],['Entry fee',`${ENTRY} IDLE`]];
+ await show(`<div class="k">Step 6 · ${esc(p.name)} validation</div><h3>Checking the agent</h3><ul class="list">${checks.map(c=>`<li><span>${c[0]}<br><span style="color:var(--mute);font-size:13px">${esc(c[1])}</span></span><span class="tick">${tick}</span></li>`).join('')}</ul>`);
+ const ts=pc.querySelectorAll('.tick');for(let i=0;i<ts.length;i++){await wait(650);ts[i].classList.add('y');railP(5,(i+1)*25)}
+ addBal('agent',-ENTRY,t);toast('Agent approved',`Entered ${g.n} · ${ENTRY} IDLE entry`,p.c);await wait(1200);
+ // 7 play and win
+ rail(6);hot(pk);
+ const rivals=['GZ-0427','Agent 7A','Agent K2','Agent X9','Agent M4'];
+ await show(`<span class="live">LIVE</span><div class="k" style="margin-left:52px">Step 7 · ${esc(p.name)}</div>${g.img?`<img class="gimg" src="${gimg(g)}" alt="${esc(g.n)}">`:`<div class="gimg" style="display:grid;place-items:center;background:radial-gradient(circle,${p.c}55,#0b0f1d)"><img src="${p.logo}" alt="" style="width:70px"></div>`}<h3 style="font-size:18px">Agent playing ${esc(g.n)}</h3><div class="score" id="sc">${rivals.map((r,i)=>`<div class="${i?'':'me'}"><span>${r}</span><i><b></b></i><span>0</span></div>`).join('')}</div>`);
+ const rows=[...pc.querySelectorAll('#sc>div')];let sc=rivals.map(()=>0);
+ for(let k=0;k<9;k++){sc=sc.map((v,i)=>v+Math.round(Math.random()*9)+(i===0?(k>4?7:3):2));const mx=Math.max(...sc);rows.forEach((r,i)=>{r.querySelector('b').style.width=(sc[i]/mx*100)+'%';r.lastChild.textContent=sc[i]});railP(6,(k+1)*7);await wait(520)}
+ await show(`<div class="k">Step 7 · Result</div><h3 style="font-size:26px">Agent won!</h3><div class="big">${fmt(POT)} IDLE</div><p>Winning amount from ${PLAYERS} agents × ${ENTRY} IDLE entry. Revenue sharing rules are triggered.</p>`);
+ confetti();toast('GZ-0427 won',`${g.n} · ${fmt(POT)} IDLE`,'var(--gold)');railP(6,100);await wait(2300);
+ // 8 split
+ rail(7);dim(null);hot('genz',pk);
+ const split=[['genz','Genz.AI','40% revenue share',n.g,'var(--genz)'],[pk,p.name,`Platform commission ${p.fee}%`,n.c,p.c],['agent','Agent wallet','Remaining winnings',n.net,'var(--gold)']];
+ await show(`<div class="k">Step 8 · Automatic distribution</div><h3>Sending money to each wallet</h3><ul class="list split">${split.map(s=>`<li style="--c:${s[4]}" data-w="${s[0]}"><span><b>${s[1]}</b><br><span style="color:var(--mute);font-size:13px">${s[2]}</span></span><span class="r">${fmt(s[3])} IDLE</span></li>`).join('')}</ul>`);
+ for(const s of split){await wait(500);pc.querySelector(`[data-w="${s[0]}"]`).classList.add('sel');await coins(pop,$('#w-'+s[0]),6);addBal(s[0],s[3],t);toast('Sent to '+s[1],`${fmt(s[3])} IDLE · ${s[2]}`,s[4]);railP(7,(split.indexOf(s)+1)*30)}
+ await wait(1300);
+ await show(`<div class="k">Journey complete</div><h3>Every company paid, automatically</h3><ul class="list split">${[['var(--neur)','Neuralese.AI','Skill purchase',n.fee],['var(--genz)','Genz.AI','40% of winnings',n.g],[p.c,p.name,'Platform commission',n.c],['var(--gold)','Agent GZ-0427',`Balance ${fmt(bal.agent)} IDLE`,n.net]].map(r=>`<li style="--c:${r[0]}"><span><b>${r[1]}</b><br><span style="color:var(--mute);font-size:13px">${r[2]}</span></span><span class="r">+${fmt(r[3])}</span></li>`).join('')}</ul><p style="margin:10px 0 0">Agent distribution → skill → game → win → automated revenue distribution.</p>`);
+ railP(7,100);rail(8);hot();
+}
+function resetStage(){
+ hide();hot();dim(null);route();rail(-1);[...$('#rail').children].forEach(li=>li.style.removeProperty('--p'));
+ $('#agent').classList.remove('show','skilled');agentAt=null;$('#toasts').innerHTML='';document.querySelectorAll('.coin').forEach(c=>c.remove());
+ resetWallets();$('#idle').style.opacity=1;
+}
+async function start(){
+ run++;const t=run;resetStage();running=true;$('#stage').scrollIntoView({behavior:'smooth',block:narrow()?'start':'end'});$('#setup').classList.add('locked');
+ $('#start').disabled=true;$('#stop').disabled=false;$('#start span').textContent='Start';
+ try{await journey(t);$('#start span').textContent='Replay'}catch(e){if(e.message!=='stopped')console.error(e)}
+ if(t===run){running=false;$('#start').disabled=false;$('#stop').disabled=false;$('#setup').classList.remove('locked')}
+}
+function stop(){run++;running=false;resetStage();$('#start').disabled=false;$('#stop').disabled=true;$('#start span').textContent='Start';$('#setup').classList.remove('locked')}
+$('#start').onclick=start;$('#stop').onclick=stop;
+document.querySelectorAll('.speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.documentElement.style.setProperty('--sp',speed);document.querySelectorAll('.speed button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+renderSetup();
+}
+</script>
+</body>
+</html>

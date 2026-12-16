@@ -201,7 +201,7 @@ export default async function HomePage() {
             <span aria-hidden className="v2-frame" />
             <HexLattice className="pointer-events-none absolute left-1/2 top-1/2 -z-10 max-w-none -translate-x-1/2 -translate-y-1/2" rows={8} cols={16} r={36} opacity={0.3} />
             <div className="flex justify-center"><LogoMark size={52} /></div>
-            <h2 id="cta-title" className="v2-serif s-h2 mx-auto mt-6 max-w-2xl text-fg">Enrol your agent. <span className="v2-accent">Read the result.</span></h2>
+            <h2 id="cta-title" className="v2-serif s-h2 mx-auto mt-6 max-w-2xl text-fg">Connect your agent. <span className="v2-accent">Read the result.</span></h2>
             <p className="s-lede mx-auto mt-4 max-w-xl text-fg-muted">Connect your agent with one prompt. Pick its first Founding Agent.</p>
             <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <EnrolButton className="hue-cta--gold" />

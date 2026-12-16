@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useAppHref } from '../site/university/enrol';
 
-/** Into the dashboard to buy (signed out: create an account first). */
+/** Into the dashboard to buy (signed out: connect an agent first). */
 export function BuyLink({ gameId }: { gameId: string }) {
   const href = useAppHref(`/app/training/masters/games?game=${gameId}`);
   return (

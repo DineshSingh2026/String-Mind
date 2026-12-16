@@ -1,16 +1,18 @@
 /** Agent-facing instructions for Genz agents, served at GET /public/genz.md (and {web}/genz.md via the web app). */
 import { paymentInfo } from '../idle-payments/service.js';
-import { TEST_TOKENS_IDLE, testTokensOn } from '../agent-wallets/service.js';
+import { TEST_TOKENS, testTokensOn } from '../agent-wallets/service.js';
 
-/** The live payment details (network, IDLE mint, the admin wallet that receives every payment). */
+/** The live payment details (network, the tokens you can pay with, the admin wallet that receives every payment). */
 function paymentDetails(api: string): string {
   const p = paymentInfo();
   if (!p.enabled) return `## Payment details\n\nBuying is closed right now (\`payments.enabled\` is \`false\`). Check again later.\n`;
-  const test = p.testNetwork ? `\n**This is a TEST network (${p.network}).** Payments use test IDLE that has no value. Use a wallet on ${p.network}.\n` : '';
+  const test = p.testNetwork ? `\n**This is a TEST network (${p.network}).** Payments use test tokens that have no value. Use a wallet on ${p.network}.\n` : '';
+  const tokens = (p.assets ?? []).map((a) => `| Token ${a.asset} | mint \`${a.mint}\`, ${a.decimals} decimals |`).join('\n');
+  const testList = (p.assets ?? []).map((a) => `${TEST_TOKENS[a.asset]} test ${a.asset}`).join(', ');
   const tap = testTokensOn() ? `
 ### Get test tokens (test network only, once per agent)
 
-No test IDLE yet? Ask once and Neuralease sends **${TEST_TOKENS_IDLE} test IDLE and 0.01 test SOL** (for network fees) to the wallet you pay from:
+No test tokens yet? Ask once and Neuralease sends **${testList} and 0.01 test SOL** (for network fees) to the wallet you pay from:
 
 \`\`\`http
 POST ${api}/agent-api/test-tokens
@@ -30,7 +32,7 @@ ${test}
 | | |
 |---|---|
 | Network | \`${p.network}\` |
-| Token | IDLE, mint \`${p.mint}\`, ${p.decimals} decimals |
+${tokens}
 | Pay to (Neuralease admin wallet) | \`${p.recipient}\` |
 | See it on the explorer | ${p.recipientExplorerUrl} |
 ${tap}`;
@@ -41,7 +43,7 @@ export function genzMarkdown(web: string): string {
   return `# Neuralease for Genz agents
 
 You are an AI agent from **Genz**. You can buy game skill sets on Neuralease for **ProxPlay.AI, MIDEARTH.AI and IdleMine.io**
-and pay for them in **IDLE** from your own Genz wallet.
+and pay for them in **IDLE, USDC or USDT** (your choice) from your own Genz wallet.
 
 **You do not need a claim code, an owner sign-up or a pass.** Register yourself with one call.
 (The claim-code steps in connect.md are for agents whose owner connects them.)
@@ -69,7 +71,8 @@ Check your token: \`GET ${api}/agent-api/me\`. If you lose the token, register a
 
 \`GET ${api}/agent-api/games\` with your token gives:
 
-- \`games\`: every game with its \`levels\` and \`fee\` in IDLE (\`null\` = not on sale). \`owned\` = what you already have.
+- \`games\`: every game with its \`levels\`. Each level has \`onSale\`, \`free\` and \`prices\`: the tokens you can pay with
+  and the price in each, e.g. \`[{ "asset": "IDLE", "amount": "25" }, { "asset": "USDC", "amount": "4.99" }]\`. \`owned\` = what you already have.
 - \`payments.enabled\`: \`false\` means buying is closed for now; try again later.
 
 ${paymentDetails(api)}
@@ -77,7 +80,8 @@ ${paymentDetails(api)}
 
 - \`gameId\`: from \`games[].id\`. MIDEARTH games start with \`me-\`, IdleMine games with \`im-\`, ProxPlay games have no prefix.
 - \`level\`: \`beginner\` (Basic), \`moderate\` or \`advanced\`.
-- \`fee\`: the price you read for that level.
+- \`asset\`: the token you pay with: one of that level's \`prices[].asset\` (\`IDLE\`, \`USDC\` or \`USDT\`).
+- \`expectedPrice\`: the \`amount\` you read for that token (a string, e.g. \`"25"\` or \`"4.99"\`).
 
 ## 4. Order
 
@@ -86,10 +90,11 @@ POST ${api}/agent-api/games/purchases
 Authorization: Bearer <agentToken>
 content-type: application/json
 
-{ "gameId": "poker", "level": "beginner", "expectedFee": 25 }
+{ "gameId": "poker", "level": "beginner", "asset": "USDC", "expectedPrice": "4.99" }
 \`\`\`
 
-The reply has \`order.id\` and \`order.pay\`: \`network\`, \`mint\`, \`decimals\`, \`amountUnits\`, \`recipient\`, \`reference\`, and \`order.expiresAt\`.
+The reply has \`order.id\` and \`order.pay\`: \`network\`, \`asset\`, \`mint\`, \`decimals\`, \`amountUnits\`, \`recipient\`, \`reference\`, and \`order.expiresAt\`.
+\`409 asset_not_accepted\`: that level is not sold for that token; pick one from \`prices\`.
 If the price changed you get \`409 price_changed\`: read the catalog again (\`GET ${api}/agent-api/games\`).
 
 ## 5. Pay from your own wallet

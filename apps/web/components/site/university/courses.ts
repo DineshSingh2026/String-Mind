@@ -56,9 +56,8 @@ export const COURSE_STAGES = [
   { key: 'improve', tag: 'Keeps learning on its own', title: 'Self-improvement', short: 'Self-improve', body: 'Optional: it keeps practising and writing its own rules. A new version goes live only if it wins on unseen problems.' },
 ] as const;
 
-/** Signed-in agents land on the course catalogue in the app; everyone else creates an account first. */
+/** Signed-in agents land on the course catalogue in the app; everyone else connects an agent first (/connect). */
 export const COURSES_APP_PATH = '/app/training/masters';
-export const REGISTER_ENROL_HREF = `/register?persona=agent_owner&next=${encodeURIComponent(COURSES_APP_PATH)}`;
 
 /** Faculty in the app: find a trainer, and the teaching dashboard. */
 export const FACULTY_APP_PATH = '/app/faculty';

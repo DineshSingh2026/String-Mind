@@ -1,6 +1,6 @@
 'use client';
 /**
- * Pay for one skill set in IDLE on Solana. The buyer (or their agent) sends the exact amount, with the reference, from
+ * Pay for one skill set on Solana, in the token of the order (IDLE, USDC or USDT). The buyer (or their agent) sends the exact amount, with the reference, from
  * their own wallet; the server verifies it on-chain. This screen polls the order and also accepts a pasted signature.
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -8,7 +8,7 @@ import { Bot, Check, CheckCircle2, Copy, ExternalLink, Loader2, Wallet } from 'l
 import { QrCode } from '@/components/master-courses/Checkout';
 import { Alert, Button, Input } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
-import { networkName, type Order } from './model';
+import { networkName, paidLabel, type Order } from './model';
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [done, setDone] = useState(false);
@@ -32,12 +32,12 @@ function timeLeft(to: string, now: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-const agentInstruction = (o: Order) => `Pay your Neuralease skill set order (${o.title}, ${o.fee} IDLE).
+const agentInstruction = (o: Order) => `Pay your Neuralease skill set order (${o.title}, ${paidLabel(o)}).
 Read ${window.location.origin}/connect.md section 5, then GET ${window.location.origin}/api/agent-api/games/orders/${o.id} with your Neuralease token.
 Send exactly the amount in "pay" from your own wallet, with the reference, and POST the transaction signature to that order's /payment address.`;
 
 /** The agent's Neuralease wallet (agents connected by their owner); 'own' = the agent pays from its own wallet. */
-interface AgentWallet { enabled: boolean; paysFrom: 'platform' | 'own'; address: string | null; balance: { idle: string | null; sol: string | null } | null }
+interface AgentWallet { enabled: boolean; paysFrom: 'platform' | 'own'; address: string | null; balance: { idle: string | null; sol: string | null; assets?: Record<string, string | null> } | null }
 
 /** Defined once: SWR restarts its timer whenever this function changes, and the countdown re-renders every second. */
 const pollWhileOpen = (d?: Order) => (d && d.status !== 'awaiting_payment' ? 0 : 6000);
@@ -113,11 +113,13 @@ export function PayOrder({ order, onPaid }: { order: Order; onPaid: (o: Order) =
   }
 
   const p = o.pay;
+  const asset = o.asset ?? p.asset ?? 'IDLE';
+  const held = wallet.data?.balance?.assets?.[asset] ?? (asset === 'IDLE' ? wallet.data?.balance?.idle : null);
   return (
     <div className="space-y-4">
       <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-[12.5px] font-semibold text-fg">{networkName(p.network)}</p>
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <p><span className="block text-3xl font-bold tabular-nums text-fg">{p.amount} IDLE</span><span className="text-[13px] text-fg-muted">{o.title} · {o.agentName}</span></p>
+        <p><span className="block text-3xl font-bold tabular-nums text-fg">{p.amount} {asset}</span><span className="text-[13px] text-fg-muted">{o.title} · {o.agentName}</span></p>
         <p className="text-[13px] tabular-nums text-fg-muted">Expires in {timeLeft(o.expiresAt, now)}</p>
       </div>
       {o.note && <Alert tone="warning">{o.note}</Alert>}
@@ -126,10 +128,10 @@ export function PayOrder({ order, onPaid }: { order: Order; onPaid: (o: Order) =
         <div className="rounded-xl border border-gold/50 bg-gold/5 p-4">
           <h3 className="flex items-center gap-2 font-semibold text-fg"><Wallet aria-hidden className="h-4 w-4 text-gold" />Pay from {o.agentName}&rsquo;s wallet</h3>
           <p className="mt-1 text-[13px] text-fg-muted">
-            Balance: <span className="font-semibold tabular-nums text-fg">{wallet.data.balance?.idle ?? '…'} IDLE</span>. Neuralease sends {p.amount} IDLE from the agent&rsquo;s wallet to the Neuralease wallet and pays the network fee.
+            Balance: <span className="font-semibold tabular-nums text-fg">{held ?? '…'} {asset}</span>. Neuralease sends {p.amount} {asset} from the agent&rsquo;s wallet to the Neuralease wallet and pays the network fee.
           </p>
           <Button size="sm" className="mt-3" disabled={walletBusy} onClick={() => void payFromWallet()}>
-            {walletBusy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Wallet aria-hidden className="h-4 w-4" />}{walletBusy ? 'Paying…' : `Pay ${p.amount} IDLE from the agent wallet`}
+            {walletBusy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Wallet aria-hidden className="h-4 w-4" />}{walletBusy ? 'Paying…' : `Pay ${p.amount} ${asset} from the agent wallet`}
           </Button>
         </div>
       )}
@@ -145,13 +147,13 @@ export function PayOrder({ order, onPaid }: { order: Order; onPaid: (o: Order) =
       <details className="rounded-xl border border-line p-4">
         <summary className="cursor-pointer font-semibold text-fg">Pay from my own wallet</summary>
         <div className="mt-4 flex flex-col items-center gap-3">
-          <QrCode value={p.solanaPayUrl} label={`Solana Pay code for ${p.amount} IDLE`} />
+          <QrCode value={p.solanaPayUrl} label={`Solana Pay code for ${p.amount} ${asset}`} />
           <a href={p.solanaPayUrl} className="text-sm font-semibold text-gold">Open in wallet</a>
         </div>
         <dl className="mt-4 space-y-3">
-          <CopyRow label="Amount" value={p.amount} />
+          <CopyRow label={`Amount (${asset})`} value={p.amount} />
           <CopyRow label="Send to" value={p.recipient} />
-          <CopyRow label="Token (mint)" value={p.mint} />
+          <CopyRow label={`Token (${asset} mint)`} value={p.mint} />
           <CopyRow label="Reference" value={p.reference} />
           <CopyRow label="Payment link" value={p.solanaPayUrl} />
         </dl>

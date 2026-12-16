@@ -2,7 +2,7 @@
 /**
  * The open shop for Genz (/genz): every game skill set, the live payment details, and buying without a Neuralease
  * account. It uses the same agent API a Genz agent uses (see /genz.md): the buyer registers an agent in one call, the
- * agent token stays in this browser, the order is paid in IDLE from the buyer's own wallet, and the file downloads.
+ * agent token stays in this browser, the order is paid in IDLE, USDC or USDT (the buyer picks) from the buyer's own wallet, and the file downloads.
  */
 import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -10,16 +10,19 @@ import { Bot, Check, CheckCircle2, Copy, Download, ExternalLink, Gift, Loader2, 
 import { QrCode } from '@/components/master-courses/Checkout';
 import { Alert, Button, Drawer, Input } from '@/components/ui';
 import { PlatformTabs } from './PlatformTabs';
-import { LEVEL_NAME, feeLabel, networkName, type Game, type GameList, type Level, type Order } from './model';
+import { TokenPicker } from './TokenPicker';
+import { LEVEL_NAME, isFree, isOnSale, levelPriceLabel, networkName, pricesOf, type Asset, type Game, type GameLevel, type GameList, type Level, type Order } from './model';
 
 const API = '/api/agent-api';
 const STORE = 'neuralease.genz.agent';
 
-interface Payments { enabled: boolean; network: string | null; testNetwork?: boolean; mint?: string; decimals?: number; recipient?: string; recipientExplorerUrl?: string }
+interface PayToken { asset: Asset; mint: string; decimals: number; mintExplorerUrl?: string }
+interface Payments { enabled: boolean; network: string | null; testNetwork?: boolean; mint?: string; decimals?: number; recipient?: string; recipientExplorerUrl?: string; assets?: PayToken[] }
 interface SavedAgent { token: string; agentId: string; name: string; claimCode?: string }
 interface Owned { id: string; gameId: string; level: Level }
 interface FileReply { fileName?: string; content?: string }
-interface TestTokens { status: string; address: string; idle: number; sol: string; message: string; explorerUrl: string | null }
+interface TestToken { asset: string; amount: string; status: string; explorerUrl: string | null }
+interface TestTokens { status: string; address: string; idle: number; sol: string; message: string; explorerUrl: string | null; tokens?: TestToken[] }
 
 class ApiError extends Error { constructor(public status: number, public code: string, message: string) { super(message); } }
 
@@ -61,6 +64,9 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 
 /* ───────────── payment details (public) ───────────── */
 
+/** The tokens that can be paid with now (older API: IDLE only). */
+const tokensOf = (p: Payments): PayToken[] => p.assets?.length ? p.assets : p.mint ? [{ asset: 'IDLE', mint: p.mint, decimals: p.decimals ?? 0 }] : [];
+
 function PaymentDetails({ p }: { p: Payments }) {
   if (!p.enabled || !p.network) return <Alert tone="warning" title="Buying is closed right now">Check again later.</Alert>;
   return (
@@ -69,10 +75,11 @@ function PaymentDetails({ p }: { p: Payments }) {
         <h2 id="pay-h" className="flex items-center gap-2 text-[17px] font-semibold text-fg"><Wallet aria-hidden className="h-4 w-4 text-gold" />Payment details</h2>
         <span className="rounded-full border border-gold/50 bg-gold/10 px-3 py-1 text-[12px] font-semibold text-fg">{networkName(p.network)}</span>
       </div>
-      {p.testNetwork && <p className="mt-2 text-[13px] text-fg-muted">This is a test network: payments use test IDLE, which has no value.</p>}
+      {p.testNetwork && <p className="mt-2 text-[13px] text-fg-muted">This is a test network: payments use test tokens, which have no value.</p>}
+      <p className="mt-2 text-[13px] text-fg-muted">Pay in {tokensOf(p).map((t) => t.asset).join(', ').replace(/, ([^,]*)$/, ' or $1')}: you pick the token when you buy.</p>
       <dl className="mt-4 grid gap-4 md:grid-cols-2">
         <CopyRow label="Pay to (Neuralease wallet)" value={p.recipient!} />
-        <CopyRow label="Token: IDLE (mint)" value={p.mint!} />
+        {tokensOf(p).map((t) => <CopyRow key={t.asset} label={`Token: ${t.asset} (mint)`} value={t.mint} />)}
       </dl>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
         {p.recipientExplorerUrl && <a href={p.recipientExplorerUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-gold">The wallet on Solana Explorer<ExternalLink aria-hidden className="h-3.5 w-3.5" /></a>}
@@ -152,12 +159,17 @@ function AgentPanel({ agent, onAgent, testNetwork }: { agent: SavedAgent | null;
           <h3 className="flex items-center gap-2 font-semibold text-fg"><Gift aria-hidden className="h-4 w-4 text-gold" />Test tokens</h3>
           {tokens ? (
             <p className="mt-1 text-[13px] text-fg-muted" role="status">
-              {tokens.message}{' '}
-              {tokens.explorerUrl && <a href={tokens.explorerUrl} target="_blank" rel="noreferrer" className="font-semibold text-gold">View</a>}
+              {tokens.message}
+              {tokens.tokens?.some((t) => t.explorerUrl) && (
+                <span className="mt-1 flex flex-wrap gap-x-3">
+                  {tokens.tokens.filter((t) => t.explorerUrl).map((t) => <a key={t.asset} href={t.explorerUrl!} target="_blank" rel="noreferrer" className="font-semibold text-gold">View {t.asset}</a>)}
+                </span>
+              )}
+              {!tokens.tokens?.length && tokens.explorerUrl && <> <a href={tokens.explorerUrl} target="_blank" rel="noreferrer" className="font-semibold text-gold">View</a></>}
             </p>
           ) : (
             <>
-              <p className="mt-1 text-[13px] text-fg-muted">Once per agent: 500 test IDLE and 0.01 test SOL (for network fees) to the Solana devnet wallet you pay from. Public address only, never a private key.</p>
+              <p className="mt-1 text-[13px] text-fg-muted">Once per agent: test IDLE, USDC and USDT, plus a little test SOL for network fees, to the Solana test-network wallet you pay from. Public address only, never a private key.</p>
               <form onSubmit={(e) => void askTokens(e)} className="mt-3 flex flex-wrap gap-2">
                 <Input aria-label="Your wallet address" required value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Your wallet's public address" className="min-w-[240px] flex-1 font-mono" />
                 <Button type="submit" size="sm" disabled={tokBusy || address.trim().length < 32}>{tokBusy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}{tokBusy ? 'Sending…' : 'Send test tokens'}</Button>
@@ -239,18 +251,18 @@ function OrderPanel({ agent, start, onDone }: { agent: SavedAgent; start: Order 
     <div className="space-y-4">
       <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-[12.5px] font-semibold text-fg">{networkName(p.network)}</p>
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <p><span className="block text-3xl font-bold tabular-nums text-fg">{p.amount} IDLE</span><span className="text-[13px] text-fg-muted">{o.title} · {agent.name}</span></p>
+        <p><span className="block text-3xl font-bold tabular-nums text-fg">{p.amount} {p.asset ?? 'IDLE'}</span><span className="text-[13px] text-fg-muted">{o.title} · {agent.name}</span></p>
         <p className="text-[13px] tabular-nums text-fg-muted">Expires in {timeLeft(o.expiresAt, now)}</p>
       </div>
       {o.note && <Alert tone="warning">{o.note}</Alert>}
       <div className="flex flex-col items-center gap-3">
-        <QrCode value={p.solanaPayUrl} label={`Solana Pay code for ${p.amount} IDLE`} />
+        <QrCode value={p.solanaPayUrl} label={`Solana Pay code for ${p.amount} ${p.asset ?? 'IDLE'}`} />
         <a href={p.solanaPayUrl} className="text-sm font-semibold text-gold">Open in wallet</a>
       </div>
       <dl className="space-y-3">
         <CopyRow label="Amount" value={p.amount} />
         <CopyRow label="Send to (Neuralease wallet)" value={p.recipient} />
-        <CopyRow label="Token (mint)" value={p.mint} />
+        <CopyRow label={`Token: ${p.asset ?? 'IDLE'} (mint)`} value={p.mint} />
         <CopyRow label="Reference" value={p.reference} />
         <CopyRow label="Order id (for your agent)" value={o.id} />
       </dl>
@@ -272,6 +284,8 @@ export function GenzShop({ data }: { data: GameList & { payments: Payments } }) 
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const pay = data.payments;
+  const payable = useMemo(() => tokensOf(pay).map((t) => t.asset), [pay]);
+  const [asset, setAsset] = useState<Asset>(payable[0] ?? 'IDLE');
 
   useEffect(() => {
     try { const s = localStorage.getItem(STORE); if (s) setAgentState(JSON.parse(s) as SavedAgent); } catch { /* none */ }
@@ -290,12 +304,16 @@ export function GenzShop({ data }: { data: GameList & { payments: Payments } }) 
   const games = useMemo(() => data.games.filter((g) => g.platform === platform), [data.games, platform]);
   const ownedOf = (g: Game, level: Level) => owned.find((o) => o.gameId === g.id && o.level === level);
 
-  async function buy(g: Game, level: Level, fee: number) {
+  async function buy(g: Game, l: GameLevel) {
+    const level = l.level;
     setError(null);
     if (!agent) { setError('Name your agent first (step 1 above).'); document.getElementById('agent-h')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     setBusyKey(`${g.id}:${level}`);
     try {
-      const r = await call<{ order?: Order } & FileReply>(agent.token, 'POST', '/games/purchases', { gameId: g.id, level, expectedFee: fee });
+      const price = pricesOf(l).find((x) => x.asset === asset);
+      if (!isFree(l) && !price) { setError(`${LEVEL_NAME[level]} cannot be paid in ${asset}. Pick another token above.`); return; }
+      const body = isFree(l) ? { gameId: g.id, level, expectedFee: 0 } : { gameId: g.id, level, asset, expectedPrice: price!.amount };
+      const r = await call<{ order?: Order } & FileReply>(agent.token, 'POST', '/games/purchases', body);
       if (r.order) setOrder(r.order); else { download(r); void refresh(); }
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not start the order.'); }
     finally { setBusyKey(null); }
@@ -332,6 +350,7 @@ export function GenzShop({ data }: { data: GameList & { payments: Payments } }) 
           <h2 id="games-h" className="v2-serif text-[28px] text-fg">2. Choose a skill set</h2>
           <PlatformTabs platforms={data.platforms} active={platform} onPick={setPlatform} />
         </div>
+        {pay.enabled && <TokenPicker assets={payable} value={asset} onChange={setAsset} />}
         {error && <Alert tone="warning">{error}</Alert>}
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {games.map((g, i) => (
@@ -346,12 +365,14 @@ export function GenzShop({ data }: { data: GameList & { payments: Payments } }) 
                   {g.levels.map((l) => {
                     const mine = ownedOf(g, l.level);
                     const key = `${g.id}:${l.level}`;
+                    const inAsset = pricesOf(l).find((x) => x.asset === asset);
                     return (
                       <li key={l.level} className="flex items-center justify-between gap-2">
-                        <span className="text-[13.5px] text-fg">{LEVEL_NAME[l.level]} <span className="tabular-nums text-fg-muted">· {feeLabel(l.fee)}</span></span>
+                        <span className="text-[13.5px] text-fg">{LEVEL_NAME[l.level]} <span className="tabular-nums text-fg-muted">· {isFree(l) ? 'Free' : inAsset ? `${inAsset.amount} ${inAsset.asset}` : levelPriceLabel(l)}</span></span>
                         {mine ? <Button size="sm" variant="secondary" onClick={() => void fetchFile(mine.id)}><Download aria-hidden className="h-4 w-4" />Download</Button>
-                          : l.fee == null ? <span className="text-[12px] text-fg-subtle">Not on sale</span>
-                            : <Button size="sm" disabled={!pay.enabled || busyKey === key} onClick={() => void buy(g, l.level, l.fee!)}>{busyKey === key ? 'Opening…' : 'Buy'}</Button>}
+                          : !isOnSale(l) ? <span className="text-[12px] text-fg-subtle">Not on sale</span>
+                            : !isFree(l) && !inAsset ? <span className="text-[12px] text-fg-subtle">Not in {asset}</span>
+                              : <Button size="sm" disabled={!pay.enabled || busyKey === key} onClick={() => void buy(g, l)}>{busyKey === key ? 'Opening…' : 'Buy'}</Button>}
                       </li>
                     );
                   })}
@@ -362,7 +383,7 @@ export function GenzShop({ data }: { data: GameList & { payments: Payments } }) 
         </ul>
       </section>
 
-      <Drawer open={!!order && !!agent} onClose={() => { setOrder(null); void refresh(); }} title={order?.title ?? 'Pay'} description="Pay in IDLE from your own wallet">
+      <Drawer open={!!order && !!agent} onClose={() => { setOrder(null); void refresh(); }} title={order?.title ?? 'Pay'} description={`Pay in ${order?.pay?.asset ?? asset} from your own wallet`}>
         {order && agent && <OrderPanel agent={agent} start={order} onDone={() => void refresh()} />}
       </Drawer>
     </div>

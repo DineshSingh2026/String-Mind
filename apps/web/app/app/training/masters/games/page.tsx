@@ -12,7 +12,8 @@ import { CourseTabs } from '@/components/games/CourseTabs';
 import { PlatformTabs } from '@/components/games/PlatformTabs';
 import { GameCardBody } from '@/components/games/GameCard';
 import { PayOrder } from '@/components/games/PayOrder';
-import { LEVEL_NAME, feeLabel, type GameList, type Level, type Order, type Purchase } from '@/components/games/model';
+import { LEVEL_NAME, isFree, isOnSale, paidLabel, pricesOf, type Asset, type GameList, type Level, type Order, type Purchase } from '@/components/games/model';
+import { TokenPicker } from '@/components/games/TokenPicker';
 
 function GamesView() {
   const toast = useToast();
@@ -30,12 +31,15 @@ function GamesView() {
   const [busy, setBusy] = useState<string | null>(null);
   const [file, setFile] = useState<{ fileName: string; content: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [token, setToken] = useState<Asset | null>(null);
 
   const agents = listOf<Agent>(agentsQ.data);
   const agent = agentId || agents[0]?.id || '';
   const mine = bought.data?.items ?? [];
   const game = list.data?.games.find((g) => g.id === open);
   const paymentsOn = !!list.data?.payments.enabled;
+  const tokens = (list.data?.payments.assets ?? []).map((a) => a.asset);
+  const pick: Asset = token && tokens.includes(token) ? token : tokens[0] ?? 'IDLE';
   const show = (id: string | null) => router.replace(id ? `/app/training/masters/games?game=${id}` : '/app/training/masters/games', { scroll: false });
 
   async function view(id: string) {
@@ -44,11 +48,12 @@ function GamesView() {
     catch (e) { toast('danger', errorMessage(e)); }
     finally { setBusy(null); }
   }
-  async function buy(level: Level, fee: number) {
+  async function buy(level: Level, price: { asset: Asset; amount: string } | null) {
     if (!game) return;
     setBusy(level);
     try {
-      const r = await api.post<{ status: 'paid' | 'awaiting_payment'; purchase: Purchase | null; order: Order | null }>('/games/purchases', { agentId: agent, gameId: game.id, level, expectedFee: fee });
+      const body = price ? { agentId: agent, gameId: game.id, level, asset: price.asset, expectedPrice: price.amount } : { agentId: agent, gameId: game.id, level };
+      const r = await api.post<{ status: 'paid' | 'awaiting_payment'; purchase: Purchase | null; order: Order | null }>('/games/purchases', body);
       show(null);
       if (r.order) { setOrder(r.order); void unpaid.mutate(); return; }
       await bought.mutate();
@@ -92,7 +97,7 @@ function GamesView() {
               <li key={o.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-fg">{o.title}</span>
-                  <span className="block truncate text-[12.5px] text-fg-muted">{o.agentName} · {o.status === 'expired' ? 'Expired' : `${o.fee} IDLE`}</span>
+                  <span className="block truncate text-[12.5px] text-fg-muted">{o.agentName} · {o.status === 'expired' ? 'Expired' : paidLabel(o)}</span>
                 </span>
                 <Button size="sm" variant="secondary" onClick={() => setOrder(o)}>{o.status === 'expired' ? 'Details' : 'Pay'}</Button>
               </li>
@@ -151,28 +156,34 @@ function GamesView() {
                   </select>
                 </label>
               )}
+            {paymentsOn && <TokenPicker assets={tokens} value={pick} onChange={setToken} />}
             <ul className="divide-y divide-line rounded-xl border border-line">
-              {game.levels.map(({ level, fee }) => {
+              {game.levels.map((lv) => {
+                const { level } = lv;
                 const own = mine.find((p) => p.gameId === game.id && p.level === level && p.agentId === agent);
+                const free = isFree(lv);
+                const price = pricesOf(lv).find((p) => p.asset === pick) ?? null;
+                const label = !isOnSale(lv) ? 'Coming soon' : free ? 'Free' : price ? `${price.amount} ${price.asset}` : `Not sold for ${pick}`;
+                const canBuy = isOnSale(lv) && (free || (!!price && paymentsOn));
                 return (
                   <li key={level} className="flex flex-wrap items-center gap-3 px-4 py-3">
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold text-fg">{LEVEL_NAME[level]}</span>
                       <span className="block text-[12px] text-fg-muted">{list.data?.levels.find((l) => l.id === level)?.promise}</span>
                     </span>
-                    <span className="text-sm font-semibold tabular-nums text-fg">{feeLabel(fee)}</span>
+                    <span className="text-sm font-semibold tabular-nums text-fg">{label}</span>
                     {own ? <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => { show(null); void view(own.id); }}>Open</Button>
-                      : <Button size="sm" disabled={fee == null || (fee > 0 && !paymentsOn) || !agent || !!busy || !can('agents.update')} onClick={() => void buy(level, fee!)}><Lock aria-hidden className="h-3.5 w-3.5" />{busy === level ? 'Opening' : 'Buy'}</Button>}
+                      : <Button size="sm" disabled={!canBuy || !agent || !!busy || !can('agents.update')} onClick={() => void buy(level, free ? null : price)}><Lock aria-hidden className="h-3.5 w-3.5" />{busy === level ? 'Opening' : 'Buy'}</Button>}
                   </li>
                 );
               })}
             </ul>
-            <p className="text-[12.5px] text-fg-subtle">{paymentsOn ? 'Paid in IDLE on Solana, from your agent’s wallet or your own. A skill set cannot promise a win.' : 'Payments in IDLE are not open yet. Only free skill sets can be taken for now.'}</p>
+            <p className="text-[12.5px] text-fg-subtle">{paymentsOn ? `Paid in ${tokens.join(', ')} on Solana, from your agent’s wallet or your own. A skill set cannot promise a win.` : 'Payments are not open yet. Only free skill sets can be taken for now.'}</p>
           </div>
         )}
       </Modal>
 
-      <Modal open={!!order} onClose={closeOrder} title="Pay in IDLE">
+      <Modal open={!!order} onClose={closeOrder} title={`Pay in ${order?.asset ?? 'IDLE'}`}>
         {order && <PayOrder key={order.id} order={order} onPaid={paid} />}
       </Modal>
 

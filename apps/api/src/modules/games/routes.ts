@@ -2,11 +2,14 @@
  * Games → Proxplay.ai skill sets. Mounted at /games; the public price list at /public/games.
  *   GET  /games                          price list (signed in)
  *   GET  /games/purchases?agentId=       the org's purchases
- *   POST /games/purchases                { agentId, gameId, level, expectedFee? } → an order to pay (or the purchase, if free)
+ *   POST /games/purchases                { agentId, gameId, level, asset?, expectedFee?, expectedPrice? } → an order to pay in
+ *                                        IDLE, USDC or USDT (or the purchase, if free)
  *   GET  /games/purchases/:id/file       the skill set file (only the buying organisation)
  * Admin:
  *   GET  /games/admin/overview           price list, totals, latest sales
- *   PUT  /games/admin/fees               { items: [{ gameId, level, fee | null }] }  (null = take off sale)
+ *   GET  /games/admin/purchases          every purchase ever, paged: ?q=&source=self|genz|owner&asset=&page=&pageSize=
+ *   GET  /games/admin/agents             agents that registered themselves, paged: ?q=&page=&pageSize=
+ *   PUT  /games/admin/fees               { items: [{ gameId, level, fee | null, usd?: "4.99" | null }] }  (both null = off sale)
  * Agents buy for themselves through /agent-api/games (see agent-api/routes.ts).
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -18,11 +21,18 @@ import { forbidden } from '../../lib/errors.js';
 import { parse } from '../../lib/http.js';
 import { getOwnedAgent } from '../../lib/tenancy.js';
 import { LEVELS } from './catalog.js';
+import { AgentsQuery, HistoryQuery, purchaseHistory, selfRegisteredAgents } from './history.js';
+import { PAY_ASSETS } from '../idle-payments/assets.js';
 import { MAX_GAME_FEE, buySkill, gameOrThrow, gameOutline, listGames, listPurchases, purchasedFile, salesTotals, setFee } from './service.js';
 
 const Id = z.string().uuid();
 const GameId = z.string().min(1).max(40);
-export const BuyBody = z.object({ gameId: GameId, level: z.enum(LEVELS), expectedFee: z.number().int().min(0).optional() });
+export const BuyBody = z.object({
+  gameId: GameId, level: z.enum(LEVELS), expectedFee: z.number().int().min(0).optional(),
+  /** IDLE | USDC | USDT (default: IDLE when sold for IDLE) and the price shown, e.g. "4.99" */
+  asset: z.enum(PAY_ASSETS).optional(), expectedPrice: z.string().trim().regex(/^\d{1,9}(\.\d{1,9})?$/).optional(),
+});
+const UsdPrice = z.string().trim().regex(/^\d{1,7}(\.\d{1,6})?$/, 'A USD price like 4.99 (up to 6 decimals)');
 
 const isAdmin = (req: FastifyRequest) => ['admin', 'super_admin'].includes(req.auth?.user.platformRole ?? '');
 
@@ -40,7 +50,7 @@ export default async function routes(app: FastifyInstance) {
     const a = requirePerm(req, 'agents.update');
     const body = parse(BuyBody.extend({ agentId: Id }), req.body);
     const agent = await getOwnedAgent(body.agentId, a.orgId);
-    return reply.status(201).send(await buySkill({ agent, userId: a.user.id, gameId: body.gameId, level: body.level, expectedFee: body.expectedFee }));
+    return reply.status(201).send(await buySkill({ agent, userId: a.user.id, gameId: body.gameId, level: body.level, expectedFee: body.expectedFee, asset: body.asset, expectedPrice: body.expectedPrice }));
   });
 
   app.get('/purchases/:id/file', async (req) => {
@@ -54,13 +64,22 @@ export default async function routes(app: FastifyInstance) {
     return { ...(await listGames()), totals: await salesTotals(), recent: await listPurchases({ limit: 50 }) };
   });
 
+  app.get('/admin/purchases', async (req) => { requireAdmin(req); return purchaseHistory(parse(HistoryQuery, req.query)); });
+  app.get('/admin/agents', async (req) => { requireAdmin(req); return selfRegisteredAgents(parse(AgentsQuery, req.query)); });
+
   app.put('/admin/fees', async (req) => {
     const me = requireAdmin(req);
     const { items } = parse(z.object({
-      items: z.array(z.object({ gameId: GameId, level: z.enum(LEVELS), fee: z.number().int().min(0).max(MAX_GAME_FEE).nullable() })).min(1).max(1000),
+      items: z.array(z.object({
+        gameId: GameId, level: z.enum(LEVELS),
+        /** whole IDLE, null = not sold for IDLE */
+        fee: z.number().int().min(0).max(MAX_GAME_FEE).nullable(),
+        /** USD price paid as USDC/USDT ("4.99"), null = not sold for them, absent = unchanged */
+        usd: UsdPrice.nullable().optional(),
+      })).min(1).max(1000),
     }), req.body);
     items.forEach((i) => gameOrThrow(i.gameId));
-    for (const i of items) await setFee(i.gameId, i.level, i.fee, me.user.id);
+    for (const i of items) await setFee(i.gameId, i.level, i.fee, me.user.id, i.usd);
     await audit({ action: 'game_skill.fees', targetType: 'game_skill_fee', actorUserId: me.user.id, actorType: 'admin', metadata: { items } }, req);
     return listGames();
   });

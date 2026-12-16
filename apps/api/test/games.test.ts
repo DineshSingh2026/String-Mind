@@ -112,7 +112,7 @@ describe('paying in IDLE', () => {
     expect((await other.request('GET', `/games/purchases/${r.body.order.purchaseId}/file`)).status).toBe(404);
     expect((await other.request('GET', `/idle-payments/orders/${o.id}`)).status).toBe(404);
     expect((await buy('poker', 'moderate')).status).toBe(409);
-    expect((await admin.request('GET', '/games/admin/overview')).body.totals).toEqual({ sales: 1, revenue: 7 });
+    expect((await admin.request('GET', '/games/admin/overview')).body.totals).toMatchObject({ sales: 1, revenue: 7, byAsset: { IDLE: { sales: 1, revenue: '7' } } });
   });
 
   it('finds a payment by its reference when nobody submits it', async () => {
@@ -224,7 +224,7 @@ describe('paying in IDLE', () => {
   it('refuses to quote when the configured token does not match the chain', async () => {
     cfg.IDLE_PAYMENT_DECIMALS = '6';
     const r = await buy('chess', 'beginner', secondAgent);
-    expect(r.status).toBe(503);
+    expect(r.status, JSON.stringify(r.body)).toBe(503);
     expect(r.body.error.code).toBe('payments_misconfigured');
     cfg.IDLE_PAYMENT_DECIMALS = '9';
   });

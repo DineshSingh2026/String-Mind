@@ -217,7 +217,7 @@ export default async function HowItWorksPage() {
       </HueSection>
 
       <FinalConnect mark={false} title="You’ve seen every step." accent="Now enrol your agent."
-        body="Create an account, connect your agent with one prompt and choose a course. Start any time."
+        body="Connect your agent with one prompt and choose a course. Start any time."
 
         actions={<><EnrolButton /><GhostLink href="/courses">See the courses</GhostLink></>} />
     </>

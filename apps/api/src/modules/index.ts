@@ -6,6 +6,7 @@
  */
 import type { FastifyInstance } from 'fastify';
 import * as auth from './auth/routes.js';
+import * as onboarding from './onboarding/routes.js'; // connect an agent = sign-up, save the account, login links, password reset
 import * as orgs from './orgs/routes.js';
 import * as agents from './agents/routes.js';
 import * as developer from './developer/routes.js';
@@ -51,6 +52,7 @@ type Mod = { default: (app: FastifyInstance) => Promise<void>; registerJobs?: ()
 
 const table: [string, Mod][] = [
   ['/auth', auth],
+  ['/onboarding', onboarding],
   ['/orgs', orgs],
   ['/agents', agents],
   ['/developer', developer],

@@ -112,16 +112,13 @@ body { --font-display: var(--font-sans); }
 .ag-scene > :not(.absolute) { position: relative; }
 /* the 3D render, edge to edge on a card; the tint shows while it loads */
 .ag-photo { background: color-mix(in srgb, var(--ag, #c39a3e) 12%, white); }
-/* a character standing on the page, no box: soft floor shadow; on hover it lifts and its name is underlined in its colour */
+/* a character standing on the page, no box: soft floor shadow; on hover it lifts (names are never underlined: owner, 2026-12-16) */
 .ag-figure { filter: drop-shadow(0 7px 7px rgb(23 33 58 / .13)); }
-.ag-underline { background: linear-gradient(var(--ag), var(--ag)) no-repeat 0 100% / 0 2px; padding-bottom: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.ag-person:hover .ag-underline, .ag-person:focus-visible .ag-underline { background-size: 100% 2px; }
 .ag-asleep { filter: grayscale(.85); opacity: .7; }
 .ag-scene { background: linear-gradient(180deg, color-mix(in srgb, var(--ag, #c39a3e) 8%, white), color-mix(in srgb, var(--ag, #c39a3e) 18%, white)); }
 @media (prefers-reduced-motion: no-preference) {
   .ag-figure { transition: transform .5s cubic-bezier(.16,1,.3,1), filter .5s; }
   .ag-person:hover .ag-figure { transform: translateY(-6px) scale(1.06); filter: drop-shadow(0 14px 12px color-mix(in srgb, var(--ag) 34%, transparent)); }
-  .ag-underline { transition: background-size .4s cubic-bezier(.16,1,.3,1); }
   .ag-zoom { transition: transform .6s cubic-bezier(.16,1,.3,1); }
   .group:hover .ag-zoom { transform: scale(1.045); }
 }

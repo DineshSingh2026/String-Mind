@@ -1,5 +1,6 @@
 /**
- * Paying for a game skill set on-chain, in IDLE. (Courses are separate: USDC/USDT, modules/course-payments.)
+ * Paying for a game skill set on-chain, in IDLE, USDC or USDT (the buyer picks; see ./assets.ts). Paid into the admin
+ * wallet (IDLE_PAYMENT_WALLET). Courses have their own checkout (modules/course-payments) into the same wallet.
  *
  *   order    → the price, token and receiving wallet are fixed, with a unique `reference` key, until it expires
  *   transfer → the payer sends the token from THEIR wallet, with the reference attached (we never hold their key)
@@ -12,7 +13,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { Keypair, PublicKey } from '@solana/web3.js';
-import { TOKEN_2022_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
+import { getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../db/client.js';
 import { withLock } from '../../engine/pro-exam/engine.js';
@@ -20,10 +21,11 @@ import { audit } from '../../lib/audit.js';
 import { config } from '../../lib/config.js';
 import { AppError, conflict, notFound } from '../../lib/errors.js';
 import { notify } from '../../lib/notify.js';
-import { parseTreasuryLegs } from '../course-payments/service.js';
+import { parseTreasuryLegs, processCoursePayments, reconcileCoursePayments } from '../course-payments/service.js';
 import { accountKeys } from '../onchain/deposits.js';
 import * as sol from '../onchain/solana.js';
 import { LEVEL_INFO, gameById, platformById, type Level } from '../games/catalog.js';
+import { PAY_ASSETS, assetConfigured, assetPayable, decimalsOf, fromUnits, isPayAsset, mintOf, payableAssets, verifyAssetMint, type PayAsset } from './assets.js';
 
 const O = schema.idleOrders;
 const T = schema.idleTransfers;
@@ -48,12 +50,15 @@ export const paymentInfo = () => {
     ...(on ? {
       testNetwork: config.isTestNetwork, token: 'IDLE', mint: config.IDLE_PAYMENT_MINT, decimals: Number(config.IDLE_PAYMENT_DECIMALS),
       recipient: config.IDLE_PAYMENT_WALLET, recipientExplorerUrl: explorerUrl('address', config.IDLE_PAYMENT_WALLET),
+      /** every token that can be paid with now: pick one when buying */
+      assets: payableAssets().map((a) => ({ asset: a, mint: mintOf(a), decimals: decimalsOf(a), mintExplorerUrl: explorerUrl('address', mintOf(a)) })),
     } : {}),
   };
 };
 export const paymentSettings = () => ({
   enabled: paymentsEnabled(), network: config.SOLANA_NETWORK, mint: config.IDLE_PAYMENT_MINT, wallet: config.IDLE_PAYMENT_WALLET,
   decimals: Number(config.IDLE_PAYMENT_DECIMALS || 0), expiryMinutes: config.IDLE_PAYMENT_EXPIRY_MINUTES,
+  assets: PAY_ASSETS.map((a) => ({ asset: a, mint: mintOf(a) || null, decimals: decimalsOf(a), payable: assetPayable(a), mintUrl: mintOf(a) ? explorerUrl('address', mintOf(a)) : null })),
 });
 
 export function explorerUrl(kind: 'tx' | 'address', id: string, network: string = config.SOLANA_NETWORK): string {
@@ -72,22 +77,8 @@ async function chain<R>(fn: () => Promise<R>): Promise<R> {
 
 /* ───────────── the token ───────────── */
 
-let verified: string | null = null;
-
-/** The mint must exist on this network, be a token and have the configured decimals; checked once per configuration. */
-export async function verifyMint(): Promise<void> {
-  const key = `${config.SOLANA_NETWORK}:${config.IDLE_PAYMENT_MINT}:${config.IDLE_PAYMENT_DECIMALS}`;
-  if (verified === key) return;
-  const res = await chain(() => sol.rpc<{ value: { owner: string; data: { parsed?: { type?: string; info?: { decimals?: number } } } } | null }>(
-    'getAccountInfo', [config.IDLE_PAYMENT_MINT, { encoding: 'jsonParsed', commitment: 'confirmed' }]));
-  const v = res.value;
-  const isToken = !!v && [sol.TOKEN_PROGRAM_ID.toBase58(), TOKEN_2022_PROGRAM_ID.toBase58()].includes(v.owner) && v.data.parsed?.type === 'mint';
-  if (!isToken || v.data.parsed?.info?.decimals !== Number(config.IDLE_PAYMENT_DECIMALS)) {
-    console.error(`[idle-payments] IDLE_PAYMENT_MINT is not a token with ${config.IDLE_PAYMENT_DECIMALS} decimals on ${config.SOLANA_NETWORK}`);
-    throw new AppError(503, 'payments_misconfigured', 'Payments are not set up correctly yet. The team has to fix the token settings.');
-  }
-  verified = key;
-}
+/** The IDLE mint must exist on this network, be a token and have the configured decimals (see assets.ts). */
+export const verifyMint = (asset: PayAsset = 'IDLE') => verifyAssetMint(asset);
 
 export const tokenAccountOf = (wallet: string, mint: string, program: PublicKey = sol.TOKEN_PROGRAM_ID) =>
   getAssociatedTokenAddressSync(new PublicKey(mint), new PublicKey(wallet), true, program).toBase58();
@@ -96,22 +87,27 @@ export const tokenAccountOf = (wallet: string, mint: string, program: PublicKey 
 
 export const loadOrder = async (id: string) => (await db().select().from(O).where(eq(O.id, id)).limit(1))[0] ?? null;
 
-export interface OrderInput { orgId: string; agentId: string; userId: string; gameId: string; level: Level; fee: number }
+/** fee = whole IDLE (0 for USDC/USDT orders); price = the amount in `asset` as shown ("4.99"); amountUnits = exact base units. */
+export interface OrderInput { orgId: string; agentId: string; userId: string; gameId: string; level: Level; fee: number; asset: PayAsset; price: string; amountUnits: bigint }
 
 /** The open order for this agent and file, or a new one. Asking twice never creates two prices to pay. */
 export async function openOrder(input: OrderInput): Promise<Order> {
   if (!paymentsEnabled()) throw new AppError(409, 'payments_off', 'On-chain payments are not open yet.');
-  await verifyMint();
-  const amountUnits = (BigInt(input.fee) * 10n ** BigInt(config.IDLE_PAYMENT_DECIMALS)).toString();
+  if (!assetPayable(input.asset)) throw new AppError(409, 'asset_unavailable', `${input.asset} payments are not set up on this platform.`);
+  await verifyAssetMint(input.asset);
+  const { amountUnits: units, ...rest } = input;
+  if (units <= 0n) throw new AppError(409, 'checkout_not_needed', 'This skill set is free.');
+  const amountUnits = units.toString();
+  const mint = mintOf(input.asset);
   return withLock(`order:${input.agentId}:${input.gameId}:${input.level}`, async () => {
     const [open] = await db().select().from(O).where(and(
-      eq(O.agentId, input.agentId), eq(O.gameId, input.gameId), eq(O.level, input.level), eq(O.status, 'awaiting_payment'),
-      eq(O.amountUnits, amountUnits), eq(O.mint, config.IDLE_PAYMENT_MINT), eq(O.recipientWallet, config.IDLE_PAYMENT_WALLET), eq(O.network, config.SOLANA_NETWORK),
+      eq(O.agentId, input.agentId), eq(O.gameId, input.gameId), eq(O.level, input.level), eq(O.status, 'awaiting_payment'), eq(O.asset, input.asset),
+      eq(O.amountUnits, amountUnits), eq(O.mint, mint), eq(O.recipientWallet, config.IDLE_PAYMENT_WALLET), eq(O.network, config.SOLANA_NETWORK),
       gt(O.expiresAt, new Date(Date.now() + 60_000)),
     )).orderBy(desc(O.createdAt)).limit(1);
     if (open) return open;
     const [row] = await db().insert(O).values({
-      ...input, amountUnits, mint: config.IDLE_PAYMENT_MINT, decimals: Number(config.IDLE_PAYMENT_DECIMALS), network: config.SOLANA_NETWORK,
+      ...rest, amountUnits, mint, decimals: decimalsOf(input.asset), network: config.SOLANA_NETWORK,
       recipientWallet: config.IDLE_PAYMENT_WALLET, reference: Keypair.generate().publicKey.toBase58(),
       expiresAt: new Date(Date.now() + config.IDLE_PAYMENT_EXPIRY_MINUTES * 60_000),
     }).returning();
@@ -120,6 +116,11 @@ export async function openOrder(input: OrderInput): Promise<Order> {
 }
 
 const whole = (units: bigint, decimals: number) => sol.rawToDecimal(units, decimals);
+
+/** The token an order is in (orders from before multi-token payments are IDLE). */
+export const assetOf = (o: Pick<Order, 'asset'>): PayAsset => (isPayAsset(o.asset) ? o.asset : 'IDLE');
+/** "25 IDLE" / "4.99 USDC" */
+export const priceText = (o: Pick<Order, 'asset' | 'price' | 'fee' | 'amountUnits' | 'decimals'>) => `${o.price ?? sol.rawToDecimal(BigInt(o.amountUnits), o.decimals)} ${assetOf(o)}`;
 
 /** What an order buys, in words. */
 export function itemOf(o: Pick<Order, 'gameId' | 'level'>) {
@@ -140,7 +141,7 @@ export async function orderView(o: Order) {
   if (open) {
     const q = new URLSearchParams({ amount: whole(remaining, o.decimals), 'spl-token': o.mint, reference: o.reference, label: 'Neuralease', message: item.title });
     pay = {
-      network: o.network, mint: o.mint, decimals: o.decimals, amount: whole(remaining, o.decimals), amountUnits: remaining.toString(),
+      network: o.network, asset: assetOf(o), mint: o.mint, decimals: o.decimals, amount: whole(remaining, o.decimals), amountUnits: remaining.toString(),
       recipient: o.recipientWallet, reference: o.reference, solanaPayUrl: `solana:${o.recipientWallet}?${q.toString().replace(/\+/g, '%20')}`,
       instructions: 'Send an SPL token transfer (TransferChecked) of `amountUnits` of `mint` to the associated token account of `recipient`, '
         + 'creating that account first if it does not exist. Add `reference` to the transfer instruction as an extra read-only, non-signer account. '
@@ -150,6 +151,7 @@ export async function orderView(o: Order) {
   return {
     id: o.id, agentId: o.agentId, agentName: agent?.name ?? '', gameId: o.gameId, level: o.level as Level,
     title: item.title, name: item.name, levelName: item.levelName, platformName: item.platformName, fee: o.fee,
+    asset: assetOf(o), price: o.price ?? whole(BigInt(o.amountUnits), o.decimals), priceLabel: priceText(o),
     status: o.status === 'awaiting_payment' && o.expiresAt.getTime() <= Date.now() ? 'expired' : o.status,
     createdAt: o.createdAt.toISOString(), expiresAt: o.expiresAt.toISOString(), paidAt: o.paidAt?.toISOString() ?? null,
     purchaseId: o.purchaseId, note: o.note, received: whole(received, o.decimals), signature: o.signature,
@@ -177,7 +179,7 @@ const out = (outcome: CheckOutcome) => ({ outcome, message: MESSAGES[outcome] })
 
 /** Creates the purchase for a paid order, inside the caller's transaction. False when the agent already owns the file. */
 async function release(tx: Tx, o: Order, signature: string): Promise<boolean> {
-  const [row] = await tx.insert(P).values({ id: randomUUID(), orgId: o.orgId, agentId: o.agentId, gameId: o.gameId, level: o.level, fee: o.fee }).onConflictDoNothing().returning();
+  const [row] = await tx.insert(P).values({ id: randomUUID(), orgId: o.orgId, agentId: o.agentId, gameId: o.gameId, level: o.level, fee: o.fee, asset: assetOf(o), price: o.price ?? whole(BigInt(o.amountUnits), o.decimals) }).onConflictDoNothing().returning();
   if (!row) return false;
   await tx.update(O).set({ status: 'paid', purchaseId: row.id, signature, paidAt: new Date(), note: null }).where(eq(O.id, o.id));
   return true;
@@ -185,8 +187,8 @@ async function release(tx: Tx, o: Order, signature: string): Promise<boolean> {
 
 async function announce(orderId: string) {
   const o = (await loadOrder(orderId))!;
-  await audit({ action: 'idle_order.paid', targetType: 'idle_order', targetId: o.id, orgId: o.orgId, actorUserId: o.userId, actorType: 'system', metadata: { signature: o.signature, fee: o.fee, gameId: o.gameId, level: o.level, agentId: o.agentId } });
-  await notify(o.userId, 'payment_update', `Payment received: ${itemOf(o).title}`, `${o.fee} IDLE confirmed on Solana. The skill set is ready.`, '/app/training/masters/games').catch(() => undefined);
+  await audit({ action: 'idle_order.paid', targetType: 'idle_order', targetId: o.id, orgId: o.orgId, actorUserId: o.userId, actorType: 'system', metadata: { signature: o.signature, fee: o.fee, asset: assetOf(o), price: o.price, gameId: o.gameId, level: o.level, agentId: o.agentId } });
+  await notify(o.userId, 'payment_update', `Payment received: ${itemOf(o).title}`, `${priceText(o)} confirmed on Solana. The skill set is ready.`, '/app/training/masters/games').catch(() => undefined);
 }
 
 /** Examine one transaction for an order. Safe to repeat and to run concurrently. */
@@ -289,12 +291,21 @@ export async function sweepOrders(): Promise<void> {
 
 let timer: NodeJS.Timeout | undefined;
 let sweeping = false;
+let lastRecon = 0;
+/** Course checkouts are paid into the same admin wallet: watched here (the old gateway's tick does it only when it is on). */
+async function sweepCourses() {
+  if (config.ONCHAIN_ENABLED) return;
+  await processCoursePayments();
+  if (Date.now() - lastRecon > 3_600_000) { lastRecon = Date.now(); await reconcileCoursePayments(); }
+}
 export function startSweep() {
   if (timer || !paymentsEnabled()) return;
   timer = setInterval(() => {
     if (sweeping) return;
     sweeping = true;
-    void sweepOrders().catch((e) => console.error('[idle-payments] sweep failed', e)).finally(() => { sweeping = false; });
+    void sweepOrders().catch((e) => console.error('[idle-payments] sweep failed', e))
+      .then(() => sweepCourses()).catch((e) => console.error('[idle-payments] course sweep failed', e))
+      .finally(() => { sweeping = false; });
   }, SWEEP_MS);
   timer.unref?.();
 }
@@ -309,7 +320,7 @@ export async function releaseByAdmin(orderId: string, adminId: string): Promise<
     if (!o) throw notFound('Order');
     if (o.status === 'paid') throw conflict('This order is already paid.');
     const money = await db().select().from(T).where(and(eq(T.orderId, o.id), inArray(T.kind, ['partial', 'late']))).orderBy(desc(T.createdAt));
-    if (!money.length) throw conflict('No IDLE has been seen for this order, so there is nothing to release it against.');
+    if (!money.length) throw conflict('No payment has been seen for this order, so there is nothing to release it against.');
     await db().transaction(async (t) => {
       if (!(await release(t, o, money[0]!.signature))) throw conflict('The agent already owns this file. Return the money instead.');
       await t.update(T).set({ needsAttention: false, handledAt: new Date() }).where(and(eq(T.orderId, o.id), inArray(T.kind, ['partial', 'late'])));
@@ -336,7 +347,7 @@ export async function adminPayments() {
     const v = await orderView(o);
     return {
       signature: t.signature, kind: t.kind, amount: whole(BigInt(t.amountUnits), o.decimals),
-      payerWallet: t.payerWallet, at: t.createdAt.toISOString(), orderId: o.id, agentName: v.agentName, title: v.title, fee: o.fee,
+      payerWallet: t.payerWallet, at: t.createdAt.toISOString(), orderId: o.id, agentName: v.agentName, title: v.title, fee: o.fee, asset: assetOf(o), priceLabel: priceText(o),
       canRelease: o.status !== 'paid' && (t.kind === 'late' || t.kind === 'partial'), explorerUrl: explorerUrl('tx', t.signature, o.network),
     };
   }));
@@ -354,23 +365,30 @@ export async function listOrders(orgId: string) {
 
 /* ───────────── a wallet's balance (read-only) ───────────── */
 
-export interface WalletBalance { tokens: string | null; sol: string | null }
+/** tokens = IDLE (kept for older callers); assets = every token we use; null = could not be read just now. */
+export interface WalletBalance { tokens: string | null; sol: string | null; assets: Record<PayAsset, string | null> }
 const balanceCache = new Map<string, { at: number; value: WalletBalance }>();
 /** Money moved (e.g. an agent-wallet transfer confirmed): read balances from the chain again. */
 export const clearBalanceCache = () => balanceCache.clear();
+const EMPTY: WalletBalance = { tokens: null, sol: null, assets: { IDLE: null, USDC: null, USDT: null } };
 
-/** Token and SOL balance of any wallet, from the chain. Null values mean "could not be read just now". */
+/** IDLE, USDC, USDT and SOL balance of any wallet, from the chain (one call for all tokens). */
 export async function walletBalance(address: string): Promise<WalletBalance> {
-  if (!paymentsEnabled()) return { tokens: null, sol: null };
-  const key = `${config.SOLANA_NETWORK}:${config.IDLE_PAYMENT_MINT}:${address}`;
+  if (!paymentsEnabled()) return EMPTY;
+  const key = `${config.SOLANA_NETWORK}:${PAY_ASSETS.map(mintOf).join(',')}:${address}`;
   const hit = balanceCache.get(key);
   if (hit && Date.now() - hit.at < 30_000) return hit.value;
   try {
-    const res = await sol.rpc<{ value: { account: { data: { parsed: { info: { tokenAmount: { amount: string } } } } } }[] }>(
-      'getTokenAccountsByOwner', [address, { mint: config.IDLE_PAYMENT_MINT }, { encoding: 'jsonParsed', commitment: 'confirmed' }]);
-    const raw = res.value.reduce((s, a) => s + BigInt(a.account.data.parsed.info.tokenAmount.amount), 0n);
-    const value = { tokens: whole(raw, Number(config.IDLE_PAYMENT_DECIMALS)), sol: whole(await sol.getSolBalance(address), 9) };
+    // one query per mint (works for either token program)
+    const entries = await Promise.all(PAY_ASSETS.map(async (a): Promise<[PayAsset, string | null]> => {
+      if (!assetConfigured(a)) return [a, null];
+      const res = await sol.rpc<{ value: { account: { data: { parsed: { info: { tokenAmount: { amount: string } } } } } }[] }>(
+        'getTokenAccountsByOwner', [address, { mint: mintOf(a) }, { encoding: 'jsonParsed', commitment: 'confirmed' }]);
+      return [a, fromUnits(res.value.reduce((s, x) => s + BigInt(x.account.data.parsed.info.tokenAmount.amount), 0n), a)];
+    }));
+    const assets = Object.fromEntries(entries) as Record<PayAsset, string | null>;
+    const value = { tokens: assets.IDLE, sol: whole(await sol.getSolBalance(address), 9), assets };
     balanceCache.set(key, { at: Date.now(), value });
     return value;
-  } catch { return { tokens: null, sol: null }; }
+  } catch { return EMPTY; }
 }

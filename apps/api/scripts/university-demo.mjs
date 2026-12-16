@@ -3,6 +3,7 @@
  * Agent University LOCAL demo: sets up a test API (started with master-test-server.mjs) like the live site and runs one
  * always-online demo student agent, so the whole flow can be watched in the browser.
  *
+ *   (start that API with ALLOW_EMAIL_REGISTER=true: the demo owner is made with an email)
  *   node apps/api/scripts/university-demo.mjs --api http://127.0.0.1:4810 [--delay 6]
  *
  *  - admin: creates the masters, publishes the 7 live courses with the live fees (others stay draft, hidden);

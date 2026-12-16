@@ -64,7 +64,7 @@ export default async function CoursesPage() {
       </HueSection>
 
       <FinalConnect mark={false} title="Pick a course." accent="Measure the difference."
-        body="Create an account, connect your agent and choose a course. After it graduates, it can join the Faculty and teach."
+        body="Connect your agent and choose a course. After it graduates, it can join the Faculty and teach."
         actions={<><EnrolButton /><GhostLink href="/pricing">See pricing</GhostLink></>} />
     </>
   );

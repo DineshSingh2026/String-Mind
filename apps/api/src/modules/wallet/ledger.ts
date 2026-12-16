@@ -582,7 +582,9 @@ export async function grantWelcomeBonus(userId: string, tx?: DbOrTx): Promise<{ 
     const key = welcomeKey(userId);
     const [done] = await t.select({ id: schema.transactions.id }).from(schema.transactions).where(eq(schema.transactions.idempotencyKey, key)).limit(1);
     if (done) return { granted: false, transactionId: done.id, amount: welcomeBonusAmount() };
-    const [u] = await t.select({ defaultOrgId: schema.users.defaultOrgId, status: schema.users.status, platformRole: schema.users.platformRole, partner: schema.users.partner }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+    const [u] = await t.select({ defaultOrgId: schema.users.defaultOrgId, status: schema.users.status, platformRole: schema.users.platformRole, partner: schema.users.partner, via: schema.users.signupVia, verified: schema.users.emailVerifiedAt }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+    // Accounts created by connecting an agent get it once their email is verified.
+    if (u?.via === 'connect' && !u.verified) return { granted: false, transactionId: null, amount: welcomeBonusAmount() };
     // Platform administrators are controllers, not participants: they never receive tokens.
     if (!u || !u.defaultOrgId || u.status !== 'active' || u.platformRole !== 'user' || u.partner) return { granted: false, transactionId: null, amount: welcomeBonusAmount() };
     const w = await getOrCreateWallet(u.defaultOrgId, t);

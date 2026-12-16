@@ -1,6 +1,6 @@
 'use client';
 /**
- * Course payments (USDC / USDT on Solana): revenue per token, refunds waiting for an admin, refunds on their way and every
+ * Course payments (USDC / USDT / IDLE on Solana, into the admin wallet): revenue per token, refunds waiting for an admin, refunds on their way and every
  * checkout with its on-chain transfers. Money only moves through the gateway's refund state machine; an admin can send a
  * queued refund again or mark it settled outside the automatic flow (audited). All data from /course-payments/admin/*.
  */
@@ -14,7 +14,7 @@ import { fmtNumber } from '@/components/admin/format';
 import { Status, When, humanize } from '@/components/admin/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
 
-type Asset = 'USDC' | 'USDT';
+type Asset = 'USDC' | 'USDT' | 'IDLE';
 interface Totals { received: string; revenue: string; refunded: string; refundOwed: string; resolved: string; payments: number; refundQueue: number }
 interface Overview {
   rail: 'idle' | 'stablecoin'; checkoutAvailable: boolean; reason?: string; demo?: boolean; onchainEnabled: boolean; network: string; treasuryAddress: string | null;
@@ -34,7 +34,7 @@ interface Payment {
 }
 
 const short = (a?: string | null) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : '-');
-const ASSETS: Asset[] = ['USDC', 'USDT'];
+const ASSETS: Asset[] = ['USDC', 'USDT', 'IDLE'];
 const LIST_TABS = ['checkouts', 'open', 'done'] as const;
 type ListTab = (typeof LIST_TABS)[number];
 const Tx = ({ sig, url }: { sig: string | null; url: string | null }) => (sig && url
@@ -70,10 +70,10 @@ export default function CoursePaymentsPage() {
   return (
     <div className="space-y-6">
       <AdminHeader eyebrow="Money" title="Course payments"
-        description="Course checkouts paid in USDC or USDT on Solana, and every refund the gateway owes."
+        description="Course checkouts paid in USDC, USDT or IDLE on Solana, and every refund owed."
         meta={o ? <Status value={o.checkoutAvailable ? 'enabled' : 'disabled'} label={o.checkoutAvailable ? `Checkout on · ${o.demo ? 'local demo' : o.network}` : 'Checkout off'} /> : undefined}>
         <About className="mt-2">
-          <p>Owners pay for courses in USDC or USDT on Solana, straight to the Treasury. A course starts only after its payment is final on-chain.</p>
+          <p>Owners pay for courses in USDC, USDT or IDLE on Solana, straight to the admin wallet (from their agent&rsquo;s Neuralease wallet or their own). A course starts only after its payment is final on-chain.</p>
           <p>Any transfer that is not an exact, on-time payment for an open checkout is refunded in full to the wallet that sent it. Course prices are set on the Masters page.</p>
           <p>Money only moves through the gateway&apos;s refund state machine; an admin can send a queued refund again or mark it settled outside the automatic flow (audited).</p>
         </About>
@@ -86,22 +86,22 @@ export default function CoursePaymentsPage() {
       )}
       {o && !o.checkoutAvailable && (
         <Alert tone="info" title="Stablecoin checkout is off">
-          {o.reason ?? 'Checkout is not available.'} It needs <code className="font-mono text-[12px]">COURSE_PAYMENT_RAIL=stablecoin</code>, <code className="font-mono text-[12px]">ONCHAIN_ENABLED=true</code>, the Treasury address and the USDC / USDT mints for {o.network}. Until then courses keep charging USDC and nothing on this page moves.
+          {o.reason ?? 'Checkout is not available.'} It needs <code className="font-mono text-[12px]">COURSE_PAYMENT_RAIL=stablecoin</code>, <code className="font-mono text-[12px]">IDLE_PAYMENTS_ENABLED=true</code>, the admin wallet (IDLE_PAYMENT_WALLET) and the token mints for {o.network}. Until then nothing on this page moves.
         </Alert>
       )}
 
       {o && (
         <section aria-label="Revenue" className="space-y-2.5">
-          <div className="v2-strip grid grid-cols-2 lg:grid-cols-4">
-            {ASSETS.map((a) => (
+          <div className="v2-strip grid grid-cols-2 lg:grid-cols-5">
+            {ASSETS.filter((a) => o.totals[a]).map((a) => (
               <StripCell key={a} label={`${a} revenue`} value={o.totals[a].revenue} unit={a} sub={`${fmtNumber(o.totals[a].payments)} paid · ${o.totals[a].refunded} refunded`} />
             ))}
-            <StripCell label="Refunds owed" value={<span className="text-[0.8em]">{ASSETS.map((a) => `${o.totals[a].refundOwed} ${a}`).join(' · ')}</span>} sub="pending or on their way" />
-            <StripCell label="Waiting for an admin" value={fmtNumber(ASSETS.reduce((n, a) => n + o.totals[a].refundQueue, 0))} sub="refunds" tone={queued.length ? 'danger' : undefined} />
+            <StripCell label="Refunds owed" value={<span className="text-[0.8em]">{ASSETS.filter((a) => o.totals[a]).map((a) => `${o.totals[a].refundOwed} ${a}`).join(' · ')}</span>} sub="pending or on their way" />
+            <StripCell label="Waiting for an admin" value={fmtNumber(ASSETS.filter((a) => o.totals[a]).reduce((n, a) => n + o.totals[a].refundQueue, 0))} sub="refunds" tone={queued.length ? 'danger' : undefined} />
           </div>
           <p className="px-1 text-[13px] text-fg-muted">
-            Checkouts stay open {o.expiryMinutes} minutes. Refunds are {o.refundPolicy.autoCourseRefundsEnabled ? `sent automatically from the Treasury (amounts under ${o.refundPolicy.minAutoCourseRefund} wait for an admin)` : 'not sent automatically: every refund waits here for an admin'}.
-            {o.treasuryAddress ? <> Treasury <code className="font-mono text-[12px]">{short(o.treasuryAddress)}</code>.</> : null}
+            Checkouts stay open {o.expiryMinutes} minutes. Refunds are {o.refundPolicy.autoCourseRefundsEnabled ? `sent automatically from the admin wallet (amounts under ${o.refundPolicy.minAutoCourseRefund} wait for an admin)` : 'not sent automatically: every refund waits here for an admin'}.
+            {o.treasuryAddress ? <> Admin wallet <code className="font-mono text-[12px]">{short(o.treasuryAddress)}</code>.</> : null}
           </p>
         </section>
       )}
@@ -131,7 +131,7 @@ export default function CoursePaymentsPage() {
           <TabBar idBase="cp-list" label="Checkouts and refunds" value={tab} onChange={setTab} tabs={lists} className="border-b-0" />
         </div>
         <p className="border-y border-line px-5 py-2.5 text-[13px] text-fg-subtle sm:px-6">
-          {tab === 'checkouts' ? 'Latest 50, with the transfers that arrived for each' : tab === 'open' ? 'Signed or about to be signed by the Treasury' : 'Final on-chain'}
+          {tab === 'checkouts' ? 'Latest 50, with the transfers that arrived for each' : tab === 'open' ? 'Signed or about to be signed by the admin wallet' : 'Final on-chain'}
         </p>
         <div id={`cp-list-panel-${tab}`} role="tabpanel" aria-labelledby={`cp-list-tab-${tab}`} className="adm-dt">
           {tab === 'checkouts' && (

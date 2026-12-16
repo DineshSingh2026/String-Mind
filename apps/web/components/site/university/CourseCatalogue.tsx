@@ -24,7 +24,7 @@ export function CourseCatalogue({ courses, className }: { courses: CourseView[];
             <EnrolCard style={{ ['--ag' as string]: p.color } as CSSProperties}
               className={cx('ag-person group rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[rgb(var(--gold))]', ROW)}>
               <AgentFigure agent={p} className="h-[114px] w-[114px]" />
-              <h3 className={NAME}><span className="sr-only">Enrol with the </span><span className="ag-underline">{agentTitle(c.name)}</span></h3>
+              <h3 className={NAME}><span className="sr-only">Enrol with the </span>{agentTitle(c.name)}</h3>
             </EnrolCard>
           </li>
         );

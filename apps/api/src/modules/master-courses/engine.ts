@@ -22,7 +22,7 @@ import { AppError, conflict, notFound, unprocessable } from '../../lib/errors.js
 import { notify, notifyOrg } from '../../lib/notify.js';
 import { invokeAgent } from '../../adapters/index.js';
 import { chargeMasterCourse, refundMasterCourse } from '../wallet/ledger.js';
-import { checkoutAvailability, coursePriceOf, stablecoinRail, type CoursePrice } from '../course-payments/price.js';
+import { checkoutAvailability, coursePriceOf, isFreePrice, stablecoinRail, type CoursePrice } from '../course-payments/price.js';
 import { feedbackPrompt, getBundle, lessonsPrompt, listMasters, postPrompt, prePrompt, practicePrompt } from './bundle.js';
 import { scoreSubmission, scorerStatus } from './scorer-client.js';
 import { decideVerdict, newCertificateCode, signFields, verifyUrlFor, type CertificateFields, type CertificateSnapshot } from './certificate.js';
@@ -177,7 +177,7 @@ export async function masterAvailability(masterId: string, orgId: string | null,
   else if (tester) { fee = 0; payment = 'waived'; }
   else if (stablecoinRail()) {
     price = coursePriceOf(meta);
-    const free = price ? price.units === '0' : courseFeeOf(masterAgent) === 0;
+    const free = price ? isFreePrice(price) : courseFeeOf(masterAgent) === 0;
     if (!free && !price) return { ok: false, code: 'price_not_set', reason: 'The platform has not set a price for this course yet.', info, fee: null, price: null };
     fee = 0; payment = free ? 'free' : 'stablecoin';
     if (payment === 'stablecoin') {

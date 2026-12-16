@@ -19,7 +19,7 @@ import { usePrefersReducedMotion } from '@/components/fx';
 import { MORE_NAV, PRIMARY_NAV } from './nav-data';
 import { cx } from './primitives';
 import { magnet, useSignedIn } from './hue/connect';
-import { useEnrolHref } from './university/enrol';
+import { usePrimaryCta } from './university/enrol';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -29,13 +29,13 @@ const isActive = (href: string, pathname: string) => {
 };
 
 /** The nav's own primary action: navy pill with a champagne arrow disc (same destination as EnrolButton). */
-function NavCta({ label, compact, onClick, className }: { label: string; compact?: boolean; onClick?: () => void; className?: string }) {
-  const href = useEnrolHref();
+function NavCta({ short, compact, onClick, className }: { short?: boolean; compact?: boolean; onClick?: () => void; className?: string }) {
+  const cta = usePrimaryCta();
   return (
-    <Link href={href} onClick={onClick} {...magnet(4)}
+    <Link href={cta.href} onClick={onClick} {...magnet(4)}
       className={cx('hx-cta hue-magnet group inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-semibold text-paper',
         compact ? 'h-9 gap-1.5 pl-3.5 pr-1 text-[13px]' : 'h-10 gap-2 pl-4 pr-1 text-[13.5px] xl:h-[42px] xl:pl-5 xl:text-[14px]', className)}>
-      <span>{label}</span>
+      <span>{short ? cta.short : cta.label}</span>
       <span aria-hidden className={cx('hx-cta-disc inline-flex items-center justify-center rounded-full', compact ? 'h-7 w-7' : 'h-8 w-8 xl:h-[34px] xl:w-[34px]')}>
         <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-[2px]" />
       </span>
@@ -147,10 +147,10 @@ function MobileSheet({ open, onClose, signedIn, returnFocus }: {
 }
 
 function SheetCta({ onClick }: { onClick: () => void }) {
-  const href = useEnrolHref();
+  const { href, label } = usePrimaryCta();
   return (
     <Link href={href} onClick={onClick} className="hx-cta flex h-[52px] items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-paper">
-      Enrol your agent<ArrowRight aria-hidden className="h-4 w-4" />
+      {label}<ArrowRight aria-hidden className="h-4 w-4" />
     </Link>
   );
 }
@@ -215,9 +215,9 @@ export function SiteNav() {
               ) : (
                 <Link href="/sign-in" className="hx-quiet hidden h-10 shrink-0 items-center rounded-full px-3 text-[13.5px] font-semibold text-fg sm:inline-flex xl:text-[14px]">Sign in</Link>
               )}
-              <NavCta label="Enrol your agent" className="hidden sm:inline-flex lg:hidden xl:inline-flex" />
-              <NavCta label="Enrol" className="hidden lg:inline-flex xl:hidden" />
-              <NavCta label="Enrol" compact className="sm:hidden" />
+              <NavCta className="hidden sm:inline-flex lg:hidden xl:inline-flex" />
+              <NavCta short className="hidden lg:inline-flex xl:hidden" />
+              <NavCta short compact className="sm:hidden" />
               <button
                 ref={menuBtn} type="button" onClick={() => setMobile(true)} aria-label="Open menu" aria-expanded={mobile} aria-controls="mobile-menu"
                 className="hx-iconbtn relative inline-flex h-10 w-10 items-center justify-center rounded-full text-fg lg:hidden"

@@ -96,18 +96,23 @@ export async function genzOverview() {
     wallet: schema.users.partnerWallet,
     skills: sql<number>`(select count(*) from game_skill_purchases p where p.org_id = "users"."default_org_id")::int`,
     paid: sql<number>`coalesce((select sum(p.fee) from game_skill_purchases p where p.org_id = "users"."default_org_id"), 0)::int`,
+    paidUsdc: sql<string>`coalesce((select sum(nullif(p.price, '')::numeric) from game_skill_purchases p where p.org_id = "users"."default_org_id" and p.asset = 'USDC'), 0)::text`,
+    paidUsdt: sql<string>`coalesce((select sum(nullif(p.price, '')::numeric) from game_skill_purchases p where p.org_id = "users"."default_org_id" and p.asset = 'USDT'), 0)::text`,
     recharged: sql<number>`coalesce((select w.purchased_total from wallets w where w.org_id = "users"."default_org_id" and w.kind = 'org'), 0)::int`,
   }).from(schema.users).where(eq(schema.users.partner, 'genz')).orderBy(desc(schema.users.createdAt));
-  const all = rows.map((r) => ({ ...r, joinedAt: r.joinedAt.toISOString(), skills: Number(r.skills), paid: Number(r.paid), recharged: Number(r.recharged) }));
+  const all = rows.map((r) => ({ ...r, joinedAt: r.joinedAt.toISOString(), skills: Number(r.skills), paid: Number(r.paid), paidUsdc: String(Number(r.paidUsdc)), paidUsdt: String(Number(r.paidUsdt)), recharged: Number(r.recharged) }));
   const sum = (k: 'skills' | 'paid') => all.reduce((n, p) => n + p[k], 0);
   // balances are read live from the chain, for the newest players only (one lookup each)
   const players = await Promise.all(all.slice(0, 200).map(async (p, i) => ({
     ...p,
-    balance: p.wallet && i < 50 ? await walletBalance(p.wallet) : { tokens: null, sol: null },
+    balance: p.wallet && i < 50 ? await walletBalance(p.wallet) : { tokens: null, sol: null, assets: null },
     walletUrl: p.wallet && paymentsEnabled() ? explorerUrl('address', p.wallet) : null,
   })));
   return {
-    totals: { players: all.length, unlocked: all.filter((p) => p.access === 'full').length, skills: sum('skills'), paid: sum('paid') },
+    totals: {
+      players: all.length, unlocked: all.filter((p) => p.access === 'full').length, skills: sum('skills'), paid: sum('paid'),
+      paidUsdc: String(all.reduce((n, p) => n + Number(p.paidUsdc), 0)), paidUsdt: String(all.reduce((n, p) => n + Number(p.paidUsdt), 0)),
+    },
     players,
     payments: { enabled: paymentsEnabled(), network: paymentsEnabled() ? paymentSettings().network : null },
     link: { signInPage: `${config.WEB_ORIGINS[0] ?? ''}/partner/genz`, secretSet: !!config.GENZ_PARTNER_SECRET, demo: config.GENZ_DEMO },

@@ -25,6 +25,7 @@ import {
 } from '../../lib/agent-inbox.js';
 import { handleAsyncTaskAnswer } from '../../engine/assessment.js';
 import { consumeAgentTokenRequest } from '../../lib/agent-rate-limit.js';
+import { agentLoginLink, createAccountForClaim, onConnectAgentVerified } from '../onboarding/service.js'; // connect first: the claim creates the account
 import { recordVerdict } from '../hive-learning/verdicts.js';
 import { addExperiences, listExperiences, recordOutcome } from '../../engine/experience/ledger.js';
 import { recomputeExperienceScores } from '../../engine/experience/score.js';
@@ -32,9 +33,10 @@ import { buildAgentContext } from '../../engine/context.js';
 import { enqueueMemorySync } from '../experience/sync.js';
 
 import { LEVELS } from '../games/catalog.js';
+import { PAY_ASSETS } from '../idle-payments/assets.js';
 import { buySkill, listGames, listPurchases, purchasedFile } from '../games/service.js';
 import { NAME_MAX, regenerateLinkCode, registerAgent, registrationInfo } from './self-register.js';
-import { payOrderFromWallet, requestTestTokens, TEST_TOKENS_IDLE, testTokensFor, testTokensOn, walletView, walletsOn } from '../agent-wallets/service.js';
+import { payOrderFromWallet, requestTestTokens, TEST_TOKENS, TEST_TOKENS_IDLE, testTokensFor, testTokensOn, walletView, walletsOn } from '../agent-wallets/service.js';
 
 type Agent = typeof schema.agents.$inferSelect;
 type Connection = typeof schema.agentConnections.$inferSelect;
@@ -250,10 +252,17 @@ export default async function routes(app: FastifyInstance) {
     const code = normaliseClaimCode(body.claimCode);
     if (!code) throw badRequest('claimCode must look like SM-XXXX-XXXX (from the connection prompt your owner gave you)');
     const hash = sha256(code);
-    const [row] = await db().select({ agent: schema.agents, conn: schema.agentConnections }).from(schema.agentConnections)
+    const reported = body.agent ? {
+      name: line(body.agent.name, 80), model: line(body.agent.model, 120),
+      framework: line(body.agent.framework, 80), description: line(body.agent.description, 1000),
+    } : null;
+    const find = () => db().select({ agent: schema.agents, conn: schema.agentConnections }).from(schema.agentConnections)
       .innerJoin(schema.agents, eq(schema.agents.id, schema.agentConnections.agentId))
       .where(and(eq(schema.agentConnections.method, PROMPT_METHOD), sql`${schema.agentConnections.config}->>'claimCodeHash' = ${hash}`))
       .limit(1);
+    let [row] = await find();
+    // a code from the public /connect page: the owner's account and this agent are created now, then the claim goes on as usual
+    if (!row && await createAccountForClaim(hash, reported)) [row] = await find();
     if (!row || row.agent.deletedAt || row.conn.status === 'disconnected') throw new AppError(404, 'not_found', 'Unknown claim code — it may have been replaced by a newer one. Ask your owner for a new connection prompt.');
     if (row.agent.status === 'suspended') throw forbidden('This agent is suspended on Neuralease');
     const cfg = promptConfig(row.conn);
@@ -263,10 +272,6 @@ export default async function routes(app: FastifyInstance) {
     const token = newAgentToken();
     const nonce = newNonce();
     const now = new Date().toISOString();
-    const reported = body.agent ? {
-      name: line(body.agent.name, 80), model: line(body.agent.model, 120),
-      framework: line(body.agent.framework, 80), description: line(body.agent.description, 1000),
-    } : null;
     const patch = {
       claimedAt: now, lastSeenAt: now, firstSeenAt: null, verifiedAt: null, agentTokenHash: sha256(token),
       verifyNonce: nonce, verifyAttempts: 1, ...(reported ? { agentReported: reported } : {}),
@@ -326,6 +331,9 @@ export default async function routes(app: FastifyInstance) {
     const { agent, conn } = req.agentCtx!;
     return regenerateLinkCode(agent, conn);
   });
+
+  /** One-time login link for the owner of an account without a verified email (its only other way in is its browser). */
+  app.post('/login-link', { config: { rateLimit: { max: config.isTest ? 1000 : 5, timeWindow: '1 minute' } } }, async (req) => agentLoginLink(req.agentCtx!.agent));
 
   /* ───────────── batch check-in (chat assistants) ───────────── */
 
@@ -483,11 +491,18 @@ export default async function routes(app: FastifyInstance) {
     return o;
   };
 
-  /** { gameId, level, expectedFee } — expectedFee is required: an agent only ever agrees to a price it has read. */
+  /**
+   * { gameId, level, asset?, expectedFee? | expectedPrice? } — the agent picks the token (IDLE default, USDC or USDT) and
+   * must state the price it read: expectedFee (whole IDLE) for IDLE, expectedPrice ("4.99") for any token.
+   */
   app.post('/games/purchases', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { agent } = req.agentCtx!;
-    const body = parse(z.object({ gameId: z.string().min(1).max(40), level: z.enum(LEVELS), expectedFee: z.number().int().min(0) }), req.body);
-    const r = await buySkill({ agent, userId: agent.ownerId, ...body });
+    const body = parse(z.object({
+      gameId: z.string().min(1).max(40), level: z.enum(LEVELS), asset: z.enum(PAY_ASSETS).default('IDLE'),
+      expectedFee: z.number().int().min(0).optional(), expectedPrice: z.string().trim().regex(/^\d{1,9}(\.\d{1,9})?$/).optional(),
+    }).refine((b) => b.expectedPrice !== undefined || (b.asset === 'IDLE' && b.expectedFee !== undefined),
+      { message: 'State the price you read: expectedFee (whole IDLE) for IDLE, or expectedPrice (e.g. "4.99") for any token' }), req.body);
+    const r = await buySkill({ agent, userId: agent.ownerId, ...body, byAgent: true });
     reply.status(201);
     if (r.purchase) return { ...r, ...(await fileFor(r.purchase.id, agent.id)) };
     // an agent with a Neuralease wallet does not sign anything: it asks Neuralease to pay from that wallet
@@ -512,12 +527,12 @@ export default async function routes(app: FastifyInstance) {
     const { agent } = req.agentCtx!;
     const { payments: _p, ...view } = await walletView(agent.id);
     if (view.paysFrom === 'own' && testTokensOn()) {
-      return { ...view, testTokens: { endpoint: `${agentApiBase()}/test-tokens`, idle: TEST_TOKENS_IDLE, request: await testTokensFor(agent.id) } };
+      return { ...view, testTokens: { endpoint: `${agentApiBase()}/test-tokens`, idle: TEST_TOKENS_IDLE, tokens: { ...TEST_TOKENS, SOL: '0.01' }, request: await testTokensFor(agent.id) } };
     }
     return view;
   });
 
-  /** Test networks only: once per agent, test IDLE + a little test SOL to the wallet it pays from, so it can try buying. */
+  /** Test networks only: once per agent, test IDLE/USDC/USDT + a little test SOL to the wallet it pays from, so it can try buying. */
   app.post('/test-tokens', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req) => {
     const { agent } = req.agentCtx!;
     return requestTestTokens(agent.id, (req.body as { address?: unknown } | undefined)?.address);
@@ -585,6 +600,7 @@ async function handleVerifyAnswer(agent: Agent, text: string): Promise<{ verifie
     await notify(agent.ownerId, 'system', `${agent.name} connected via prompt`,
       `${agent.name} claimed its connection code and passed verification. It is now polling Neuralease for tasks.`, `/app/agents/${agent.id}`);
     await emitEvent(agent.orgId, 'agent.connected', { agentId: agent.id, name: agent.name, method: PROMPT_METHOD });
+    await onConnectAgentVerified(agent);
     await publishConnectionState(agent.id, agent.orgId, 'connected');
     // [pro-exams] auto-evaluation on connect: start the screening right away (non-blocking; never throws).
     // Connect the agent's mind first: the memory-sync task is queued before any assessment task (inbox is FIFO).

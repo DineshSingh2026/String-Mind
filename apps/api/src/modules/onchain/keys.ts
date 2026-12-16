@@ -15,7 +15,7 @@
  *
  * The Treasury's key is NOT derived: it is an existing funded wallet whose base58 secret key is its own secret, and it
  * is checked against MID_WALLET_ADDRESS before every use so a misconfigured secret can never sign as the wrong wallet.
- * The Revenue (ADMIN) key is never loaded by this application.
+ * The Revenue (ADMIN) key of the on-chain gateway is never loaded. The IDLE admin wallet's key is only loaded when IDLE_PAYMENT_WALLET_KEY is set (config.ts).
  */
 import { createHmac } from 'node:crypto';
 import { Keypair } from '@solana/web3.js';
@@ -89,21 +89,23 @@ export async function deriveKeypair(scope: string, id: string, version = 1): Pro
 export const deriveAgentKeypair = (agentId: string, version = 1) => deriveKeypair(AGENT_WALLET_SCOPE, agentId, version);
 
 /**
- * The bonus pool (modules/agent-wallets): pays each owner's one-time IDLE bonus and the network fees of transfers made
- * from agent wallets. Derived like an agent wallet, in its own key space, so it needs no secret of its own.
+ * The ONE admin wallet (owner decision 2026-12-16): it receives every payment and sends every bonus, the SOL for agent
+ * wallets and all network fees of transfers Neuralease signs. Its key is IDLE_PAYMENT_WALLET_KEY (a protected host
+ * setting), checked against IDLE_PAYMENT_WALLET before every use so it can never sign as the wrong wallet. (The names
+ * "bonus pool" are kept for callers from before; there is no separate pool wallet any more.)
  */
-export const BONUS_POOL_SCOPE = 'bonus-pool';
-const BONUS_POOL_ID = '00000000-0000-4000-8000-000000000001';
-export const bonusPoolKeypair = () => deriveKeypair(BONUS_POOL_SCOPE, BONUS_POOL_ID, 1);
-let poolAddress: { seedId: string; address: string } | null = null;
-/** The bonus pool's public address (cached per configured master seed). */
-export async function bonusPoolAddress(): Promise<string> {
-  if (poolAddress?.seedId === config.WALLET_MASTER_SEED_SECRET_ID) return poolAddress.address;
-  const address = (await bonusPoolKeypair()).publicKey.toBase58();
-  poolAddress = { seedId: config.WALLET_MASTER_SEED_SECRET_ID, address };
-  return address;
+export const adminIsPool = () => !!config.IDLE_PAYMENT_WALLET_KEY.trim();
+export async function adminWalletKeypair(): Promise<Keypair> {
+  if (!adminIsPool()) throw new SecretUnavailableError('The admin wallet key (IDLE_PAYMENT_WALLET_KEY) is not set on this server');
+  let kp: Keypair;
+  try { kp = Keypair.fromSecretKey(bs58.decode(config.IDLE_PAYMENT_WALLET_KEY.trim())); } catch { throw new SecretUnavailableError('IDLE_PAYMENT_WALLET_KEY is not a valid base58 Solana secret key'); }
+  if (kp.publicKey.toBase58() !== config.IDLE_PAYMENT_WALLET) throw new SecretUnavailableError('IDLE_PAYMENT_WALLET_KEY does not match IDLE_PAYMENT_WALLET: refusing to sign');
+  return kp;
 }
-export const resetBonusPoolCacheForTests = () => { poolAddress = null; };
+export const bonusPoolKeypair = adminWalletKeypair;
+/** The admin wallet's public address. */
+export async function bonusPoolAddress(): Promise<string> { return config.IDLE_PAYMENT_WALLET; }
+export const resetBonusPoolCacheForTests = () => undefined;
 
 /** The Treasury (MID) keypair — checked against MID_WALLET_ADDRESS so a wrong secret can never sign as the wrong wallet. */
 export async function getMidKeypair(): Promise<Keypair> {

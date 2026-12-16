@@ -1,5 +1,8 @@
 /**
- * Course payments in USDC / USDT on Solana (Agent University checkout).
+ * Course payments in USDC / USDT / IDLE on Solana (Agent University checkout), into the ONE admin wallet
+ * (IDLE_PAYMENT_WALLET, owner decision 2026-12-16). Refunds are signed by that wallet (IDLE_PAYMENT_WALLET_KEY); without
+ * its key on the server they wait in the admin queue. Checkouts opened before (into the old Treasury, MID) still refund
+ * from the Treasury when the on-chain gateway is on.
  *
  *   checkout   every enrolment rule is checked first (enrolPreflight), then a Solana Pay transfer request is issued:
  *              recipient = the Treasury (MID), spl-token = the asset's mint, exact amount, a unique `reference` key and a
@@ -37,11 +40,12 @@ import { AppError, badRequest, conflict, notFound } from '../../lib/errors.js';
 import { notify, notifyOrg } from '../../lib/notify.js';
 import { accountKeys } from '../onchain/deposits.js';
 import { raiseIssue } from '../onchain/issues.js';
-import { getMidKeypair } from '../onchain/keys.js';
+import { adminIsPool, bonusPoolKeypair, getMidKeypair } from '../onchain/keys.js';
+import { assetOfMint, verifyAssetMint } from '../idle-payments/assets.js';
 import { getOnchainSettings } from '../onchain/settings.js';
 import * as sol from '../onchain/solana.js';
 import { bundleInfo, enrolCourse, enrolPreflight } from '../master-courses/engine.js';
-import { COURSE_ASSETS, DEMO_NETWORK, assetDecimals, assetMint, checkoutAvailability, demoPayments, isDemoSignature, priceToAssetUnits, type CourseAsset } from './price.js';
+import { COURSE_ASSETS, DEMO_NETWORK, assetDecimals, assetMint, checkoutAvailability, courseChainOn, coursePriceUnits, courseRecipient, demoPayments, isDemoSignature, type CourseAsset } from './price.js';
 
 /** Placeholders on demo checkouts: not Solana addresses, so no wallet can ever pay one. */
 const DEMO_RECIPIENT = 'demo-treasury';
@@ -168,20 +172,20 @@ export async function createCheckout(input: { orgId: string; userId: string; age
   if (!co.ok) throw new AppError(503, 'payments_unavailable', co.reason);
   const av = await enrolPreflight({ orgId: input.orgId, agent: input.agent, masterId: input.masterId });
   if (av.payment !== 'stablecoin' || !av.price) {
-    throw new AppError(409, 'checkout_not_needed', av.payment === 'free' ? 'This course is free: start it directly.' : av.payment === 'waived' ? 'The fee is waived for your organisation: start the course directly.' : 'This course is not sold in USDC or USDT.');
+    throw new AppError(409, 'checkout_not_needed', av.payment === 'free' ? 'This course is free: start it directly.' : av.payment === 'waived' ? 'The fee is waived for your organisation: start the course directly.' : 'This course is not sold for USDC, USDT or IDLE.');
   }
   if (!av.price.assets.includes(input.asset)) throw new AppError(422, 'asset_not_accepted', `This course accepts ${av.price.assets.join(' or ')}.`);
   const demo = demoPayments();
   const decimals = assetDecimals(input.asset);
   const mint = assetMint(input.asset);
   if (!demo) {
-    const known = sol.supportedMints()[mint];
-    if (!known || known.asset !== input.asset || known.decimals !== decimals) throw new AppError(503, 'payments_unavailable', `${input.asset} is not configured on this platform.`);
+    if (assetOfMint(mint, decimals) !== input.asset) throw new AppError(503, 'payments_unavailable', `${input.asset} is not set up on this platform.`);
+    await verifyAssetMint(input.asset);
   }
   let amount: bigint;
-  try { amount = priceToAssetUnits(BigInt(av.price.units), decimals); } catch (e) { throw new AppError(503, 'payments_unavailable', errText(e)); }
+  try { amount = coursePriceUnits(av.price, input.asset); } catch (e) { throw new AppError(503, 'payments_unavailable', errText(e)); }
   if (amount <= 0n) throw new AppError(409, 'checkout_not_needed', 'This course is free: start it directly.');
-  const treasury = demo ? DEMO_RECIPIENT : config.MID_WALLET_ADDRESS;
+  const treasury = demo ? DEMO_RECIPIENT : courseRecipient();
   const recipientTokenAccount = demo ? DEMO_RECIPIENT : sol.getAssociatedTokenAddress(new PublicKey(treasury), new PublicKey(mint)).toBase58();
   const network = demo ? DEMO_NETWORK : config.SOLANA_NETWORK;
   const now = new Date();
@@ -254,13 +258,12 @@ export function parseTreasuryLegs(tx: any, treasury: string): TreasuryLeg[] {
   return [...legs.values()];
 }
 
-/** USDC/USDT by mint address AND decimals on the classic SPL Token program; anything else is not a course payment. */
+/** USDC/USDT/IDLE by mint address AND decimals (USDC/USDT on the classic SPL Token program); anything else is not a course payment. */
 function stableAssetOf(leg: TreasuryLeg): CourseAsset | null {
-  const known = sol.supportedMints()[leg.mint];
-  if (!known || !(COURSE_ASSETS as readonly string[]).includes(known.asset)) return null;
-  if (known.decimals !== leg.decimals) return null;
-  if (leg.program != null && leg.program !== sol.TOKEN_PROGRAM_ID.toBase58()) return null;
-  return known.asset as CourseAsset;
+  const asset = assetOfMint(leg.mint, leg.decimals);
+  if (!asset || !(COURSE_ASSETS as readonly string[]).includes(asset)) return null;
+  if (asset !== 'IDLE' && leg.program != null && leg.program !== sol.TOKEN_PROGRAM_ID.toBase58()) return null;
+  return asset;
 }
 
 export type RecordOutcome =
@@ -305,16 +308,16 @@ export async function recordTransaction(paymentId: string, signature: string, vi
       }
       return { outcome: 'no_reference', message: 'This transaction does not carry this checkout’s payment reference, so it cannot be matched to it. Pay with the QR code or the wallet link of this checkout. If you sent money without it, the team has been told and will contact you.' };
     }
-    if (!legs.length) { await ignoreSignature(p.id, signature); return { outcome: 'not_a_payment', message: 'This transaction does not pay into the Neuralease Treasury.' }; }
+    if (!legs.length) { await ignoreSignature(p.id, signature); return { outcome: 'not_a_payment', message: 'This transaction does not pay into the Neuralease wallet.' }; }
     const assets = legs.map(stableAssetOf);
     if (legs.length !== 1 || !assets[0]) {
       await ignoreSignature(p.id, signature);
       await raiseIssue({ kind: 'course_payment_unrecognised', severity: 'critical', refType: 'course_payment', refKey: `${p.id}:${signature}`, details: {
-        paymentId: p.id, signature, reason: legs.length !== 1 ? 'several tokens moved into the Treasury' : 'unsupported token, wrong decimals or non-standard token program',
+        paymentId: p.id, signature, reason: legs.length !== 1 ? 'several tokens moved into the admin wallet' : 'unsupported token, wrong decimals or non-standard token program',
         legs: legs.map((l) => ({ mint: l.mint, decimals: l.decimals, program: l.program, amount: l.amount.toString(), payers: l.payers })),
       } });
-      await alertAdmins('Course payment needs review', `A transfer for checkout ${p.id} (${signature}) reached the Treasury but is not a valid USDC/USDT payment. It is in the reconciliation issues.`);
-      return { outcome: 'unrecognised', message: 'This transfer reached the Treasury but is not a valid USDC or USDT payment (wrong token or decimals). It was flagged for the team to review and return.' };
+      await alertAdmins('Course payment needs review', `A transfer for checkout ${p.id} (${signature}) reached the admin wallet but is not a valid USDC/USDT/IDLE payment. It is in the reconciliation issues.`);
+      return { outcome: 'unrecognised', message: 'This transfer reached the Neuralease wallet but is not a valid USDC, USDT or IDLE payment (wrong token or decimals). It was flagged for the team to review and return.' };
     }
     const leg = legs[0]!; const asset = assets[0]!;
     const blockTime = tx.blockTime ? new Date(Number(tx.blockTime) * 1000) : new Date();
@@ -448,13 +451,16 @@ export async function processRefund(receiptId: string, opts: { admin?: boolean; 
     if (!opts.admin) {
       if (r.needsAdmin) return r;
       const s = await getOnchainSettings();
-      if (!config.ONCHAIN_ENABLED) return r; // the gateway is off: nothing can be signed; it waits (and is listed for admins)
+      if (!courseChainOn() && !config.ONCHAIN_ENABLED) return r; // payments are off: nothing can be signed; it waits (and is listed for admins)
+      const cannot = await refundSignerProblem(r);
+      if (cannot) { await parkRefund(r, cannot); return loadReceipt(receiptId); }
       if (!s.autoCourseRefundsEnabled) { await parkRefund(r, 'Automatic course refunds are switched off.'); return loadReceipt(receiptId); }
       if (!r.payerWallet) { await parkRefund(r, 'The paying wallet could not be identified (several senders).', 'critical'); return loadReceipt(receiptId); }
       if (BigInt(r.amountUnits) < BigInt(s.minAutoCourseRefundUnits)) { await parkRefund(r, 'Below the automatic refund minimum.'); return loadReceipt(receiptId); }
       if (r.refundAttempts >= config.ONCHAIN_MAX_ATTEMPTS) { await parkRefund(r, `The refund failed ${r.refundAttempts} times.`, 'critical'); return loadReceipt(receiptId); }
     } else {
-      if (!config.ONCHAIN_ENABLED) throw new AppError(503, 'onchain_disabled', 'The on-chain gateway is not enabled on this deployment.');
+      const cannot = await refundSignerProblem(r);
+      if (cannot) throw new AppError(503, 'refund_unsigned', `${cannot} Refund it by hand and mark it resolved.`);
       if (!r.payerWallet) throw conflict('The paying wallet could not be identified, so this refund cannot be sent automatically. Refund it by hand and mark it resolved.');
     }
 
@@ -468,16 +474,16 @@ export async function processRefund(receiptId: string, opts: { admin?: boolean; 
 
     let signed: sol.SignedTx;
     try {
-      const mid = await getMidKeypair();
+      const mid = await refundSigner(r);
       const mint = new PublicKey(r.mint);
       const to = new PublicKey(r.payerWallet!);
       const amount = BigInt(r.amountUnits);
       const sourceAta = sol.getAssociatedTokenAddress(mid.publicKey, mint);
       const balance = await sol.getTokenAccountRawBalance(sourceAta.toBase58());
       if (balance == null || balance < amount) {
-        await release({ lastError: 'The Treasury does not hold enough of this token to refund it.' });
+        await release({ lastError: 'The admin wallet does not hold enough of this token to refund it.' });
         await raiseIssue({ kind: 'treasury_underfunded', severity: 'critical', refType: 'course_payment_receipt', refKey: r.id, details: { asset: r.asset, neededRaw: amount.toString(), treasuryHolds: String(balance ?? 0n) } });
-        await parkRefund((await loadReceipt(r.id))!, 'The Treasury does not hold enough of this token.', 'critical');
+        await parkRefund((await loadReceipt(r.id))!, 'The admin wallet does not hold enough of this token.', 'critical');
         return loadReceipt(receiptId);
       }
       signed = await sol.buildSignedTransaction([
@@ -498,6 +504,28 @@ export async function processRefund(receiptId: string, opts: { admin?: boolean; 
     await settleRefund((await loadReceipt(r.id))!, opts.waitSecs ?? 0);
     return loadReceipt(receiptId);
   });
+}
+
+/** The wallet a refund comes from: the one that was paid (the admin wallet; older checkouts: the Treasury). */
+async function paidWalletOf(r: Receipt): Promise<string | null> {
+  const [p] = await db().select({ w: schema.coursePayments.recipientWallet }).from(schema.coursePayments).where(eq(schema.coursePayments.id, r.paymentId)).limit(1);
+  return p?.w ?? null;
+}
+/** Why this refund cannot be signed on this server, or null when it can. */
+async function refundSignerProblem(r: Receipt): Promise<string | null> {
+  const w = await paidWalletOf(r);
+  if (w && w === config.IDLE_PAYMENT_WALLET) return adminIsPool() ? null : 'The admin wallet key is not on the server (IDLE_PAYMENT_WALLET_KEY), so refunds cannot be sent automatically.';
+  if (w && w === config.MID_WALLET_ADDRESS && config.ONCHAIN_ENABLED) return null;
+  return 'The wallet this was paid into is not one the server can sign for.';
+}
+async function refundSigner(r: Receipt) {
+  const w = await paidWalletOf(r);
+  if (w && w === config.IDLE_PAYMENT_WALLET) {
+    const kp = await bonusPoolKeypair();
+    if (kp.publicKey.toBase58() !== w) throw new Error('the admin wallet key does not match the paid wallet');
+    return kp;
+  }
+  return getMidKeypair();
 }
 
 /** Ask the chain about a signed refund; only the chain decides. 'unknown' → the same bytes are rebroadcast (they can land once). */
@@ -606,7 +634,7 @@ export async function adminResolveRefund(receiptId: string, adminId: string, not
  */
 export async function processCoursePayments(now = Date.now()): Promise<{ checked: number; started: number; refunds: number }> {
   const stats = { checked: 0, started: 0, refunds: 0 };
-  if (!config.ONCHAIN_ENABLED) return stats;
+  if (!courseChainOn() && !config.ONCHAIN_ENABLED) return stats;
   await db().update(schema.coursePayments).set({ status: 'expired', closedAt: new Date(now), updatedAt: new Date(now) })
     .where(and(eq(schema.coursePayments.status, 'awaiting_payment'), lt(schema.coursePayments.expiresAt, new Date(now - PAYMENT_GRACE_MS))));
 
@@ -652,7 +680,7 @@ export async function reconcileCoursePayments(now = Date.now()): Promise<void> {
 
 /** Owner status poll: also looks the payment up on-chain (rate-limited per checkout) and nudges a paid course to start. */
 export async function refreshForOwner(p: CoursePayment): Promise<CoursePayment> {
-  if (p.network === DEMO_NETWORK || !config.ONCHAIN_ENABLED) {
+  if (p.network === DEMO_NETWORK || (!courseChainOn() && !config.ONCHAIN_ENABLED)) {
     // no chain to watch (demo checkout, or the gateway is off): expire an overdue checkout and nudge a paid course here
     if (p.status === 'awaiting_payment' && p.expiresAt.getTime() < Date.now() - PAYMENT_GRACE_MS) {
       await db().update(schema.coursePayments).set({ status: 'expired', closedAt: new Date(), updatedAt: new Date() })
@@ -675,7 +703,7 @@ export async function refreshForOwner(p: CoursePayment): Promise<CoursePayment> 
 export async function submitSignature(p: CoursePayment, signature: string): Promise<CoursePayment> {
   signature = signature.trim();
   try { if (bs58.decode(signature).length !== 64) throw new Error('len'); } catch { throw badRequest('This is not a valid Solana transaction signature.'); }
-  if (!config.ONCHAIN_ENABLED) throw new AppError(503, 'payments_unavailable', 'Payment in USDC or USDT is not available on this platform right now.');
+  if (!courseChainOn() && !config.ONCHAIN_ENABLED) throw new AppError(503, 'payments_unavailable', 'Course payments are not available on this platform right now.');
   let out: RecordOutcome;
   try { out = await recordTransaction(p.id, signature, 'paste'); } catch (e) {
     if (e instanceof AppError) throw e;

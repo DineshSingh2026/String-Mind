@@ -7,9 +7,11 @@ export type Verdict = 'improved' | 'no_clear_change' | 'regressed';
 /** 'refunding' = paid in USDC/USDT and the refund is on its way on-chain; 'refund_pending' = an IDLE refund being retried */
 export type PaymentStatus = 'paid' | 'free' | 'waived' | 'refunded' | 'refunding' | 'refund_pending';
 export type StableAsset = 'USDC' | 'USDT';
+/** What a course can be paid with: USDC/USDT (the USD price, 1:1) or IDLE (its own whole-IDLE price). */
+export type CourseAsset = StableAsset | 'IDLE';
 
-/** A course price in US dollars, payable in USDC or USDT (amount is an exact decimal string). */
-export interface CoursePrice { amount: string; units: string; decimals: number; currency: 'USD'; assets: StableAsset[]; free: boolean; label: string }
+/** A course price: `amount` in US dollars (USDC/USDT), `idle` in whole IDLE (present only when IDLE is accepted). */
+export interface CoursePrice { amount: string; units: string; decimals: number; currency: 'USD'; idle?: string | null; assets: CourseAsset[]; free: boolean; label: string }
 
 export interface MasterListItem {
   id: string; name: string; outputDescription: string; domainSlug: string | null;
@@ -53,7 +55,7 @@ export interface CourseView {
   fee?: number | null;
   paymentStatus?: PaymentStatus | null;
   /** paid in USDC/USDT (fee is then 0): the exact amount and the checkout that paid it */
-  stablecoin?: { asset: StableAsset; amount: string; paymentId: string } | null;
+  stablecoin?: { asset: CourseAsset; amount: string; paymentId: string } | null;
   refund?: { at: string; reason: string | null } | null;
   expiresAt: string | null;
   completedAt: string | null;
@@ -114,7 +116,7 @@ export interface AgentReadiness {
 export type CheckoutStatus = 'awaiting_payment' | 'paid' | 'started' | 'expired' | 'cancelled' | 'failed';
 export interface CheckoutTransfer {
   /** demo = a simulated payment (local demo): no transaction exists, explorerUrl is null */
-  id: string; signature: string; explorerUrl: string | null; demo?: boolean; asset: StableAsset; amount: string; payerWallet: string | null;
+  id: string; signature: string; explorerUrl: string | null; demo?: boolean; asset: CourseAsset; amount: string; payerWallet: string | null;
   kind: 'payment' | 'wrong_amount' | 'wrong_asset' | 'late' | 'duplicate';
   status: 'accepted' | 'refund_pending' | 'refunding' | 'refunded' | 'resolved';
   refundReason: string | null; refundTo: string | null; refundSignature: string | null; refundExplorerUrl: string | null; refundedAt: string | null;
@@ -122,7 +124,7 @@ export interface CheckoutTransfer {
 export interface Checkout {
   /** demo = local demo checkout (COURSE_PAYMENT_DEMO): its QR cannot be paid; "Simulate payment" pays it */
   id: string; status: CheckoutStatus; demo?: boolean; agentId: string; agentName: string | null; master: { id: string; name: string };
-  asset: StableAsset; amount: string; amountUnits: string; decimals: number; mint: string; recipient: string; recipientTokenAccount: string;
+  asset: CourseAsset; amount: string; amountUnits: string; decimals: number; mint: string; recipient: string; recipientTokenAccount: string;
   reference: string; memo: string; network: string; solanaPayUrl: string;
   expiresAt: string; paidAt: string | null; startedAt: string | null; courseId: string | null; failureReason: string | null;
   payment: CheckoutTransfer | null; refunds: CheckoutTransfer[]; createdAt: string;

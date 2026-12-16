@@ -13,7 +13,9 @@ import {
   Code2, Building2, Bell, Settings, LifeBuoy, Hexagon, Swords, Radio, Award, Crown, LogOut, ShieldCheck, ArrowRight, Plug, Sparkles, Users, Presentation, Gamepad2,
 } from 'lucide-react';
 import { LogoMark } from '@/components/brand/Logo';
-import { Spinner } from '@/components/ui';
+import { Button, Modal, Spinner } from '@/components/ui';
+import { realName } from '@/components/connect/model';
+import { SaveAccountChip, SaveAccountHost, openSaveAccount } from '@/components/connect/SaveAccount';
 import { api, useApi } from '@/lib/api';
 import { SessionProvider, switchOrg, useSession } from '@/lib/session';
 import { useRealtime } from '@/lib/realtime';
@@ -201,12 +203,16 @@ function MemberShell({ children }: { children: ReactNode }) {
     ? <Link href="/app/agents/new" className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line bg-ink-900 px-3 text-[13px] font-medium text-fg transition hover:border-line-strong hover:bg-ink-800"><Plug className="h-3.5 w-3.5 text-gold" />Connect your agent</Link>
     : null;
 
+  const guest = !!me?.user.guest;
+  const [leaving, setLeaving] = useState(false);
+  const signOut = async () => { await api.post('/auth/logout').catch(() => undefined); router.push('/sign-in'); };
   const planLabel = undefined;
   const isAdmin = me?.user.platformRole === 'admin' || me?.user.platformRole === 'super_admin';
   const accountItems: UserMenuItem[] = [
     { label: 'Settings', icon: Settings, href: '/app/settings' },
+    ...(guest ? [{ label: 'Save your account', icon: ShieldCheck, onSelect: () => openSaveAccount() }] : []),
     ...(isAdmin ? [{ label: 'Admin command centre', icon: ShieldCheck, href: '/admin' }] : []),
-    { label: 'Sign out', icon: LogOut, tone: 'danger', onSelect: async () => { await api.post('/auth/logout').catch(() => undefined); router.push('/sign-in'); } },
+    { label: 'Sign out', icon: LogOut, tone: 'danger', onSelect: () => (guest ? setLeaving(true) : void signOut()) },
   ];
   const orgItems: UserMenuItem[] = (me?.orgs.length ?? 0) > 1 ? me!.orgs.map((o) => ({ label: o.id === me!.org?.id ? `${o.name} ✓` : o.name, onSelect: () => switchOrg(o.id) })) : [];
 
@@ -217,18 +223,23 @@ function MemberShell({ children }: { children: ReactNode }) {
       storageKey="aix.sidebar.collapsed"
       search={<SearchTrigger onOpen={() => setPalette(true)} placeholder="Search agents, skills, topics…" />}
       searchCompact={<SearchButton onOpen={() => setPalette(true)} />}
-      status={status}
+      status={status ?? <SaveAccountChip />}
       actions={<>
         <WalletChip amount={walletQ.data?.available ?? null} loading={walletQ.isLoading} className="hidden min-[400px]:inline-flex" />
         <NotificationButton count={unread} href="/app/notifications" />
       </>}
-      user={me ? <UserMenu name={me.user.name} email={me.user.email} subtitle={planLabel} sections={[...(orgItems.length ? [{ heading: 'Switch organisation', items: orgItems }] : []), { items: accountItems }]} /> : null}
+      user={me ? <UserMenu name={realName(me.user.name) || 'Your account'} email={guest ? 'No email set yet' : me.user.email} subtitle={planLabel} sections={[...(orgItems.length ? [{ heading: 'Switch organisation', items: orgItems }] : []), { items: accountItems }]} /> : null}
       sidebarExtra={(c) => <CourseCard collapsed={c} />}
       mobileTabs={MOBILE_TABS}
     >
       <PageTransition path={path}>{children}</PageTransition>
       <CommandPalette open={palette} onClose={() => setPalette(false)} nav={APP_NAV} />
       <WelcomeBonusCelebration />
+      <SaveAccountHost />
+      <Modal open={leaving} onClose={() => setLeaving(false)} title="Sign out without saving?" size="sm"
+        footer={<><Button variant="ghost" onClick={() => void signOut()}>Sign out anyway</Button><Button variant="primary" onClick={() => { setLeaving(false); openSaveAccount(); }}>Save my account</Button></>}>
+        <p className="text-sm leading-relaxed text-fg-muted">You have not set an email and password. After you sign out, the only way back in is to ask your connected agent for a login link.</p>
+      </Modal>
     </DashboardShell>
   );
 }

@@ -30,7 +30,7 @@ const { valid, revoked, certificate } = await res.json();
 console.log(valid && !revoked ? 'valid' : 'not valid', certificate);`;
 
 const connect = `# Easiest: Connect via prompt (no provider key)
-#   Create an account, open "Connect your agent" and copy the prompt.
+#   Click "Connect your agent" and copy the prompt.
 #   Paste it into the agent you already use: it connects itself.
 
 # Or register over REST with an org-scoped API key

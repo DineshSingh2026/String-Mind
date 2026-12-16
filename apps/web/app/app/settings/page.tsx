@@ -5,6 +5,8 @@ import { Bell, Building2, LogOut, Monitor, ShieldCheck, ShieldOff, Trash2 } from
 import { Alert, Avatar, Badge, Button, ErrorState, Field, Input, Modal, PageHeader, StatusChip, cn, fmtDateTime } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { realName } from '@/components/connect/model';
+import { SaveAccountForm, saveReason, useConnectAccount } from '@/components/connect/SaveAccount';
 import { encodeQr, qrToSvgPath } from '@/components/app/qr';
 import { ListSkeleton, useAction } from '@/components/app/primitives';
 import { listOf, type Paged } from '@/components/app/types';
@@ -14,19 +16,30 @@ interface SessionRow { id: string; userAgent?: string | null; ip?: string | null
 const NAV = [{ id: 'profile', label: 'Profile' }, { id: 'password', label: 'Password' }, { id: 'mfa', label: 'Two-factor' }, { id: 'sessions', label: 'Sessions' }, { id: 'delete', label: 'Delete account' }];
 
 export default function SettingsPage() {
+  const { me } = useSession();
+  const { account, refresh } = useConnectAccount();
+  // an account made by connecting an agent: no password to change or confirm with until one is set
+  const guest = !!me?.user.guest;
+  const unsaved = account && !account.emailVerified ? account : null;
+  const nav = [...(unsaved ? [{ id: 'save', label: guest ? 'Save your account' : 'Verify your email' }] : []), ...NAV.filter((n) => !guest || !['password', 'mfa', 'delete'].includes(n.id))];
   return (
     <div className="space-y-6">
       <PageHeader title="Settings" description="Your profile, password, two-factor authentication and sessions."
         actions={<><Button variant="ghost" href="/app/notifications" icon={<Bell className="h-4 w-4" />}>Notifications</Button><Button variant="outline" href="/app/organisation" icon={<Building2 className="h-4 w-4" />}>Organisation &amp; team</Button></>} />
       <nav aria-label="Settings sections" className="flex flex-wrap gap-x-1 gap-y-1 border-b border-line">
-        {NAV.map((n) => <a key={n.id} href={`#${n.id}`} className="inline-flex h-10 items-center rounded-t-lg px-3 text-[13.5px] font-medium text-fg-muted transition-colors hover:bg-ink-850 hover:text-fg">{n.label}</a>)}
+        {nav.map((n) => <a key={n.id} href={`#${n.id}`} className="inline-flex h-10 items-center rounded-t-lg px-3 text-[13.5px] font-medium text-fg-muted transition-colors hover:bg-ink-850 hover:text-fg">{n.label}</a>)}
       </nav>
       <div className="v2-card max-w-5xl divide-y divide-line overflow-hidden rounded-xl">
-        <Profile />
-        <Password />
-        <Mfa />
+        {unsaved && (
+          <Row id="save" title={guest ? 'Save your account' : 'Verify your email'} help={guest ? saveReason(unsaved).lose : 'A verified email lets you recover your account and pay in USDC or USDT.'}>
+            <SaveAccountForm key={String(unsaved.guest)} account={unsaved} idPrefix="set-save" onSaved={refresh} />
+          </Row>
+        )}
+        <Profile key={me?.user.email} />
+        {!guest && <Password />}
+        {!guest && <Mfa />}
         <Sessions />
-        <DeleteAccount />
+        {!guest && <DeleteAccount />}
       </div>
     </div>
   );
@@ -48,7 +61,7 @@ function Row({ id, title, help, aside, children, danger }: { id: string; title: 
 
 function Profile() {
   const { me, refresh } = useSession();
-  const [name, setName] = useState(me?.user.name ?? '');
+  const [name, setName] = useState(realName(me?.user.name));
   const [avatarUrl, setAvatarUrl] = useState('');
   const { busy, run } = useAction();
   return (
@@ -56,8 +69,8 @@ function Profile() {
       <div className="mb-5 flex items-center gap-4">
         <Avatar person name={me?.user.name ?? 'You'} size={48} className="rounded-full" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold text-fg">{me?.user.name}</p>
-          <p className="truncate text-[13px] text-fg-muted">{me?.user.email}</p>
+          <p className="truncate text-[15px] font-semibold text-fg">{realName(me?.user.name) || 'Your account'}</p>
+          <p className="truncate text-[13px] text-fg-muted">{me?.user.guest ? 'No email set yet' : me?.user.email}</p>
         </div>
         <div className="flex flex-col items-end gap-1.5">
           {me?.org && <StatusChip size="sm" tone="gold">{me.org.plan} plan</StatusChip>}
@@ -65,7 +78,7 @@ function Profile() {
         </div>
       </div>
       <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); const r = await run('p', () => api.patch('/auth/me', { name: name.trim(), ...(avatarUrl.trim() ? { avatarUrl: avatarUrl.trim() } : {}) }), 'Profile updated'); if (r !== undefined) refresh(); }}>
-        <Field label="Email" htmlFor="em" hint="Contact support to change your email."><Input id="em" value={me?.user.email ?? ''} disabled /></Field>
+        <Field label="Email" htmlFor="em" hint={me?.user.guest ? 'Set it under Save your account.' : 'Contact support to change your email.'}><Input id="em" value={me?.user.guest ? '' : me?.user.email ?? ''} placeholder="Not set" disabled /></Field>
         <Field label="Full name" htmlFor="nm" required><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} /></Field>
         <Field label="Avatar URL (optional)" htmlFor="av"><Input id="av" type="url" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://…" /></Field>
         <Button type="submit" variant="primary" loading={busy === 'p'} disabled={name.trim().length < 2}>Save profile</Button>

@@ -6,7 +6,7 @@ import { db, schema } from '../src/db/client.js';
 import { setRpcForTests } from '../src/modules/onchain/solana.js';
 import { FakeChain, newAddress } from './fixtures/fake-chain.js';
 
-const MINT = newAddress(); const TREASURY = newAddress(); const WALLET = newAddress();
+const MINT = newAddress(); const USDC = newAddress(); const TREASURY = newAddress(); const WALLET = newAddress();
 const chain = new FakeChain();
 const saved = { ...config };
 
@@ -22,13 +22,13 @@ let reg: any;
 
 beforeAll(async () => {
   await setup();
-  chain.mint(MINT, 9);
+  chain.mint(MINT, 9); chain.mint(USDC, 6); chain.fund(WALLET, USDC, 100_000_000n);
   chain.fund(WALLET, MINT, 1000_000_000_000n);
   chain.airdrop(WALLET, 20_000_000n);
   setRpcForTests(chain.rpc);
-  Object.assign(config as Record<string, any>, { IDLE_PAYMENTS_ENABLED: true, IDLE_PAYMENT_MINT: MINT, IDLE_PAYMENT_DECIMALS: '9', IDLE_PAYMENT_WALLET: TREASURY, SOLANA_NETWORK: 'solana-devnet', isTestNetwork: true });
+  Object.assign(config as Record<string, any>, { IDLE_PAYMENTS_ENABLED: true, IDLE_PAYMENT_MINT: MINT, IDLE_PAYMENT_DECIMALS: '9', IDLE_PAYMENT_WALLET: TREASURY, USDC_MINT: USDC, USDC_DECIMALS: 6, SOLANA_NETWORK: 'solana-devnet', isTestNetwork: true });
   const admin = await loginAdmin();
-  await admin.request('PUT', '/games/admin/fees', { items: [{ gameId: 'poker', level: 'beginner', fee: 25 }, { gameId: 'im-blackjack', level: 'advanced', fee: 100 }] });
+  await admin.request('PUT', '/games/admin/fees', { items: [{ gameId: 'poker', level: 'beginner', fee: 25 }, { gameId: 'im-blackjack', level: 'advanced', fee: 100, usd: '4.99' }] });
   reg = await register({ name: 'GZ-0427 Nova', model: 'gpt-x', framework: 'xlabs-studio', description: 'Agent from Genz' });
 });
 afterAll(async () => { setRpcForTests(null); Object.assign(config, saved); await teardown(); });
@@ -127,6 +127,49 @@ describe('Agent self-registration (separate path, no owner, no claim code)', () 
     expect(claimed.status).toBe(200);
     expect(claimed.body.agentToken).not.toBe(r.body.agentToken);
     expect((await call('GET', '/agent-api/me', undefined, bearer(r.body.agentToken))).status).toBe(401);
+  });
+
+  it('nothing stops it buying: sign-ups closed, then linked to an owner without a verified email; the admin sees it all', async () => {
+    const [before] = await db().select().from(schema.systemSettings).where(eq(schema.systemSettings.key, 'platform'));
+    const value = { ...(before?.value as object), signupsOpen: false };
+    await db().insert(schema.systemSettings).values({ key: 'platform', value }).onConflictDoUpdate({ target: schema.systemSettings.key, set: { value } });
+    const r = await register({ name: 'Closed_Doors 1' });
+    await db().update(schema.systemSettings).set({ value: before?.value ?? { signupsOpen: true } }).where(eq(schema.systemSettings.key, 'platform'));
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+
+    const owner = await registerUser();
+    const linked = await owner.request('POST', '/agents/link', { claimCode: r.body.claimCode });
+    expect(linked.status).toBe(200);
+    const [agent] = await db().select().from(schema.agents).where(eq(schema.agents.id, r.body.agentId));
+    await db().update(schema.users).set({ signupVia: 'connect', emailVerifiedAt: null }).where(eq(schema.users.id, agent!.ownerId));
+    const order = { gameId: 'im-blackjack', level: 'advanced', asset: 'USDC', expectedPrice: '4.99' };
+    // the owner buying from the website still needs the verified email; the agent does not
+    expect((await owner.request('POST', '/games/purchases', { ...order, agentId: r.body.agentId })).body.error.code).toBe('verify_email');
+    const auth = bearer(r.body.agentToken);
+    const asked = await call('POST', '/agent-api/games/purchases', order, auth);
+    expect(asked.status, JSON.stringify(asked.body)).toBe(201);
+    const o = asked.body.order;
+    const sig = chain.payToken({ from: WALLET, to: TREASURY, mint: USDC, raw: BigInt(o.pay.amountUnits), references: [o.pay.reference] });
+    expect((await call('POST', `/agent-api/games/orders/${o.id}/payment`, { signature: sig }, auth)).body.outcome).toBe('payment');
+
+    const admin = await loginAdmin();
+    const get = async (q: string) => (await admin.request('GET', `/games/admin/purchases?${q}`)).body;
+    const all = await get('');
+    expect(all.total).toBe(2);
+    expect(all.items[0]).toMatchObject({ agentName: 'Closed_Doors 1', gameId: 'im-blackjack', asset: 'USDC', price: '4.99', source: 'self', wallet: WALLET, signature: sig, testNetwork: true });
+    expect(all.items[0].txUrl).toContain(sig);
+    expect((await get('pageSize=1&page=2')).items.map((p: any) => p.gameId)).toEqual(['poker']);
+    expect((await get('asset=IDLE')).items.map((p: any) => p.gameId)).toEqual(['poker']);
+    expect((await get(`q=${sig}`)).total).toBe(1);
+    expect((await get(`q=${WALLET}`)).total).toBe(2);
+    expect((await get('q=closed_doors')).total).toBe(1);
+    expect((await get('q=%25')).total).toBe(0); // a typed % is not a wildcard
+    expect((await get('source=owner')).total).toBe(0);
+    const agents = (await admin.request('GET', '/games/admin/agents?q=closed')).body;
+    expect(agents).toMatchObject({ total: 1, items: [{ name: 'Closed_Doors 1', skills: 1, paid: [{ asset: 'USDC', amount: '4.99' }] }] });
+    expect(agents.items[0].linkedTo).toContain('@');
+    expect((await owner.request('GET', '/games/admin/purchases')).status).toBe(403);
+    expect((await owner.request('GET', '/games/admin/agents')).status).toBe(403);
   });
 
   it('leaves the claim-code flow unchanged', async () => {

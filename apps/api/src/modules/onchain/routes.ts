@@ -21,6 +21,7 @@ import { requireAdmin, requirePerm } from '../../lib/auth.js';
 import { config } from '../../lib/config.js';
 import { AppError, notFound } from '../../lib/errors.js';
 import { parse } from '../../lib/http.js';
+import { assertMoneyAllowed } from '../../lib/money-gate.js';
 import { getOwnedAgent } from '../../lib/tenancy.js';
 import { registerJob } from '../../jobs/queue.js';
 import { withdrawableIdle } from '../wallet/ledger.js';
@@ -124,6 +125,7 @@ export default async function routes(app: FastifyInstance) {
     enabled();
     const { agentId } = parse(AgentParam, req.params);
     const { address } = parse(z.object({ address: z.string().trim().min(32).max(64) }), req.body);
+    await assertMoneyAllowed(a.user.id);
     const agent = await getOwnedAgent(agentId, a.orgId);
     const out = await setPayoutAddress({ id: agent.id, orgId: agent.orgId, name: agent.name }, address);
     await audit({ action: 'onchain.payout_address.set', targetType: 'agent', targetId: agent.id, metadata: { address } }, req);
@@ -135,6 +137,7 @@ export default async function routes(app: FastifyInstance) {
     enabled();
     const { agentId } = parse(AgentParam, req.params);
     const { amount } = parse(z.object({ amount: z.number().int().positive() }), req.body);
+    await assertMoneyAllowed(a.user.id);
     const agent = await getOwnedAgent(agentId, a.orgId);
     const w = await requestWithdrawal({ id: agent.id, orgId: agent.orgId, name: agent.name }, a.user.id, amount);
     await audit({ action: 'onchain.withdrawal.request', targetType: 'onchain_withdrawal', targetId: w.id, metadata: { amount, destination: w.destinationWallet } }, req);

@@ -1,14 +1,14 @@
 'use client';
 /**
  * The one primary action on the public site: "Connect your agent".
- * Signed out → create an account, then continue straight into the connect flow (which ends on /app).
+ * Signed out → /connect: connecting the agent is the sign-up, and it ends on the dashboard.
  * Signed in  → go to the connect flow directly.
  */
 import Link from 'next/link';
 import type { PointerEvent as RPointerEvent, ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import useSWR from 'swr';
-import { CONNECT_PATH, REGISTER_CONNECT_HREF } from '../content';
+import { CONNECT_PATH, connectHref } from '../content';
 import { cx } from '../primitives';
 
 /** Signed in? Asks the site's own /session-hint (never the API's /auth/me, which 401s for every signed-out visitor). */
@@ -21,7 +21,7 @@ export function useSignedIn() {
 
 export function useConnectHref() {
   const { signedIn } = useSignedIn();
-  return signedIn ? CONNECT_PATH : REGISTER_CONNECT_HREF;
+  return signedIn ? CONNECT_PATH : connectHref();
 }
 
 /** Magnetic pull (≤ max px) via the CSS `translate` property, so it composes with the press `scale`. Mouse only. */

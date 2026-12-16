@@ -56,6 +56,10 @@ export const users = pgTable('users', {
   partnerUserId: text('partner_user_id'),
   /** public Solana address of the wallet the partner gave this user's agent (read-only: we never hold its key) */
   partnerWallet: text('partner_wallet'),
+  /** 'connect' = the account was created by connecting an agent, without a form (modules/onboarding); null = signed up with email */
+  signupVia: text('signup_via'),
+  /** when a 'connect' account set its own email and password (null = still a guest: placeholder email, no known password) */
+  credentialsSetAt: timestamp('credentials_set_at', { withTimezone: true }),
   lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -110,6 +114,51 @@ export const sessions = pgTable('sessions', {
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('sessions_token_uq').on(t.tokenHash), index('sessions_user_idx').on(t.userId)]);
+
+/**
+ * "Connect your agent" = sign-up (modules/onboarding). One row per connection prompt shown to a signed-out visitor. The
+ * account, the organisation and the agent are created only when an agent really claims the code, so a visit creates nothing.
+ */
+export const connectRequests = pgTable('connect_requests', {
+  id: id(),
+  /** sha256 of the httpOnly cookie of the browser that opened the page: only that browser can enter the new account */
+  browserHash: text('browser_hash').notNull(),
+  claimCodeHash: text('claim_code_hash').notNull(),
+  /** the code, encrypted, so a page refresh shows the same prompt; cleared once claimed */
+  claimCodeEnc: text('claim_code_enc'),
+  claimExpiresAt: timestamp('claim_expires_at', { withTimezone: true }).notNull(),
+  /** keyed hash of the visitor's network address (bonus limit per network); never the address itself */
+  networkHash: text('network_hash').notNull(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  agentId: uuid('agent_id').references(() => agents.id, { onDelete: 'cascade' }),
+  /** the browser entered the dashboard (the cookie works once) */
+  enteredAt: timestamp('entered_at', { withTimezone: true }),
+  /** the bonus promised to this account when it was released: { IDLE: { connect: '700', email: '300' }, ... } */
+  bonusPlan: jsonb('bonus_plan').$type<Record<string, { connect: string; email: string }>>(),
+  bonusReleasedAt: timestamp('bonus_released_at', { withTimezone: true }),
+  /** sha256 of the normalised verified email: the email part of the bonus is paid once per mailbox */
+  bonusEmailKey: text('bonus_email_key'),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex('connect_requests_browser_uq').on(t.browserHash),
+  uniqueIndex('connect_requests_code_uq').on(t.claimCodeHash),
+  uniqueIndex('connect_requests_user_uq').on(t.userId),
+  uniqueIndex('connect_requests_email_key_uq').on(t.bonusEmailKey),
+  index('connect_requests_released_idx').on(t.bonusReleasedAt),
+]);
+
+/** Single-use links: 'verify_email' | 'agent_login' (asked for by the connected agent) | 'password_reset'. Only the hash is stored. */
+export const accountLinks = pgTable('account_links', {
+  id: id(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  tokenHash: text('token_hash').notNull(),
+  /** the address the link was sent to: it stops working if the account's email changes */
+  email: text('email'),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('account_links_token_uq').on(t.tokenHash), index('account_links_user_idx').on(t.userId, t.kind)]);
 
 export const apiKeys = pgTable('api_keys', {
   id: id(),
@@ -2000,7 +2049,7 @@ export const coursePayments = pgTable('course_payments', {
   masterId: text('master_id').notNull(),
   requestedBy: uuid('requested_by').notNull().references(() => users.id),
   saveLesson: boolean('save_lesson').notNull().default(true),
-  /** 'USDC' | 'USDT' */
+  /** 'USDC' | 'USDT' | 'IDLE' */
   asset: text('asset').notNull(),
   mint: text('mint').notNull(),
   decimals: integer('decimals').notNull(),
@@ -2029,7 +2078,7 @@ export const coursePayments = pgTable('course_payments', {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [
-  check('ck_course_payments_asset', sql`${t.asset} in ('USDC','USDT')`),
+  check('ck_course_payments_asset', sql`${t.asset} in ('USDC','USDT','IDLE')`),
   check('ck_course_payments_status', sql`${t.status} in ('awaiting_payment','paid','started','expired','cancelled','failed')`),
   check('ck_course_payments_amount_positive', sql`${t.amountUnits} > 0`),
   uniqueIndex('uq_course_payments_reference').on(t.reference),
@@ -2082,7 +2131,7 @@ export const coursePaymentReceipts = pgTable('course_payment_receipts', {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [
-  check('ck_course_payment_receipts_asset', sql`${t.asset} in ('USDC','USDT')`),
+  check('ck_course_payment_receipts_asset', sql`${t.asset} in ('USDC','USDT','IDLE')`),
   check('ck_course_payment_receipts_status', sql`${t.status} in ('accepted','refund_pending','refunding','refunded','resolved')`),
   check('ck_course_payment_receipts_kind', sql`${t.kind} in ('payment','wrong_amount','wrong_asset','late','duplicate')`),
   check('ck_course_payment_receipts_amount_positive', sql`${t.amountUnits} > 0`),
@@ -2175,12 +2224,18 @@ export const franchisePayouts = pgTable('franchise_payouts', {
 
 /* ───────────────────────────── Games: paid skill sets for the platform's own gaming sites ───────────────────────────── */
 
-/** Admin-set fee (whole IDLE) per game and level. No row = not on sale. */
+/**
+ * Admin-set price per game and level. No row = not on sale. A level is sold in IDLE when `fee` is set (whole IDLE) and
+ * in USDC/USDT when `usd_units` is set (micro-dollars, 1 USDC = 1 USDT = 1 USD). The buyer picks the token.
+ */
 export const gameSkillFees = pgTable('game_skill_fees', {
   gameId: text('game_id').notNull(),
   /** beginner | moderate | advanced */
   level: text('level').notNull(),
-  fee: credits('fee').notNull(),
+  /** whole IDLE; null = not sold for IDLE */
+  fee: credits('fee'),
+  /** micro-dollars as a string; null = not sold for USDC/USDT */
+  usdUnits: text('usd_units'),
   updatedBy: uuid('updated_by'),
   updatedAt: updatedAt(),
 }, (t) => [uniqueIndex('game_skill_fees_uq').on(t.gameId, t.level)]);
@@ -2192,7 +2247,11 @@ export const gameSkillPurchases = pgTable('game_skill_purchases', {
   agentId: uuid('agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
   gameId: text('game_id').notNull(),
   level: text('level').notNull(),
+  /** whole IDLE paid (0 when paid in another token or free) */
   fee: credits('fee').notNull(),
+  /** the token it was paid in, and the amount in that token ("4.99"); null price = free */
+  asset: text('asset').notNull().default('IDLE'),
+  price: text('price'),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('game_skill_purchases_uq').on(t.agentId, t.gameId, t.level), index('game_skill_purchases_org_idx').on(t.orgId, t.createdAt)]);
 
@@ -2204,8 +2263,11 @@ export const idleOrders = pgTable('idle_orders', {
   userId: uuid('user_id').notNull(),
   gameId: text('game_id').notNull(),
   level: text('level').notNull(),
-  /** whole IDLE */
+  /** whole IDLE (0 when the order is in USDC/USDT) */
   fee: credits('fee').notNull(),
+  /** IDLE | USDC | USDT, and the price in that token as the buyer saw it ("4.99") */
+  asset: text('asset').notNull().default('IDLE'),
+  price: text('price'),
   /** base units, as a string (exact) */
   amountUnits: text('amount_units').notNull(),
   mint: text('mint').notNull(),
@@ -2247,7 +2309,8 @@ export const idleTransfers = pgTable('idle_transfers', {
  * agent wallet) and a skill set paid from an agent's platform wallet (agent wallet → admin wallet). Crash-safe like the
  * on-chain gateway: signed bytes are committed before broadcast, and a transfer is only re-signed once the chain proves the
  * old transaction can never land.
- *   kind     'bonus' (one per owner, ever) | 'order' (one per skill set order)
+ *   kind     'bonus' (one per owner, network and token) | 'order' (a skill set order) | 'course' (a course checkout)
+ *            | 'sol' (a little SOL for network fees, once per agent wallet) | 'test_tokens' (test networks only)
  *   status   'pending' (to sign) → 'sent' (signed, broadcast) → 'confirmed' | 'failed' (parked, needs a person)
  */
 export const agentWalletTransfers = pgTable('agent_wallet_transfers', {
@@ -2257,12 +2320,16 @@ export const agentWalletTransfers = pgTable('agent_wallet_transfers', {
   userId: uuid('user_id').notNull(),
   agentId: uuid('agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
   orderId: uuid('order_id').references(() => idleOrders.id, { onDelete: 'cascade' }),
+  /** kind 'course': the course checkout this transfer pays */
+  coursePaymentId: uuid('course_payment_id').references(() => coursePayments.id, { onDelete: 'cascade' }),
+  /** IDLE | USDC | USDT | SOL */
+  asset: text('asset').notNull().default('IDLE'),
   fromAddress: text('from_address').notNull(),
   toAddress: text('to_address').notNull(),
   mint: text('mint').notNull(),
   decimals: integer('decimals').notNull(),
   network: text('network').notNull(),
-  /** whole IDLE */
+  /** whole tokens, rounded down (display only: amount_units is exact) */
   amount: integer('amount').notNull(),
   amountUnits: text('amount_units').notNull(),
   status: text('status').notNull().default('pending'),
@@ -2276,10 +2343,16 @@ export const agentWalletTransfers = pgTable('agent_wallet_transfers', {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [
-  check('ck_agent_wallet_transfers_kind', sql`${t.kind} in ('bonus','order','test_tokens')`),
-  uniqueIndex('agent_wallet_transfers_bonus_uq').on(t.userId, t.network).where(sql`kind = 'bonus'`),
-  /** test networks only: test IDLE + fee SOL sent once to an agent's own wallet (Genz agents) so it can try buying */
-  uniqueIndex('agent_wallet_transfers_test_tokens_uq').on(t.agentId, t.network).where(sql`kind = 'test_tokens'`),
+  check('ck_agent_wallet_transfers_kind', sql`${t.kind} in ('bonus','bonus_email','order','test_tokens','course','sol')`),
+  /** one bonus per owner, network and token */
+  uniqueIndex('agent_wallet_transfers_bonus_uq').on(t.userId, t.network, t.mint).where(sql`kind = 'bonus'`),
+  /** accounts created by connecting an agent: the part of the bonus that follows the verified email, once per owner too */
+  uniqueIndex('agent_wallet_transfers_bonus_email_uq').on(t.userId, t.network, t.mint).where(sql`kind = 'bonus_email'`),
+  /** a little SOL, once per agent wallet and network */
+  uniqueIndex('agent_wallet_transfers_sol_uq').on(t.agentId, t.network).where(sql`kind = 'sol'`),
+  uniqueIndex('agent_wallet_transfers_course_uq').on(t.coursePaymentId).where(sql`kind = 'course'`),
+  /** test networks only: test IDLE/USDC/USDT and fee SOL (mint 'SOL'), each once, to an agent's own wallet (Genz agents) so it can try buying */
+  uniqueIndex('agent_wallet_transfers_test_tokens_uq').on(t.agentId, t.network, t.mint).where(sql`kind = 'test_tokens'`),
   uniqueIndex('agent_wallet_transfers_order_uq').on(t.orderId).where(sql`kind = 'order'`),
   index('agent_wallet_transfers_status_idx').on(t.status, t.createdAt),
   index('agent_wallet_transfers_agent_idx').on(t.agentId, t.createdAt),

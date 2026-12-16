@@ -10,7 +10,7 @@ import { db, schema } from '../../db/client.js';
 import { audit } from '../../lib/audit.js';
 import { config } from '../../lib/config.js';
 import { decrypt, encrypt, randomToken, sha256 } from '../../lib/crypto.js';
-import { badRequest, conflict, forbidden, notFound, unauthorized } from '../../lib/errors.js';
+import { AppError, badRequest, conflict, forbidden, notFound, unauthorized } from '../../lib/errors.js';
 import { parse } from '../../lib/http.js';
 import { createWsToken } from '../../lib/ws-token.js';
 import { notify } from '../../lib/notify.js';
@@ -57,7 +57,11 @@ async function welcomeBonusOnLogin(req: FastifyRequest, userId: string): Promise
 }
 
 export default async function routes(app: FastifyInstance) {
+  // Closed to the public (owner decision 2026-12-16): connecting an agent at /connect is the only sign-up. Kept for tests and local scripts.
   app.post('/register', { config: strictLimit(10) }, async (req, reply) => {
+    if (!config.isTest && (config.isProd || !config.ALLOW_EMAIL_REGISTER)) {
+      throw new AppError(403, 'signup_by_agent', 'New accounts are made by connecting an agent. Open /connect on the website.');
+    }
     const body = parse(RegisterBody, req.body);
     const [settings] = await db().select().from(schema.systemSettings).where(eq(schema.systemSettings.key, 'platform')).limit(1);
     if ((settings?.value as { signupsOpen?: boolean } | undefined)?.signupsOpen === false) throw forbidden('New sign-ups are currently closed');

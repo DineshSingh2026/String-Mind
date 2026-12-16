@@ -31,14 +31,16 @@ import { requireAdmin, requirePerm } from '../../lib/auth.js';
 import { config } from '../../lib/config.js';
 import { forbidden, notFound } from '../../lib/errors.js';
 import { parse } from '../../lib/http.js';
+import { assertMoneyAllowed } from '../../lib/money-gate.js';
 import { swr } from '../../lib/swr-cache.js';
 import { getOwnedAgent } from '../../lib/tenancy.js';
 import { listMasters } from '../master-courses/bundle.js';
 import { isLaunchedFor, masterAvailability, onStablecoinRefundOrdered } from '../master-courses/engine.js';
 import { scorerStatus } from '../master-courses/scorer-client.js';
 import { getOnchainSettings } from '../onchain/settings.js';
+import { assetConfigured } from '../idle-payments/assets.js';
 import * as sol from '../onchain/solana.js';
-import { COURSE_ASSETS, DEMO_NETWORK, assetDecimals, assetMint, checkoutAvailability, demoPayments, priceView, stablecoinRail } from './price.js';
+import { COURSE_ASSETS, DEMO_NETWORK, assetDecimals, assetMint, checkoutAvailability, courseChainOn, courseRecipient, demoPayments, priceView, stablecoinRail } from './price.js';
 import {
   adminResolveRefund, adminRetryRefund, cancelCheckout, checkPayment, createCheckout, demoPay, listPayments, loadPayment, paymentView, receiptView,
   receiptsOf, refreshForOwner, refundForCourse, revenueTotals, submitSignature, type CoursePayment,
@@ -79,7 +81,7 @@ async function ownedPayment(req: FastifyRequest, perm: 'agents.read' | 'agents.u
   return { a, p };
 }
 
-const assetsInfo = () => COURSE_ASSETS.map((asset) => ({ asset, mint: assetMint(asset), decimals: assetDecimals(asset) }));
+const assetsInfo = () => COURSE_ASSETS.filter((a) => demoPayments() || assetConfigured(a)).map((asset) => ({ asset, mint: assetMint(asset), decimals: assetDecimals(asset) }));
 
 export default async function routes(app: FastifyInstance) {
   app.get('/config', async (req) => {
@@ -96,6 +98,7 @@ export default async function routes(app: FastifyInstance) {
     const a = requirePerm(req, 'agents.update');
     const body = parse(z.object({ agentId: Id, masterId: z.string().min(1).max(60), asset: z.enum(COURSE_ASSETS), saveLessonToMemory: z.boolean().default(true) }), req.body);
     const agent = await getOwnedAgent(body.agentId, a.orgId);
+    if (String(body.asset) !== 'IDLE') await assertMoneyAllowed(a.user.id);
     const p = await createCheckout({ orgId: a.orgId, userId: a.user.id, agent, masterId: body.masterId, asset: body.asset, saveLesson: body.saveLessonToMemory });
     await audit({ action: 'course_payment.checkout', targetType: 'course_payment', targetId: p.id, metadata: { agentId: agent.id, masterId: body.masterId, asset: p.asset, amountUnits: p.amountUnits } }, req);
     return reply.status(201).send(await oneView(p));
@@ -143,8 +146,8 @@ export default async function routes(app: FastifyInstance) {
     const s = await getOnchainSettings();
     const co = checkoutAvailability();
     return {
-      rail: config.COURSE_PAYMENT_RAIL, checkoutAvailable: co.ok, ...(co.ok ? {} : { reason: co.reason }), demo: demoPayments(), onchainEnabled: config.ONCHAIN_ENABLED,
-      network: config.SOLANA_NETWORK, treasuryAddress: config.MID_WALLET_ADDRESS || null, expiryMinutes: config.COURSE_PAYMENT_EXPIRY_MINUTES,
+      rail: config.COURSE_PAYMENT_RAIL, checkoutAvailable: co.ok, ...(co.ok ? {} : { reason: co.reason }), demo: demoPayments(), onchainEnabled: courseChainOn() || config.ONCHAIN_ENABLED, recipient: courseRecipient() || null,
+      network: config.SOLANA_NETWORK, treasuryAddress: courseRecipient() || config.MID_WALLET_ADDRESS || null, expiryMinutes: config.COURSE_PAYMENT_EXPIRY_MINUTES,
       totals: await revenueTotals(), checkouts: Object.fromEntries(byStatus.map((r) => [r.s, Number(r.n)])),
       refundPolicy: { autoCourseRefundsEnabled: s.autoCourseRefundsEnabled, minAutoCourseRefundUnits: s.minAutoCourseRefundUnits, minAutoCourseRefund: sol.rawToDecimal(BigInt(s.minAutoCourseRefundUnits), 6) },
     };
@@ -193,7 +196,7 @@ export default async function routes(app: FastifyInstance) {
     const { id } = parse(z.object({ id: Id }), req.params);
     const p = await loadPayment(id);
     if (!p) throw notFound('Checkout');
-    const found = config.ONCHAIN_ENABLED && p.network !== DEMO_NETWORK ? await checkPayment(id) : 0;
+    const found = (courseChainOn() || config.ONCHAIN_ENABLED) && p.network !== DEMO_NETWORK ? await checkPayment(id) : 0;
     await audit({ action: 'course_payment.check', targetType: 'course_payment', targetId: id, actorUserId: me.user.id, actorType: 'admin', metadata: { found } }, req);
     return { found, payment: await oneView((await refreshForOwner((await loadPayment(id))!)), { admin: true }) };
   });
@@ -218,7 +221,7 @@ async function publicCourses() {
     items.push({
       id: m.id, name: m.name, outputDescription: m.outputDescription, domainSlug: m.domainSlug,
       available: av.ok, ...(av.ok ? {} : { reasonCode: av.code }),
-      price: price ? { amount: price.amount, currency: price.currency, assets: price.assets, free: price.free, label: price.label } : null,
+      price: price ? { amount: price.amount, currency: price.currency, ...('idle' in price && price.idle ? { idle: price.idle } : {}), assets: price.assets, free: price.free, label: price.label } : null,
     });
   }
   return { items, generatedAt: new Date().toISOString() };

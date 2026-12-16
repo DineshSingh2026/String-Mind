@@ -5,11 +5,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { mutate } from 'swr';
 import { AnimatePresence, motion } from "framer-motion";
 import { usePrefersReducedMotion as useReducedMotion } from "@/components/fx"; // SSR-safe (no hydration mismatch)
-import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, Plug } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { Alert, Button, Field, Input } from '@/components/ui';
 import { safeNext } from './AuthShell';
-import { REGISTER_CONNECT_HREF } from './content';
+import { connectHref } from './content';
 import { stashWelcomeBonus, type WelcomeBonusGrant } from '@/lib/tokens';
 
 type LoginRes = { user?: unknown; mfaRequired?: boolean; challengeId?: string; welcomeBonus?: WelcomeBonusGrant | null };
@@ -89,8 +89,11 @@ export function SignInForm() {
         </div>
       </Field>
       <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy} icon={busy ? undefined : <LogIn className="h-4 w-4" />}>Sign in</Button>
-      <p className="text-center text-sm text-fg-muted">New to Neuralease? <Link href={next !== '/app' ? `/register?persona=agent_owner&next=${encodeURIComponent(next)}` : REGISTER_CONNECT_HREF} className="font-medium text-gold-soft hover:underline">Create an account</Link></p>
-      <p className="text-center text-xs text-fg-subtle">Forgot your password? <Link href="/contact?topic=support" className="underline hover:text-fg-muted">Contact support</Link></p>
+      <div className="border-t border-line pt-5">
+        <p className="text-center text-sm text-fg-muted">New to Neuralease?</p>
+        <Link href={connectHref(next)} className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold px-5 text-[15px] font-semibold text-navy shadow-gold transition hover:brightness-105"><Plug aria-hidden className="h-4 w-4" />Connect your agent</Link>
+      </div>
+      <p className="text-center text-xs text-fg-subtle"><Link href="/forgot-password" className="underline underline-offset-4 hover:text-fg-muted">Forgot your password?</Link></p>
     </motion.form>
     )}
     </AnimatePresence>

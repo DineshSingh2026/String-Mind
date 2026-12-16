@@ -62,6 +62,7 @@ import { putOnchainSettings } from '../src/modules/onchain/settings.js';
 import { listIssues } from '../src/modules/onchain/issues.js';
 import { parseCoursePrice, priceToAssetUnits } from '../src/modules/course-payments/price.js';
 import { START_GRACE_MS, processCoursePayments, processRefund, recordTransaction } from '../src/modules/course-payments/service.js';
+import { isEligible, provisionAgentWallet, walletsOn } from '../src/modules/agent-wallets/service.js';
 import { FakeChain, newAddress } from './fixtures/fake-chain.js';
 
 type Owner = Awaited<ReturnType<typeof createUserDirect>>;
@@ -82,6 +83,8 @@ beforeAll(async () => {
     ONCHAIN_ENABLED: true, isTestNetwork: true, SOLANA_NETWORK: 'solana-devnet', USDC_MINT: USDC, USDT_MINT: USDT, IDLEMINE_MINT: IDLE,
     USDC_DECIMALS: 6, USDT_DECIMALS: 6, IDLEMINE_DECIMALS: 9, MID_WALLET_ADDRESS: MID(), ADMIN_WALLET_ADDRESS: newAddress(),
     ONCHAIN_MAX_ATTEMPTS: 2, COURSE_PAYMENT_RAIL: 'stablecoin', COURSE_PAYMENT_EXPIRY_MINUTES: 30,
+    // the ONE admin wallet receives course payments and signs refunds (owner decision 2026-12-16)
+    IDLE_PAYMENTS_ENABLED: true, IDLE_PAYMENT_WALLET: MID(), IDLE_PAYMENT_WALLET_KEY: bs58.encode(mid.secretKey), IDLE_PAYMENT_MINT: IDLE, IDLE_PAYMENT_DECIMALS: '9',
   });
   setSecretProviderForTests(async (id) => {
     if (id === cfg.WALLET_MASTER_SEED_SECRET_ID) return MASTER_SEED;
@@ -108,7 +111,7 @@ beforeEach(async () => {
   for (const m of [USDC, USDT, IDLE]) chain.mint(m, m === IDLE ? 9 : 6);
   chain.airdrop(MID(), 10_000_000_000n); // gas for refunds
   setRpcForTests(chain.rpc);
-  Object.assign(cfg, { ONCHAIN_ENABLED: true, COURSE_PAYMENT_RAIL: 'stablecoin', ONCHAIN_MAX_ATTEMPTS: 2, COURSE_PAYMENT_DEMO: false });
+  Object.assign(cfg, { ONCHAIN_ENABLED: true, IDLE_PAYMENTS_ENABLED: true, COURSE_PAYMENT_RAIL: 'stablecoin', ONCHAIN_MAX_ATTEMPTS: 2, COURSE_PAYMENT_DEMO: false });
   await putOnchainSettings({ autoCourseRefundsEnabled: true, minAutoCourseRefundUnits: 100_000 }, null);
 });
 
@@ -155,10 +158,10 @@ const courseOf = async (id: string) => (await database.select().from(schema.mast
 
 describe('pricing & catalogue', () => {
   it('stores the admin price as exact integer micro-USD and converts exactly; refuses bad input (audited)', async () => {
-    expect(parseCoursePrice('25.5', ['USDT'])).toEqual({ units: '25500000', assets: ['USDT'] });
+    expect(parseCoursePrice('25.5', ['USDT'])).toEqual({ units: '25500000', assets: ['USDT'], idle: null });
     expect(() => parseCoursePrice('1.0000001', ['USDC'])).toThrow();
     expect(() => parseCoursePrice('5', [])).toThrow(/at least one/);
-    expect(parseCoursePrice('0', [])).toEqual({ units: '0', assets: [] });
+    expect(parseCoursePrice('0', [])).toEqual({ units: '0', assets: [], idle: null });
     expect(priceToAssetUnits(25_500_000n, 6)).toBe(25_500_000n);
     expect(priceToAssetUnits(25_500_000n, 9)).toBe(25_500_000_000n);
     expect(() => priceToAssetUnits(25_500_001n, 2)).toThrow();
@@ -552,9 +555,9 @@ describe('free courses, feature switches, admin overview', () => {
     expect(r.body).toMatchObject({ paymentStatus: 'free', stablecoin: null });
   });
 
-  it('gateway off → reported as unavailable (price still shown), no checkout; IDLE rail keeps the old flow', async () => {
+  it('payments off → reported as unavailable (price still shown), no checkout; IDLE rail keeps the old flow', async () => {
     const { owner, agent } = await fresh();
-    cfg.ONCHAIN_ENABLED = false;
+    cfg.ONCHAIN_ENABLED = false; cfg.IDLE_PAYMENTS_ENABLED = false;
     const be = (await owner.request('GET', '/master-courses/masters')).body.items.find((i: any) => i.id === 'backend-api');
     expect(be).toMatchObject({ available: false, reasonCode: 'payments_unavailable', price: { label: '25 USDC or USDT' } });
     const co = await owner.request('POST', '/course-payments', { agentId: agent.id, masterId: 'backend-api', asset: 'USDC' });
@@ -586,7 +589,7 @@ describe('free courses, feature switches, admin overview', () => {
 });
 
 describe('local demo payment (COURSE_PAYMENT_DEMO)', () => {
-  const demoOn = () => Object.assign(cfg, { COURSE_PAYMENT_DEMO: true, ONCHAIN_ENABLED: false });
+  const demoOn = () => Object.assign(cfg, { COURSE_PAYMENT_DEMO: true, ONCHAIN_ENABLED: false, IDLE_PAYMENTS_ENABLED: false });
 
   it('flag off → demo-pay is 404 and a real checkout stays unpaid', async () => {
     const { owner, agent } = await fresh();
@@ -677,5 +680,71 @@ describe('local demo payment (COURSE_PAYMENT_DEMO)', () => {
     expect(view.refunds[0]).toMatchObject({ status: 'refunded', demo: true, refundExplorerUrl: null });
     // processing it again changes nothing
     expect((await processRefund(r!.id))!.refundSignature).toBe(r!.refundSignature);
+  });
+});
+
+describe('one admin wallet: courses in IDLE too, and paid from an agent wallet', () => {
+  it('a course priced in USD and IDLE: checkout in IDLE, paid into the admin wallet, the course starts', async () => {
+    const r = await admin.request('PATCH', `/admin/masters/${designId}`, { coursePrice: { amount: '10', idle: '300', assets: ['USDC', 'IDLE'] } });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.coursePrice).toMatchObject({ amount: '10', idle: '300', assets: ['USDC', 'IDLE'], label: '10 USDC · 300 IDLE' });
+    expect((await admin.request('PATCH', `/admin/masters/${designId}`, { coursePrice: { amount: '10', assets: ['IDLE'] } })).status).toBe(422); // IDLE needs an IDLE price
+    const { owner, agent } = await fresh();
+    const list = await owner.request('GET', '/master-courses/masters');
+    expect(list.body.items.find((i: any) => i.id === 'design')).toMatchObject({ price: { idle: '300', assets: ['USDC', 'IDLE'] } });
+    const c = await owner.request('POST', '/course-payments', { agentId: agent.id, masterId: 'design', asset: 'IDLE' });
+    expect(c.status, JSON.stringify(c.body)).toBe(201);
+    expect(c.body).toMatchObject({ asset: 'IDLE', amount: '300', amountUnits: String(300n * 10n ** 9n), mint: IDLE, recipient: MID() });
+    expect((await owner.request('POST', '/course-payments', { agentId: agent.id, masterId: 'design', asset: 'USDT' })).body.error.code).toBe('asset_not_accepted');
+    const { signature } = pay(c.body.reference, { mint: IDLE, raw: 300n * 10n ** 9n, decimals: 9 });
+    await sinceLastCheck(c.body.id);
+    const s = await owner.request('GET', `/course-payments/${c.body.id}`);
+    expect(s.body).toMatchObject({ status: 'started', payment: { signature, asset: 'IDLE', amount: '300' } });
+    expect((await courseOf(s.body.courseId)).paymentAsset).toBe('IDLE');
+    const ov = await admin.request('GET', '/course-payments/admin/overview');
+    expect(ov.body.revenue?.IDLE ?? ov.body.totals?.IDLE ?? JSON.stringify(ov.body)).toBeTruthy();
+    expect(JSON.stringify(ov.body)).toContain('"IDLE"');
+  });
+
+  it('an owner pays a course from the agent\'s Neuralease wallet (USDC): the admin wallet signs the fee, the course starts', async () => {
+    Object.assign(cfg, { AGENT_WALLETS_ENABLED: true });
+    try {
+      await putOnchainSettings({ autoCourseRefundsEnabled: true, minAutoCourseRefundUnits: 100_000 }, null);
+      const { owner, agent } = await fresh();
+      const address = await provisionAgentWallet(agent.id);
+      expect(address, `on=${walletsOn()} eligible=${await isEligible(agent.id)}`).toBeTruthy();
+      chain.fund(address!, USDC, PRICE);
+      const c = await checkout(owner, agent.id, 'USDC');
+      const other = await createUserDirect();
+      expect((await other.request('POST', `/agent-wallets/course-payments/${c.id}/pay`)).status).toBe(404);
+      const paid = await owner.request('POST', `/agent-wallets/course-payments/${c.id}/pay`);
+      expect(paid.body, JSON.stringify(paid.body)).toMatchObject({ status: 'confirmed', paid: true });
+      const s = await owner.request('GET', `/course-payments/${c.id}`);
+      expect(s.body).toMatchObject({ status: 'started', payment: { asset: 'USDC', amount: '25', payerWallet: address } });
+      expect(chain.tokenBalance(address!, USDC)).toBe(0n);
+      // paying again changes nothing: the same payment is reported, no money moves
+      expect((await owner.request('POST', `/agent-wallets/course-payments/${c.id}/pay`)).body).toMatchObject({ paid: true });
+      expect(chain.tokenBalance(MID(), USDC)).toBe(PRICE);
+      const wv = await admin.request('GET', '/agent-wallets/admin/overview');
+      expect(wv.body.transfers.find((t: any) => t.kind === 'course')).toMatchObject({ kindLabel: 'Course payment', asset: 'USDC', amountText: '25', status: 'confirmed' });
+      expect(wv.body.totals.paidFromWallets.courses.USDC).toBe('25');
+    } finally { Object.assign(cfg, { AGENT_WALLETS_ENABLED: false }); }
+  });
+
+  it('a refund comes from the admin wallet; without its key on the server it waits for an admin', async () => {
+    const { owner, agent } = await fresh();
+    const c = await checkout(owner, agent.id, 'USDC');
+    const key = cfg.IDLE_PAYMENT_WALLET_KEY;
+    cfg.IDLE_PAYMENT_WALLET_KEY = '';
+    try {
+      pay(c.reference, { raw: PRICE - 1n }); // short: owed back
+      await processCoursePayments();
+      const [r] = await receipts(c.id);
+      expect(r).toMatchObject({ status: 'refund_pending', needsAdmin: true });
+      expect(r!.lastError).toMatch(/admin wallet key is not on the server/);
+    } finally { cfg.IDLE_PAYMENT_WALLET_KEY = key; }
+    const [r] = await receipts(c.id);
+    expect((await admin.request('POST', `/course-payments/admin/refunds/${r!.id}/retry`)).status).toBe(200);
+    expect((await receipts(c.id))[0]).toMatchObject({ status: 'refunded' });
   });
 });

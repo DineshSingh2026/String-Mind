@@ -41,6 +41,48 @@ and never with the on-chain gateway (`ONCHAIN_ENABLED` stays off).
 5. Before going to mainnet (Step 2): remove `SOLANA_TEST_NETWORK_LIVE`, and switch the network, mint and admin wallet
    to the real ones. Orders and transfers made on devnet stay on devnet and are never settled on mainnet.
 
+## One main wallet: the admin wallet receives payments and sends the bonus
+
+Owner decision 2026-12-16. Set `IDLE_PAYMENT_WALLET_KEY` on the API (Render → API → Environment) to the **base58 secret key of
+the admin wallet** (`IDLE_PAYMENT_WALLET`). The API checks they match and refuses to start if they do not. Then the admin wallet
+receives every skill set payment, sends each owner's bonus and pays the network fees, and the separate "Bonus pool" disappears
+from Admin → Agent wallets.
+
+- Keep some SOL in the admin wallet (network fees) and enough IDLE for the bonuses.
+- The key is a protected host setting: never put it in the code, in chat or in a commit. Anyone who can read the Render
+  environment can spend this wallet, so use a dedicated wallet and move revenue out to cold storage regularly.
+- Move what the old derived pool holds into the admin wallet (shows a plan; sends only with `--send`):
+  `WALLET_MASTER_SEED_HEX=<seed> node apps/api/scripts/idle/sweep-pool-to-admin.mjs --rpc <RPC> --mint <IDLE mint> --admin <admin address> [--send]`
+- Bonuses still waiting are sent from the admin wallet automatically.
+
+## Three tokens, one wallet (owner decision 2026-12-16)
+
+- **Skill sets and courses** can each be priced in **IDLE, USDC and USDT**; the buyer picks the token and pays.
+  Skill sets: Admin → Game skills (an IDLE price and a USD price per level; USD is paid 1:1 in USDC or USDT).
+  Courses: Admin → Founding Agents → Course prices (USD price, IDLE price, and the accepted tokens).
+- **Every payment goes to the admin wallet** (`IDLE_PAYMENT_WALLET`): skill sets and courses, from an agent's Neuralease
+  wallet or from anyone's own wallet. Course refunds are signed by the admin wallet too. The MID Treasury is not used.
+- **Bonus**: Admin → Agent wallets sets the amount per token (IDLE, USDC, USDT; 0 = none), once per owner, plus the SOL
+  sent to every new agent wallet (default 0.01) so it can pay its own fees.
+- **Who gets an agent wallet**: agents an owner connects. Self-registered agents (Genz, direct API) pay from their own
+  wallet in any of the three tokens.
+- Dashboards: Admin → Agent wallets (admin wallet balances per token, bonuses, SOL, payments from agent wallets),
+  Skill set payments (every order, any token), Course payments (revenue and refunds per token), Genz players.
+
+## Testnet rehearsal (one admin wallet, three tokens)
+
+1. `cd apps/api && node scripts/idle/testnet-admin-setup.mjs` makes the testnet admin wallet (keys in `~/neuralease-testnet`,
+   never printed) and shows its address.
+2. Fund that address with **testnet SOL** (https://faucet.solana.com, choose Testnet; 2 or more) and **test USDC**
+   (`H2SaTEcU2G1s11TrnpwynC1kgEw3TGG1j3cKfTfz8wTM`; 200 or more).
+3. `node scripts/idle/testnet-admin-setup.mjs --mint` creates test IDLE and test USDT (the admin wallet is their mint
+   authority) and mints them to the admin wallet, then prints the Render settings.
+4. Full check with real testnet transactions, on a fresh local database:
+   `TESTNET_E2E=1 npx vitest run test/live-testnet.test.ts` (owner agent: bonus, SOL, skill sets in all three tokens, a
+   course; a Genz-style agent paying from its own wallet; a refund; every dashboard and the admin wallet's balance).
+5. Put the printed settings on Render (paste `IDLE_PAYMENT_WALLET_KEY` from `~/neuralease-testnet/admin-key.txt`
+   yourself), redeploy, and repeat the same flows on the site.
+
 ## Step 2: switch the games to real IDLE (live site)
 
 Have ready:

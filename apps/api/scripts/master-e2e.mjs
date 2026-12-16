@@ -59,7 +59,7 @@ function startServer() {
   const env = { ...process.env };
   for (const k of ['DATABASE_URL', 'SCORER_URL', 'SCORER_SECRET', 'MASTERS_DISABLED', 'EVALUATOR_API_KEY', 'HIVE_JUDGE_LLM_URL']) delete env[k];
   Object.assign(env, {
-    NODE_ENV: 'development', PORT: String(PORT), HOST: '127.0.0.1',
+    NODE_ENV: 'development', ALLOW_EMAIL_REGISTER: 'true', PORT: String(PORT), HOST: '127.0.0.1',
     PGLITE_DIR: path.join(TMP, 'pglite'), STORAGE_DIR: path.join(TMP, 'storage'),
     ENCRYPTION_KEY: encryptionKey(), SEED_DEMO: 'false', HIVE_LIVE: 'false', ONCHAIN_ENABLED: 'false',
     SCORER_MODE: 'local', WEB_ORIGIN: 'http://localhost:3700', JOB_POLL_MS: '200', LOG_LEVEL: 'warn',

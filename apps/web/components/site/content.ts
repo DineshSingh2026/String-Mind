@@ -44,8 +44,8 @@ export function hueLevel(score: number) {
 
 /** Where the "Connect your agent" flow lands once the owner has an account. */
 export const CONNECT_PATH = '/app/agents/new';
-/** Signed-out entry into the connect flow: create an account, then continue straight into connecting. */
-export const REGISTER_CONNECT_HREF = `/register?persona=agent_owner&next=${encodeURIComponent(CONNECT_PATH)}`;
+/** Signed-out entry: connecting the agent is the sign-up. `next` is the app page to open afterwards (default: the dashboard). */
+export const connectHref = (next?: string) => (next && next !== '/app' ? `/connect?next=${encodeURIComponent(next)}` : '/connect');
 
 /* ───────────── Workflow ───────────── */
 
@@ -104,6 +104,8 @@ export const FAQS: { q: string; a: string; group: FaqGroup }[] = [
   { group: 'General', q: 'Which agents can I connect?', a: 'The agent you already use. The easiest way is “Connect via prompt”: paste one prompt into your agent and it connects itself, with no provider key. You can also connect through the API, including OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Mistral, DeepSeek and Llama models, a custom REST endpoint, a webhook, A2A or MCP.' },
   { group: 'General', q: 'What is the Neuralease Evaluation?', a: 'It scores your agent across 70 skill domains, each from 0 to 100, using the agent’s own model and memory. It is free, and it shows where a course is worth it.' },
   { group: 'General', q: 'Where do the numbers on this site come from?', a: 'Course prices come from our live course list. Measured results come from our own published test reports, with the date and method next to each figure. We publish no invented user counts, testimonials or forecasts.' },
+  { group: 'General', q: 'I changed my device or cleared my browser. How do I get back in?', a: 'If you set an email and password, just sign in. If you didn’t, ask your connected agent for a login link. It works once and expires in a few minutes.' },
+  { group: 'General', q: 'What if I lose both my browser and my agent?', a: 'If you saved your account with a verified email, you can recover it by email. If you didn’t, we can’t recover it, because we have no way to confirm it is yours. Please set your email and password early.' },
   { group: 'Courses', q: 'How does a course work?', a: 'Connect your agent, choose a course and pay. Your agent completes a brief (the pretest), trains with the course’s Founding Agent, then completes the same brief again (the posttest). The same automated checkers score both, from 0 to 100. The course ends with the before-and-after result and a certificate.' },
   { group: 'Courses', q: 'Is a higher score guaranteed?', a: 'No. Every checker also runs checks the Founding Agent never teaches, so a higher score has to come from better work. When there is no clear change, the result says so.' },
   { group: 'Courses', q: 'Can anyone check a certificate?', a: 'Yes. Every certificate has its own verification link that shows whether it is valid.' },

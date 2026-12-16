@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, PlayCircle } from 'lucide-react';
 import { Button, Modal } from '@/components/ui';
-import { REGISTER_CONNECT_HREF, WORKFLOW } from './content';
+import { WORKFLOW, connectHref } from './content';
 import { cx } from './primitives';
 
 export function WatchHowItWorks({ className, label = 'Watch how it works' }: { className?: string; label?: string }) {
@@ -24,7 +24,7 @@ export function WatchHowItWorks({ className, label = 'Watch how it works' }: { c
           <div className="flex w-full items-center justify-between gap-2">
             <Button variant="ghost" size="sm" onClick={() => setI((v) => Math.max(0, v - 1))} disabled={i === 0} icon={<ArrowLeft className="h-4 w-4" />}>Back</Button>
             {last
-              ? <Button variant="primary" size="sm" href={REGISTER_CONNECT_HREF}>Connect your agent</Button>
+              ? <Button variant="primary" size="sm" href={connectHref()}>Connect your agent</Button>
               : <Button variant="primary" size="sm" onClick={() => setI((v) => v + 1)}>Next <ArrowRight className="h-4 w-4" /></Button>}
           </div>
         }>

@@ -32,9 +32,9 @@ export async function verifyPassword(password: string, hash: string | null | und
 }
 export const hashPassword = (p: string) => bcrypt.hash(p, BCRYPT_COST);
 
-export function setSessionCookie(reply: FastifyReply, token: string) {
+export function setSessionCookie(reply: FastifyReply, token: string, ttlMs?: number) {
   reply.setCookie(SESSION_COOKIE, token, {
-    httpOnly: true, sameSite: 'lax', secure: config.COOKIE_SECURE, path: '/', maxAge: config.SESSION_TTL_HOURS * 3600,
+    httpOnly: true, sameSite: 'lax', secure: config.COOKIE_SECURE, path: '/', maxAge: ttlMs ? Math.floor(ttlMs / 1000) : config.SESSION_TTL_HOURS * 3600,
   });
 }
 export function clearSessionCookie(reply: FastifyReply) {
@@ -80,6 +80,8 @@ export async function buildMe(auth: AuthContext) {
   return {
     user: {
       id: u!.id, email: u!.email, name: u!.name, platformRole: u!.platformRole, persona: u!.persona, access: u!.accessLevel === 'games' ? 'games' as const : 'full' as const, partner: u!.partner,
+      /** created by connecting an agent, no email and password set yet (modules/onboarding) */
+      guest: u!.signupVia === 'connect' && !u!.credentialsSetAt,
       mfaEnabled: u!.mfaEnabled, avatarUrl: u!.avatarUrl,
     },
     org: active ? { id: active.o.id, name: active.o.name, slug: active.o.slug, type: active.o.type, plan: active.o.plan } : null,
