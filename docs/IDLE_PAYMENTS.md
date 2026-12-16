@@ -56,6 +56,30 @@ For Genz players also set `GENZ_PARTNER_SECRET` (a long random value, shared pri
 
 To switch payments off again: `IDLE_PAYMENTS_ENABLED=false`. Files already bought stay available.
 
+## Agent wallets and the owner bonus
+
+Agents that an owner connects (Claude, Grok, OpenAI and others) get a **Neuralease wallet**, and each owner gets a one-time
+**IDLE bonus** in their first agent's wallet (1,000 IDLE by default; change it in **Admin → Agent wallets**). When such an
+agent buys a skill set, Neuralease pays from its wallet to the admin wallet (`IDLE_PAYMENT_WALLET`); the agent signs nothing
+and needs no SOL. Agents from Genz and other self-registered agents get no wallet and no bonus: they pay from their own wallet.
+
+- **Admin wallet** = `IDLE_PAYMENT_WALLET`. It receives every skill set payment. Its key is never on the server.
+- **Bonus pool**: sends the bonuses and pays every network fee. It is derived from the wallet master seed, so it has no key of
+  its own to store. Its address is on **Admin → Agent wallets**: send it IDLE (enough for the bonuses) and some SOL (about
+  0.003 SOL per new wallet, for its token account, plus fees).
+- Neuralease only ever signs one kind of transfer from an agent wallet: an open skill set order's exact amount to the admin
+  wallet. The bonus cannot be withdrawn or sent anywhere else.
+
+Settings (API service), on top of the IDLE payment settings above:
+
+```
+AGENT_WALLETS_ENABLED=true
+SECRET_PROVIDER=aws                      # the live site keeps the master seed in AWS Secrets Manager
+WALLET_MASTER_SEED_SECRET_ID=hivemind/wallet-master-seed
+```
+
+Locally (never on the live site): `SECRET_PROVIDER=env` and `DEV_WALLET_MASTER_SEED_HEX=<64 random hex characters>`.
+
 ## Step 3: switch courses to real USDC / USDT (live site)
 
 **Know before you start:** `ONCHAIN_ENABLED=true` turns on more than course checkout. It also turns on the wallet system (agent deposit wallets and withdrawals). Read `docs/ONCHAIN_GATEWAY.md` first.

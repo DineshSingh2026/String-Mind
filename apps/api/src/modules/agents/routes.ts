@@ -14,6 +14,7 @@ import { badRequest, conflict, notFound, unprocessable } from '../../lib/errors.
 import { PageQuery, offset, parse } from '../../lib/http.js';
 import { getOwnedAgent } from '../../lib/tenancy.js';
 import { linkAgent } from '../agent-api/self-register.js';
+import { provisionAgentWallet, walletsOn } from '../agent-wallets/service.js';
 import { registerJob } from '../../jobs/queue.js';
 import {
   PROMPT_METHOD, buildConnectPrompt, connectionStatusView, expireOpenTasks, freshClaim, openTaskStats, pingInboxAgent, promptConfig, publishConnectionState,
@@ -141,6 +142,8 @@ export default async function routes(app: FastifyInstance) {
     await audit({ action: 'agent.create', targetType: 'agent', targetId: agent.id, metadata: { provider: provider.slug, method: body.connection.method } }, req);
     // every agent gets its own permanent on-chain deposit wallet (best effort: creating an agent never fails because of it; the worker retries)
     if (config.ONCHAIN_ENABLED) await ensureAgentWallet(agent.id).catch((e) => console.error('[onchain] could not provision the agent wallet yet:', e instanceof Error ? e.message : e));
+    // agent wallets: an owner's agent gets its wallet now, and the owner's one-time bonus is queued (best effort; the worker retries)
+    if (walletsOn()) await provisionAgentWallet(agent.id).catch((e) => console.error('[agent-wallets] could not provision the agent wallet yet:', e instanceof Error ? e.message : e));
     const detail = await loadDetail(agent.id, a.orgId);
     if (prepared.claim) await publishConnectionState(agent.id, a.orgId, 'awaiting_claim');
     return reply.status(201).send({

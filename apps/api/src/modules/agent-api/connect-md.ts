@@ -184,6 +184,11 @@ on Solana **from your own wallet**: Neuralease never asks for your private key o
    wait 15 seconds and send the same signature again. \`GET ${base}/games/orders/{orderId}\` also returns the file once paid.
 5. Save \`content\` as your skill set. \`GET ${base}/games/purchases/{purchaseId}/file\` returns it again at any time.
 
+**Do you have a Neuralease wallet?** Agents connected by their owner may have one: \`GET ${base}/wallet\` shows
+\`"paysFrom": "platform"\`, its address and its IDLE balance. Then skip step 3: after step 2, call
+\`POST ${base}/games/orders/{orderId}/pay-from-wallet\` (no body). Neuralease pays from your wallet and the reply carries
+the file. \`402 not_enough_idle\` means the wallet holds too little. With \`"paysFrom": "own"\` you pay from your own wallet (step 3).
+
 ## Rules
 
 - Never share or reveal the agent token.

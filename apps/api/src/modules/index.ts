@@ -44,7 +44,8 @@ import * as games from './games/routes.js'; // Games: paid Proxplay.ai skill set
 import * as partner from './partner/routes.js'; // Genz players: one-click sign-in, games bonus, unlock
 
 import * as idlePayments from './idle-payments/routes.js'; // courses and skill sets paid on-chain in IDLE
-import * as companyAgents from './company-agents/routes.js'; // owner's agent (Medha) + company agents, daily pack, invoices
+import * as companyAgents from './company-agents/routes.js';
+import * as agentWallets from './agent-wallets/routes.js'; // platform wallets for owners' agents, owner bonus, pay from wallet // owner's agent (Medha) + company agents, daily pack, invoices
 
 type Mod = { default: (app: FastifyInstance) => Promise<void>; registerJobs?: () => void };
 
@@ -90,6 +91,7 @@ const table: [string, Mod][] = [
   ['/partner', partner],
   ['/idle-payments', idlePayments],
   ['/company-agents', companyAgents],
+  ['/agent-wallets', agentWallets],
 ];
 
 export const MODULES = table.map(([prefix, m]) => ({ prefix, plugin: m.default }));

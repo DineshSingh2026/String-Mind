@@ -2242,6 +2242,47 @@ export const idleTransfers = pgTable('idle_transfers', {
   createdAt: createdAt(),
 }, (t) => [index('idle_transfers_order_idx').on(t.orderId)]);
 
+/**
+ * IDLE moved by Neuralease from a wallet it controls (modules/agent-wallets): the owner's one-time bonus (bonus pool →
+ * agent wallet) and a skill set paid from an agent's platform wallet (agent wallet → admin wallet). Crash-safe like the
+ * on-chain gateway: signed bytes are committed before broadcast, and a transfer is only re-signed once the chain proves the
+ * old transaction can never land.
+ *   kind     'bonus' (one per owner, ever) | 'order' (one per skill set order)
+ *   status   'pending' (to sign) → 'sent' (signed, broadcast) → 'confirmed' | 'failed' (parked, needs a person)
+ */
+export const agentWalletTransfers = pgTable('agent_wallet_transfers', {
+  id: id(),
+  kind: text('kind').notNull(),
+  /** bonus: the owner who receives it (unique) · order: the owner of the agent */
+  userId: uuid('user_id').notNull(),
+  agentId: uuid('agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
+  orderId: uuid('order_id').references(() => idleOrders.id, { onDelete: 'cascade' }),
+  fromAddress: text('from_address').notNull(),
+  toAddress: text('to_address').notNull(),
+  mint: text('mint').notNull(),
+  decimals: integer('decimals').notNull(),
+  network: text('network').notNull(),
+  /** whole IDLE */
+  amount: integer('amount').notNull(),
+  amountUnits: text('amount_units').notNull(),
+  status: text('status').notNull().default('pending'),
+  signature: text('signature'),
+  rawTx: text('raw_tx'),
+  lastValidBlockHeight: bigint('last_valid_block_height', { mode: 'number' }),
+  attempts: integer('attempts').notNull().default(0),
+  /** why it is waiting or failed, in plain words */
+  note: text('note'),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  check('ck_agent_wallet_transfers_kind', sql`${t.kind} in ('bonus','order')`),
+  uniqueIndex('agent_wallet_transfers_bonus_uq').on(t.userId).where(sql`kind = 'bonus'`),
+  uniqueIndex('agent_wallet_transfers_order_uq').on(t.orderId).where(sql`kind = 'order'`),
+  index('agent_wallet_transfers_status_idx').on(t.status, t.createdAt),
+  index('agent_wallet_transfers_agent_idx').on(t.agentId, t.createdAt),
+]);
+
 /* ───────────────────────────── Company agents: the owner's agent (Medha), company agents, invoices, daily pack ───────────────────────────── */
 
 /**

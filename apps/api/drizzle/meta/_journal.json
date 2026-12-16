@@ -183,6 +183,13 @@
       "when": 1797329810154,
       "tag": "0025_company_agent_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797403501485,
+      "tag": "0026_agent_wallets",
+      "breakpoints": true
     }
   ]
 }

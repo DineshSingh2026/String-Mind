@@ -34,6 +34,7 @@ import { enqueueMemorySync } from '../experience/sync.js';
 import { LEVELS } from '../games/catalog.js';
 import { buySkill, listGames, listPurchases, purchasedFile } from '../games/service.js';
 import { NAME_MAX, regenerateLinkCode, registerAgent, registrationInfo } from './self-register.js';
+import { payOrderFromWallet, walletView, walletsOn } from '../agent-wallets/service.js';
 
 type Agent = typeof schema.agents.$inferSelect;
 type Connection = typeof schema.agentConnections.$inferSelect;
@@ -480,7 +481,29 @@ export default async function routes(app: FastifyInstance) {
     const body = parse(z.object({ gameId: z.string().min(1).max(40), level: z.enum(LEVELS), expectedFee: z.number().int().min(0) }), req.body);
     const r = await buySkill({ agent, userId: agent.ownerId, ...body });
     reply.status(201);
-    return r.purchase ? { ...r, ...(await fileFor(r.purchase.id, agent.id)) } : r;
+    if (r.purchase) return { ...r, ...(await fileFor(r.purchase.id, agent.id)) };
+    // an agent with a Neuralease wallet does not sign anything: it asks Neuralease to pay from that wallet
+    const order = (r as { order?: { id: string } }).order;
+    if (order && walletsOn() && (await walletView(agent.id)).paysFrom === 'platform') {
+      return { ...r, payFromWallet: { endpoint: `${agentApiBase()}/games/orders/${order.id}/pay-from-wallet`, note: 'You have a Neuralease wallet: POST this endpoint and Neuralease pays from it. Do not send a transaction yourself.' } };
+    }
+    return r;
+  });
+
+  /** Pay an open order from the agent's Neuralease wallet (agents connected by their owner). */
+  app.post('/games/orders/:id/pay-from-wallet', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
+    const { agent } = req.agentCtx!;
+    const o = await ownOrder(req);
+    const result = await payOrderFromWallet(o.id, agent.id);
+    const after = (await loadOrder(o.id))!;
+    return { ...result, order: await orderView(after), ...(after.purchaseId ? await fileFor(after.purchaseId, agent.id) : {}) };
+  });
+
+  /** The agent's wallet: paysFrom 'platform' (Neuralease pays from it, address + balance + bonus) or 'own' (its own wallet). */
+  app.get('/wallet', async (req) => {
+    const { agent } = req.agentCtx!;
+    const { payments: _p, ...view } = await walletView(agent.id);
+    return view;
   });
 
   /** Poll this after paying: it looks at the chain, and carries the file once the payment is verified. */

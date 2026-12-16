@@ -137,6 +137,10 @@ const Env = z.object({
   IDLE_PAYMENT_WALLET: z.string().default(''),
   IDLE_PAYMENT_MAINNET: envBool(false),
   IDLE_PAYMENT_EXPIRY_MINUTES: z.coerce.number().int().min(5).max(24 * 60).default(30),
+  /** Platform wallets for agents their owners connect (modules/agent-wallets). Off by default. Needs IDLE_PAYMENTS_ENABLED
+   *  and the wallet master seed (keys.ts). Self-registered and partner agents never get one: they pay from their own wallet.
+   *  The owner's one-time bonus and the network fees come from the bonus pool wallet (derived from the master seed). */
+  AGENT_WALLETS_ENABLED: envBool(false),
   /** Demo only: a stand-in Genz page that issues passes, and a pretend recharge. Never set on the live site. */
   GENZ_DEMO: envBool(false),
   WELCOME_BONUS_AMOUNT: z.coerce.number().int().min(1).max(1_000_000).default(100),

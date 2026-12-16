@@ -13,7 +13,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Keypair } from '@solana/web3.js';
 import { db, schema, type DbOrTx } from '../../db/client.js';
 import { config } from '../../lib/config.js';
-import { AGENT_WALLET_SCOPE, deriveAgentKeypair, deriveKeypair } from './keys.js';
+import { AGENT_WALLET_SCOPE, bonusPoolAddress, deriveAgentKeypair, deriveKeypair } from './keys.js';
 
 export type SolanaWalletRow = typeof schema.solanaWallets.$inferSelect;
 const AGENT_WALLET_KEY_VERSION = 1;
@@ -81,6 +81,8 @@ export async function platformControlled(addresses: Iterable<string>): Promise<S
   const list = [...new Set(addresses)];
   if (!list.length) return new Set();
   const found = new Set(list.filter((a) => configuredPlatformAddresses().has(a)));
+  // the agent-wallets bonus pool is the platform's too: its bonus to an agent wallet is never a deposit
+  if (config.AGENT_WALLETS_ENABLED) { const pool = await bonusPoolAddress().catch(() => null); if (pool && list.includes(pool)) found.add(pool); }
   const rows = await db().select({ a: schema.solanaWallets.publicAddress }).from(schema.solanaWallets).where(inArray(schema.solanaWallets.publicAddress, list));
   for (const r of rows) found.add(r.a);
   return found;

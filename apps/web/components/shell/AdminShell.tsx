@@ -52,6 +52,7 @@ export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
     { href: '/admin/games', label: 'Game skills', icon: Gamepad2 },
     { href: '/admin/genz', label: 'Genz players', icon: Gift },
     { href: '/admin/idle-payments', label: 'IDLE payments', icon: Coins },
+    { href: '/admin/agent-wallets', label: 'Agent wallets', icon: Wallet },
     { href: '/admin/commissions', label: 'Commissions', icon: Percent },
     { href: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
   ] },

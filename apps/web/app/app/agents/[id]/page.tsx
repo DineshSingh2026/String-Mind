@@ -9,6 +9,7 @@ import { TrainerListingCard } from '@/components/app/TrainerListingCard';
 import { ExperienceTab } from '@/components/app/ExperienceTab';
 import { SelfImproveTab } from '@/components/app/SelfImproveTab';
 import { WalletTab } from '@/components/app/WalletTab';
+import { AgentIdleWallet } from '@/components/app/AgentIdleWallet';
 import { AgentHero, AgentPulse } from '@/components/app/AgentHero';
 import { Back, Chip, ScoreLine, Section as V2Section, btnSmPrimary, btnSmQuiet, btnSmSecondary, cn } from '@/components/v2/app/kit';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -158,6 +159,7 @@ function AgentDetail() {
         {tab === 'earnings' && (
           <div className="space-y-6">
             <EarningsTab id={id} />
+            <AgentIdleWallet id={id} />
             <WalletTab id={id} canDeposit={can('wallet.purchase')} canPayout={can('wallet.payout')} />
           </div>
         )}

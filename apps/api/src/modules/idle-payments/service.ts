@@ -346,6 +346,8 @@ export async function listOrders(orgId: string) {
 
 export interface WalletBalance { tokens: string | null; sol: string | null }
 const balanceCache = new Map<string, { at: number; value: WalletBalance }>();
+/** Money moved (e.g. an agent-wallet transfer confirmed): read balances from the chain again. */
+export const clearBalanceCache = () => balanceCache.clear();
 
 /** Token and SOL balance of any wallet, from the chain. Null values mean "could not be read just now". */
 export async function walletBalance(address: string): Promise<WalletBalance> {

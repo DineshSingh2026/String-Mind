@@ -83,6 +83,23 @@ export async function deriveKeypair(scope: string, id: string, version = 1): Pro
 
 export const deriveAgentKeypair = (agentId: string, version = 1) => deriveKeypair(AGENT_WALLET_SCOPE, agentId, version);
 
+/**
+ * The bonus pool (modules/agent-wallets): pays each owner's one-time IDLE bonus and the network fees of transfers made
+ * from agent wallets. Derived like an agent wallet, in its own key space, so it needs no secret of its own.
+ */
+export const BONUS_POOL_SCOPE = 'bonus-pool';
+const BONUS_POOL_ID = '00000000-0000-4000-8000-000000000001';
+export const bonusPoolKeypair = () => deriveKeypair(BONUS_POOL_SCOPE, BONUS_POOL_ID, 1);
+let poolAddress: { seedId: string; address: string } | null = null;
+/** The bonus pool's public address (cached per configured master seed). */
+export async function bonusPoolAddress(): Promise<string> {
+  if (poolAddress?.seedId === config.WALLET_MASTER_SEED_SECRET_ID) return poolAddress.address;
+  const address = (await bonusPoolKeypair()).publicKey.toBase58();
+  poolAddress = { seedId: config.WALLET_MASTER_SEED_SECRET_ID, address };
+  return address;
+}
+export const resetBonusPoolCacheForTests = () => { poolAddress = null; };
+
 /** The Treasury (MID) keypair — checked against MID_WALLET_ADDRESS so a wrong secret can never sign as the wrong wallet. */
 export async function getMidKeypair(): Promise<Keypair> {
   if (!config.MID_WALLET_ADDRESS) throw new SecretUnavailableError('MID_WALLET_ADDRESS is not configured');

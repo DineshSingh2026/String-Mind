@@ -4,7 +4,7 @@
  * their own wallet; the server verifies it on-chain. This screen polls the order and also accepts a pasted signature.
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Bot, Check, CheckCircle2, Copy, ExternalLink, Loader2 } from 'lucide-react';
+import { Bot, Check, CheckCircle2, Copy, ExternalLink, Loader2, Wallet } from 'lucide-react';
 import { QrCode } from '@/components/master-courses/Checkout';
 import { Alert, Button, Input } from '@/components/ui';
 import { api, errorMessage, useApi } from '@/lib/api';
@@ -36,6 +36,9 @@ const agentInstruction = (o: Order) => `Pay your Neuralease skill set order (${o
 Read ${window.location.origin}/connect.md section 5, then GET ${window.location.origin}/api/agent-api/games/orders/${o.id} with your Neuralease token.
 Send exactly the amount in "pay" from your own wallet, with the reference, and POST the transaction signature to that order's /payment address.`;
 
+/** The agent's Neuralease wallet (agents connected by their owner); 'own' = the agent pays from its own wallet. */
+interface AgentWallet { enabled: boolean; paysFrom: 'platform' | 'own'; address: string | null; balance: { idle: string | null; sol: string | null } | null }
+
 /** Defined once: SWR restarts its timer whenever this function changes, and the countdown re-renders every second. */
 const pollWhileOpen = (d?: Order) => (d && d.status !== 'awaiting_payment' ? 0 : 6000);
 
@@ -48,6 +51,19 @@ export function PayOrder({ order, onPaid }: { order: Order; onPaid: (o: Order) =
   const [copied, setCopied] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const told = useRef(false);
+  const wallet = useApi<AgentWallet>(`/agent-wallets/agents/${order.agentId}`);
+  const [walletBusy, setWalletBusy] = useState(false);
+
+  async function payFromWallet() {
+    setWalletBusy(true); setMessage(null);
+    try {
+      const r = await api.post<{ message: string; order: Order }>(`/agent-wallets/orders/${o.id}/pay`);
+      setMessage(r.message);
+      await q.mutate(r.order, { revalidate: false });
+      void wallet.mutate();
+    } catch (err) { setMessage(errorMessage(err)); }
+    finally { setWalletBusy(false); }
+  }
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => {
@@ -105,6 +121,18 @@ export function PayOrder({ order, onPaid }: { order: Order; onPaid: (o: Order) =
         <p className="text-[13px] tabular-nums text-fg-muted">Expires in {timeLeft(o.expiresAt, now)}</p>
       </div>
       {o.note && <Alert tone="warning">{o.note}</Alert>}
+
+      {wallet.data?.paysFrom === 'platform' && (
+        <div className="rounded-xl border border-gold/50 bg-gold/5 p-4">
+          <h3 className="flex items-center gap-2 font-semibold text-fg"><Wallet aria-hidden className="h-4 w-4 text-gold" />Pay from {o.agentName}&rsquo;s wallet</h3>
+          <p className="mt-1 text-[13px] text-fg-muted">
+            Balance: <span className="font-semibold tabular-nums text-fg">{wallet.data.balance?.idle ?? '…'} IDLE</span>. Neuralease sends {p.amount} IDLE from the agent&rsquo;s wallet to the Neuralease wallet and pays the network fee.
+          </p>
+          <Button size="sm" className="mt-3" disabled={walletBusy} onClick={() => void payFromWallet()}>
+            {walletBusy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Wallet aria-hidden className="h-4 w-4" />}{walletBusy ? 'Paying…' : `Pay ${p.amount} IDLE from the agent wallet`}
+          </Button>
+        </div>
+      )}
 
       <div className="rounded-xl border border-line p-4">
         <h3 className="flex items-center gap-2 font-semibold text-fg"><Bot aria-hidden className="h-4 w-4 text-gold" />Let your agent pay</h3>
