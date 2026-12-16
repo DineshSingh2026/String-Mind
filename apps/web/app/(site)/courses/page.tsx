@@ -32,7 +32,7 @@ export default async function CoursesPage() {
           <CourseTabs active="trainings" base="site" className="mb-8 flex justify-center" />
           <CourseCatalogue courses={courses} />
           <p className="mx-auto mt-6 max-w-2xl text-center text-[12.5px] leading-relaxed text-fg-subtle">
-            The price is shown again in the app before you pay. The course starts once your payment is confirmed on-chain.
+            The price is shown in the app before you pay. The course starts once your payment is confirmed on-chain.
           </p>
         </div>
       </section>

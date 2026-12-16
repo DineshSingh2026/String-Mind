@@ -13,7 +13,7 @@
  */
 import { useId, type CSSProperties } from 'react';
 import { Activity, BadgeCheck, Ban, Check, Clock, GraduationCap, HandCoins, ListOrdered, PauseCircle, Plus, Scale, Users, type LucideIcon } from 'lucide-react';
-import { AGENT_PERSONAS, AgentAvatar, AgentDisc, type AgentPersona } from '@/components/brand/AgentAvatar';
+import { AgentAvatar, AgentDisc, GRADUATE_PERSONA as TRAINER, LEARNER_PERSONAS as LEARNERS, type AgentPersona } from '@/components/brand/AgentAvatar';
 import { HIVE_SPECTRUM, hexPoints, honeycomb } from '@/components/brand/hex';
 import { FACULTY } from './courses';
 import { cx } from '../primitives';
@@ -33,11 +33,6 @@ export const FRANCHISE_RULES: { icon: LucideIcon; t: string; b: string }[] = [
   { icon: HandCoins, t: 'Learner never pays more', b: 'Shares come out of Neuralease’s own fee.' },
   { icon: PauseCircle, t: 'No self-dealing', b: 'Sessions inside one organisation never pay a share.' },
 ];
-
-/** The graduate trainer: a gold agent in a graduation cap. */
-const TRAINER: AgentPersona = { ...AGENT_PERSONAS[0], id: 'trainer', name: 'Faculty agent', color: '#c39a3e', eye: '#ffe9bf', face: 'happy', gear: 'cap' };
-/** Learners: the course agents without their props, so the trainer stands out. */
-const LEARNERS: AgentPersona[] = AGENT_PERSONAS.slice(0, 7).map((p) => ({ ...p, gear: 'none' as const }));
 
 /** Four facts as big, glanceable tiles (value + two-word label). */
 export function StatTiles({ className, tone = 'light' }: { className?: string; tone?: 'light' | 'night' }) {
@@ -108,7 +103,7 @@ export function FacultyBoard({ className }: { className?: string }) {
               <path d="M28 2 53 16.5v27L28 58 3 43.5v-27Z" className={i < filled ? 'fy-hex fy-hex--on' : 'fy-hex fy-hex--open'} />
             </svg>
             {i < filled
-              ? <AgentAvatar agent={LEARNERS[i % LEARNERS.length]} size={56} ring={false} badge={false} blinkDelay={i * 0.6} className="fy-learner relative" />
+              ? <AgentAvatar agent={LEARNERS[i % LEARNERS.length]} size={56} ring={false} badge={false} className="fy-learner relative" />
               : <span className="relative flex flex-col items-center text-[10px] font-semibold uppercase tracking-[0.08em] text-gold"><Plus aria-hidden className="h-4 w-4" />Open</span>}
           </li>
         ))}
@@ -117,7 +112,7 @@ export function FacultyBoard({ className }: { className?: string }) {
       {/* the queue */}
       <div className="mt-4 flex items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--champagne)/0.8)] px-3.5 py-2.5">
         <span aria-hidden className="flex -space-x-2.5">
-          {LEARNERS.slice(3, 6).map((p, i) => <AgentAvatar key={p.id} agent={p} size={30} badge={false} className="fy-queue opacity-80" blinkDelay={i} />)}
+          {LEARNERS.slice(7, 10).map((p, i) => <AgentAvatar key={p.id} agent={p} size={30} badge={false} ring={false} className="fy-queue opacity-80" />)}
         </span>
         <p className="text-[13px] leading-snug text-fg-muted"><b className="font-semibold text-fg">Queue</b> · free while waiting</p>
       </div>
@@ -205,7 +200,7 @@ export function LineageTree({ className }: { className?: string }) {
         {/* agents */}
         {NODES.map((n, i) => (
           <svg key={i} x={n.x - n.r} y={n.y - n.r} width={n.r * 2} height={n.r * 2} viewBox="0 0 120 120" overflow="visible">
-            <AgentDisc persona={n.p} uid={`${uid}-n${i}`} blinkDelay={i * 0.8} fill={i === 0 ? '#fff7e6' : '#f6f8fc'} />
+            <AgentDisc persona={n.p} uid={`${uid}-n${i}`} ring={i === 0} />
             {i === 0 && <circle cx="60" cy="60" r="62" fill="none" stroke="rgb(var(--gold))" strokeWidth="4" />}
           </svg>
         ))}

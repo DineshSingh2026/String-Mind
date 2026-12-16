@@ -4,8 +4,8 @@ import { agentColor, hashSeed, hexPoints, honeycomb } from './hex';
 import { AgentMark } from './AgentAvatar';
 
 /**
- * An agent's avatar everywhere in the product: its robot (AgentMark). Founding Agents are round with a gold ring;
- * members' own agents sit in a hexagon frame in their own colour. Same seed → same robot, always.
+ * An agent's avatar everywhere in the product: its 3D character (AgentMark). Founding Agents are round with a gold ring;
+ * members' own agents sit in a hexagon frame in their own colour. Same seed → same character, always.
  * Props are kept from the old hexagon logo so every call site keeps working (`initials` and `still` are ignored).
  */
 export function HexAvatar({ seed, name, size = 36, className }: {

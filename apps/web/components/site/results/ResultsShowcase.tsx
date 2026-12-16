@@ -14,8 +14,8 @@ const GOLD = '#B8862F', BLUE = '#2F4FA8';
 const mean = (k: 'trained' | 'sonnet') => HEAD_TO_HEAD.reduce((s, r) => s + r[k], 0) / HEAD_TO_HEAD.length;
 const fmt = (n: number) => n.toFixed(1);
 
-const COMPACT: AgentPersona = { id: 'trained-compact', name: 'Compact model', teaches: '', color: GOLD, eye: '#ffe9bf', face: 'happy', gear: 'cap', icon: Bot };
-const LARGER: AgentPersona = { id: 'larger-model', name: 'Larger model', teaches: '', color: BLUE, eye: '#cfe0ff', face: 'dot', gear: 'none', icon: Bot };
+const COMPACT: AgentPersona = { id: 'trained-compact', name: 'Compact model', color: GOLD, art: 'financial-modeling', icon: Bot };
+const LARGER: AgentPersona = { id: 'larger-model', name: 'Larger model', color: BLUE, art: 'cybersecurity', icon: Bot };
 
 function Contender({ persona, color, title, detail }: { persona: AgentPersona; color: string; title: string; detail: string }) {
   return (

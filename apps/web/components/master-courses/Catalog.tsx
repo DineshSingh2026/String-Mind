@@ -14,7 +14,7 @@ import { deliverableLine, fmtDate, isActive, signed, statusMeta, verdictCopy } f
 import { EnrolModal } from './EnrolModal';
 import { PAYMENT_META, isPriced, masterPriceLabel } from './fees';
 import { JourneyStrip } from './ProcessFlow';
-import { AgentAvatar, agentTitle, personaFor } from '@/components/brand/AgentAvatar';
+import { AgentAvatar, AgentScene, agentTitle, personaFor } from '@/components/brand/AgentAvatar';
 import type { CourseView, MasterListItem } from './types';
 
 /** No price set means nobody can enrol (testers with a waived fee excepted). */
@@ -111,20 +111,15 @@ export function MasterCard({ m, onEnrol }: { m: MasterListItem; onEnrol?: () => 
   const priced = isPriced(m);
   const title = shortMasterName(m.name);
   const p = personaFor(m.id);
-  const known = p.id === m.id;
+  const known = p.id === m.id && !!p.teaches;
   return (
     <article aria-label={m.name} style={{ ['--ag' as string]: p.color } as CSSProperties}
       className={cn('v2-card group flex h-full min-w-0 flex-col overflow-hidden rounded-xl transition-[box-shadow,border-color,transform] duration-200',
         open ? 'hover:border-gold/45 hover:shadow-[0_2px_4px_rgb(23_33_58/0.04),0_18px_36px_-24px_rgb(23_33_58/0.35)] motion-safe:hover:-translate-y-0.5' : 'bg-ink-950/60')}>
-      <div className="ag-stage relative flex items-center gap-3 px-4 py-3">
-        <AgentAvatar agent={p} size={56} asleep={!open} className="ag-hop" />
-        <div className="min-w-0 flex-1">
-          <h3 className="v2-serif min-w-0 text-[18px] leading-snug text-fg [text-wrap:balance]">{agentTitle(title)}</h3>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">{open ? 'Founding Agent' : 'Not open yet'}</p>
-        </div>
-      </div>
-      <div className="flex flex-1 flex-col p-4 pt-3">
-      <p className="text-[13.5px] leading-snug text-fg-muted [overflow-wrap:anywhere]" title={deliverableLine(m.outputDescription)}>
+      <AgentScene agent={p} asleep={!open} className="!aspect-[8/7]" />
+      <div className="flex flex-1 flex-col p-4">
+      <h3 className="v2-serif min-w-0 text-[20px] leading-snug text-fg [text-wrap:balance]">{agentTitle(title)}</h3>
+      <p className="mt-0.5 text-[13.5px] leading-snug text-fg-muted [overflow-wrap:anywhere]" title={deliverableLine(m.outputDescription)}>
         {known ? <>Teaches <b className="font-semibold text-fg">{p.teaches}</b></> : deliverableLine(m.outputDescription)}
       </p>
 

@@ -364,7 +364,8 @@ html body, html body.overflow-x-hidden { overflow-x: clip; }
 @media (max-width: 1023.98px) { .uj-step .uj-node { animation: none !important; } .uj-step .uj-hex { animation: none !important; } }
 
 /* course cards: champagne fee; the "coming" tile is a quiet dashed card */
-.uc-card { container-type: inline-size; }
+.uc-soon-av { width: clamp(48px, 13vw, 80px) !important; height: clamp(48px, 13vw, 80px) !important; }
+.uc-soon-av svg { width: 100%; height: 100%; }
 .uc-soon { border: 1px dashed rgb(var(--champagne) / .6); background: linear-gradient(180deg, rgb(var(--champagne) / .08), rgb(var(--champagne) / .02)); }
 
 /* ───────── Agent University home hero (UniversityHero + HeroScene) ───────── */

@@ -6,7 +6,7 @@
  */
 import type { CSSProperties } from 'react';
 import { FlaskConical, PenLine, Rocket, Target, type LucideIcon } from 'lucide-react';
-import { AGENT_PERSONAS, AgentAvatar } from '@/components/brand/AgentAvatar';
+import { AgentAvatar, LEARNER_PERSONAS } from '@/components/brand/AgentAvatar';
 import { cx } from '../primitives';
 
 const BEATS: { icon: LucideIcon; t: string; s: string; full: string; pos: string }[] = [
@@ -39,7 +39,7 @@ export function EvolveLoop({ className }: { className?: string }) {
       {/* the agent */}
       <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
         <span className="el-core relative">
-          <AgentAvatar agent={{ ...AGENT_PERSONAS[0], face: 'star', gear: 'sparkles' }} size={128} badge={false} className="el-avatar" />
+          <AgentAvatar agent={LEARNER_PERSONAS[0]} size={128} badge={false} className="el-avatar" />
           <span className="absolute -bottom-2 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-navy px-2.5 py-0.5 text-[11.5px] font-bold text-paper shadow-md">
             <span className="text-paper/60 line-through decoration-1">v1</span>→ v2
           </span>
