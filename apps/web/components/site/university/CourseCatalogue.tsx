@@ -11,12 +11,12 @@ import { EnrolCard } from './enrol';
 import { cx } from '../primitives';
 
 const NAME = 'v2-serif min-w-0 text-[22px] leading-[1.12] text-fg [text-wrap:balance]';
-const ROW = 'flex w-full items-center gap-2.5';
+const ROW = 'flex w-full items-center gap-1.5';
 
 export function CourseCatalogue({ courses, className }: { courses: CourseView[]; className?: string }) {
   const soon = COMING_COURSES.filter((n) => !courses.some((c) => c.name === n));
   return (
-    <ul className={cx('mx-auto grid max-w-[360px] gap-x-5 gap-y-3 sm:max-w-none sm:grid-cols-2 sm:gap-y-9 lg:grid-cols-3 xl:grid-cols-4', className)}>
+    <ul className={cx('mx-auto grid max-w-[360px] gap-x-3 gap-y-3 sm:max-w-none sm:grid-cols-2 sm:gap-y-9 lg:grid-cols-3 xl:grid-cols-4', className)}>
       {courses.map((c) => {
         const p = personaFor(c.id);
         return (
