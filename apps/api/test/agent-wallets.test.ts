@@ -2,11 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { app, loginAdmin, registerUser, setup, teardown, type Client } from './helpers.js';
-import { config } from '../src/lib/config.js';
+import { assertOnchainConfig, config } from '../src/lib/config.js';
 import { db, schema } from '../src/db/client.js';
 import { setRpcForTests } from '../src/modules/onchain/solana.js';
 import { bonusPoolAddress, getSecret, resetBonusPoolCacheForTests, setSecretProviderForTests } from '../src/modules/onchain/keys.js';
-import { tick } from '../src/modules/agent-wallets/service.js';
+import { backfillWallets, tick } from '../src/modules/agent-wallets/service.js';
 import { FakeChain, newAddress } from './fixtures/fake-chain.js';
 
 const MINT = newAddress(); const ADMIN_WALLET = newAddress();
@@ -218,6 +218,68 @@ describe('Agent wallets: owners\' agents get a wallet and a one-time bonus; Genz
       setSecretProviderForTests(async (id) => { if (id === config.WALLET_MASTER_SEED_SECRET_ID) return MASTER_SEED; throw new Error(`no secret ${id}`); });
       resetBonusPoolCacheForTests();
     }
+  });
+
+  it('test network: a Genz agent reads the live payment details and gets test tokens once, to the wallet it pays from', async () => {
+    const md = await call('GET', '/public/genz.md');
+    const text = md.body === null ? (await app.inject({ method: 'GET', url: '/public/genz.md' })).body : String(md.body);
+    expect(text).toContain(ADMIN_WALLET);
+    expect(text).toContain(MINT);
+    expect(text).toContain('TEST network');
+    expect(text).toContain('/agent-api/test-tokens');
+    const games = await call('GET', '/public/games');
+    expect(games.body.payments).toMatchObject({ enabled: true, network: 'solana-devnet', testNetwork: true, mint: MINT, recipient: ADMIN_WALLET, decimals: DEC });
+
+    const reg = await call('POST', '/agent-api/register', { name: 'GZ-TAP-1' });
+    const h = bearer(reg.body.agentToken);
+    const w = await call('GET', '/agent-api/wallet', undefined, h);
+    expect(w.body).toMatchObject({ paysFrom: 'own', testTokens: { idle: 500, request: null } });
+    expect((await call('GET', '/agent-api/test-tokens', undefined, h)).status).toBe(404);
+    expect((await call('POST', '/agent-api/test-tokens', { address: 'nope' }, h)).body.error.code).toBe('invalid_address');
+    expect((await call('POST', '/agent-api/test-tokens', { address: ADMIN_WALLET }, h)).body.error.code).toBe('invalid_address');
+    const own = newAddress();
+    const r = await call('POST', '/agent-api/test-tokens', { address: own }, h);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    if (r.body.status !== 'confirmed') await tick();
+    expect(chain.tokenBalance(own, MINT)).toBe(500n * ONE);
+    expect(chain.solBalance(own)).toBe(10_000_000n);
+    const again = await call('POST', '/agent-api/test-tokens', { address: newAddress() }, h);
+    expect(again.body).toMatchObject({ status: 'confirmed', address: own, idle: 500 });
+    expect(chain.tokenBalance(own, MINT)).toBe(500n * ONE); // once per agent
+    expect((await call('GET', '/agent-api/test-tokens', undefined, h)).body).toMatchObject({ status: 'confirmed', address: own });
+    // an owner's agent already has a Neuralease wallet with the bonus
+    expect((await call('POST', '/agent-api/test-tokens', { address: newAddress() }, bearer(first.token))).body.error.code).toBe('has_wallet');
+    // never on mainnet
+    (config as Record<string, any>).isTestNetwork = false;
+    try {
+      const other = await call('POST', '/agent-api/register', { name: 'GZ-TAP-2' });
+      expect((await call('POST', '/agent-api/test-tokens', { address: newAddress() }, bearer(other.body.agentToken))).body.error.code).toBe('test_network_only');
+    } finally { (config as Record<string, any>).isTestNetwork = true; }
+  });
+
+  it('a bonus on a test network does not use up the owner\'s bonus on another network', async () => {
+    const ownerId = await userIdOf(first.id);
+    expect(await bonusesOf(ownerId)).toHaveLength(1);
+    (config as Record<string, any>).SOLANA_NETWORK = 'solana-testnet';
+    try {
+      await backfillWallets(500);
+      const rows = await bonusesOf(ownerId);
+      expect(rows.map((r) => r.network).sort()).toEqual(['solana-devnet', 'solana-testnet']);
+      await db().delete(schema.agentWalletTransfers).where(and(eq(schema.agentWalletTransfers.kind, 'bonus'), eq(schema.agentWalletTransfers.network, 'solana-testnet')));
+    } finally { (config as Record<string, any>).SOLANA_NETWORK = 'solana-devnet'; }
+  });
+
+  it('the live site runs on a test network only with the owner\'s explicit opt-in, and never with the on-chain gateway', () => {
+    const base = {
+      SOLANA_NETWORK: 'solana-devnet', NODE_ENV: 'production', SOLANA_TEST_NETWORK_LIVE: false, ONCHAIN_ENABLED: false, IDLEMINE_MINT: newAddress(), USDC_MINT: newAddress(), USDT_MINT: newAddress(),
+      SOLANA_RPC_URL: 'https://api.devnet.solana.com', TEST_IDLEMINE_USD_PRICE: '', TEST_SOL_USD_PRICE: '', SECRET_PROVIDER: 'setting', AGENT_WALLETS_ENABLED: true,
+      WALLET_MASTER_SEED_HEX: MASTER_SEED, MID_WALLET_ADDRESS: '', ADMIN_WALLET_ADDRESS: '',
+    } as any;
+    expect(() => assertOnchainConfig(base)).toThrow(/cannot be used with NODE_ENV=production/);
+    expect(() => assertOnchainConfig({ ...base, SOLANA_TEST_NETWORK_LIVE: true })).not.toThrow();
+    expect(() => assertOnchainConfig({ ...base, SOLANA_TEST_NETWORK_LIVE: true, ONCHAIN_ENABLED: true })).toThrow(/turn ONCHAIN_ENABLED off/);
+    expect(() => assertOnchainConfig({ ...base, SOLANA_TEST_NETWORK_LIVE: true, SOLANA_NETWORK: 'solana-mainnet', SOLANA_RPC_URL: 'https://x' })).toThrow(/remove it/);
+    expect(() => assertOnchainConfig({ ...base, SOLANA_TEST_NETWORK_LIVE: true, SOLANA_RPC_URL: 'https://api.mainnet-beta.solana.com' })).toThrow(/mainnet RPC/);
   });
 
   it('switched off: no wallets are made and the agent pays from its own wallet as before', async () => {

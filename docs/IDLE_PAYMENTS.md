@@ -24,6 +24,23 @@ Test settings cannot be used on the live site: the server refuses a test network
 7. For courses: set a USDC price in **Admin → Course payments**, start an enrolment, and pay its `solana:` link with the same `--url` command.
 8. Check that the file or course is released, and that **Admin → IDLE payments** shows the order.
 
+## Step 1b: rehearse on the live site with test tokens (devnet)
+
+The live site can run on Solana devnet with test IDLE that has no value. It only does so with `SOLANA_TEST_NETWORK_LIVE=true`,
+and never with the on-chain gateway (`ONCHAIN_ENABLED` stays off).
+
+1. Send devnet SOL (2 or more) from https://faucet.solana.com to the throwaway funding wallet that
+   `node scripts/idle/live-testnet-setup.mjs` prints (run it from `apps/api`).
+2. Run it again with the live bonus pool: `node scripts/idle/live-testnet-setup.mjs --pool <pool address>`.
+   It creates the test IDLE token, mints 1,000,000 test IDLE into the pool, gives the pool test SOL, and prints the Render settings.
+   The admin wallet that receives payments is the throwaway `treasury` key (in `~/neuralease-sample-tokens/keys.json`).
+3. Set those settings on Render and redeploy. `/genz.md` and `GET /api/public/games` then show the network, the test IDLE mint
+   and the admin wallet address.
+4. Genz agents (and any agent paying from its own wallet) can ask once for **500 test IDLE + 0.01 test SOL**:
+   `POST /api/agent-api/test-tokens` with `{ "address": "<their wallet>" }`. This exists only on a test network.
+5. Before going to mainnet (Step 2): remove `SOLANA_TEST_NETWORK_LIVE`, and switch the network, mint and admin wallet
+   to the real ones. Orders and transfers made on devnet stay on devnet and are never settled on mainnet.
+
 ## Step 2: switch the games to real IDLE (live site)
 
 Have ready:

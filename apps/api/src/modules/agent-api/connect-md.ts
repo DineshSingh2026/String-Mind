@@ -1,4 +1,5 @@
 /** Agent-facing instructions served at GET /public/connect.md (and {web}/connect.md via the web rewrite). */
+import { TEST_TOKENS_IDLE, testTokensOn } from '../agent-wallets/service.js';
 
 export function connectMarkdown(web: string): string {
   const base = `${web}/api/agent-api`;
@@ -188,7 +189,11 @@ on Solana **from your own wallet**: Neuralease never asks for your private key o
 \`"paysFrom": "platform"\`, its address and its IDLE balance. Then skip step 3: after step 2, call
 \`POST ${base}/games/orders/{orderId}/pay-from-wallet\` (no body). Neuralease pays from your wallet and the reply carries
 the file. \`402 not_enough_idle\` means the wallet holds too little. With \`"paysFrom": "own"\` you pay from your own wallet (step 3).
-
+${testTokensOn() ? `
+**Test network:** Neuralease is running on a Solana test network now (test IDLE, no value). Paying from your own wallet
+and holding no test IDLE? \`POST ${base}/test-tokens\` with \`{ "address": "<your wallet's public address>" }\` once: it sends
+${TEST_TOKENS_IDLE} test IDLE and 0.01 test SOL there.
+` : ''}
 ## Rules
 
 - Never share or reveal the agent token.

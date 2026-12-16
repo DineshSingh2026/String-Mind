@@ -145,6 +145,9 @@ const Env = z.object({
    *  and the wallet master seed (keys.ts). Self-registered and partner agents never get one: they pay from their own wallet.
    *  The owner's one-time bonus and the network fees come from the bonus pool wallet (derived from the master seed). */
   AGENT_WALLETS_ENABLED: envBool(false),
+  /** Owner opt-in: run the LIVE site on a Solana test network (devnet/testnet) to rehearse payments with test tokens.
+   * Only IDLE payments and agent wallets; the on-chain gateway (ONCHAIN_ENABLED) stays refused. Never set on mainnet. */
+  SOLANA_TEST_NETWORK_LIVE: envBool(false),
   /** Demo only: a stand-in Genz page that issues passes, and a pretend recharge. Never set on the live site. */
   GENZ_DEMO: envBool(false),
   WELCOME_BONUS_AMOUNT: z.coerce.number().int().min(1).max(1_000_000).default(100),
@@ -203,16 +206,22 @@ const MAINNET_MINTS = new Set([
   'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', // USDC
   'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', // USDT
 ]);
-{
+/** Exported for tests. */
+export function assertOnchainConfig(parsed: Pick<z.infer<typeof Env>, 'SOLANA_NETWORK' | 'NODE_ENV' | 'SOLANA_TEST_NETWORK_LIVE' | 'ONCHAIN_ENABLED' | 'IDLEMINE_MINT' | 'USDC_MINT' | 'USDT_MINT'
+  | 'SOLANA_RPC_URL' | 'TEST_IDLEMINE_USD_PRICE' | 'TEST_SOL_USD_PRICE' | 'SECRET_PROVIDER' | 'AGENT_WALLETS_ENABLED' | 'WALLET_MASTER_SEED_HEX' | 'MID_WALLET_ADDRESS' | 'ADMIN_WALLET_ADDRESS'>): void {
   const testNet = parsed.SOLANA_NETWORK !== 'solana-mainnet';
   const problems: string[] = [];
   if (testNet) {
-    if (parsed.NODE_ENV === 'production') problems.push('A Solana test network cannot be used with NODE_ENV=production');
+    if (parsed.NODE_ENV === 'production') {
+      if (!parsed.SOLANA_TEST_NETWORK_LIVE) problems.push('A Solana test network cannot be used with NODE_ENV=production (set SOLANA_TEST_NETWORK_LIVE=true to rehearse payments live with test tokens)');
+      else if (parsed.ONCHAIN_ENABLED) problems.push('SOLANA_TEST_NETWORK_LIVE allows IDLE payments and agent wallets only: turn ONCHAIN_ENABLED off');
+    }
     const used = [parsed.IDLEMINE_MINT, parsed.USDC_MINT, parsed.USDT_MINT].filter((m) => MAINNET_MINTS.has(m));
     if (parsed.ONCHAIN_ENABLED && used.length) problems.push(`${parsed.SOLANA_NETWORK} is configured with mainnet mint(s) ${used.join(', ')}`);
     if (/mainnet/i.test(parsed.SOLANA_RPC_URL)) problems.push(`${parsed.SOLANA_NETWORK} is configured with a mainnet RPC URL`);
-  } else if (parsed.TEST_IDLEMINE_USD_PRICE || parsed.TEST_SOL_USD_PRICE) {
-    problems.push('TEST_*_USD_PRICE fixed prices are only allowed on a Solana test network');
+  } else {
+    if (parsed.TEST_IDLEMINE_USD_PRICE || parsed.TEST_SOL_USD_PRICE) problems.push('TEST_*_USD_PRICE fixed prices are only allowed on a Solana test network');
+    if (parsed.SOLANA_TEST_NETWORK_LIVE) problems.push('SOLANA_TEST_NETWORK_LIVE is set but SOLANA_NETWORK is solana-mainnet: remove it');
   }
   if (parsed.SECRET_PROVIDER === 'setting') {
     if (parsed.AGENT_WALLETS_ENABLED && !/^[0-9a-fA-F]{64,}$/.test(parsed.WALLET_MASTER_SEED_HEX.trim())) problems.push('SECRET_PROVIDER=setting needs WALLET_MASTER_SEED_HEX: at least 64 hex characters');
@@ -225,6 +234,7 @@ const MAINNET_MINTS = new Set([
   }
   if (problems.length) throw new Error(`Neuralease API refused to start — on-chain wallet configuration is invalid:\n  - ${problems.join('\n  - ')}`);
 }
+assertOnchainConfig(parsed);
 
 const isPublicKey = (v: string) => { try { return new PublicKey(v).toBase58() === v; } catch { return false; } };
 

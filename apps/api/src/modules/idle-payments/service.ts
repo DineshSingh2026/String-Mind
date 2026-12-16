@@ -40,7 +40,17 @@ const SWEEP_MS = 20_000;
 const WATCH_DAYS = 14;
 
 export const paymentsEnabled = () => config.IDLE_PAYMENTS_ENABLED;
-export const paymentInfo = () => ({ enabled: paymentsEnabled(), network: paymentsEnabled() ? config.SOLANA_NETWORK : null });
+/** Public payment details: where IDLE goes (the admin wallet), in which token, on which network. */
+export const paymentInfo = () => {
+  const on = paymentsEnabled();
+  return {
+    enabled: on, network: on ? config.SOLANA_NETWORK : null,
+    ...(on ? {
+      testNetwork: config.isTestNetwork, token: 'IDLE', mint: config.IDLE_PAYMENT_MINT, decimals: Number(config.IDLE_PAYMENT_DECIMALS),
+      recipient: config.IDLE_PAYMENT_WALLET, recipientExplorerUrl: explorerUrl('address', config.IDLE_PAYMENT_WALLET),
+    } : {}),
+  };
+};
 export const paymentSettings = () => ({
   enabled: paymentsEnabled(), network: config.SOLANA_NETWORK, mint: config.IDLE_PAYMENT_MINT, wallet: config.IDLE_PAYMENT_WALLET,
   decimals: Number(config.IDLE_PAYMENT_DECIMALS || 0), expiryMinutes: config.IDLE_PAYMENT_EXPIRY_MINUTES,

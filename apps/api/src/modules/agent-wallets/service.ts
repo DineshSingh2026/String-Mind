@@ -5,7 +5,7 @@
  *   Who gets a wallet   agents whose owner signed up directly. Self-registered agents (Genz, XLabs) and partner accounts
  *                       never do, even after an owner links them: they pay from their own wallet, as before.
  *   The wallet          the existing derived agent wallet (onchain/wallets.ts): only its public address is stored.
- *   The bonus           once per OWNER (admin sets the amount, default 1,000 IDLE), sent on-chain from the bonus pool to
+ *   The bonus           once per OWNER and network (admin sets the amount, default 1,000 IDLE), sent on-chain from the bonus pool to
  *                       the wallet of the owner's first agent that gets one.
  *   Paying              Neuralease signs ONE kind of transfer for an agent wallet: an open skill set order's exact amount
  *                       to the admin wallet (IDLE_PAYMENT_WALLET), with the order's reference. Nothing else, so the bonus
@@ -38,6 +38,9 @@ const MAX_ATTEMPTS = 5;
 /** The fee payer must hold at least this (fees + the rent of a token account it may create). */
 const MIN_POOL_LAMPORTS = 3_000_000n;
 const TICK_MS = 15_000;
+/** Test networks only: what an agent paying from its own wallet (Genz, XLabs) can ask for once, to try buying. */
+export const TEST_TOKENS_IDLE = 500;
+export const TEST_TOKENS_LAMPORTS = 10_000_000n; // 0.01 SOL: enough network fees for many payments
 
 export const walletsOn = () => config.AGENT_WALLETS_ENABLED && paymentsEnabled();
 
@@ -116,7 +119,7 @@ export async function backfillWallets(batch = 50): Promise<number> {
   const owners = await db().select({ agentId: schema.agents.id, ownerId: schema.agents.ownerId, address: schema.solanaWallets.publicAddress }).from(schema.agents)
     .innerJoin(schema.users, eq(schema.users.id, schema.agents.ownerId))
     .innerJoin(schema.solanaWallets, and(eq(schema.solanaWallets.agentId, schema.agents.id), eq(schema.solanaWallets.role, 'AGENT'), eq(schema.solanaWallets.status, 'active')))
-    .where(and(eligibleWhere(), notExists(db().select({ x: sql`1` }).from(W).where(and(eq(W.kind, 'bonus'), eq(W.userId, schema.agents.ownerId))))))
+    .where(and(eligibleWhere(), notExists(db().select({ x: sql`1` }).from(W).where(and(eq(W.kind, 'bonus'), eq(W.userId, schema.agents.ownerId), eq(W.network, config.SOLANA_NETWORK))))))
     .orderBy(asc(schema.agents.createdAt)).limit(batch);
   for (const o of owners) await queueBonus(o.ownerId, o.agentId, o.address);
   return rows.length;
@@ -157,20 +160,23 @@ async function signAndSend(row: WalletTransfer): Promise<boolean> {
     if (t.toAddress !== config.IDLE_PAYMENT_WALLET || t.toAddress !== o.recipientWallet) throw conflict('An agent wallet only ever pays the Neuralease admin wallet.');
   }
   const need = BigInt(t.amountUnits);
-  if ((await sol.getSolBalance(pool.publicKey.toBase58())) < MIN_POOL_LAMPORTS) {
+  const extraSol = t.kind === 'test_tokens' ? TEST_TOKENS_LAMPORTS : 0n;
+  if ((await sol.getSolBalance(pool.publicKey.toBase58())) < MIN_POOL_LAMPORTS + extraSol) {
     await setNote(t.id, 'Waiting: the bonus pool needs a little SOL for network fees.');
     return false;
   }
   const have = await tokenBalance(t.fromAddress, t.mint);
   if (have < need) {
-    await setNote(t.id, t.kind === 'bonus' ? `Waiting: the bonus pool holds ${wholeOf(have)} IDLE; this bonus is ${t.amount} IDLE.` : `The agent wallet holds ${wholeOf(have)} IDLE; this costs ${t.amount} IDLE.`);
+    await setNote(t.id, t.kind !== 'order' ? `Waiting: the bonus pool holds ${wholeOf(have)} IDLE; this needs ${t.amount} IDLE.` : `The agent wallet holds ${wholeOf(have)} IDLE; this costs ${t.amount} IDLE.`);
     return false;
   }
   const mint = new PublicKey(t.mint);
   const to = new PublicKey(t.toAddress);
   const transfer = sol.transferCheckedIx(sol.getAssociatedTokenAddress(source.publicKey, mint), mint, sol.getAssociatedTokenAddress(to, mint), source.publicKey, need, t.decimals);
   if (reference) transfer.keys.push({ pubkey: new PublicKey(reference), isSigner: false, isWritable: false });
-  const signed = await sol.buildSignedTransaction([sol.createAtaIdempotentIx(pool.publicKey, to, mint), transfer], pool, [source], { memo: `neuralease:${t.kind}:${t.id}:${t.attempts + 1}` });
+  const ixs = [sol.createAtaIdempotentIx(pool.publicKey, to, mint), transfer];
+  if (extraSol) ixs.push(sol.solTransferIx(pool.publicKey, to, extraSol));
+  const signed = await sol.buildSignedTransaction(ixs, pool, [source], { memo: `neuralease:${t.kind}:${t.id}:${t.attempts + 1}` });
   const [won] = await db().update(W).set({
     status: 'sent', signature: signed.signature, rawTx: signed.rawTxB64, lastValidBlockHeight: signed.lastValidBlockHeight, attempts: t.attempts + 1, note: null, updatedAt: new Date(),
   }).where(and(eq(W.id, t.id), eq(W.status, 'pending'))).returning({ id: W.id });
@@ -186,6 +192,8 @@ async function afterConfirmed(t: WalletTransfer) {
     const [a] = await db().select({ name: schema.agents.name }).from(schema.agents).where(eq(schema.agents.id, t.agentId)).limit(1);
     await notify(t.userId, 'payment_update', `${t.amount.toLocaleString('en-US')} IDLE bonus sent`,
       `${t.amount.toLocaleString('en-US')} IDLE is now in ${a?.name ?? 'your agent'}'s wallet. Use it to buy game skill sets.`, `/app/agents/${t.agentId}`).catch(() => undefined);
+  } else if (t.kind === 'test_tokens') {
+    await audit({ action: 'agent_wallets.test_tokens_sent', targetType: 'agent', targetId: t.agentId, actorUserId: t.userId, actorType: 'system', metadata: { amount: t.amount, to: t.toAddress, signature: t.signature } });
   } else if (t.orderId && t.signature) {
     await recordTransfer(t.orderId, t.signature).catch((e) => { if (!(e instanceof AppError)) throw e; });
   }
@@ -280,6 +288,71 @@ export async function payOrderFromWallet(orderId: string, agentId: string): Prom
   return { status: t.status as WalletPayResult['status'], signature: t.signature, explorerUrl: t.signature ? explorerUrl('tx', t.signature, t.network) : null, outcome, message };
 }
 
+/* ───────────── test tokens (test networks only) ───────────── */
+
+export const testTokensOn = () => walletsOn() && config.isTestNetwork;
+
+export interface TestTokensResult {
+  status: 'pending' | 'sent' | 'confirmed' | 'failed';
+  address: string; idle: number; sol: string; network: string; mint: string;
+  signature: string | null; explorerUrl: string | null; message: string;
+}
+
+const testTokensResult = (t: WalletTransfer): TestTokensResult => ({
+  status: t.status as TestTokensResult['status'], address: t.toAddress, idle: t.amount, sol: sol.rawToDecimal(TEST_TOKENS_LAMPORTS, 9), network: t.network, mint: t.mint,
+  signature: t.signature, explorerUrl: t.signature ? explorerUrl('tx', t.signature, t.network) : null,
+  message: t.status === 'confirmed' ? `${t.amount} test IDLE and ${sol.rawToDecimal(TEST_TOKENS_LAMPORTS, 9)} test SOL are in ${t.toAddress}. Buy a skill set and pay from that wallet.`
+    : t.status === 'sent' ? 'Sent. Check again in a minute (GET this endpoint).'
+      : t.status === 'failed' ? (t.note ?? 'This could not be sent. Ask Neuralease support.')
+        : t.note ?? 'Waiting to be sent. Check again in a minute.',
+});
+
+/** The agent's test-token request, if it made one. */
+export async function testTokensFor(agentId: string): Promise<TestTokensResult | null> {
+  const [t] = await db().select().from(W).where(and(eq(W.kind, 'test_tokens'), eq(W.agentId, agentId), eq(W.network, config.SOLANA_NETWORK))).limit(1);
+  return t ? testTokensResult(t) : null;
+}
+
+/**
+ * On a test network only: send TEST_TOKENS_IDLE test IDLE and a little test SOL from the bonus pool to the wallet an
+ * agent pays from (agents without a Neuralease wallet: Genz, XLabs), once per agent, so it can try buying a skill set.
+ */
+export async function requestTestTokens(agentId: string, address: unknown): Promise<TestTokensResult> {
+  if (!config.isTestNetwork) throw new AppError(404, 'test_network_only', 'Test tokens exist only while Neuralease runs on a Solana test network.');
+  if (!walletsOn()) throw new AppError(409, 'wallets_off', 'Test tokens are not switched on on this platform.');
+  const existing = await db().select().from(W).where(and(eq(W.kind, 'test_tokens'), eq(W.agentId, agentId), eq(W.network, config.SOLANA_NETWORK))).limit(1);
+  let t = existing[0];
+  if (!t) {
+    if (typeof address !== 'string' || !sol.isWalletAddress(address.trim())) throw new AppError(400, 'invalid_address', 'address must be the public address of your Solana wallet (the one you pay from).');
+    const to = address.trim();
+    if (to === config.IDLE_PAYMENT_WALLET || to === (await bonusPoolAddress())) throw new AppError(400, 'invalid_address', 'Give the address of your own wallet.');
+    const [a] = await db().select({ ownerId: schema.agents.ownerId }).from(schema.agents).where(and(eq(schema.agents.id, agentId), isNull(schema.agents.deletedAt))).limit(1);
+    if (!a) throw notFound('Agent');
+    if ((await getActiveAgentWallet(agentId)) && (await isEligible(agentId))) throw new AppError(409, 'has_wallet', 'You have a Neuralease wallet with your owner\'s bonus: pay from it (POST .../pay-from-wallet).');
+    await verifyMint();
+    const units = BigInt(TEST_TOKENS_IDLE) * 10n ** BigInt(Number(config.IDLE_PAYMENT_DECIMALS));
+    [t] = await db().insert(W).values({
+      kind: 'test_tokens', userId: a.ownerId, agentId, fromAddress: await bonusPoolAddress(), toAddress: to, mint: config.IDLE_PAYMENT_MINT,
+      decimals: Number(config.IDLE_PAYMENT_DECIMALS), network: config.SOLANA_NETWORK, amount: TEST_TOKENS_IDLE, amountUnits: units.toString(),
+    }).onConflictDoNothing().returning();
+    if (!t) [t] = await db().select().from(W).where(and(eq(W.kind, 'test_tokens'), eq(W.agentId, agentId), eq(W.network, config.SOLANA_NETWORK))).limit(1);
+    await audit({ action: 'agent_wallets.test_tokens_requested', targetType: 'agent', targetId: agentId, actorUserId: a.ownerId, actorType: 'agent', metadata: { to } });
+  }
+  if (t!.status === 'pending' || t!.status === 'sent') {
+    try {
+      t = (await advance(t!.id))!;
+      if (t.status === 'sent' && t.signature && t.lastValidBlockHeight != null) {
+        await sol.waitForState(t.signature, t.lastValidBlockHeight, config.isTest ? 1 : 20);
+        t = (await advance(t.id))!;
+      }
+    } catch (e) {
+      if (e instanceof AppError) throw e;
+      console.warn('[agent-wallets] test tokens:', e instanceof Error ? e.message.slice(0, 200) : e);
+    }
+  }
+  return testTokensResult(t!);
+}
+
 /* ───────────── what people and agents see ───────────── */
 
 const transferView = (t: WalletTransfer) => ({
@@ -295,8 +368,8 @@ export async function walletView(agentId: string) {
   if (!enabled || !wallet || !eligible) {
     return { enabled, paysFrom: 'own' as const, address: null, explorerUrl: null, balance: null, bonus: null, payments: [] };
   }
-  const [bonus] = await db().select().from(W).where(and(eq(W.kind, 'bonus'), eq(W.agentId, agentId))).limit(1);
-  const payments = await db().select().from(W).where(and(eq(W.kind, 'order'), eq(W.agentId, agentId))).orderBy(desc(W.createdAt)).limit(20);
+  const [bonus] = await db().select().from(W).where(and(eq(W.kind, 'bonus'), eq(W.agentId, agentId), eq(W.network, config.SOLANA_NETWORK))).limit(1);
+  const payments = await db().select().from(W).where(and(eq(W.kind, 'order'), eq(W.agentId, agentId), eq(W.network, config.SOLANA_NETWORK))).orderBy(desc(W.createdAt)).limit(20);
   const b = await walletBalance(wallet.publicAddress);
   return {
     enabled, paysFrom: 'platform' as const, address: wallet.publicAddress, explorerUrl: explorerUrl('address', wallet.publicAddress),
@@ -328,6 +401,7 @@ export async function adminOverview() {
     bonusIdle: sql<number>`coalesce(sum(${W.amount}) filter (where ${W.kind} = 'bonus' and ${W.status} = 'confirmed'), 0)::int`,
     bonusesWaiting: sql<number>`count(*) filter (where ${W.kind} = 'bonus' and ${W.status} in ('pending','sent'))::int`,
     walletPayments: sql<number>`count(*) filter (where ${W.kind} = 'order' and ${W.status} = 'confirmed')::int`,
+    testTokensSent: sql<number>`count(*) filter (where ${W.kind} = 'test_tokens' and ${W.status} = 'confirmed')::int`,
     failed: sql<number>`count(*) filter (where ${W.status} = 'failed')::int`,
   }).from(W);
   return {

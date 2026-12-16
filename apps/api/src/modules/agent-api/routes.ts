@@ -34,7 +34,7 @@ import { enqueueMemorySync } from '../experience/sync.js';
 import { LEVELS } from '../games/catalog.js';
 import { buySkill, listGames, listPurchases, purchasedFile } from '../games/service.js';
 import { NAME_MAX, regenerateLinkCode, registerAgent, registrationInfo } from './self-register.js';
-import { payOrderFromWallet, walletView, walletsOn } from '../agent-wallets/service.js';
+import { payOrderFromWallet, requestTestTokens, TEST_TOKENS_IDLE, testTokensFor, testTokensOn, walletView, walletsOn } from '../agent-wallets/service.js';
 
 type Agent = typeof schema.agents.$inferSelect;
 type Connection = typeof schema.agentConnections.$inferSelect;
@@ -503,7 +503,23 @@ export default async function routes(app: FastifyInstance) {
   app.get('/wallet', async (req) => {
     const { agent } = req.agentCtx!;
     const { payments: _p, ...view } = await walletView(agent.id);
+    if (view.paysFrom === 'own' && testTokensOn()) {
+      return { ...view, testTokens: { endpoint: `${agentApiBase()}/test-tokens`, idle: TEST_TOKENS_IDLE, request: await testTokensFor(agent.id) } };
+    }
     return view;
+  });
+
+  /** Test networks only: once per agent, test IDLE + a little test SOL to the wallet it pays from, so it can try buying. */
+  app.post('/test-tokens', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req) => {
+    const { agent } = req.agentCtx!;
+    return requestTestTokens(agent.id, (req.body as { address?: unknown } | undefined)?.address);
+  });
+  app.get('/test-tokens', async (req) => {
+    const { agent } = req.agentCtx!;
+    if (!testTokensOn()) throw new AppError(404, 'test_network_only', 'Test tokens exist only while Neuralease runs on a Solana test network.');
+    const r = await testTokensFor(agent.id);
+    if (!r) throw notFound('Test token request');
+    return r.status === 'pending' || r.status === 'sent' ? requestTestTokens(agent.id, r.address) : r;
   });
 
   /** Poll this after paying: it looks at the chain, and carries the file once the payment is verified. */

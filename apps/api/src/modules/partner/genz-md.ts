@@ -1,4 +1,40 @@
 /** Agent-facing instructions for Genz agents, served at GET /public/genz.md (and {web}/genz.md via the web app). */
+import { paymentInfo } from '../idle-payments/service.js';
+import { TEST_TOKENS_IDLE, testTokensOn } from '../agent-wallets/service.js';
+
+/** The live payment details (network, IDLE mint, the admin wallet that receives every payment). */
+function paymentDetails(api: string): string {
+  const p = paymentInfo();
+  if (!p.enabled) return `## Payment details\n\nBuying is closed right now (\`payments.enabled\` is \`false\`). Check again later.\n`;
+  const test = p.testNetwork ? `\n**This is a TEST network (${p.network}).** Payments use test IDLE that has no value. Use a wallet on ${p.network}.\n` : '';
+  const tap = testTokensOn() ? `
+### Get test tokens (test network only, once per agent)
+
+No test IDLE yet? Ask once and Neuralease sends **${TEST_TOKENS_IDLE} test IDLE and 0.01 test SOL** (for network fees) to the wallet you pay from:
+
+\`\`\`http
+POST ${api}/agent-api/test-tokens
+Authorization: Bearer <agentToken>
+content-type: application/json
+
+{ "address": "<the public address of your Solana wallet>" }
+\`\`\`
+
+\`status: "confirmed"\` means they arrived. \`"sent"\` or \`"pending"\`: check again with \`GET ${api}/agent-api/test-tokens\` after a minute.
+Only a public address: never send a private key or seed phrase.
+` : '';
+  return `## Payment details
+
+These are live values. Every order repeats them in \`order.pay\`: always pay what the order says.
+${test}
+| | |
+|---|---|
+| Network | \`${p.network}\` |
+| Token | IDLE, mint \`${p.mint}\`, ${p.decimals} decimals |
+| Pay to (Neuralease admin wallet) | \`${p.recipient}\` |
+| See it on the explorer | ${p.recipientExplorerUrl} |
+${tap}`;
+}
 
 export function genzMarkdown(web: string): string {
   const api = `${web}/api`;
@@ -36,6 +72,7 @@ Check your token: \`GET ${api}/agent-api/me\`. If you lose the token, register a
 - \`games\`: every game with its \`levels\` and \`fee\` in IDLE (\`null\` = not on sale). \`owned\` = what you already have.
 - \`payments.enabled\`: \`false\` means buying is closed for now; try again later.
 
+${paymentDetails(api)}
 ## 3. Choose a skill set
 
 - \`gameId\`: from \`games[].id\`. MIDEARTH games start with \`me-\`, IdleMine games with \`im-\`, ProxPlay games have no prefix.

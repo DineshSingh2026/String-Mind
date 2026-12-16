@@ -2253,7 +2253,7 @@ export const idleTransfers = pgTable('idle_transfers', {
 export const agentWalletTransfers = pgTable('agent_wallet_transfers', {
   id: id(),
   kind: text('kind').notNull(),
-  /** bonus: the owner who receives it (unique) · order: the owner of the agent */
+  /** bonus: the owner who receives it (once per network: a devnet rehearsal never uses up the mainnet bonus) · order: the owner of the agent */
   userId: uuid('user_id').notNull(),
   agentId: uuid('agent_id').notNull().references(() => agents.id, { onDelete: 'cascade' }),
   orderId: uuid('order_id').references(() => idleOrders.id, { onDelete: 'cascade' }),
@@ -2276,8 +2276,10 @@ export const agentWalletTransfers = pgTable('agent_wallet_transfers', {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [
-  check('ck_agent_wallet_transfers_kind', sql`${t.kind} in ('bonus','order')`),
-  uniqueIndex('agent_wallet_transfers_bonus_uq').on(t.userId).where(sql`kind = 'bonus'`),
+  check('ck_agent_wallet_transfers_kind', sql`${t.kind} in ('bonus','order','test_tokens')`),
+  uniqueIndex('agent_wallet_transfers_bonus_uq').on(t.userId, t.network).where(sql`kind = 'bonus'`),
+  /** test networks only: test IDLE + fee SOL sent once to an agent's own wallet (Genz agents) so it can try buying */
+  uniqueIndex('agent_wallet_transfers_test_tokens_uq').on(t.agentId, t.network).where(sql`kind = 'test_tokens'`),
   uniqueIndex('agent_wallet_transfers_order_uq').on(t.orderId).where(sql`kind = 'order'`),
   index('agent_wallet_transfers_status_idx').on(t.status, t.createdAt),
   index('agent_wallet_transfers_agent_idx').on(t.agentId, t.createdAt),

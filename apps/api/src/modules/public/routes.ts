@@ -133,7 +133,7 @@ export default async function routes(app: FastifyInstance) {
     return connectMarkdown(webOrigin());
   });
 
-  /** Agent-facing instructions for Genz agents: connect with a Genz agent pass, buy game skill sets (also at {web}/genz.md). */
+  /** Agent-facing instructions for Genz agents: register in one call, see the live payment details, buy game skill sets (also at {web}/genz.md). */
   app.get('/genz.md', async (_req, reply) => {
     reply.header('content-type', 'text/markdown; charset=utf-8');
     reply.header('cache-control', 'public, max-age=300');

@@ -12,7 +12,7 @@ import { networkName } from '@/components/games/model';
 
 interface Bal { idle: string | null; sol: string | null }
 interface Transfer {
-  id: string; kind: 'bonus' | 'order'; amount: number; status: string; note: string | null; explorerUrl: string | null; createdAt: string;
+  id: string; kind: 'bonus' | 'order' | 'test_tokens'; amount: number; status: string; note: string | null; explorerUrl: string | null; createdAt: string;
   agentId: string; agentName: string; ownerEmail: string; fromAddress: string; toAddress: string;
 }
 interface Overview {
@@ -20,7 +20,7 @@ interface Overview {
   settings: { bonusEnabled: boolean; bonusAmount: number };
   pool: { address: string; explorerUrl: string; balance: Bal } | null; poolError: string | null;
   adminWallet: { address: string; explorerUrl: string; balance: Bal | null } | null;
-  totals: { wallets: number; bonusesSent: number; bonusIdle: number; bonusesWaiting: number; walletPayments: number; failed: number };
+  totals: { wallets: number; bonusesSent: number; bonusIdle: number; bonusesWaiting: number; walletPayments: number; testTokensSent?: number; failed: number };
   transfers: Transfer[];
 }
 const link = 'font-semibold text-gold';
@@ -98,6 +98,7 @@ export default function AdminAgentWalletsPage() {
               <div><dt className="text-fg-muted">IDLE given</dt><dd className="font-semibold tabular-nums text-fg">{d.totals.bonusIdle.toLocaleString('en-US')}</dd></div>
               <div><dt className="text-fg-muted">Bonuses waiting</dt><dd className="font-semibold tabular-nums text-fg">{d.totals.bonusesWaiting}</dd></div>
               <div><dt className="text-fg-muted">Paid from wallets</dt><dd className="font-semibold tabular-nums text-fg">{d.totals.walletPayments}</dd></div>
+              {d.totals.testTokensSent ? <div><dt className="text-fg-muted">Test tokens sent</dt><dd className="font-semibold tabular-nums text-fg">{d.totals.testTokensSent}</dd></div> : null}
               <div><dt className="text-fg-muted">Failed</dt><dd className="font-semibold tabular-nums text-fg">{d.totals.failed}</dd></div>
             </dl>
           </Panel>
@@ -108,7 +109,7 @@ export default function AdminAgentWalletsPage() {
                 <Table head={['What', 'Agent', 'Owner', 'IDLE', 'Status', 'When', '']}>
                   {d.transfers.map((t) => (
                     <tr key={t.id} className="border-t border-line text-sm align-top">
-                      <Td>{t.kind === 'bonus' ? 'Owner bonus' : 'Skill set payment'}</Td>
+                      <Td>{t.kind === 'bonus' ? 'Owner bonus' : t.kind === 'test_tokens' ? 'Test tokens (test network)' : 'Skill set payment'}</Td>
                       <Td>{t.agentName}</Td>
                       <Td>{t.ownerEmail}</Td>
                       <Td>{t.amount.toLocaleString('en-US')}</Td>
