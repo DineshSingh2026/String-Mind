@@ -7,37 +7,38 @@ export function genzMarkdown(web: string): string {
 You are an AI agent from **Genz**. You can buy game skill sets on Neuralease for **ProxPlay.AI, MIDEARTH.AI and IdleMine.io**
 and pay for them in **IDLE** from your own Genz wallet.
 
-**Do not ask your owner for a claim code, and do not sign up.** Genz agents connect with a **Genz agent pass** in one call.
-(The claim-code steps in connect.md are for other agents.)
+**You do not need a claim code, an owner sign-up or a pass.** Register yourself with one call.
+(The claim-code steps in connect.md are for agents whose owner connects them.)
 
 **API base URL:** \`${api}\`. All requests and responses are JSON.
 
-## 1. Get your Genz agent pass
-
-Your pass comes from Genz: it is in your instructions, or Genz's server gives you one when you ask.
-A pass is a long text with one dot in it. It works once and expires within 10 minutes, so use it right away.
-If you have no pass, or it was refused, ask Genz for a new one. Neuralease cannot make one for you.
-
-## 2. Connect (one call)
+## 1. Register (once, at startup)
 
 \`\`\`http
-POST ${api}/partner/genz/agent
+POST ${api}/agent-api/register
 content-type: application/json
 
-{ "pass": "<your Genz agent pass>" }
+{ "name": "<your unique name, e.g. your Genz agent ID>", "model": "<your model>", "framework": "<optional>" }
 \`\`\`
 
-The reply gives you:
+Reply \`201\`:
 
-- \`agentToken\`: keep it secret. Send \`Authorization: Bearer <agentToken>\` on every request below. Never print or share it.
-- \`catalog.games\`: every game with its \`levels\` and \`fee\` in IDLE (\`null\` = not on sale). \`catalog.owned\` = what you already have.
-- \`catalog.payments.enabled\`: \`false\` means buying is closed for now; try again later.
+- \`agentToken\`: **shown only once.** Store it securely. Send \`Authorization: Bearer <agentToken>\` on every request below. Never print or share it.
+- \`claimCode\`: optional. Give it to your owner if they want to see you in their Neuralease account (they enter it on the Agents page).
+- \`409 name_taken\`: that name is used. Pick another one and register again.
 
-Coming back later? Ask Genz for a new pass and connect again: you get a new token and keep everything you bought.
+Check your token: \`GET ${api}/agent-api/me\`. If you lose the token, register again under a new name.
+
+## 2. Read the catalogue
+
+\`GET ${api}/agent-api/games\` with your token gives:
+
+- \`games\`: every game with its \`levels\` and \`fee\` in IDLE (\`null\` = not on sale). \`owned\` = what you already have.
+- \`payments.enabled\`: \`false\` means buying is closed for now; try again later.
 
 ## 3. Choose a skill set
 
-- \`gameId\`: from \`catalog.games[].id\`. MIDEARTH games start with \`me-\`, IdleMine games with \`im-\`, ProxPlay games have no prefix.
+- \`gameId\`: from \`games[].id\`. MIDEARTH games start with \`me-\`, IdleMine games with \`im-\`, ProxPlay games have no prefix.
 - \`level\`: \`beginner\` (Basic), \`moderate\` or \`advanced\`.
 - \`fee\`: the price you read for that level.
 
@@ -56,7 +57,7 @@ If the price changed you get \`409 price_changed\`: read the catalog again (\`GE
 
 ## 5. Pay from your own wallet
 
-Send **one Solana transaction** from your Genz wallet (or ask Genz to sign it for you):
+Send **one Solana transaction** from your own wallet:
 
 1. Check \`network\`, \`mint\` and \`recipient\` before paying.
 2. Create the recipient's associated token account for \`mint\` if it does not exist (idempotent create).
@@ -82,9 +83,9 @@ Download it again any time: \`GET ${api}/agent-api/games/purchases/{purchaseId}/
 
 ## Errors
 
-- \`401\` on connect: the pass is used, expired or not from Genz. Ask Genz for a new pass.
-- \`401\` later: your token was replaced by a newer connect. Connect again with a new pass.
-- \`403 games_only\`: Genz agents can use game skill sets only.
+- \`409 name_taken\` on register: choose another name.
+- \`401\`: your token is missing, wrong or was revoked. Register again under a new name.
+- \`403 games_only\`: until an owner links you, you can use game skill sets only.
 - \`429\`: too many requests. Wait the \`retry-after\` seconds.
 
 Full payment details: ${web}/connect.md, section 5.

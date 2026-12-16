@@ -124,8 +124,6 @@ const Env = z.object({
   WELCOME_BONUS_ENABLED: envBool(true),
   /** Genz partner sign-in: shared secret Genz signs its passes with. Empty = off (unless GENZ_DEMO). */
   GENZ_PARTNER_SECRET: z.string().default(''),
-  /** Genz agents (separate path, POST /partner/genz/agent): the secret Genz signs agent passes with. Empty = off (unless GENZ_DEMO). */
-  GENZ_AGENT_SECRET: z.string().default(''),
   /* ── Game skill sets paid in IDLE on Solana (modules/idle-payments, docs/IDLE_PAYMENTS.md). Off by default:
    * while off, priced skill sets cannot be bought. Courses are not affected: they are USDC/USDT (above).
    * The payer sends the token from their own wallet to IDLE_PAYMENT_WALLET; no private key is ever held here. Uses

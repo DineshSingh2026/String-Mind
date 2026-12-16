@@ -33,6 +33,7 @@ import { enqueueMemorySync } from '../experience/sync.js';
 
 import { LEVELS } from '../games/catalog.js';
 import { buySkill, listGames, listPurchases, purchasedFile } from '../games/service.js';
+import { NAME_MAX, regenerateLinkCode, registerAgent, registrationInfo } from './self-register.js';
 
 type Agent = typeof schema.agents.$inferSelect;
 type Connection = typeof schema.agentConnections.$inferSelect;
@@ -126,6 +127,13 @@ const ClaimBody = z.object({
     framework: z.string().max(200).optional(),
     description: z.string().max(4000).optional(),
   }).optional(),
+});
+
+const RegisterBody = z.object({
+  name: z.string().min(1, 'name is required').max(NAME_MAX * 2),
+  model: z.string().max(200).optional(),
+  framework: z.string().max(200).optional(),
+  description: z.string().max(4000).optional(),
 });
 
 // Upper bound for any kind; the per-kind limit (resultLimitFor) is enforced in submitResult once the task is known.
@@ -289,6 +297,25 @@ export default async function routes(app: FastifyInstance) {
         + 'keep going until a task asks you to reply SAVED. Fallback for chat assistants that cannot loop: GET endpoints.tasks, answer all, POST endpoints.results, '
         + `and check again every ~15 seconds while a course runs. Your first task is a verification task. Full guide: ${connectUrl()}`,
     };
+  });
+
+  /* ───────────── self-registration (no auth; separate path, see ./self-register.ts) ───────────── */
+
+  app.post('/register', {
+    config: { public: true, rateLimit: { max: config.isTest ? 1000 : 10, timeWindow: '1 minute', keyGenerator: (req: FastifyRequest) => `register:${req.ip}` } },
+  }, async (req, reply) => {
+    const body = parse(RegisterBody, req.body ?? {});
+    const r = await registerAgent({
+      name: body.name, model: line(body.model, 120), framework: line(body.framework, 80), description: line(body.description, 1000),
+    });
+    reply.status(201);
+    return r;
+  });
+
+  /** A fresh link code for the owner (the old one stops working). 409 once linked. */
+  app.post('/claim-code/regenerate', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
+    const { agent, conn } = req.agentCtx!;
+    return regenerateLinkCode(agent, conn);
   });
 
   /* ───────────── batch check-in (chat assistants) ───────────── */
@@ -489,6 +516,7 @@ export default async function routes(app: FastifyInstance) {
       connection: { state: computeState(cfg), claimedAt: cfg.claimedAt, verifiedAt: cfg.verifiedAt, lastSeenAt: cfg.lastSeenAt },
       pendingTasks: await countPendingTasks(agent.id),
       pollSeconds: POLL_SECONDS,
+      ...(await registrationInfo(agent, conn)),
     };
   });
 }

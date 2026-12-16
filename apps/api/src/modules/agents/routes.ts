@@ -13,6 +13,7 @@ import { requirePerm } from '../../lib/auth.js';
 import { badRequest, conflict, notFound, unprocessable } from '../../lib/errors.js';
 import { PageQuery, offset, parse } from '../../lib/http.js';
 import { getOwnedAgent } from '../../lib/tenancy.js';
+import { linkAgent } from '../agent-api/self-register.js';
 import { registerJob } from '../../jobs/queue.js';
 import {
   PROMPT_METHOD, buildConnectPrompt, connectionStatusView, expireOpenTasks, freshClaim, openTaskStats, pingInboxAgent, promptConfig, publishConnectionState,
@@ -241,6 +242,14 @@ export default async function routes(app: FastifyInstance) {
     const r = await runHealthCheck(id, { source: 'manual' });
     await audit({ action: 'agent.test', targetType: 'agent', targetId: id, metadata: { ok: r.ok, latencyMs: r.latencyMs, errorKind: r.kind ?? null } }, req);
     return { ok: r.ok, latencyMs: r.latencyMs, ...(r.error ? { error: r.error, errorKind: r.kind ?? null } : {}), ...(r.sample !== undefined ? { sample: r.sample } : {}) };
+  });
+
+  /** Link an agent that registered itself (POST /agent-api/register) with the code it showed its owner. */
+  app.post('/link', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
+    const a = requirePerm(req, 'agents.create');
+    const { claimCode } = parse(z.object({ claimCode: z.string().min(1).max(64) }), req.body);
+    const agent = await linkAgent({ userId: a.user.id, orgId: a.orgId }, claimCode);
+    return loadDetail(agent.id, a.orgId);
   });
 
   app.post('/:id/disconnect', async (req) => {

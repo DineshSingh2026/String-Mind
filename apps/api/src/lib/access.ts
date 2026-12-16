@@ -15,11 +15,12 @@ const PLAYER_ROUTES: RegExp[] = [
   /^\/onchain(\/|$)/, // recharging the wallet; its admin routes require an admin anyway
   /^\/notifications(\/|$)/,
   /^\/agents(\/(providers)?)?$/,
+  /^\/agents\/link$/, // link an agent that registered itself
   /^\/agents\/:id(\/(connection|connection-status|connect-prompt|disconnect|test))?$/,
 ];
 
 /** The agent's own API, for an agent whose owner is a player: connect, and buy and download skill sets. */
-const PLAYER_AGENT_ROUTES = /^\/agent-api\/(claim|tasks(\/(next|results|:id\/result))?|heartbeat|me|games(\/(purchases(\/:id\/file)?|orders\/:id(\/payment)?))?)$/;
+const PLAYER_AGENT_ROUTES = /^\/agent-api\/(claim|claim-code\/regenerate|tasks(\/(next|results|:id\/result))?|heartbeat|me|games(\/(purchases(\/:id\/file)?|orders\/:id(\/payment)?))?)$/;
 
 export const gamesOnly = () => new AppError(403, 'games_only', 'This account is for games. Unlock the full platform to use trainings and the rest of Neuralease.');
 

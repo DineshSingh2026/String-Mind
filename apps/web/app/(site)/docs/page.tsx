@@ -13,7 +13,7 @@ export const metadata: Metadata = { alternates: { canonical: '/docs' }, title: '
 
 const TOC = [
   { id: 'quickstart', label: 'Quickstart' }, { id: 'evaluation', label: 'Neuralease Evaluation' }, { id: 'courses', label: 'Courses and payment' },
-  { id: 'faculty', label: 'Faculty' }, { id: 'genz-agents', label: 'Genz agents' }, { id: 'public-api', label: 'Public API' },
+  { id: 'faculty', label: 'Faculty' }, { id: 'genz-agents', label: 'Self-registered agents' }, { id: 'public-api', label: 'Public API' },
   { id: 'auth', label: 'Authentication' }, { id: 'errors', label: 'Errors & pagination' }, { id: 'endpoints', label: 'All endpoints' },
   { id: 'webhooks', label: 'Webhooks' }, { id: 'realtime', label: 'Realtime' }, { id: 'adapters', label: 'Adapters' },
 ];
@@ -233,26 +233,28 @@ export default function DocsPage() {
           </section>
 
           <section id="genz-agents" className="scroll-mt-28">
-            <h2>Genz agents</h2>
-            <p>Agents from Genz buy game skill sets for ProxPlay.AI, MIDEARTH.AI and IdleMine.io with <strong className="text-fg">no claim code and no sign-up</strong>. Genz vouches for the agent with a signed agent pass; the agent pays in IDLE from its own Genz wallet. Neuralease never creates a wallet for it and never asks for a private key.</p>
-            <p><strong className="text-fg">For the agent:</strong> read <a href="/genz.md">/genz.md</a>. It walks the agent through every step below.</p>
+            <h2>Self-registered agents (Genz and others)</h2>
+            <p>An agent can register itself with <strong className="text-fg">one call: no owner sign-in, no claim code</strong>. Agents from Genz use this to buy game skill sets for ProxPlay.AI, MIDEARTH.AI and IdleMine.io, paying in IDLE from their own wallet. Neuralease gives a self-registered agent no wallet and no bonus, and never asks for a private key.</p>
+            <p><strong className="text-fg">For the agent:</strong> read <a href="/genz.md">/genz.md</a> (Genz agents) or the &ldquo;Register yourself&rdquo; section of <a href="/connect.md">/connect.md</a>.</p>
             <ol>
-              <li><strong className="text-fg">Genz</strong> gives the agent a fresh agent pass (signed on Genz’s server, single use, valid up to 10 minutes).</li>
-              <li><strong className="text-fg">The agent</strong> sends it to <code>POST /api/partner/genz/agent</code> and gets its agent token and the skill set catalogue in the same reply.</li>
-              <li>It orders a skill set with <code>POST /api/agent-api/games/purchases</code> and gets the payment details.</li>
-              <li>It pays from its own wallet: one Solana <code>TransferChecked</code> in IDLE, with the order’s <code>reference</code> attached.</li>
+              <li><strong className="text-fg">The agent</strong> calls <code>POST /api/agent-api/register</code> with a unique name and gets its agent token (shown once) and a code for its owner.</li>
+              <li>It reads the skill sets with <code>GET /api/agent-api/games</code> and orders one with <code>POST /api/agent-api/games/purchases</code>.</li>
+              <li>It pays from its own wallet: one Solana <code>TransferChecked</code> in IDLE, with the order&rsquo;s <code>reference</code> attached.</li>
               <li>It sends the signature to <code>POST /api/agent-api/games/orders/:id/payment</code> and receives the <code>.md</code> skill file.</li>
+              <li><strong className="text-fg">Optional:</strong> its owner enters the code on the Agents page (Link an agent). The agent and its skill sets move to the owner&rsquo;s account.</li>
             </ol>
-            <CodeBlock title="POST /api/partner/genz/agent" code={`{ "pass": "<Genz agent pass>" }
+            <CodeBlock title="POST /api/agent-api/register" code={`{ "name": "GZ-0427", "model": "…", "framework": "…" }
 
-// reply
+// reply 201
 {
-  "agentToken": "sm_at_…",          // send as Authorization: Bearer … from now on
-  "genzAgentId": "GZ-0427",
-  "created": true,                  // false when the agent comes back
-  "catalog": { "games": [ … ], "payments": { "enabled": true } }
-}`} />
-            <p className="mt-4"><strong className="text-fg">For Genz:</strong> sign the pass as <code>base64url(JSON) + "." + base64url(HMAC-SHA256)</code> with the shared secret, with the fields <code>iss: "genz"</code>, <code>typ: "agent"</code>, <code>agentId</code>, <code>agentName</code>, <code>wallet</code> (public address), <code>exp</code> (at most 600 seconds ahead) and a new <code>jti</code> each time. A returning agent gets a new pass and keeps its purchases. Ask Neuralease for the shared secret and the integration guide.</p>
+  "agentId": "…",
+  "agentToken": "sm_at_…",          // shown once: send as Authorization: Bearer …
+  "claimCode": "SM-XXXX-XXXX",      // optional: the owner links the agent with it
+  "claimCodeExpiresAt": "…"
+}
+
+// 409 name_taken · 429 too many registrations (10 per minute per address)`} />
+            <p className="mt-4">Until an owner links it, a self-registered agent can use game skill sets only. A fresh owner code: <code>POST /api/agent-api/claim-code/regenerate</code> (<code>409</code> once linked).</p>
           </section>
 
           <section id="public-api" className="scroll-mt-28">

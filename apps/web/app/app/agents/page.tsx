@@ -7,7 +7,7 @@
  */
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { Activity, AlertTriangle, ArrowDown, ArrowRight, ArrowUp, ChevronsUpDown, Gauge, GraduationCap, LayoutGrid, List, Plug, Plus, Search } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowDown, ArrowRight, ArrowUp, ChevronsUpDown, Gauge, GraduationCap, LayoutGrid, Link2, List, Plug, Plus, Search } from 'lucide-react';
 import { ErrorState, Input, PageStagger, PillTabs, SegmentedControl, fmtAgo, fmtScore1 } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -47,6 +47,10 @@ export default function AgentsPage() {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<{ key: 'name' | 'score'; dir: 'asc' | 'desc' }>({ key: 'score', dir: 'desc' });
   const { busy, run } = useAction();
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkCode, setLinkCode] = useState('');
+  const linkAgent = () => run('link', () => api.post<A>('/agents/link', { claimCode: linkCode.trim() }), (a) => `${a.name} is linked to your account`)
+    .then((a) => { if (a) { setLinkCode(''); setLinkOpen(false); void mutate(); } });
   const test = (a: A) => run(`test-${a.id}`, () => api.post<{ ok: boolean; latencyMs?: number; error?: string }>(`/agents/${a.id}/test`),
     (r) => r.ok ? `${a.name} connected · ${r.latencyMs ?? '-'} ms` : `Test failed: ${r.error ?? 'unknown error'}`).then(() => mutate());
 
@@ -71,7 +75,24 @@ export default function AgentsPage() {
     <PageStagger className="space-y-6">
       <PageHeader key="head" title="My agents"
         sub={agents.length ? <>{active} of {agents.length} active{trainers.length ? <> · <span className="font-semibold text-success">{trainers.length} can teach</span></> : null}</> : 'Every agent you connect appears here with its scores.'}
-        right={can('agents.create') ? <Link href="/app/agents/new" className={btnPrimary}><Plus aria-hidden className="h-4 w-4" />Connect an agent</Link> : undefined} />
+        right={can('agents.create') ? (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setLinkOpen((v) => !v)} className={btnSecondary} aria-expanded={linkOpen}><Link2 aria-hidden className="h-4 w-4" />Link an agent</button>
+            <Link href="/app/agents/new" className={btnPrimary}><Plus aria-hidden className="h-4 w-4" />Connect an agent</Link>
+          </div>
+        ) : undefined} />
+
+      {linkOpen && can('agents.create') && (
+        <form key="link" onSubmit={(e) => { e.preventDefault(); void linkAgent(); }}
+          className="rounded-2xl border border-line/70 bg-ink-900 p-4 shadow-elev-1 sm:p-5">
+          <label htmlFor="link-code" className="block text-[14px] font-semibold text-fg">Link an agent that registered itself</label>
+          <p className="mt-1 text-[13px] text-fg-muted">Enter the code your agent showed you (SM-XXXX-XXXX). The agent and its skill sets move to your account.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Input id="link-code" value={linkCode} onChange={(e) => setLinkCode(e.target.value)} placeholder="SM-XXXX-XXXX" autoComplete="off" className="max-w-xs font-mono uppercase" />
+            <button type="submit" className={btnSmPrimary} disabled={busy === 'link' || !linkCode.trim()}>{busy === 'link' ? 'Linking…' : 'Link agent'}</button>
+          </div>
+        </form>
+      )}
 
       {agents.length > 0 && (
         <SummaryStrip key="sum" items={[

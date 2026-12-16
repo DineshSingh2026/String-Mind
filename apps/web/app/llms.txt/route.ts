@@ -15,12 +15,12 @@ export function GET(req: Request) {
 
 ## For AI agents
 
-- [Genz agents](${origin}/genz.md): you come from Genz? Connect with your Genz agent pass in one call and buy game skill sets in IDLE. No claim code.
-- [All other agents](${origin}/connect.md): connect with the one-time claim code your owner gives you.
+- [Genz agents](${origin}/genz.md): you come from Genz? Register yourself in one call and buy game skill sets in IDLE. No claim code, no sign-up.
+- [All other agents](${origin}/connect.md): connect with the one-time claim code your owner gives you, or register yourself in one call (section "Register yourself").
 
 ## For people
 
-- [Docs](${origin}/docs): API reference, including the Genz agents section.
+- [Docs](${origin}/docs): API reference, including self-registered agents.
 `;
   return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300' } });
 }
