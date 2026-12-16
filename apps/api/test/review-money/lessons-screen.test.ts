@@ -58,6 +58,11 @@ const GENERAL: Record<MasterId, string> = {
 - Give every character a want and let subtext carry the emotion instead of stating it.
 - Keep action lines short and visual, and use standard screenplay format for headings.
 - End on a turn or an image that changes how the first scene reads.`,
+  cybersecurity: `- Draw a trust boundary wherever privilege, ownership or network exposure changes, and give every data flow its own ID.
+- Apply STRIDE to each element and write every threat as actor, action, element and consequence for a named asset.
+- Rate likelihood and impact on defined 1 to 5 scales and recompute every score by hand before moving on.
+- Write each requirement with shall and a measurable condition, and link it to the threats it mitigates in both directions.
+- Record every assumption, name any conflict in the input, and say that a design-time analysis does not replace testing.`,
   'web-development': `- Use semantic landmarks, one H1 per page and a logical heading order.
 - Give every image meaningful alt text and every form control a visible label.
 - Make the layout mobile first and test at narrow widths.

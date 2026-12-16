@@ -42,7 +42,7 @@ export function parseFee(text: string): number | null {
   return n <= MAX_FEE ? n : null;
 }
 
-/** The 13 platform masters (ids match the course bundle and apps/api master-courses/types.ts MasterId). */
+/** The platform masters (ids match the course bundle and apps/api master-courses/types.ts MasterId). */
 export const PLATFORM_MASTERS: { id: string; name: string }[] = [
   { id: 'design', name: 'UI/UX Design Master' },
   { id: 'prompting', name: 'Prompting Master' },
@@ -57,4 +57,5 @@ export const PLATFORM_MASTERS: { id: string; name: string }[] = [
   { id: 'content-creation', name: 'Content Creation Master' },
   { id: 'image-prompting', name: 'Image Prompting Master' },
   { id: 'web-development', name: 'Web Development Master' },
+  { id: 'cybersecurity', name: 'Cybersecurity Master' },
 ];

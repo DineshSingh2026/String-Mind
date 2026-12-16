@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { feedbackPrompt, getBundle, lessonsPrompt, listMasters, postPrompt, practicePrompt, prePrompt } from '../src/modules/master-courses/bundle.js';
 import type { MasterId } from '../src/modules/master-courses/types.js';
 
-const ALL: MasterId[] = ['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development'];
+const ALL: MasterId[] = ['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development', 'cybersecurity'];
 const config = (id: MasterId) => JSON.parse(fs.readFileSync(new URL(`../../../tools/master-data/masters/${id}/master.config.json`, import.meta.url), 'utf8')) as {
   gates: { _doc: string; briefs: Record<string, { name: string[]; terms: string[][] }> };
 };

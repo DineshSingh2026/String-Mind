@@ -837,5 +837,37 @@
         "note": "CSS baseline."
       }
     ]
+  },
+  "cybersecurity": {
+    "sources": [
+      {
+        "id": "owasp-top10",
+        "kind": "git",
+        "url": "https://github.com/OWASP/Top10",
+        "maxMB": 8,
+        "note": "OWASP Top 10 text (licence gate decides: share-alike is rejected)."
+      },
+      {
+        "id": "owasp-threat-dragon",
+        "kind": "git",
+        "url": "https://github.com/OWASP/threat-dragon",
+        "maxMB": 6,
+        "note": "Threat modelling tool: docs and threat rules (Apache-2.0)."
+      },
+      {
+        "id": "owasp-pytm",
+        "kind": "git",
+        "url": "https://github.com/OWASP/pytm",
+        "maxMB": 6,
+        "note": "Pythonic threat-modelling tool: docs and threat library (MIT)."
+      },
+      {
+        "id": "w3c-threat-modeling-guide",
+        "kind": "git",
+        "url": "https://github.com/w3c/threat-modeling-guide",
+        "maxMB": 4,
+        "note": "W3C threat modelling guide (W3C licence)."
+      }
+    ]
   }
 }

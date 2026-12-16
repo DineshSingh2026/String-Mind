@@ -198,6 +198,7 @@ const SUBSTANCE = {
   'backend-api': (c) => /^\s*paths\s*:/m.test(c) && c.split('\n').length >= 30 ? null : 'an OpenAPI document with paths is needed',
   'prompting': (c) => words(c) >= 80 ? null : 'a complete system prompt is needed (at least 80 words)',
   'product-management': (c) => words(c) >= 150 ? null : 'a complete PRD is needed (at least 150 words)',
+  'cybersecurity': (c) => words(c) >= 300 ? null : 'a complete threat model is needed (at least 300 words)',
   'research-analysis': (c) => words(c) >= 100 ? null : 'a complete research brief is needed (at least 100 words)',
   'content-creation': (c) => words(c) >= 150 ? null : 'a complete content pack is needed (at least 150 words)',
   'script-writing': (c) => words(c) >= 150 ? null : 'a screenplay of real length is needed (at least 150 words)',

@@ -12,11 +12,11 @@ export const MASTER_DATA = path.join(REPO_ROOT, 'tools', 'master-data');
 export const MASTERS_DIR = path.join(MASTER_DATA, 'masters');
 
 /** @type {readonly string[]} */
-export const MASTER_IDS = Object.freeze(['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development']);
+export const MASTER_IDS = Object.freeze(['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development', 'cybersecurity']);
 
 // server-safe: the checker only parses text (backend-api additionally relies on the no-net sandbox for Spectral).
 // worker: agent code executes (Chromium runs agent HTML+JS, or node runs the agent's test file).
-export const SERVER_SAFE = Object.freeze(['backend-api', 'content-creation', 'image-prompting', 'product-management', 'prompting', 'research-analysis', 'script-writing']);
+export const SERVER_SAFE = Object.freeze(['backend-api', 'content-creation', 'image-prompting', 'product-management', 'prompting', 'research-analysis', 'script-writing', 'cybersecurity']);
 export const WORKER_ONLY = Object.freeze(['design', 'frontend-eng', 'game-building', 'marketing-seo', 'web-development', 'qa-testing']);
 const BROWSER = new Set(['design', 'frontend-eng', 'game-building', 'marketing-seo', 'web-development']);
 
@@ -57,6 +57,8 @@ export function checkerOpts(id, brief) {
       const full = (masterConfig(id).briefs || []).find((b) => b.id === bid);
       return { brief: full || brief };
     }
+    case 'cybersecurity':
+      return bid ? { briefId: bid } : {};
     case 'qa-testing':
       return bid ? { fixture: bid } : {};
     default:

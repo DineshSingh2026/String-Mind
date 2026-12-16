@@ -8,7 +8,7 @@ export const PILOT = path.resolve(HERE, '..');
 export const MD = path.resolve(PILOT, '..');            // tools/master-data
 export const ROOT = path.resolve(MD, '..', '..');       // repository root
 export const OUT = path.join(PILOT, 'out');
-export const MASTERS = ['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development', 'token-efficiency'];
+export const MASTERS = ['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development', 'token-efficiency', 'cybersecurity'];
 export const RUNS = [
   { run: 'raw', model: 'haiku' },
   { run: 'trained', model: 'haiku' },

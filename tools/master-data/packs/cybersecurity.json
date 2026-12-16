@@ -1,0 +1,50 @@
+{
+  "_comment": "Pack spec for the Cybersecurity master. Extractive only. Open sources are limited by the licence gate (OWASP Top 10, ASVS and the Cheat Sheets are share-alike and are rejected); the pytm threat library is CAPEC-derived and is deliberately left out. The playbook, recipes, pitfalls, critiques and standards are original CC0 text supplied with the data pack, and the gold exemplars travel in the bundle.",
+  "domain": "cybersecurity",
+  "docs": [
+    {
+      "id": "threat-dragon-usage",
+      "title": "OWASP Threat Dragon: diagrams, threats and threat categories",
+      "source": "owasp-threat-dragon",
+      "include": [
+        "^docs/usage/(threat-categories|threats|diagrams|getting-started)\\.md$"
+      ],
+      "perFileMax": 9000,
+      "maxChars": 40000,
+      "transform": "md"
+    },
+    {
+      "id": "pytm-model",
+      "title": "OWASP pytm: describing a system model for threat analysis",
+      "source": "owasp-pytm",
+      "include": [
+        "^docs/(model-properties|basic_template|advanced_template)\\.md$"
+      ],
+      "perFileMax": 5000,
+      "maxChars": 15000,
+      "transform": "md"
+    }
+  ],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "cybersecurity.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "cybersecurity.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "cybersecurity.extra/critiques.md"
+    },
+    {
+      "id": "opus-standards",
+      "title": "Standards and frameworks",
+      "file": "cybersecurity.extra/standards.md"
+    }
+  ]
+}

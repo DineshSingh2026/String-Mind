@@ -22,7 +22,7 @@ const ROOT = path.resolve(MD, '..', '..');
 const OUT = path.join(ROOT, 'apps', 'api', 'assets', 'master-bundle');
 const FIXTURE = path.join(ROOT, 'apps', 'api', 'test', 'fixtures', 'master-parity-backend-api-hotel-booking.json');
 
-export const MASTERS = ['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development'];
+export const MASTERS = ['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development', 'cybersecurity'];
 
 const DOMAINS = {
   'design': 'design', 'image-prompting': 'design',
@@ -33,6 +33,7 @@ const DOMAINS = {
   'content-creation': 'content', 'script-writing': 'content',
   'prompting': 'ai-ml',
   'research-analysis': 'data-science',
+  'cybersecurity': 'cybersecurity',
 };
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));

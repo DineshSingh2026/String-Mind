@@ -9,7 +9,7 @@ import { resolveChrome } from '../src/chrome.mjs';
 import { MASTER_IDS, MASTERS_DIR, usesBrowser } from '../src/opts.mjs';
 
 // the brief each sample pair was written for (masters whose checker auto-detects need none)
-const SAMPLE_BRIEF = { 'frontend-eng': 'sortable-table', 'image-prompting': 'ledgerleaf-fintech', 'script-writing': 'ferry-key', 'content-creation': 'cc-pantry', 'marketing-seo': 'seo-inv', 'qa-testing': 'cart-pricing', 'web-development': 'web-repair' };
+const SAMPLE_BRIEF = { 'cybersecurity': 'cs-dev-06', 'frontend-eng': 'sortable-table', 'image-prompting': 'ledgerleaf-fintech', 'script-writing': 'ferry-key', 'content-creation': 'cc-pantry', 'marketing-seo': 'seo-inv', 'qa-testing': 'cart-pricing', 'web-development': 'web-repair' };
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : MASTER_IDS;
 const chrome = resolveChrome();
 console.log(`node ${process.version}, chromium: ${chrome || 'none'}`);

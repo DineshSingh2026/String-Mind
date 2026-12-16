@@ -9,7 +9,7 @@ import { scorerStatus, scoreSubmission } from '../src/modules/master-courses/sco
 import { disabledMasters as scorerDisabled } from '../../scorer/src/opts.mjs';
 
 const WORKER_ONLY = ['design', 'frontend-eng', 'game-building', 'marketing-seo', 'web-development', 'qa-testing'];
-const SERVER_SAFE = ['prompting', 'backend-api', 'research-analysis', 'product-management', 'script-writing', 'content-creation', 'image-prompting'];
+const SERVER_SAFE = ['prompting', 'backend-api', 'research-analysis', 'product-management', 'script-writing', 'content-creation', 'image-prompting', 'cybersecurity'];
 
 const envs: Record<string, string | undefined>[] = [
   {},

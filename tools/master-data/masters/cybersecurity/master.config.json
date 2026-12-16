@@ -1,0 +1,601 @@
+{
+  "id": "cybersecurity",
+  "name": "Cybersecurity Master",
+  "platformDomain": "cybersecurity",
+  "packFolder": "cybersecurity",
+  "output": {
+    "ext": "md",
+    "description": "a threat model and security requirements document in Markdown for the described system",
+    "instruction": "Write ONE complete, self-contained threat model and security requirements document as a single Markdown file for the system described in the brief. It is a design-time document for a development team and a reviewer: no code, no exploit steps, no images and no HTML. Use only facts from the brief; every other fact you rely on goes into Assumptions.\n\nLine 1 is \"# <System name>: Threat Model and Security Requirements\". Line 2 is \"Brief: <the brief id>\". Then use exactly these \"##\" headings, in this order, and no other \"##\" headings (\"###\" is allowed inside a section): Executive summary; Scope and security objectives; System description; Trust boundaries; Data-flow diagram; Rating method; STRIDE analysis; Security requirements; Residual risk; Verification and maintenance; Assumptions; Open questions; and, because you will cite standards, References.\n\nNumber everything with these prefixes (two digits): A-nn assets, E-nn external entities, C-nn components you build or run, D-nn data stores, DF-nn data flows, TB-nn trust boundaries, T-nn threats, SR-nn security requirements. Use Markdown tables with these columns:\n- Assets: ID | Asset | Classification | Why it matters. Entities: ID | Entity | Description | Trust level. Components: ID | Component | Technology | Trust zone | Notes. Data stores: ID | Store | Technology | Data held (asset IDs) | Encryption at rest.\n- Trust boundaries: ID | Boundary | Separates | What crosses it (DF IDs).\n- Data flows: ID | From | To | Data (asset IDs) | Protocol | Authentication | Crosses.\n- Threats: ID | Element | STRIDE | Threat | L | I | Score | Band | Mitigations. Requirements: ID | Requirement | Mitigates | Reference | Verification | Priority (P1, P2 or P3).\n- Residual risk: Threat | Inherent score (band) | Residual L | Residual I | Residual score (band) | Rationale, plus an acceptance table: Threat | Owner (role) | Reason | Review date.\n\nSection content. Executive summary: at most 150 words; what was modelled, the number of threats in total and per band, the three highest-scoring threats by ID, and the single most important decision. Scope: in-scope, at least 2 out-of-scope items with a reason, at least 5 classified assets, at least 3 security objectives tied to asset IDs, and any regulatory driver. Trust boundaries: at least 3. Data-flow diagram: a Mermaid flowchart in which every trust boundary is a subgraph labelled with its TB ID and every edge is labelled with its DF ID, then the flow table (at least 8 flows). Rating method: likelihood and impact scales of 5 levels each, defined for this system; Score = Likelihood x Impact; bands Low 1-4, Medium 5-9, High 10-16, Critical 20-25. STRIDE analysis: at least 12 threats, each with exactly one STRIDE category and an affected asset ID, all six categories used; then a STRIDE-per-element matrix (rows for every component, data store and boundary-crossing flow; columns S, T, R, I, D, E; each cell holds threat IDs, \"—\" where the category does not apply to the element type, or NF with a reason in a note). Security requirements: at least 10, each using \"shall\" with a concrete mechanism or number, mitigating specific threats (links must agree in both directions), citing a real standard (OWASP ASVS 5.0 chapter, OWASP Top 10:2025, OWASP API Security Top 10 2023, OWASP Top 10 for LLM Applications 2025, an OWASP Cheat Sheet or a NIST SP 800-53 Rev. 5 control), with a verification method and a priority; every High or Critical threat needs a P1 requirement. Residual risk: every High or Critical threat re-rated, and an acceptance entry for anything accepted or still above Medium. Verification and maintenance: how each verification method runs, at least 3 triggers for re-modelling, and a statement that this is a design-time analysis that does not replace security testing. Assumptions and Open questions: at least 3 of each; name any conflict or gap in the brief and the interpretation you chose; address each open question to a role and say which threat or requirement the answer may change. Cite only real standards at their real titles and versions; never invent a requirement number, clause or URL."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "frame",
+      "headings",
+      "summary-length",
+      "dfd-diagram",
+      "boundaries-drawn",
+      "flows-labelled",
+      "system-tables",
+      "assets",
+      "scope-objectives",
+      "boundaries",
+      "flows",
+      "rating-method",
+      "threat-table",
+      "stride-categories",
+      "threat-asset",
+      "coverage-matrix",
+      "stride-applicability",
+      "req-table",
+      "req-concrete",
+      "req-reference",
+      "high-p1",
+      "residual-table",
+      "acceptance",
+      "triggers",
+      "assumptions-questions",
+      "dependency-threat",
+      "no-exploit",
+      "summary-matches",
+      "links-bidirectional",
+      "scores-arithmetic",
+      "calibration",
+      "design-time",
+      "real-references"
+    ],
+    "heldOut": [
+      "ids-sequential",
+      "refs-resolve",
+      "crossing-consistent",
+      "no-placeholders",
+      "req-vocabulary",
+      "residual-consistent",
+      "review-dates",
+      "length",
+      "dfd-shapes",
+      "assets-threatened",
+      "elements-connected",
+      "dfd-legend",
+      "plain-markdown"
+    ]
+  },
+  "retrievalBaseQuery": "threat model STRIDE data-flow diagram trust boundary security requirements likelihood impact residual risk OWASP ASVS NIST",
+  "briefs": [
+    {
+      "id": "cs-test-01",
+      "set": "test",
+      "title": "Shelfwise: public library catalogue and self-service kiosks",
+      "text": "Build me the best threat model and security requirements document for my project Shelfwise for the Fernmoor municipal library network (11 branches). Patrons search the catalogue and renew loans on a public website and on 30 self-service kiosks in branches, signing in with their library card number and a 4-digit PIN. Kiosks run a locked-down browser on small PCs connected to the branch network. Librarians manage holds and fines in a staff web app. Borrowing history is kept for 2 years for a reading-recommendation feature. One contractor maintains everything; the budget is small.",
+      "focus": "public kiosks, library card PIN, patron borrowing history privacy, shared terminals"
+    },
+    {
+      "id": "cs-test-02",
+      "set": "test",
+      "title": "Haulmark: truck telematics and dispatch",
+      "text": "Build me the best threat model and security requirements document for my project Haulmark, the fleet platform of a haulage firm with 900 trucks. Each truck has a telematics unit sending GPS position, speed and engine data every 30 seconds over a cellular private APN to our MQTT broker. Drivers use an Android app to receive jobs and capture delivery signatures and photos. Dispatchers plan routes in a web console. Fleet managers can trigger the unit's remote immobiliser after a theft report. Customers get a tracking link for their delivery. The device vendor's spec sheet is in the inputs.\n\nInputs:\nTelematics unit TX-40 spec (excerpt): firmware updates via vendor portal only; MQTT 3.1.1 with username/password per device; optional client certificates; immobiliser command accepted on topic cmd/immobilise when payload contains the device PIN; local USB service port enabled by default.",
+      "focus": "vehicle telematics units, cellular connectivity, driver app, dispatcher console, geolocation privacy, remote immobiliser"
+    },
+    {
+      "id": "cs-test-03",
+      "set": "test",
+      "title": "Pointloop: loyalty points exchange between merchants",
+      "text": "Build me the best threat model and security requirements document for my project Pointloop, a service that lets members convert loyalty points between 14 partner merchants (airlines, hotels, grocery chains). Partners call our API to credit and debit points; members use a web app to move points between programmes at published rates. Each partner has its own ledger and settles with us monthly in money. A conversion touches two partner APIs and our own ledger. We have seen partners' APIs time out under load. The team is 18 engineers and finance wants to know where fraud could make us lose money.",
+      "focus": "points as stored value, partner API keys, double-spend, race conditions, fraud, partner onboarding"
+    },
+    {
+      "id": "cs-test-04",
+      "set": "test2",
+      "title": "Examfold: online exam proctoring",
+      "text": "Build me the best threat model and security requirements document for my project Examfold, a remote exam service for a group of 4 universities. Students install a browser extension that locks the exam tab, records webcam and screen, and uploads the recording to cloud storage. Exam papers are released to the browser at the start time. Invigilators review flagged recordings in a web console; academics upload papers and download scripts. About 35,000 students sit exams in two peak weeks. Student unions are worried about privacy; academics are worried about paper leaks.",
+      "focus": "browser extension permissions, webcam recordings, student privacy, exam paper leakage, invigilator access"
+    },
+    {
+      "id": "cs-test-05",
+      "set": "test2",
+      "title": "Patchpilot: autonomous coding agent with repository write access",
+      "text": "Build me the best threat model and security requirements document for my project Patchpilot, an internal AI agent that picks up bug tickets, reads the repository, writes a fix, runs tests and opens a pull request. It runs in a container with a Git token, shell access and access to our package proxy. Engineers want it to merge its own PRs when tests pass for low-risk labels. Tickets can be filed by customers through our support portal. The permission list is in the inputs.\n\nInputs:\nAgent permissions (current): Git token scope repo:write on 40 repositories; can push branches; can run arbitrary shell commands in its container; container has network egress to the internet; CI secrets are injected into the test job it triggers; can comment on tickets.",
+      "focus": "AI agent, excessive agency, prompt injection through issues and code, CI secrets, tool permissions, human approval"
+    },
+    {
+      "id": "cs-test-06",
+      "set": "test2",
+      "title": "Tablenote: QR-code ordering for restaurants",
+      "text": "Build me the best threat model and security requirements document for my project Tablenote, a QR-code ordering system used by 120 independent restaurants. Diners scan a QR sticker on the table, open a web menu, order, and pay through a redirect to a payment provider's hosted page. Orders appear on a kitchen display tablet. Restaurant owners edit menus and prices in a dashboard. Two founders build everything.",
+      "focus": "QR code tampering, table session, kitchen display, tips and payment link, small merchant"
+    },
+    {
+      "id": "cs-dev-06",
+      "set": "practice",
+      "title": "LeaveLedger: internal HR leave management",
+      "text": "Build me the best threat model and security requirements document for my project LeaveLedger. It is our in-house leave-management tool for about 600 employees. Employees request annual and sick leave; their line manager approves; HR admins (4 people) can edit any record and export a weekly CSV for the payroll team, which they drop into a shared network drive. For sick leave longer than 7 days, employees upload a doctor's note (PDF or photo). The app is Python/Django with PostgreSQL, both on a single Linux VM in our office data centre. It is only reachable on the internal network; remote staff use the corporate VPN. Login is through our corporate identity provider using OpenID Connect; the app reads the user's manager from a 'manager' claim. Email notifications go through the corporate SMTP relay. Team: 3 developers who can spend about 4 days on security. Nobody has asked for an audit trail yet.",
+      "focus": "internal app, OIDC SSO, manager approval authorisation, medical document upload, payroll export via shared drive, single VM"
+    },
+    {
+      "id": "cs-dev-08",
+      "set": "practice",
+      "title": "Hearthlink: smart-home hub with remote unlocking",
+      "text": "Build me the best threat model and security requirements document for my project Hearthlink. Hearthlink is a smart-home hub (embedded Linux, our own firmware) that controls Zigbee sensors, lights and door locks in about 210,000 homes. The mobile app talks to the hub directly on the home network over HTTP using a pairing token created during setup, and remotely through our cloud relay over WebSocket. The hub downloads over-the-air firmware updates from our CDN. Users can link third-party voice assistants through OAuth 2.0 account linking; voice assistants can lock doors but unlocking by voice requires a spoken PIN. Door locks can be unlocked remotely from the app. Firmware team: 9; cloud team: 12. We sell in the EU and are preparing for the Cyber Resilience Act. Firmware images are signed today, but the signing key sits on the build server.",
+      "focus": "IoT hub, local LAN API, cloud relay, OTA firmware signing, Zigbee locks, OAuth account linking, EU Cyber Resilience Act"
+    },
+    {
+      "id": "cs-dev-10",
+      "set": "practice",
+      "title": "Loomstead: marketplace checkout and payments",
+      "text": "Build me the best threat model and security requirements document for my project Loomstead, the checkout for our craft marketplace (3,000 independent sellers, about 50,000 orders a month). Buyers enter card details into hosted payment fields from our payment processor Paystream, which appear in an iframe on our checkout page and return a token; our checkout service then charges the token through Paystream's API using our secret API key. Paystream calls our webhook endpoint to confirm payment status, and pays sellers directly. We store orders, buyer addresses and the Paystream token reference in PostgreSQL. A promo-code service applies discounts. We want to stay eligible for the simplest PCI DSS self-assessment. Team: 5 engineers. The secret key is currently in an environment variable on the checkout service.",
+      "focus": "checkout, payment tokenisation iframe, PCI DSS scope, webhook signature, promo code abuse, secret key handling"
+    },
+    {
+      "id": "cs-dev-12",
+      "set": "practice",
+      "title": "Quarry: analytics warehouse with customer data",
+      "text": "Build me the best threat model and security requirements document for my project Quarry, the analytics stack at Basil & Brine, a meal-kit subscription company in Ireland with 140,000 subscribers. A managed ELT connector copies tables nightly from a read replica of our production PostgreSQL into a cloud data warehouse; dbt models transform them; 25 staff view BI dashboards; 4 analysts query the warehouse from notebooks. The data includes names, delivery addresses, email addresses, order history and dietary and allergy preferences. Card data never leaves our payment processor. We pseudonymise email addresses in the reporting layer. Marketing wants to share a monthly dataset with an outside agency through a shared storage bucket. Team: 2 data engineers; security budget is 3 days.",
+      "focus": "data warehouse, ELT connector credentials, PII in analytics, pseudonymisation, notebook access, sharing data with an agency"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs). Hidden: never copied into the bundle, a prompt or an API response. \"deps\" is read only by the checker.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "cs-dev-06": {
+        "name": [
+          "LeaveLedger"
+        ],
+        "terms": [
+          [
+            "leave"
+          ],
+          [
+            "manager",
+            "approv"
+          ],
+          [
+            "hr"
+          ],
+          [
+            "sick",
+            "doctor",
+            "medical"
+          ],
+          [
+            "payroll"
+          ],
+          [
+            "shared drive",
+            "network drive",
+            "drive"
+          ],
+          [
+            "openid",
+            "oidc",
+            "sso",
+            "identity provider"
+          ],
+          [
+            "django",
+            "postgres"
+          ],
+          [
+            "vpn"
+          ]
+        ],
+        "deps": [
+          "smtp",
+          "identity provider",
+          "oidc",
+          "openid",
+          "shared drive",
+          "network drive",
+          "django"
+        ]
+      },
+      "cs-dev-08": {
+        "name": [
+          "Hearthlink"
+        ],
+        "terms": [
+          [
+            "firmware"
+          ],
+          [
+            "lock",
+            "unlock"
+          ],
+          [
+            "zigbee"
+          ],
+          [
+            "oauth",
+            "voice assistant"
+          ],
+          [
+            "relay"
+          ],
+          [
+            "signing",
+            "signed"
+          ],
+          [
+            "hub"
+          ],
+          [
+            "cyber resilience",
+            "=cra"
+          ],
+          [
+            "pairing",
+            "token"
+          ]
+        ],
+        "deps": [
+          "voice assistant",
+          "cdn",
+          "zigbee",
+          "build server",
+          "oauth",
+          "third-party",
+          "third party"
+        ]
+      },
+      "cs-dev-10": {
+        "name": [
+          "Loomstead"
+        ],
+        "terms": [
+          [
+            "checkout"
+          ],
+          [
+            "paystream",
+            "payment processor"
+          ],
+          [
+            "token"
+          ],
+          [
+            "webhook"
+          ],
+          [
+            "pci"
+          ],
+          [
+            "promo",
+            "discount"
+          ],
+          [
+            "seller"
+          ],
+          [
+            "secret key",
+            "api key"
+          ],
+          [
+            "iframe",
+            "hosted"
+          ]
+        ],
+        "deps": [
+          "paystream",
+          "payment processor",
+          "webhook"
+        ]
+      },
+      "cs-dev-12": {
+        "name": [
+          "Quarry"
+        ],
+        "terms": [
+          [
+            "warehouse"
+          ],
+          [
+            "elt",
+            "connector"
+          ],
+          [
+            "dbt"
+          ],
+          [
+            "notebook",
+            "analyst"
+          ],
+          [
+            "pseudonym"
+          ],
+          [
+            "agency",
+            "bucket"
+          ],
+          [
+            "gdpr",
+            "personal data",
+            "pii"
+          ],
+          [
+            "allerg",
+            "dietary"
+          ],
+          [
+            "dashboard"
+          ]
+        ],
+        "deps": [
+          "connector",
+          "agency",
+          "dbt",
+          "bucket",
+          "managed"
+        ]
+      },
+      "cs-test-01": {
+        "name": [
+          "Shelfwise"
+        ],
+        "terms": [
+          [
+            "kiosk"
+          ],
+          [
+            "pin"
+          ],
+          [
+            "library card",
+            "card number",
+            "patron"
+          ],
+          [
+            "borrowing",
+            "history",
+            "loan"
+          ],
+          [
+            "catalogue"
+          ],
+          [
+            "librarian",
+            "staff"
+          ],
+          [
+            "branch"
+          ],
+          [
+            "contractor"
+          ],
+          [
+            "recommend"
+          ]
+        ],
+        "deps": [
+          "contractor",
+          "vendor",
+          "supplier",
+          "browser"
+        ]
+      },
+      "cs-test-02": {
+        "name": [
+          "Haulmark"
+        ],
+        "terms": [
+          [
+            "telematics"
+          ],
+          [
+            "mqtt",
+            "broker"
+          ],
+          [
+            "immobilis"
+          ],
+          [
+            "driver"
+          ],
+          [
+            "dispatch"
+          ],
+          [
+            "gps",
+            "location",
+            "position"
+          ],
+          [
+            "apn",
+            "cellular"
+          ],
+          [
+            "usb"
+          ],
+          [
+            "tracking link",
+            "customer"
+          ]
+        ],
+        "deps": [
+          "vendor",
+          "tx-40",
+          "device supplier",
+          "supplier",
+          "portal"
+        ]
+      },
+      "cs-test-03": {
+        "name": [
+          "Pointloop"
+        ],
+        "terms": [
+          [
+            "point",
+            "loyalty"
+          ],
+          [
+            "partner"
+          ],
+          [
+            "ledger"
+          ],
+          [
+            "convert",
+            "conversion",
+            "exchange"
+          ],
+          [
+            "double",
+            "race",
+            "concurren"
+          ],
+          [
+            "api key"
+          ],
+          [
+            "settle"
+          ],
+          [
+            "fraud"
+          ],
+          [
+            "timeout",
+            "time out"
+          ]
+        ],
+        "deps": [
+          "partner"
+        ]
+      },
+      "cs-test-04": {
+        "name": [
+          "Examfold"
+        ],
+        "terms": [
+          [
+            "exam"
+          ],
+          [
+            "extension"
+          ],
+          [
+            "webcam",
+            "recording"
+          ],
+          [
+            "invigilat"
+          ],
+          [
+            "paper",
+            "leak"
+          ],
+          [
+            "student"
+          ],
+          [
+            "privacy"
+          ],
+          [
+            "flagged",
+            "proctor"
+          ],
+          [
+            "storage",
+            "bucket"
+          ]
+        ],
+        "deps": [
+          "extension",
+          "cloud storage",
+          "storage"
+        ]
+      },
+      "cs-test-05": {
+        "name": [
+          "Patchpilot"
+        ],
+        "terms": [
+          [
+            "agent"
+          ],
+          [
+            "injection",
+            "instruction"
+          ],
+          [
+            "git",
+            "repositor",
+            "pull request"
+          ],
+          [
+            "token"
+          ],
+          [
+            "shell"
+          ],
+          [
+            "=ci",
+            "secret"
+          ],
+          [
+            "ticket"
+          ],
+          [
+            "merge",
+            "approval"
+          ],
+          [
+            "egress",
+            "network"
+          ]
+        ],
+        "deps": [
+          "package proxy",
+          "package",
+          "dependenc",
+          "ci"
+        ]
+      },
+      "cs-test-06": {
+        "name": [
+          "Tablenote"
+        ],
+        "terms": [
+          [
+            "qr"
+          ],
+          [
+            "table",
+            "session"
+          ],
+          [
+            "kitchen"
+          ],
+          [
+            "payment",
+            "pay"
+          ],
+          [
+            "menu",
+            "price"
+          ],
+          [
+            "restaurant"
+          ],
+          [
+            "diner"
+          ],
+          [
+            "tip"
+          ],
+          [
+            "dashboard",
+            "owner"
+          ]
+        ],
+        "deps": [
+          "payment provider",
+          "payment",
+          "qr"
+        ]
+      }
+    }
+  }
+}

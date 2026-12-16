@@ -130,6 +130,16 @@
       "chunks": 1822,
       "exemplars": 6,
       "bytes": 598572
+    },
+    {
+      "id": "cybersecurity",
+      "name": "Cybersecurity Master",
+      "version": "4ad0308a3148",
+      "domainSlug": "cybersecurity",
+      "file": "cybersecurity.json.gz",
+      "chunks": 74,
+      "exemplars": 8,
+      "bytes": 102233
     }
   ],
   "refusedDocs": []
