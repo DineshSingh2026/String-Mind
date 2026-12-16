@@ -80,3 +80,5 @@ tools/master-data/prepost/**
 !tools/master-data/prepost/lib/retrieval.mjs
 # node_modules must stay ignored even inside the re-included folders above
 **/node_modules/
+# private business documents: never in the public repo
+docs/business/
