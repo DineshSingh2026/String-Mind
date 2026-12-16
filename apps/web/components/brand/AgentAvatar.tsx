@@ -130,6 +130,16 @@ export function AgentScene({ agent, asleep = false, className }: { agent: string
   );
 }
 
+/** The close-up as a small square tile (compact cards and rows). Decorative: the text beside it names the agent. */
+export function AgentThumb({ agent, className }: { agent: string | AgentPersona; className?: string }) {
+  const p = typeof agent === 'string' ? personaFor(agent) : agent;
+  return (
+    <span aria-hidden className={`ag-photo relative block shrink-0 overflow-hidden ${className ?? ''}`} style={{ ['--ag' as string]: p.color } as CSSProperties}>
+      <img src={faceSrc(p)} alt="" width={240} height={240} loading="lazy" decoding="async" className="ag-zoom absolute inset-0 h-full w-full object-cover" />
+    </span>
+  );
+}
+
 /** The round portrait as an SVG group in a 0 0 120 120 box. `uid` must be unique per instance on the page. */
 export function AgentDisc({ persona: p, uid, ring = true }: { persona: AgentPersona; uid: string; /** the gold ring of Founding Agents and graduates */ ring?: boolean }) {
   return (
