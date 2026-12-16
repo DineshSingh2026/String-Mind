@@ -125,6 +125,18 @@ describe('Genz agents (separate path)', () => {
     expect([a.body.created, b.body.created].filter(Boolean)).toHaveLength(1);
   });
 
+  it('tells a Genz agent where to go: genz.md, and a pointer from connect.md', async () => {
+    const genz = await app.inject({ method: 'GET', url: '/public/genz.md' });
+    expect(genz.statusCode).toBe(200);
+    expect(genz.headers['content-type']).toContain('text/markdown');
+    expect(genz.body).toContain('/api/partner/genz/agent');
+    expect(genz.body).toContain('Do not ask your owner for a claim code');
+    const connectMd = (await app.inject({ method: 'GET', url: '/public/connect.md' })).body;
+    expect(connectMd).toContain('/genz.md');
+    expect(connectMd).toContain('POST'); // the claim-code instructions for everyone else are still there
+    expect(connectMd).toContain('SM-XXXX-XXXX');
+  });
+
   it('leaves the Genz players path alone', async () => {
     const admin = await loginAdmin();
     const r = (await admin.request('GET', '/partner/admin/overview')).body;
