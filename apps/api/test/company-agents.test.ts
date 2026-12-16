@@ -67,7 +67,7 @@ describe('company agents', () => {
     const pay = await call('POST', '/company-agents/v1/ask', token, { agent: 'accounts', question: 'Which payments in the last 7 days have no invoice?' });
     expect(pay.status, JSON.stringify(pay.body)).toBe(200);
     expect(pay.body.answer.tool).toBe('missing_invoices');
-    expect(pay.body.answer.text).toMatch(/1 of 1 payment/);
+    expect(pay.body.answer.headline).toMatch(/1 of 1 payment/);
     expect(pay.body.markdown).toContain('| Payment |');
 
     const rev = await call('POST', '/company-agents/v1/ask', token, { agent: 'finance', question: 'Compare this month vs last month revenue' });
@@ -104,7 +104,7 @@ describe('company agents', () => {
     expect((await app.inject({ method: 'GET', url: path.replace(/sig=./, 'sig=X') })).statusCode).toBe(403);
     // invoice now exists → accounts sees no missing invoices
     const after = await call('POST', '/company-agents/v1/ask', token, { agent: 'accounts', question: 'payments without invoice in the last 7 days' });
-    expect(after.body.answer.text).toMatch(/All 1 payment/);
+    expect(after.body.answer.headline).toMatch(/All 1 payment/);
     const outbox = await database.select().from(schema.emailOutbox);
     expect(outbox.some((e) => e.subject.includes('Daily Pack'))).toBe(true);
   });
@@ -210,7 +210,7 @@ describe('company agents', () => {
     expect(board.json().connection.client).toBe('Grok');
     const asked = await app.inject({ method: 'POST', url: `/company-agents/board/ask?${qs}`, payload: { agent: 'accounts', question: 'invoices last 7 days' } });
     expect(asked.statusCode, asked.body).toBe(200);
-    expect(asked.json().answer.text).toBeTruthy();
+    expect(asked.json().answer.headline).toBeTruthy();
     // tampered signature, or a link for another connection, is refused
     expect((await app.inject({ method: 'GET', url: `/company-agents/board?${qs.replace(/sig=./, 'sig=0')}` })).statusCode).toBe(403);
     // an accounts-only connection's board only reaches accounts
@@ -234,6 +234,49 @@ describe('company agents', () => {
     expect(k.status).toBe(400);
     const r = await call('POST', '/company-agents/v1/ask', token, { agent: 'fraud', question: 'fraud?' });
     expect(r.status).toBe(403);
+  });
+
+  it('routes owner questions to the right report and period', () => {
+    const T = '2026-12-15';
+    const cases: [string, string, string, string?][] = [
+      ['health', 'How is the platform doing?', 'platform_health'],
+      ['fraud', 'Which payments need attention?', 'fraud_signals'],
+      ['finance', 'How are we doing financially?', 'revenue_report'],
+      ['medha', 'Is the site up?', 'platform_health'],
+      ['medha', 'top customers this month', 'payments_list', 'this_month'],
+      ['medha', 'How many certificates did we issue last month?', 'course_stats', 'last_month'],
+      ['medha', "Send me today's reports", 'daily_packs'],
+      ['medha', 'Did every payment get an invoice last week?', 'missing_invoices', 'last_week'],
+      ['medha', 'what is the average order value this month', 'revenue_report', 'this_month'],
+      ['medha', 'how many orders today', 'payments_list', 'today'],
+      ['medha', 'what is our total revenue so far', 'revenue_report', 'all_time'],
+      ['medha', 'what were sales in the past 3 days', 'revenue_report', 'last_3_days'],
+      ['medha', 'How did December go so far?', 'platform_summary', 'this_month'],
+      ['accounts', 'reconcile payments for last week', 'missing_invoices', 'last_week'],
+      ['ceo', 'What should I worry about this week?', 'watchlist', 'this_week'],
+    ];
+    for (const [agent, q, tool, per] of cases) {
+      const r = route(agent as never, q, T);
+      expect({ q, tool: r.tool, redirect: r.redirect, ...(per ? { period: r.args.period } : {}) }).toEqual({ q, tool, redirect: undefined, ...(per ? { period: per } : {}) });
+    }
+    expect(route('medha', 'revenue and new users this week', T)).toMatchObject({ tool: 'revenue_report', also: ['users_agents'] });
+    expect(route('accounts', 'What is our revenue this month?', T).redirect).toBe('finance');
+  });
+
+  it('replies lead with a headline, compare periods fairly and format for chat', async () => {
+    const r = await call('POST', '/company-agents/v1/ask', token, { agent: 'finance', question: 'compare this month vs last month revenue' });
+    expect(r.status).toBe(200);
+    const a = r.body.answer;
+    expect(a.headline).toMatch(/stablecoin revenue this month/);
+    // a part month is compared with the same days of last month, not a full month
+    expect(a.compare.previous).toMatch(/^1–\d+ [A-Z][a-z]{2}$/);
+    expect(a.asOf).toMatch(/IST$/);
+    expect(r.body.markdown).toMatch(/^### Revenue/);
+    expect(r.body.markdown).toContain('| Measure |');
+    expect(r.body.markdown).toContain('---:');
+    const both = await call('POST', '/company-agents/v1/ask', token, { agent: 'medha', question: 'revenue and new users this week' });
+    expect(both.body.more).toHaveLength(1);
+    expect(both.body.markdown.split('\n---\n')).toHaveLength(2);
   });
 
   it('understands periods', () => {

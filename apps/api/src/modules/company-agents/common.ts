@@ -5,6 +5,7 @@
  *   periods   date ranges in the owner's time zone ("yesterday", "last_7_days", "month:2026-11", "2026-12-01..2026-12-07").
  */
 import { eq } from 'drizzle-orm';
+import { listMasters } from '../master-courses/bundle.js';
 import { z } from 'zod';
 import { db, schema } from '../../db/client.js';
 
@@ -99,6 +100,18 @@ export async function saveSettings(s: Settings, userId: string) {
     .onConflictDoUpdate({ target: schema.systemSettings.key, set: { value: s, updatedBy: userId, updatedAt: new Date() } });
 }
 
+/* ───────────── course names ───────────── */
+
+let courseNames: Map<string, string> | null = null;
+/** Public course name for a master id ("prompting" → "Prompting Founding Agent"); the id itself if unknown. */
+export function courseName(id: string): string {
+  if (!courseNames) {
+    courseNames = new Map();
+    try { for (const m of listMasters()) courseNames.set(m.id, m.name); } catch { /* bundles not available: show ids */ }
+  }
+  return courseNames.get(id) ?? id;
+}
+
 /* ───────────── periods (owner-local days) ───────────── */
 
 export interface Period { from: Date; to: Date; label: string; key: string }
@@ -124,6 +137,8 @@ export function period(key: string | undefined, tz: number, now = new Date()): P
   const m = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/.exec(k);
   if (m) return range(m[1]!, addDays(m[2]!, 1), `${prettyDay(m[1]!)} – ${prettyDay(m[2]!)}`, k);
   if (/^\d{4}-\d{2}-\d{2}$/.test(k)) return range(k, addDays(k, 1), prettyDay(k), k);
+  const nd = /^last_(\d{1,3})_days$/.exec(k);
+  if (nd) { const n = Math.min(366, Math.max(1, Number(nd[1]))); return range(addDays(today, 1 - n), addDays(today, 1), n === 1 ? `Today (${prettyDay(today)})` : `Last ${n} days`, k); }
   const mm = /^month:(\d{4}-\d{2})$/.exec(k);
   if (mm) { const ym = mm[1]!; const next = Number(ym.slice(5, 7)) === 12 ? `${Number(ym.slice(0, 4)) + 1}-01` : `${ym.slice(0, 4)}-${String(Number(ym.slice(5, 7)) + 1).padStart(2, '0')}`; return range(`${ym}-01`, `${next}-01`, monthLabel(ym), k); }
   const ym = today.slice(0, 7);
@@ -137,6 +152,8 @@ export function period(key: string | undefined, tz: number, now = new Date()): P
     case 'this_month': return range(`${ym}-01`, addDays(today, 1), `This month (${monthLabel(ym)})`, k);
     case 'last_month': return { ...period(`month:${prevYm}`, tz, now), label: `Last month (${monthLabel(prevYm)})`, key: k };
     case 'last_30_days': return range(addDays(today, -29), addDays(today, 1), 'Last 30 days', k);
+    case 'this_year': return range(`${today.slice(0, 4)}-01-01`, addDays(today, 1), `This year (${today.slice(0, 4)})`, k);
+    case 'last_year': { const y = Number(today.slice(0, 4)) - 1; return range(`${y}-01-01`, `${y + 1}-01-01`, `Last year (${y})`, k); }
     case 'all_time': return { from: new Date(0), to: new Date(now.getTime() + DAY), label: 'All time', key: k };
     default: return range(addDays(today, -6), addDays(today, 1), 'Last 7 days', 'last_7_days');
   }
@@ -148,4 +165,4 @@ export function previousPeriod(p: Period): Period {
   return { from: new Date(p.from.getTime() - len), to: p.from, label: 'previous period', key: `${p.key}:prev` };
 }
 
-export const PERIOD_HELP = 'today | yesterday | this_week | last_week | last_7_days | last_30_days | this_month | last_month | month:YYYY-MM | YYYY-MM-DD | YYYY-MM-DD..YYYY-MM-DD | all_time';
+export const PERIOD_HELP = 'today | yesterday | this_week | last_week | last_7_days | last_30_days | last_N_days | this_month | last_month | this_year | last_year | month:YYYY-MM | YYYY-MM-DD | YYYY-MM-DD..YYYY-MM-DD | all_time';

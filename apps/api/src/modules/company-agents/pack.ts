@@ -47,7 +47,7 @@ export async function buildSnapshot(day: string, s: Settings): Promise<Snapshot>
   ]);
   const stable = stableTotal(rev);
   const now = new Date();
-  const headline = `${fmtInt(users.newUsers)} new user${users.newUsers === 1 ? "" : "s"}, ${fmtAmt(stable, 'USD')} course revenue, ${fmtInt(crs.completed)} course${crs.completed === 1 ? "" : "s"} finished, ${fmtInt(inv.length)} invoice${inv.length === 1 ? "" : "s"} issued${att.fraudOpen.length ? `, ${att.fraudOpen.length} fraud flag(s) open` : ''}.`;
+  const headline = `${fmtInt(users.newUsers)} new user${users.newUsers === 1 ? "" : "s"}, ${fmtAmt(stable, 'USD')} course revenue, ${fmtInt(crs.completed)} course${crs.completed === 1 ? "" : "s"} finished, ${fmtInt(inv.length)} invoice${inv.length === 1 ? "" : "s"} issued${att.fraudOpen.length ? `, ${att.fraudOpen.length} fraud flag${att.fraudOpen.length === 1 ? "" : "s"} open` : ''}.`;
   return {
     day, label: prettyDay(day), tzLabel: s.tzLabel, tzOffsetMin: s.tzOffsetMin, builtAt: now.toISOString(),
     builtAtLocal: new Date(now.getTime() + s.tzOffsetMin * 60_000).toISOString().slice(11, 16),

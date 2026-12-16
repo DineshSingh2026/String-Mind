@@ -4,6 +4,7 @@
  */
 import { sql } from 'drizzle-orm';
 import { db, rowsOf, schema } from '../../db/client.js';
+import { courseName } from './common.js';
 
 interface Due { st: 'course_payment' | 'idle_order'; id: string; org_id: string | null; agent_id: string | null; customer: string | null; descr: string; asset: string; amount: string; paid_at: string; sig: string | null }
 
@@ -37,7 +38,7 @@ export async function issueInvoices(until = new Date()): Promise<number> {
       const number = `NL-${paid.getUTCFullYear()}-${String(next).padStart(6, '0')}`;
       const res = await db().insert(schema.ownerInvoices).values({
         number, seq: next, sourceType: d.st, sourceId: d.id, orgId: d.org_id, agentId: d.agent_id, customer: d.customer ?? '',
-        description: d.descr, asset: d.asset, amount: d.amount || '0', paidAt: paid, signature: d.sig,
+        description: d.descr.replace(/^Agent University course: ([a-z0-9-]+)/, (_m: string, id: string) => `Agent University course: ${courseName(id)}`), asset: d.asset, amount: d.amount || '0', paidAt: paid, signature: d.sig,
       }).onConflictDoNothing().returning({ id: schema.ownerInvoices.id });
       if (res.length) { issued++; break; }
       // conflict: either the source got its invoice meanwhile (done) or the number was taken (retry with the next one)

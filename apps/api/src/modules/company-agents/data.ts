@@ -4,15 +4,25 @@
  */
 import { sql, type SQL } from 'drizzle-orm';
 import { db, rowsOf } from '../../db/client.js';
-import { type Period, type RoleId, type ToolId, ROLES, getSettings, localDay, period, previousPeriod, prettyDay, type Settings } from './common.js';
+import { type Period, type RoleId, type ToolId, ROLES, addDays, courseName, getSettings, localDay, period, previousPeriod, prettyDay, type Settings } from './common.js';
 import { packLinks } from './links.js';
 
 export interface Answer {
   tool: ToolId;
   title: string;
   period?: string;
+  /** one sentence with the key number, shown first */
+  headline?: string;
   /** plain-language answer */
   text: string;
+  /** computed observations (best day, top product, change vs before…) */
+  highlights?: string[];
+  /** comparison table: metric, this period, previous period, change */
+  compare?: { current: string; previous: string; rows: { label: string; current: string; previous: string; change: string }[] };
+  /** a note shown above the answer (e.g. better asked to another agent) */
+  note?: string;
+  /** when the numbers were read (ISO) */
+  asOf?: string;
   facts?: { label: string; value: string }[];
   table?: { head: string[]; rows: string[][] };
   bars?: { label: string; value: number; display: string }[];
@@ -71,7 +81,7 @@ export async function courses(p: Period): Promise<Courses> {
     from master_courses where created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz group by master_id order by count(*) desc limit 20`);
   return {
     started: Number(c.s), completed: Number(c.c), certificates: Number(c.cert), activeNow: Number(c.act),
-    byMaster: by.map((r) => ({ master: r.m, started: Number(r.s), completed: Number(r.c), avgPre: r.pre == null ? null : Number(r.pre), avgPost: r.post == null ? null : Number(r.post) })),
+    byMaster: by.map((r) => ({ master: courseName(r.m), started: Number(r.s), completed: Number(r.c), avgPre: r.pre == null ? null : Number(r.pre), avgPost: r.post == null ? null : Number(r.post) })),
   };
 }
 
@@ -95,7 +105,7 @@ export async function paidItems(p: Period, limit = 500): Promise<PaidItem[]> {
       left join owner_invoices inv on inv.source_type = 'idle_order' and inv.source_id = io.id
       where io.status = 'paid' and io.paid_at >= ${p.from.toISOString()}::timestamptz and io.paid_at < ${p.to.toISOString()}::timestamptz
     ) x order by paid_at desc limit ${limit}`);
-  return rows.map((r) => ({ sourceType: r.st as PaidItem['sourceType'], id: r.id, paidAt: r.paid_at, customer: r.customer ?? '-', agent: r.agent ?? '-', description: r.descr, asset: r.asset, amount: Number(r.amount), invoice: r.invoice, signature: r.sig }));
+  return rows.map((r) => ({ sourceType: r.st as PaidItem['sourceType'], id: r.id, paidAt: r.paid_at, customer: r.customer ?? '-', agent: r.agent ?? '-', description: r.descr.startsWith('Course: ') ? courseName(r.descr.slice(8)) : r.descr, asset: r.asset, amount: Number(r.amount), invoice: r.invoice, signature: r.sig }));
 }
 
 /** On-chain settlement of a payment (Solana). `demo` = simulated locally, no real transaction exists. */
@@ -133,7 +143,7 @@ export async function attention(): Promise<Attention> {
     count(*) filter (where status in ('refund_pending','refunding'))::int as pend from course_payment_receipts where status not in ('accepted','refunded','resolved') or needs_admin`);
   const it = await one<{ n: number }>(sql`select count(*)::int as n from idle_transfers where needs_attention and handled_at is null`);
   return {
-    fraudOpen: flags.map((f) => ({ rule: f.rule, severity: f.severity, target: `${f.tt} ${String(f.tid).slice(0, 8)}`, at: f.at, details: typeof f.details === 'object' && f.details ? JSON.stringify(f.details).slice(0, 140) : '' })),
+    fraudOpen: flags.map((f) => ({ rule: f.rule, severity: f.severity, target: `${f.tt} ${String(f.tid).slice(0, 8)}`, at: f.at, details: typeof f.details === 'object' && f.details ? Object.entries(f.details as Record<string, unknown>).map(([k, v]) => `${k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()}: ${v === true ? 'yes' : v === false ? 'no' : typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ').slice(0, 140) : '' })),
     failedPayments7d: Number(fp.n), receiptsNeedingAdmin: Number(rc.admin), refundsPending: Number(rc.pend), idleTransfersNeedingAttention: Number(it.n),
   };
 }
@@ -177,80 +187,222 @@ export async function dailySeries(days: number, endDayExclusive: string, tz: num
 
 export interface ToolArgs { period?: string; compareTo?: string; limit?: number; day?: string }
 
+/** "$1,240.00" for stablecoin dollars. */
+export const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${fmtInt(n)} ${n === 1 ? one : many}`;
+const change = (a: number, b: number) => (b === 0 ? (a === 0 ? '0%' : 'New') : Math.round(((a - b) / b) * 100) === 0 ? '0%' : `${a > b ? '+' : '−'}${Math.abs(Math.round(((a - b) / b) * 100))}%`);
+const trendWord = (a: number, b: number) => (b === 0 ? (a === 0 ? 'flat' : 'up from zero') : a > b ? `up ${Math.round(((a - b) / b) * 100)}%` : a < b ? `down ${Math.round(((b - a) / b) * 100)}%` : 'unchanged');
+const shortLabel = (l: string) => l.replace(/ \(.*\)$/, '');
+const days = (p: Period) => Math.round((p.to.getTime() - p.from.getTime()) / 86_400_000);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "this month", "in the last 7 days", "since launch", "in November 2026", "on Mon 14 Dec 2026"… for sentences. */
+function during(label: string): string {
+  if (/^Today\b/.test(label)) return 'today';
+  if (/^Yesterday\b/.test(label)) return 'yesterday';
+  if (/^This (week|month|year)\b/.test(label)) return shortLabel(label).toLowerCase();
+  if (/^Last (week|month|year)\b/.test(label)) return label[0]!.toLowerCase() + label.slice(1);
+  if (/^Last \d+ days$/.test(label)) return `in the ${label.toLowerCase()}`;
+  if (label === 'All time') return 'since launch';
+  if (/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d/.test(label) && !label.includes('–')) return `on ${label}`;
+  if (label.includes(' – ')) return `from ${label.replace(' – ', ' to ')}`;
+  return `in ${label}`;
+}
+/** "the week before", "the previous 7 days", "1–16 Nov" … after "on" / "than". */
+function vsPhrase(label: string): string {
+  if (/^(Day|Week|Year) before$/.test(label)) return `the ${label.toLowerCase()}`;
+  if (/^Previous \d+ days$/.test(label)) return `the ${label.toLowerCase()}`;
+  if (label === 'Yesterday') return 'yesterday';
+  return shortLabel(label);
+}
+/** "the week before", "in 1–16 Nov", "in November 2026" after a count. */
+const inPrev = (label: string) => (/^\d/.test(label) || /^[A-Z][a-z]+ \d{4}$/.test(label) ? `in ${label}` : vsPhrase(label));
+const MONTH_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** The period to compare against: an explicit one, the same days of last month for "this month", else the same length right before. */
+function comparisonOf(p: Period, compareTo: string | undefined, tz: number): Period | null {
+  // "this month vs last month": compare the same days, so a half month is not judged against a full one
+  if (compareTo && !(p.key === 'this_month' && compareTo === 'last_month')) return period(compareTo, tz);
+  if (p.key === 'all_time') return null;
+  if (p.key === 'this_month') {
+    const lm = period('last_month', tz);
+    const to = new Date(Math.min(lm.to.getTime(), lm.from.getTime() + (p.to.getTime() - p.from.getTime())));
+    const d0 = localDay(lm.from, tz), d1 = addDays(localDay(to, tz), -1);
+    return { ...lm, key: 'last_month:same_days', label: `${Number(d0.slice(8))}–${Number(d1.slice(8))} ${MON[Number(d0.slice(5, 7)) - 1]}`, to };
+  }
+  if (p.key.startsWith('month:')) return period(`month:${prevMonth(p.key.slice(6))}`, tz);
+  if (p.key === 'last_month') return period(`month:${prevMonth(localDay(p.from, tz).slice(0, 7))}`, tz);
+  if (p.key === 'yesterday') return { ...previousPeriod(p), label: 'Day before' };
+  if (p.key === 'today') return { ...previousPeriod(p), label: 'Yesterday' };
+  if (p.key === 'this_week' || p.key === 'last_week') return { ...previousPeriod(p), label: 'Week before' };
+  if (p.key === 'this_year' || p.key === 'last_year') return { ...previousPeriod(p), label: 'Year before' };
+  return { ...previousPeriod(p), label: `Previous ${days(p)} days` };
+}
+
+function groupSum<T>(xs: T[], key: (x: T) => string, val: (x: T) => number) {
+  const m = new Map<string, { key: string; sum: number; n: number }>();
+  for (const x of xs) { const k = key(x); const e = m.get(k) ?? { key: k, sum: 0, n: 0 }; e.sum += val(x); e.n++; m.set(k, e); }
+  return [...m.values()].sort((a, b) => b.sum - a.sum || b.n - a.n);
+}
+const isStable = (asset: string) => ['USDC', 'USDT', 'USD'].includes(asset.toUpperCase());
+const share = (part: number, whole: number) => `${Math.round((part / Math.max(whole, 0.000001)) * 100)}%`;
+
 export async function runTool(tool: ToolId, args: ToolArgs = {}): Promise<Answer> {
   const s = await getSettings();
+  const a = await runToolRaw(tool, args, s);
+  const now = new Date();
+  a.asOf = `${prettyDay(localDay(now, s.tzOffsetMin)).slice(4)}, ${new Date(now.getTime() + s.tzOffsetMin * 60_000).toISOString().slice(11, 16)} ${s.tzLabel}`;
+  return a;
+}
+
+async function runToolRaw(tool: ToolId, args: ToolArgs, s: Settings): Promise<Answer> {
   const tz = s.tzOffsetMin;
   const p = period(args.period, tz);
+  const prev = comparisonOf(p, args.compareTo, tz);
+  const cmpHead = prev ? { current: shortLabel(p.label), previous: shortLabel(prev.label) } : null;
   switch (tool) {
     case 'platform_summary': {
-      const [r, ua, c, att] = await Promise.all([revenue(p), usersAgents(p), courses(p), attention()]);
-      const stable = stableTotal(r);
+      const [r, ua, c, att, items] = await Promise.all([revenue(p), usersAgents(p), courses(p), attention(), paidItems(p, 2000)]);
+      const [rp, uap, cp] = prev ? await Promise.all([revenue(prev), usersAgents(prev), courses(prev)]) : [null, null, null];
+      const stable = stableTotal(r), stableP = rp ? stableTotal(rp) : 0;
+      const stableN = r.byAsset.reduce((n, x) => n + x.count, 0);
+      const orders = stableN + r.idleOrders.count, ordersP = rp ? rp.byAsset.reduce((n, x) => n + x.count, 0) + rp.idleOrders.count : 0;
+      const rows = [
+        { label: 'Revenue (stablecoins)', cur: stable, prv: stableP, f: usd },
+        { label: 'Paid orders', cur: orders, prv: ordersP, f: fmtInt },
+        { label: 'New users', cur: ua.newUsers, prv: uap?.newUsers ?? 0, f: fmtInt },
+        { label: 'New agents', cur: ua.newAgents, prv: uap?.newAgents ?? 0, f: fmtInt },
+        { label: 'Courses started', cur: c.started, prv: cp?.started ?? 0, f: fmtInt },
+        { label: 'Courses finished', cur: c.completed, prv: cp?.completed ?? 0, f: fmtInt },
+        { label: 'Certificates issued', cur: c.certificates, prv: cp?.certificates ?? 0, f: fmtInt },
+        { label: 'Skill sets sold', cur: r.skillSets.count, prv: rp?.skillSets.count ?? 0, f: fmtInt },
+      ];
+      const highlights: string[] = [];
+      if (prev) {
+        const movers = rows.filter((x) => x.cur !== x.prv).sort((x, y) => Math.abs(y.cur - y.prv) / Math.max(1, y.prv) - Math.abs(x.cur - x.prv) / Math.max(1, x.prv));
+        if (movers[0]) highlights.push(`Biggest change: ${movers[0].label.toLowerCase()}, from ${movers[0].f(movers[0].prv)} to ${movers[0].f(movers[0].cur)} (${change(movers[0].cur, movers[0].prv) === 'New' ? 'new' : change(movers[0].cur, movers[0].prv)}).`);
+      }
+      const stableItems = items.filter((i) => isStable(i.asset));
+      const topProduct = groupSum(stableItems, (i) => i.description, (i) => i.amount)[0];
+      if (topProduct) highlights.push(`Top seller: ${topProduct.key} · ${usd(topProduct.sum)} from ${plural(topProduct.n, 'payment')}.`);
+      if (days(p) > 1 && stableItems.length) { const bd = groupSum(stableItems, (i) => localDay(new Date(i.paidAt), tz), (i) => i.amount)[0]!; highlights.push(`Best day: ${prettyDay(bd.key)} with ${usd(bd.sum)}.`); }
+      if (stableN) highlights.push(`Average order: ${usd(stable / stableN)}.`);
+      highlights.push(att.fraudOpen.length ? `${plural(att.fraudOpen.length, 'fraud flag')} open: ask @Fraud for details.` : 'No open fraud flags.');
       return {
         tool, title: `Platform summary · ${p.label}`, period: p.label,
-        text: `${p.label}: ${fmtInt(ua.newUsers)} new users, ${fmtInt(ua.newAgents)} new agents, ${fmtInt(c.started)} courses started and ${fmtInt(c.completed)} finished. Course revenue ${fmtAmt(stable, 'USD')} in stablecoins${r.skillSets.count ? `, plus ${fmtInt(r.skillSets.count)} skill sets sold for ${fmtAmt(r.skillSets.idle, 'IDLE')}` : ''}. ${att.fraudOpen.length ? `${att.fraudOpen.length} fraud flag(s) are open.` : 'No open fraud flags.'}`,
+        headline: `${shortLabel(p.label)}: ${usd(stable)} revenue${prev ? ` (${trendWord(stable, stableP)} on ${vsPhrase(prev.label)})` : ''}, ${plural(orders, 'paid order')}, ${plural(ua.newUsers, 'new user')} and ${plural(ua.newAgents, 'new agent')}.`,
+        text: `${fmtInt(ua.totalUsers)} users and ${fmtInt(ua.totalAgents)} agents on the platform in total (${fmtInt(ua.activeAgents)} active). ${c.activeNow ? `${plural(c.activeNow, 'course')} in progress right now.` : 'No courses in progress right now.'}`,
+        compare: cmpHead ? { ...cmpHead, rows: rows.filter((x, i) => i < 3 || x.cur || x.prv).map((x) => ({ label: x.label, current: x.f(x.cur), previous: x.f(x.prv), change: change(x.cur, x.prv) })) } : undefined,
         facts: [
-          { label: 'New users', value: fmtInt(ua.newUsers) }, { label: 'Users in total', value: fmtInt(ua.totalUsers) },
-          { label: 'New agents', value: fmtInt(ua.newAgents) }, { label: 'Active agents', value: fmtInt(ua.activeAgents) },
+          { label: 'Revenue', value: usd(stable) }, { label: 'Paid orders', value: fmtInt(orders) },
+          { label: 'New users', value: fmtInt(ua.newUsers) }, { label: 'New agents', value: fmtInt(ua.newAgents) },
           { label: 'Courses started', value: fmtInt(c.started) }, { label: 'Courses finished', value: fmtInt(c.completed) },
-          { label: 'Certificates issued', value: fmtInt(c.certificates) },
-          ...r.byAsset.map((a) => ({ label: `Revenue ${a.asset}`, value: fmtAmt(a.amount, a.asset) })),
-          { label: 'Skill sets sold', value: `${fmtInt(r.skillSets.count)} (${fmtAmt(r.skillSets.idle, 'IDLE')})` },
-          { label: 'Open fraud flags', value: fmtInt(att.fraudOpen.length) },
+          { label: 'Certificates', value: fmtInt(c.certificates) }, { label: 'Open fraud flags', value: fmtInt(att.fraudOpen.length) },
         ],
-        sources: ['users', 'agents', 'master_courses', 'course_payments', 'game_skill_purchases', 'fraud_flags'],
+        highlights, sources: ['users', 'agents', 'master_courses', 'course_payments', 'idle_orders', 'game_skill_purchases', 'fraud_flags'],
       };
     }
     case 'revenue_report': {
-      const prev = args.compareTo ? period(args.compareTo, tz)
-        : p.key === 'this_month' ? period('last_month', tz)
-        : p.key.startsWith('month:') ? period(`month:${prevMonth(p.key.slice(6))}`, tz)
-        : { ...previousPeriod(p), label: 'Period before' };
-      const [r, rp] = await Promise.all([revenue(p), revenue(prev)]);
-      const a = stableTotal(r), b = stableTotal(rp);
-      const bars = [
-        { label: prev.label.replace(/ \(.*\)$/, ''), value: b, display: fmtAmt(b, 'USD') },
-        { label: p.label.replace(/ \(.*\)$/, ''), value: a, display: fmtAmt(a, 'USD') },
-      ];
+      const [r, items] = await Promise.all([revenue(p), paidItems(p, 2000)]);
+      const rp = prev ? await revenue(prev) : null;
+      const cur = stableTotal(r), was = rp ? stableTotal(rp) : 0;
+      const n = r.byAsset.reduce((k, x) => k + x.count, 0), nP = rp ? rp.byAsset.reduce((k, x) => k + x.count, 0) : 0;
+      const aov = n ? cur / n : 0, aovP = nP ? was / nP : 0;
+      const stableItems = items.filter((i) => isStable(i.asset));
+      const highlights: string[] = [];
+      const top = groupSum(stableItems, (i) => i.description, (i) => i.amount);
+      if (top[0]) highlights.push(`Top earner: ${top[0].key} · ${usd(top[0].sum)} (${share(top[0].sum, cur)} of revenue).`);
+      const cust = groupSum(stableItems, (i) => i.customer, (i) => i.amount);
+      if (cust[0] && cust.length > 1) highlights.push(`Biggest customer: ${cust[0].key} · ${usd(cust[0].sum)}.`);
+      if (n) highlights.push(`Average order value ${usd(aov)}${prev && nP ? ` (${trendWord(aov, aovP)} from ${usd(aovP)})` : ''}.`);
+      if (r.byAsset.length > 1) highlights.push(`Split by coin: ${r.byAsset.map((x) => `${x.asset} ${share(x.amount, cur)}`).join(' · ')}.`);
+      const daily = days(p) > 1 && days(p) <= 31;
+      const perDay = daily ? groupSum(stableItems, (i) => localDay(new Date(i.paidAt), tz), (i) => i.amount) : [];
+      if (perDay[0]) highlights.push(`Best day: ${prettyDay(perDay[0].key)} with ${usd(perDay[0].sum)}.`);
+      if (p.key === 'this_month' && prev?.key === 'last_month:same_days') {
+        const full = period('last_month', tz);
+        const fullRev = stableTotal(await revenue(full));
+        const first = localDay(p.from, tz);
+        const inMonth = new Date(Date.UTC(Number(first.slice(0, 4)), Number(first.slice(5, 7)), 0)).getUTCDate();
+        const perDayNow = cur / Math.max(1, days(p));
+        highlights.push(`All of ${full.label.replace(/^Last month \((.*)\)$/, '$1')}: ${usd(fullRev)}. At this month's pace so far (${usd(perDayNow)} a day), ${MONTH_FULL[Number(first.slice(5, 7)) - 1]} would close near ${usd(perDayNow * inMonth)}. This is a projection, not booked revenue.`);
+      }
+      if (r.skillSets.count || r.idleOrders.count) highlights.push(`Games: ${plural(r.skillSets.count, 'skill set')} sold for ${fmtAmt(r.skillSets.idle, 'IDLE')}; ${fmtAmt(r.idleOrders.idle, 'IDLE')} received on Solana from ${plural(r.idleOrders.count, 'order')}.`);
+      let bars: Answer['bars'];
+      if (daily && !args.compareTo) {
+        const all: string[] = [];
+        for (let d = localDay(p.from, tz); d < localDay(p.to, tz) && all.length < 31; d = addDays(d, 1)) all.push(d);
+        const by = new Map(perDay.map((x) => [x.key, x.sum]));
+        bars = all.map((d) => ({ label: prettyDay(d).slice(0, 10), value: by.get(d) ?? 0, display: usd(by.get(d) ?? 0) }));
+      } else if (prev) bars = [{ label: shortLabel(prev.label), value: was, display: usd(was) }, { label: shortLabel(p.label), value: cur, display: usd(cur) }];
+      const assets = [...new Set([...r.byAsset.map((x) => x.asset), ...(rp?.byAsset.map((x) => x.asset) ?? [])])];
+      const nothing = !cur && !was && !r.skillSets.count && !r.idleOrders.count;
       return {
         tool, title: `Revenue · ${p.label}`, period: p.label,
-        text: !a && !b && !r.skillSets.count ? `No revenue was recorded for ${lc(p.label)} or the period before it.`
-          : `Course revenue for ${lc(p.label)} was ${fmtAmt(a, 'USD')} in stablecoins (${r.byAsset.map((x) => fmtAmt(x.amount, x.asset)).join(', ') || 'none'}), ${pct(a, b)} against ${lc(prev.label)} (${fmtAmt(b, 'USD')}). Skill-set sales: ${fmtInt(r.skillSets.count)} for ${fmtAmt(r.skillSets.idle, 'IDLE')}; IDLE received on-chain: ${fmtAmt(r.idleOrders.idle, 'IDLE')}.`,
-        facts: [
-          ...r.byAsset.map((x) => ({ label: `${x.asset} (${x.count} payments)`, value: fmtAmt(x.amount, x.asset) })),
-          { label: 'Stablecoins total', value: fmtAmt(a, 'USD') }, { label: prev.label, value: fmtAmt(b, 'USD') }, { label: 'Change', value: pct(a, b) },
-          { label: 'Skill sets sold', value: `${fmtInt(r.skillSets.count)} · ${fmtAmt(r.skillSets.idle, 'IDLE')}` },
-          { label: 'IDLE paid on-chain', value: `${fmtInt(r.idleOrders.count)} order${r.idleOrders.count === 1 ? '' : 's'} · ${fmtAmt(r.idleOrders.idle, 'IDLE')}` },
-        ],
-        bars, sources: ['course_payments', 'idle_orders', 'game_skill_purchases'],
+        headline: nothing ? `No revenue was recorded ${during(p.label)}${prev ? ` or ${vsPhrase(prev.label)}` : ''}.`
+          : `${usd(cur)} in stablecoin revenue ${during(p.label)} from ${plural(n, 'payment')}${prev ? `, ${trendWord(cur, was)} on ${vsPhrase(prev.label)} (${usd(was)})` : ''}.`,
+        text: 'Revenue counts course fees paid in USDC and USDT (1 coin = $1). Game skill sets are paid in IDLE and shown separately.',
+        compare: cmpHead ? { ...cmpHead, rows: [
+          { label: 'Revenue (stablecoins)', current: usd(cur), previous: usd(was), change: change(cur, was) },
+          ...assets.map((as) => { const x = r.byAsset.find((y) => y.asset === as)?.amount ?? 0, y = rp?.byAsset.find((z) => z.asset === as)?.amount ?? 0; return { label: `  ${as}`, current: fmtAmt(x, as), previous: fmtAmt(y, as), change: change(x, y) }; }),
+          { label: 'Payments', current: fmtInt(n), previous: fmtInt(nP), change: change(n, nP) },
+          { label: 'Average order', current: usd(aov), previous: usd(aovP), change: change(aov, aovP) },
+          ...(r.skillSets.idle || rp?.skillSets.idle ? [{ label: 'Skill sets sold (IDLE)', current: fmtAmt(r.skillSets.idle, 'IDLE'), previous: fmtAmt(rp?.skillSets.idle ?? 0, 'IDLE'), change: change(r.skillSets.idle, rp?.skillSets.idle ?? 0) }] : []),
+          ...(r.idleOrders.idle || rp?.idleOrders.idle ? [{ label: 'IDLE received on-chain', current: fmtAmt(r.idleOrders.idle, 'IDLE'), previous: fmtAmt(rp?.idleOrders.idle ?? 0, 'IDLE'), change: change(r.idleOrders.idle, rp?.idleOrders.idle ?? 0) }] : []),
+        ] } : undefined,
+        facts: [{ label: 'Revenue', value: usd(cur) }, ...(prev ? [{ label: shortLabel(prev.label), value: usd(was) }, { label: 'Change', value: change(cur, was) }] : []), { label: 'Payments', value: fmtInt(n) }, { label: 'Average order', value: usd(aov) }, ...(r.skillSets.idle ? [{ label: 'Skill sets (IDLE)', value: fmtAmt(r.skillSets.idle, 'IDLE') }] : [])],
+        table: top.length > 1 ? { head: ['Product', 'Payments', 'Revenue', 'Share'], rows: top.slice(0, 10).map((x) => [x.key, fmtInt(x.n), usd(x.sum), share(x.sum, cur)]) } : undefined,
+        bars, highlights, sources: ['course_payments', 'idle_orders', 'game_skill_purchases'],
       };
     }
     case 'payments_list': {
-      const items = await paidItems(p, args.limit ?? 50);
+      const limit = args.limit ?? 50;
+      const items = await paidItems(p, 2000);
+      const nP = prev ? (await paidItems(prev, 2000)).length : 0;
+      const stable = items.filter((i) => isStable(i.asset)), idle = items.filter((i) => i.asset === 'IDLE');
+      const total = stable.reduce((x, i) => x + i.amount, 0), idleSum = idle.reduce((x, i) => x + i.amount, 0);
+      const highlights: string[] = [];
+      const cust = groupSum(stable, (i) => i.customer, (i) => i.amount);
+      if (cust.length > 1) highlights.push(`Top customers: ${cust.slice(0, 3).map((c) => `${c.key} (${usd(c.sum)}, ${plural(c.n, 'payment')})`).join(' · ')}.`);
+      const biggest = stable.slice().sort((x, y) => y.amount - x.amount)[0];
+      if (biggest) highlights.push(`Largest payment: ${usd(biggest.amount)} from ${biggest.customer} for ${biggest.description} on ${shortDate(biggest.paidAt, tz)}.`);
+      const noInv = items.filter((i) => !i.invoice).length;
+      if (items.length) highlights.push(noInv ? `${plural(noInv, 'payment')} still without an invoice: ask @Accounts “which payments have no invoice?”.` : 'Every payment has an invoice.');
+      const onChain = items.filter((i) => i.signature && !i.signature.startsWith('demo-')).length;
+      if (onChain) highlights.push(`${plural(onChain, 'payment')} settled on Solana with a transaction signature.`);
       return {
         tool, title: `Payments · ${p.label}`, period: p.label,
-        text: items.length ? `${items.length} paid item(s) in ${lc(p.label)}${items.length >= (args.limit ?? 50) ? ' (latest shown)' : ''}.` : `No payments were received in ${lc(p.label)}.`,
-        table: items.length ? { head: ['Paid', 'Customer', 'For', 'Amount', 'Invoice'], rows: items.map((i) => [shortDate(i.paidAt, tz), i.customer, i.description, fmtAmt(i.amount, i.asset), i.invoice ?? 'none yet']) } : undefined,
-        sources: ['course_payments', 'idle_orders', 'owner_invoices'],
+        headline: items.length ? `${plural(items.length, 'payment')} received ${during(p.label)}, worth ${usd(total)} in stablecoins${idle.length ? ` and ${fmtAmt(idleSum, 'IDLE')}` : ''}${prev ? ` (${plural(nP, 'payment')} ${inPrev(prev.label)})` : ''}.` : `No payments were received ${during(p.label)}.`,
+        text: items.length > limit ? `Showing the latest ${limit} of ${items.length}.` : '',
+        table: items.length ? { head: ['Paid', 'Customer', 'Agent', 'For', 'Amount', 'Invoice'], rows: items.slice(0, limit).map((i) => [shortDate(i.paidAt, tz), i.customer, i.agent, i.description, fmtAmt(i.amount, i.asset), i.invoice ?? 'Not yet']) } : undefined,
+        facts: [{ label: 'Payments', value: fmtInt(items.length) }, { label: 'Stablecoins', value: usd(total) }, ...(idleSum ? [{ label: 'IDLE', value: fmtAmt(idleSum, 'IDLE') }] : []), { label: 'Without invoice', value: fmtInt(noInv) }],
+        highlights, sources: ['course_payments', 'idle_orders', 'owner_invoices'],
       };
     }
     case 'invoices_list': {
       const rows = await invoices(p, args.limit ?? 100);
+      const total = rows.filter((r) => isStable(r.asset)).reduce((x, r) => x + r.amount, 0);
+      const idle = rows.filter((r) => r.asset === 'IDLE').reduce((x, r) => x + r.amount, 0);
+      const chainN = rows.filter((r) => r.chain && !r.chain.demo).length;
       return {
         tool, title: `Invoices · ${p.label}`, period: p.label,
-        text: rows.length ? `${rows.length} invoice(s) issued for payments in ${lc(p.label)}.` : `No invoices for ${lc(p.label)}.`,
-        table: rows.length ? { head: ['Invoice', 'Paid', 'Customer', 'For', 'Amount'], rows: rows.map((r) => [r.number, shortDate(r.paidAt, tz), r.customer || '-', r.description, fmtAmt(r.amount, r.asset)]) } : undefined,
-        sources: ['owner_invoices'],
+        headline: rows.length ? `${plural(rows.length, 'invoice')} for payments ${during(p.label)}, totalling ${usd(total)}${idle ? ` and ${fmtAmt(idle, 'IDLE')}` : ''}.` : `No invoices for payments ${during(p.label)}.`,
+        text: rows.length ? `Invoice numbers ${rows[0]!.number} to ${rows[rows.length - 1]!.number}, all marked paid.` : 'Invoices are issued automatically for every paid order with the daily pack.',
+        table: rows.length ? { head: ['Invoice', 'Paid', 'Customer', 'For', 'Amount', 'On-chain'], rows: rows.map((r) => [r.number, shortDate(r.paidAt, tz), r.customer || '-', r.description, fmtAmt(r.amount, r.asset), r.chain ? (r.chain.explorer ? `[View](${r.chain.explorer})` : 'Simulated') : '-']) } : undefined,
+        highlights: rows.length ? [...(chainN ? [`${plural(chainN, 'invoice')} backed by a confirmed Solana transaction (View links open Solana Explorer).`] : []), 'The Invoices PDF in the daily pack has one page per invoice, with the Solana settlement details.'] : undefined,
+        sources: ['owner_invoices', 'course_payments', 'idle_orders'],
       };
     }
     case 'missing_invoices': {
-      const items = (await paidItems(p, 1000)).filter((i) => !i.invoice);
-      const all = (await paidItems(p, 1000)).length;
+      const all = await paidItems(p, 2000);
+      const items = all.filter((i) => !i.invoice);
       return {
         tool, title: `Payments without an invoice · ${p.label}`, period: p.label,
-        text: !all ? `No payments were received in ${lc(p.label)}, so no invoices are due.`
-          : items.length ? `${items.length} of ${all} payment(s) in ${lc(p.label)} have no invoice yet. The Accounts agent issues them with the next daily pack, or at once from Admin → Company Agents → Daily pack.`
-          : `All ${all} payment(s) in ${lc(p.label)} have an invoice.`,
+        headline: !all.length ? `No payments were received ${during(p.label)}, so no invoices are due.`
+          : items.length ? `${fmtInt(items.length)} of ${plural(all.length, 'payment')} ${during(p.label)} ${items.length === 1 ? 'has' : 'have'} no invoice yet.`
+          : `All ${plural(all.length, 'payment')} ${during(p.label)} have an invoice. Nothing is missing.`,
+        text: items.length ? 'They are invoiced automatically with the next daily pack, or at once from Admin → Company Agents → Daily pack.' : '',
         table: items.length ? { head: ['Payment', 'Paid', 'Customer', 'For', 'Amount'], rows: items.map((i) => [i.id.slice(0, 8), shortDate(i.paidAt, tz), i.customer, i.description, fmtAmt(i.amount, i.asset)]) } : undefined,
+        facts: [{ label: 'Payments', value: fmtInt(all.length) }, { label: 'Invoiced', value: fmtInt(all.length - items.length) }, { label: 'Missing', value: fmtInt(items.length) }],
         sources: ['course_payments', 'idle_orders', 'owner_invoices'],
       };
     }
@@ -259,52 +411,95 @@ export async function runTool(tool: ToolId, args: ToolArgs = {}): Promise<Answer
         select status, kind, asset, (amount_units / power(10, decimals))::float8 as amount, refund_reason as reason, updated_at::text as at
         from course_payment_receipts where status <> 'accepted' and updated_at >= ${p.from.toISOString()}::timestamptz and updated_at < ${p.to.toISOString()}::timestamptz order by updated_at desc limit 50`);
       const att = await attention();
+      const done = rows.filter((r) => r.status === 'refunded');
+      const doneSum = done.filter((r) => isStable(r.asset)).reduce((x, r) => x + Number(r.amount), 0);
       return {
         tool, title: `Refunds · ${p.label}`, period: p.label,
-        text: `${att.refundsPending} refund(s) are waiting right now${att.receiptsNeedingAdmin ? `, ${att.receiptsNeedingAdmin} need an admin` : ''}. ${rows.length ? `${rows.length} refund event(s) in ${lc(p.label)}.` : `No refund activity in ${lc(p.label)}.`}`,
-        table: rows.length ? { head: ['When', 'Status', 'Why', 'Amount'], rows: rows.map((r) => [shortDate(r.at, tz), r.status.replace('_', ' '), r.reason ?? r.kind.replace('_', ' '), fmtAmt(Number(r.amount), r.asset)]) } : undefined,
+        headline: att.refundsPending || att.receiptsNeedingAdmin ? `${plural(att.refundsPending, 'refund')} in progress right now${att.receiptsNeedingAdmin ? ` and ${plural(att.receiptsNeedingAdmin, 'payment')} waiting for an admin decision` : ''}.` : 'No refunds are pending right now.',
+        text: rows.length ? `${plural(rows.length, 'refund event')} ${during(p.label)}; ${plural(done.length, 'refund')} completed (${usd(doneSum)}).` : `No refund activity ${during(p.label)}.`,
+        table: rows.length ? { head: ['When', 'Status', 'Reason', 'Amount'], rows: rows.map((r) => [shortDate(r.at, tz), r.status.replace(/_/g, ' '), r.reason ?? r.kind.replace(/_/g, ' '), fmtAmt(Number(r.amount), r.asset)]) } : undefined,
+        facts: [{ label: 'In progress', value: fmtInt(att.refundsPending) }, { label: 'Waiting for admin', value: fmtInt(att.receiptsNeedingAdmin) }, { label: 'Completed', value: fmtInt(done.length) }, { label: 'Refunded', value: usd(doneSum) }],
         sources: ['course_payment_receipts'],
       };
     }
     case 'course_stats': {
       const c = await courses(p);
-      const rate = c.started ? Math.round((c.byMaster.reduce((s, m) => s + m.completed, 0) / c.started) * 100) : null;
+      const cp = prev ? await courses(prev) : null;
+      const fin = c.byMaster.reduce((x, m) => x + m.completed, 0);
+      const rate = c.started ? Math.round((fin / c.started) * 100) : null;
+      const highlights: string[] = [];
+      if (c.byMaster[0]) highlights.push(`Most popular: ${c.byMaster[0].master} with ${plural(c.byMaster[0].started, 'start')}.`);
+      const lifts = c.byMaster.filter((m) => m.avgPre != null && m.avgPost != null).map((m) => ({ m: m.master, lift: m.avgPost! - m.avgPre! })).sort((x, y) => y.lift - x.lift);
+      if (lifts[0]) highlights.push(`Biggest learning gain: ${lifts[0].m}, ${lifts[0].lift >= 0 ? '+' : ''}${Math.round(lifts[0].lift)} points from pre-test to post-test.`);
+      const low = c.byMaster.filter((m) => m.started >= 3 && m.completed / m.started < 0.5);
+      if (low.length) highlights.push(`Low completion (under 50%): ${low.slice(0, 3).map((m) => m.master).join(', ')}.`);
       return {
         tool, title: `Courses · ${p.label}`, period: p.label,
-        text: c.started ? `${fmtInt(c.started)} course(s) started in ${lc(p.label)}; ${rate}% of those are finished so far. ${fmtInt(c.certificates)} certificate(s) issued, ${fmtInt(c.activeNow)} course(s) running right now.` : `No courses were started in ${lc(p.label)}. ${fmtInt(c.activeNow)} course(s) are running right now.`,
-        table: c.byMaster.length ? { head: ['Course (master)', 'Started', 'Finished', 'Avg pre', 'Avg post'], rows: c.byMaster.map((m) => [m.master, fmtInt(m.started), fmtInt(m.completed), m.avgPre == null ? '-' : String(Math.round(m.avgPre)), m.avgPost == null ? '-' : String(Math.round(m.avgPost))]) } : undefined,
-        sources: ['master_courses'],
+        headline: c.started ? `${plural(c.started, 'course')} started ${during(p.label)}; ${rate}% of them are finished and ${plural(c.certificates, 'certificate')} ${c.certificates === 1 ? 'was' : 'were'} issued.` : `No courses were started ${during(p.label)}.`,
+        text: c.activeNow ? `${plural(c.activeNow, 'course')} in progress right now.` : 'No courses in progress right now.',
+        compare: cmpHead && cp ? { ...cmpHead, rows: [
+          { label: 'Courses started', current: fmtInt(c.started), previous: fmtInt(cp.started), change: change(c.started, cp.started) },
+          { label: 'Courses finished', current: fmtInt(c.completed), previous: fmtInt(cp.completed), change: change(c.completed, cp.completed) },
+          { label: 'Certificates issued', current: fmtInt(c.certificates), previous: fmtInt(cp.certificates), change: change(c.certificates, cp.certificates) },
+        ] } : undefined,
+        table: c.byMaster.length ? { head: ['Course', 'Started', 'Finished', 'Completion', 'Avg pre-test', 'Avg post-test', 'Gain'], rows: c.byMaster.map((m) => [m.master, fmtInt(m.started), fmtInt(m.completed), share(m.completed, m.started), m.avgPre == null ? '-' : String(Math.round(m.avgPre)), m.avgPost == null ? '-' : String(Math.round(m.avgPost)), m.avgPre == null || m.avgPost == null ? '-' : `${m.avgPost >= m.avgPre ? '+' : ''}${Math.round(m.avgPost - m.avgPre)}`]) } : undefined,
+        facts: [{ label: 'Started', value: fmtInt(c.started) }, { label: 'Finished', value: fmtInt(c.completed) }, { label: 'Completion', value: rate == null ? '-' : `${rate}%` }, { label: 'Certificates', value: fmtInt(c.certificates) }],
+        highlights, sources: ['master_courses'],
       };
     }
     case 'users_agents': {
       const ua = await usersAgents(p);
+      const up = prev ? await usersAgents(prev) : null;
+      const highlights: string[] = [];
+      if (ua.newUsers && ua.partnerUsers) highlights.push(`${share(ua.partnerUsers, ua.newUsers)} of new users came through partners (Genz).`);
+      if (ua.totalAgents) highlights.push(`${share(ua.activeAgents, ua.totalAgents)} of all agents are active (${fmtInt(ua.activeAgents)} of ${fmtInt(ua.totalAgents)}).`);
+      if (up && prev && (ua.newUsers || up.newUsers)) highlights.push(up.newUsers ? `Sign-ups ${trendWord(ua.newUsers, up.newUsers)} on ${vsPhrase(prev.label)}.` : `Sign-ups: ${fmtInt(ua.newUsers)} ${during(p.label)}, none ${inPrev(prev.label)}.`);
       return {
         tool, title: `Users and agents · ${p.label}`, period: p.label,
-        text: `${fmtInt(ua.newUsers)} new user(s) in ${lc(p.label)} (${fmtInt(ua.partnerUsers)} from partners), ${fmtInt(ua.totalUsers)} in total. ${fmtInt(ua.newAgents)} new agent(s); ${fmtInt(ua.activeAgents)} of ${fmtInt(ua.totalAgents)} agents are active.`,
+        headline: `${plural(ua.newUsers, 'new user')} and ${plural(ua.newAgents, 'new agent')} ${during(p.label)}${prev && up ? ` (${fmtInt(up.newUsers)} and ${fmtInt(up.newAgents)} ${inPrev(prev.label)})` : ''}. ${fmtInt(ua.totalUsers)} users and ${fmtInt(ua.totalAgents)} agents in total.`,
+        text: '',
+        compare: cmpHead && up ? { ...cmpHead, rows: [
+          { label: 'New users', current: fmtInt(ua.newUsers), previous: fmtInt(up.newUsers), change: change(ua.newUsers, up.newUsers) },
+          { label: '  from partners', current: fmtInt(ua.partnerUsers), previous: fmtInt(up.partnerUsers), change: change(ua.partnerUsers, up.partnerUsers) },
+          { label: 'New agents', current: fmtInt(ua.newAgents), previous: fmtInt(up.newAgents), change: change(ua.newAgents, up.newAgents) },
+        ] } : undefined,
         facts: [{ label: 'New users', value: fmtInt(ua.newUsers) }, { label: 'From partners', value: fmtInt(ua.partnerUsers) }, { label: 'Users in total', value: fmtInt(ua.totalUsers) }, { label: 'New agents', value: fmtInt(ua.newAgents) }, { label: 'Active agents', value: fmtInt(ua.activeAgents) }, { label: 'Agents in total', value: fmtInt(ua.totalAgents) }],
-        sources: ['users', 'agents'],
+        highlights, sources: ['users', 'agents'],
       };
     }
     case 'fraud_signals': {
       const a = await attention();
-      const total = a.fraudOpen.length + a.receiptsNeedingAdmin + a.idleTransfersNeedingAttention;
+      const high = a.fraudOpen.filter((f) => f.severity === 'high').length, med = a.fraudOpen.filter((f) => f.severity === 'medium').length;
+      const total = a.fraudOpen.length + a.receiptsNeedingAdmin + a.idleTransfersNeedingAttention + a.failedPayments7d;
+      const byRule = groupSum(a.fraudOpen, (f) => f.rule.replace(/_/g, ' '), () => 1);
       return {
-        tool, title: 'Fraud and risk signals', text: total || a.failedPayments7d
-          ? `${a.fraudOpen.length} open fraud flag(s)${a.fraudOpen.filter((f) => f.severity === 'high').length ? ` (${a.fraudOpen.filter((f) => f.severity === 'high').length} high)` : ''}, ${a.receiptsNeedingAdmin} payment receipt(s) waiting for an admin, ${a.idleTransfersNeedingAttention} IDLE transfer(s) needing attention, ${a.failedPayments7d} failed course payment(s) in the last 7 days.`
-          : 'Nothing suspicious right now: no open fraud flags, no payments waiting for an admin, no failed payments in the last 7 days.',
-        facts: [{ label: 'Open fraud flags', value: fmtInt(a.fraudOpen.length) }, { label: 'Receipts waiting for an admin', value: fmtInt(a.receiptsNeedingAdmin) }, { label: 'IDLE transfers needing attention', value: fmtInt(a.idleTransfersNeedingAttention) }, { label: 'Failed course payments (7 days)', value: fmtInt(a.failedPayments7d) }],
-        table: a.fraudOpen.length ? { head: ['Rule', 'Severity', 'Target', 'Raised'], rows: a.fraudOpen.map((f) => [f.rule.replace(/_/g, ' '), f.severity, f.target, shortDate(f.at, tz)]) } : undefined,
+        tool, title: 'Fraud and risk signals',
+        headline: total ? `${plural(total, 'item')} to review: ${[a.fraudOpen.length ? `${plural(a.fraudOpen.length, 'open fraud flag')}${high ? ` (${high} high)` : ''}` : '', a.receiptsNeedingAdmin + a.idleTransfersNeedingAttention ? `${plural(a.receiptsNeedingAdmin + a.idleTransfersNeedingAttention, 'payment')} waiting for review` : '', a.failedPayments7d ? `${plural(a.failedPayments7d, 'failed payment')} in the last 7 days` : ''].filter(Boolean).join(', ')}.` : 'All clear: no open fraud flags, no payments waiting for review and no failed payments in the last 7 days.',
+        text: '',
+        facts: [{ label: 'Open fraud flags', value: fmtInt(a.fraudOpen.length) }, { label: 'High severity', value: fmtInt(high) }, { label: 'Receipts waiting for admin', value: fmtInt(a.receiptsNeedingAdmin) }, { label: 'IDLE transfers to check', value: fmtInt(a.idleTransfersNeedingAttention) }, { label: 'Failed payments (7 days)', value: fmtInt(a.failedPayments7d) }],
+        highlights: a.fraudOpen.length ? [`By severity: ${high} high · ${med} medium · ${a.fraudOpen.length - high - med} low.`, `Most common: ${byRule.slice(0, 3).map((r) => `${r.key} (${r.n})`).join(', ')}.`] : undefined,
+        table: a.fraudOpen.length ? { head: ['Rule', 'Severity', 'Target', 'Raised', 'Detail'], rows: a.fraudOpen.map((f) => [f.rule.replace(/_/g, ' '), f.severity, f.target, shortDate(f.at, tz), f.details.slice(0, 80) || '-']) } : undefined,
         sources: ['fraud_flags', 'course_payments', 'course_payment_receipts', 'idle_transfers'],
       };
     }
     case 'platform_health': {
       const h = await health(s);
       const mb = h.dbBytes == null ? 'unknown' : `${Math.round(h.dbBytes / 1048576)} MB`;
-      const worries = [h.jobs.failed24h ? `${h.jobs.failed24h} failed job(s) in 24 h` : '', h.jobs.stuck ? `${h.jobs.stuck} job(s) waiting too long` : '', h.dbDaysLeft != null && h.dbDaysLeft <= 30 ? `the database plan expires in ${h.dbDaysLeft} day(s) (${h.dbExpiresOn})` : ''].filter(Boolean);
+      const st = (bad: boolean, warn = false) => (bad ? '🔴 Action needed' : warn ? '🟠 Watch' : '✅ OK');
+      const checks: string[][] = [
+        ['Database', `${h.driver} · ${mb}`, st(false)],
+        ['Database plan', h.dbExpiresOn ? `expires ${h.dbExpiresOn} (${plural(h.dbDaysLeft ?? 0, 'day')} left)` : 'expiry date not set', st(h.dbDaysLeft != null && h.dbDaysLeft <= 10, (h.dbDaysLeft != null && h.dbDaysLeft <= 30) || !h.dbExpiresOn)],
+        ['Background jobs', `${fmtInt(h.jobs.queued)} queued · ${fmtInt(h.jobs.running)} running`, st(false, h.jobs.queued > 100)],
+        ['Failed jobs (24 h)', fmtInt(h.jobs.failed24h), st(h.jobs.failed24h > 10, h.jobs.failed24h > 0)],
+        ['Jobs waiting > 15 min', fmtInt(h.jobs.stuck), st(h.jobs.stuck > 5, h.jobs.stuck > 0)],
+        ['Email queue', `${fmtInt(h.emailQueued)} waiting`, st(false, h.emailQueued > 50)],
+        ['API server', `up ${h.uptimeHours} h · ${h.memoryMb} MB memory`, st(false, h.memoryMb > 450)],
+      ];
+      const issues = checks.filter((c) => !c[2]!.startsWith('✅'));
       return {
         tool, title: 'Platform health',
-        text: `${worries.length ? `Needs attention: ${worries.join('; ')}.` : 'All systems look healthy.'} Database (${h.driver}) is ${mb}; ${h.jobs.queued} job(s) queued, ${h.jobs.running} running; the API has been up ${h.uptimeHours} h using ${h.memoryMb} MB.`,
-        facts: [{ label: 'Database', value: `${h.driver} · ${mb}` }, { label: 'Plan expires', value: h.dbExpiresOn ? `${h.dbExpiresOn} (${h.dbDaysLeft} days)` : 'not set' }, { label: 'Jobs queued / running', value: `${h.jobs.queued} / ${h.jobs.running}` }, { label: 'Failed jobs (24 h)', value: fmtInt(h.jobs.failed24h) }, { label: 'Jobs waiting > 15 min', value: fmtInt(h.jobs.stuck) }, { label: 'Emails queued', value: fmtInt(h.emailQueued) }, { label: 'API uptime', value: `${h.uptimeHours} h` }, { label: 'API memory', value: `${h.memoryMb} MB` }],
+        headline: issues.length ? `${plural(issues.length, 'item')} to watch: ${issues.map((c) => c[0]!.toLowerCase()).join(', ')}. Everything else is healthy.` : 'All systems healthy: database, background jobs, email and API are working normally.',
+        text: '', table: { head: ['Check', 'Reading', 'Status'], rows: checks },
         sources: ['database', 'jobs', 'email_outbox', 'settings'],
       };
     }
@@ -314,24 +509,28 @@ export async function runTool(tool: ToolId, args: ToolArgs = {}): Promise<Answer
       const list = args.day
         ? await q<PackRow>(sql`select day, status, delivered_at::text as delivered_at, snapshot from daily_packs where day = ${args.day}`)
         : await q<PackRow>(sql`select day, status, delivered_at::text as delivered_at, snapshot from daily_packs order by day desc limit ${Math.min(args.limit ?? 7, 30)}`);
-      if (!list.length) return { tool, title: 'Daily packs', text: args.day ? `There is no daily pack for ${args.day} yet.` : 'No daily pack has been built yet. The first one is built after the next send time, or at once from Admin → Company Agents → Daily pack.', sources: ['daily_packs'] };
+      if (!list.length) return { tool, title: 'Daily packs', headline: args.day ? `There is no daily pack for ${args.day} yet.` : 'No daily pack has been built yet.', text: `Packs are built every day at ${String(s.packHour).padStart(2, '0')}:00 ${s.tzLabel}, or at once from Admin → Company Agents → Daily pack.`, sources: ['daily_packs'] };
       const latest = list[0]!;
       const sn = latest.snapshot as { headline?: string };
       return {
         tool, title: `Daily pack · ${prettyDay(latest.day)}`,
-        text: `${latest.status === 'approved' ? 'Approved' : 'Held (numbers did not match; the owner was alerted)'}${latest.delivered_at ? `, sent ${shortDate(latest.delivered_at, tz)}` : ''}. ${sn.headline ?? ''}`.trim(),
-        table: { head: ['Day', 'Status', 'Sent'], rows: list.map((r) => [prettyDay(r.day), r.status, r.delivered_at ? 'yes' : 'no']) },
+        headline: `${prettyDay(latest.day)}: ${latest.status === 'approved' ? 'checked against the database and approved' : 'held, because its numbers did not match the database (the owner was alerted)'}${latest.delivered_at ? `, sent ${shortDate(latest.delivered_at, tz)}` : ''}.`,
+        text: sn.headline ?? '',
+        table: { head: ['Day', 'Status', 'Sent'], rows: list.map((r) => [prettyDay(r.day), r.status === 'approved' ? 'Approved' : 'Held', r.delivered_at ? 'Yes' : 'No']) },
         links: packLinks(latest.day).map((l) => ({ label: `${l.label} PDF`, url: l.url })),
         sources: ['daily_packs'],
       };
     }
     case 'audit_trail': {
-      const rows = await q<{ at: string; role: string; channel: string; question: string; ok: boolean }>(sql`select created_at::text as at, role, channel, question, ok from company_agent_questions order by created_at desc limit ${Math.min(args.limit ?? 20, 100)}`);
-      const ev = await q<{ at: string; action: string }>(sql`select created_at::text as at, action from audit_logs where action like 'company_agents.%' order by created_at desc limit 20`);
+      const rows = await q<{ at: string; role: string; channel: string; question: string }>(sql`select created_at::text as at, role, channel, question from company_agent_questions where created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz order by created_at desc limit ${Math.min(args.limit ?? 20, 100)}`);
+      const ev = await q<{ at: string; action: string }>(sql`select created_at::text as at, action from audit_logs where action like 'company_agents.%' and created_at >= ${p.from.toISOString()}::timestamptz and created_at < ${p.to.toISOString()}::timestamptz order by created_at desc limit 20`);
+      const ch: Record<string, string> = { admin: 'Admin panel', api: 'Connected agent', mcp: 'Connector (MCP)' };
+      const when = (at: string) => `${shortDate(at, tz)} ${new Date(new Date(at).getTime() + tz * 60_000).toISOString().slice(11, 16)}`;
       return {
-        tool, title: 'Audit trail',
-        text: `${rows.length} recent question(s) and ${ev.length} recent connection/settings event(s).`,
-        table: { head: ['When', 'Who / what', 'Detail'], rows: [...rows.map((r) => [r.at, `${r.channel} → ${ROLES[r.role as RoleId]?.name ?? r.role}`, r.question]), ...ev.map((e) => [e.at, 'event', e.action.replace('company_agents.', '').replace(/_/g, ' ')])].sort((a, b) => (a[0]! < b[0]! ? 1 : -1)).slice(0, 40).map((r) => [shortDate(r[0]!, tz) + ' ' + new Date(new Date(r[0]!).getTime() + tz * 60_000).toISOString().slice(11, 16), r[1]!, r[2]!]) },
+        tool, title: `Audit trail · ${p.label}`, period: p.label,
+        headline: `${plural(rows.length, 'question')} asked and ${plural(ev.length, 'connection or settings event')} ${during(p.label)}.`,
+        text: '',
+        table: { head: ['When', 'From', 'Agent / event', 'Detail'], rows: [...rows.map((r) => [r.at, ch[r.channel] ?? r.channel, ROLES[r.role as RoleId]?.name ?? r.role, r.question]), ...ev.map((e) => [e.at, 'System', 'Event', e.action.replace('company_agents.', '').replace(/_/g, ' ')])].sort((a, b) => (a[0]! < b[0]! ? 1 : -1)).slice(0, 40).map((r) => [when(r[0]!), r[1]!, r[2]!, r[3]!]) },
         sources: ['company_agent_questions', 'audit_logs'],
       };
     }
@@ -345,15 +544,15 @@ export async function watchlist(s?: Settings): Promise<Answer> {
   const items: NonNullable<Answer['items']> = [];
   const [att, h] = await Promise.all([attention(), health(st)]);
   const high = att.fraudOpen.filter((f) => f.severity === 'high').length;
-  if (att.fraudOpen.length) items.push({ level: high ? 'high' : 'medium', agent: 'fraud', title: `${att.fraudOpen.length} open fraud flag(s)${high ? `, ${high} high` : ''}`, detail: att.fraudOpen.slice(0, 3).map((f) => f.rule.replace(/_/g, ' ')).join(', ') });
-  if (att.receiptsNeedingAdmin || att.idleTransfersNeedingAttention) items.push({ level: 'high', agent: 'accounts', title: 'Payments waiting for a person', detail: `${att.receiptsNeedingAdmin} course receipt(s) and ${att.idleTransfersNeedingAttention} IDLE transfer(s) need a refund or release decision.` });
-  if (att.refundsPending) items.push({ level: 'medium', agent: 'accounts', title: `${att.refundsPending} refund(s) in progress`, detail: 'Money owed back to customers is still on its way.' });
+  if (att.fraudOpen.length) items.push({ level: high ? 'high' : 'medium', agent: 'fraud', title: `${att.fraudOpen.length} open fraud flag${att.fraudOpen.length === 1 ? '' : 's'}${high ? `, ${high} high` : ''}`, detail: att.fraudOpen.slice(0, 3).map((f) => f.rule.replace(/_/g, ' ')).join(', ') });
+  if (att.receiptsNeedingAdmin || att.idleTransfersNeedingAttention) items.push({ level: 'high', agent: 'accounts', title: 'Payments waiting for a person', detail: `${att.receiptsNeedingAdmin} course receipt${att.receiptsNeedingAdmin === 1 ? '' : 's'} and ${att.idleTransfersNeedingAttention} IDLE transfer${att.idleTransfersNeedingAttention === 1 ? '' : 's'} need a refund or release decision.` });
+  if (att.refundsPending) items.push({ level: 'medium', agent: 'accounts', title: `${att.refundsPending} refund${att.refundsPending === 1 ? '' : 's'} in progress`, detail: 'Money owed back to customers is still on its way.' });
   const last7 = period('last_7_days', tz);
   const missing = (await paidItems(last7, 1000)).filter((i) => !i.invoice).length;
-  if (missing) items.push({ level: 'info', agent: 'accounts', title: `${missing} payment(s) without an invoice (last 7 days)`, detail: 'Issued automatically with the next daily pack.' });
-  if (h.dbDaysLeft != null && h.dbDaysLeft <= 30) items.push({ level: h.dbDaysLeft <= 10 ? 'high' : 'medium', agent: 'health', title: `Database plan expires in ${h.dbDaysLeft} day(s)`, detail: `Expiry ${h.dbExpiresOn}. Upgrade or back up before then.` });
-  if (h.jobs.failed24h) items.push({ level: 'medium', agent: 'health', title: `${h.jobs.failed24h} background job(s) failed in 24 h`, detail: 'See Admin → Jobs.' });
-  if (h.jobs.stuck) items.push({ level: 'medium', agent: 'health', title: `${h.jobs.stuck} job(s) waiting more than 15 minutes`, detail: 'The worker may be stopped or overloaded.' });
+  if (missing) items.push({ level: 'info', agent: 'accounts', title: `${missing} payment${missing === 1 ? '' : 's'} without an invoice (last 7 days)`, detail: 'Issued automatically with the next daily pack.' });
+  if (h.dbDaysLeft != null && h.dbDaysLeft <= 30) items.push({ level: h.dbDaysLeft <= 10 ? 'high' : 'medium', agent: 'health', title: `Database plan expires in ${h.dbDaysLeft} day${h.dbDaysLeft === 1 ? '' : 's'}`, detail: `Expiry ${h.dbExpiresOn}. Upgrade or back up before then.` });
+  if (h.jobs.failed24h) items.push({ level: 'medium', agent: 'health', title: `${h.jobs.failed24h} background job${h.jobs.failed24h === 1 ? '' : 's'} failed in 24 h`, detail: 'See Admin → Jobs.' });
+  if (h.jobs.stuck) items.push({ level: 'medium', agent: 'health', title: `${h.jobs.stuck} job${h.jobs.stuck === 1 ? '' : 's'} waiting more than 15 minutes`, detail: 'The worker may be stopped or overloaded.' });
   const [r, rp] = await Promise.all([revenue(last7), revenue(previousPeriod(last7))]);
   const a = stableTotal(r), b = stableTotal(rp);
   if (b > 0 && a < b * 0.8) items.push({ level: 'medium', agent: 'finance', title: `Course revenue down ${Math.round((1 - a / b) * 100)}% this week`, detail: `${fmtAmt(a, 'USD')} in the last 7 days vs ${fmtAmt(b, 'USD')} the week before.` });
@@ -365,7 +564,8 @@ export async function watchlist(s?: Settings): Promise<Answer> {
   items.sort((x, y) => order[x.level] - order[y.level]);
   return {
     tool: 'watchlist', title: 'What needs attention',
-    text: items.length ? `${items.length} thing(s) to look at: ${items.slice(0, 3).map((i) => i.title).join('; ')}.` : 'Nothing needs your attention right now: no fraud flags, no stuck payments, no failing jobs, and revenue is not falling.',
+    headline: items.length ? `${items.length} ${items.length === 1 ? 'thing needs' : 'things need'} your attention${items.filter((i) => i.level === 'high').length ? `, ${items.filter((i) => i.level === 'high').length} urgent` : ''}.` : 'Nothing needs your attention right now.',
+    text: items.length ? 'Most important first. Ask the named agent for the details.' : 'No fraud flags, no stuck payments or refunds, no failing jobs, no missing invoices, and revenue is not falling.',
     items, sources: ['fraud_flags', 'course_payment_receipts', 'idle_transfers', 'owner_invoices', 'jobs', 'course_payments', 'master_courses', 'daily_packs', 'settings'],
   };
 }

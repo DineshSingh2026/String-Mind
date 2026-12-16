@@ -66,7 +66,7 @@ export function customReportView(r: typeof schema.companyReports.$inferSelect) {
   const answers = r.answers as unknown as Answer[];
   return {
     id: r.id, title: r.title, request: r.request, agent: { id: r.role, name: ROLES[r.role as RoleId]?.name ?? r.role }, createdAt: r.createdAt,
-    sections: answers.map((a) => ({ title: a.title, period: a.period ?? null, summary: a.text })),
+    sections: answers.map((a) => ({ title: a.title, period: a.period ?? null, summary: a.headline ?? a.text })),
     pdf: reportLink(r.id),
   };
 }

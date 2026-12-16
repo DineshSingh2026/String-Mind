@@ -30,15 +30,48 @@ const TOOL_DESCRIPTIONS: Record<ToolId, string> = {
 };
 
 /** Markdown rendering of an answer (MCP text content, and `markdown` in the REST answer). */
-export function answerMarkdown(a: Answer): string {
-  const out = [`**${a.title}**`, '', a.text];
-  if (a.facts?.length) out.push('', ...a.facts.map((f) => `- ${f.label}: ${f.value}`));
-  if (a.items?.length) out.push('', ...a.items.map((i) => `- [${i.level}] ${i.title} (${ROLES[i.agent].name}): ${i.detail}`));
-  if (a.bars?.length) out.push('', ...a.bars.map((b) => `- ${b.label}: ${b.display}`));
-  if (a.table) out.push('', `| ${a.table.head.join(' | ')} |`, `| ${a.table.head.map(() => '---').join(' | ')} |`, ...a.table.rows.slice(0, 60).map((r) => `| ${r.map((c) => c.replace(/\|/g, '/')).join(' | ')} |`));
-  if (a.links?.length) out.push('', ...a.links.map((l) => `- [${l.label}](${l.url})`));
-  out.push('', `_Source: ${a.sources.join(', ')} · live data, read-only._`);
+const NUMERIC = /^[-+−▲▼ ]*[$]?[\d,.]+(\s?(%|[A-Z]{2,5}|MB|h|days?|new))?$|^-$|^▲ new$/;
+const cell = (c: string) => c.replace(/\|/g, '/').replace(/\n/g, ' ');
+const trend = (c: string) => (c.startsWith('+') ? `▲ ${c.slice(1)}` : c.startsWith('−') || c.startsWith('-') ? `▼ ${c.slice(1)}` : c === 'New' ? '▲ new' : c);
+const LEVEL = { high: '🔴', medium: '🟠', info: '🔵' } as const;
+
+/** Markdown table with numbers right-aligned (chat apps render this well). */
+function mdTable(head: string[], rows: string[][], max = 40): string[] {
+  const numeric = head.map((h, i) => h === 'Change' || (rows.length > 0 && rows.every((r) => NUMERIC.test((r[i] ?? '').trim())) && rows.some((r) => /\d/.test(r[i] ?? ''))));
+  const out = [`| ${head.map(cell).join(' | ')} |`, `|${head.map((_, i) => (numeric[i] ? ' ---: ' : ' :--- ')).join('|')}|`, ...rows.slice(0, max).map((r) => `| ${r.map((c) => cell(c ?? '')).join(' | ')} |`)];
+  if (rows.length > max) out.push('', `_${rows.length - max} more rows in the PDF report._`);
+  return out;
+}
+
+/** A text bar for chat (12 blocks = the largest value). */
+const textBar = (v: number, max: number) => (v <= 0 ? '' : '█'.repeat(Math.max(1, Math.round((v / max) * 12))));
+
+/** One answer as professional chat markdown: headline first, then comparison, detail and highlights. */
+export function answerMarkdown(a: Answer, agentName?: string): string {
+  const out: string[] = [`### ${a.title}`];
+  if (a.note) out.push('', `> ℹ️ ${a.note}`);
+  if (a.headline) out.push('', `**${a.headline}**`);
+  if (a.text && a.text !== a.headline) out.push('', a.text);
+  if (a.compare?.rows.length) {
+    out.push('', ...mdTable(['Measure', a.compare.current, a.compare.previous, 'Change'], a.compare.rows.map((r) => [r.label.startsWith('  ') ? `↳ ${r.label.trim()}` : r.label, r.current, r.previous, trend(r.change)])));
+  } else if (a.facts?.length) {
+    out.push('', ...mdTable(['Measure', 'Value'], a.facts.map((f) => [f.label, f.value])));
+  }
+  if (a.items?.length) out.push('', ...a.items.map((i) => `${LEVEL[i.level]} **${i.title}**: ${i.detail} _(${ROLES[i.agent]?.name ?? i.agent})_`));
+  if (a.bars?.length && a.bars.some((b) => b.value > 0)) {
+    const max = Math.max(...a.bars.map((b) => b.value));
+    out.push('', '```', ...a.bars.map((b) => `${b.label.padEnd(Math.max(...a.bars!.map((x) => x.label.length)))}  ${textBar(b.value, max).padEnd(12)}  ${b.display}`), '```');
+  }
+  if (a.table?.rows.length) out.push('', ...mdTable(a.table.head, a.table.rows));
+  if (a.highlights?.length) out.push('', '**Highlights**', ...a.highlights.map((h) => `- ${h}`));
+  if (a.links?.length) out.push('', a.links.map((l) => `📄 [${l.label}](${l.url})`).join(' · '));
+  out.push('', `<sub>${agentName ? `${agentName} agent · ` : ''}Neuralease.AI live data${a.asOf ? ` as of ${a.asOf}` : ''} · read-only · source: ${a.sources.join(', ')}</sub>`);
   return out.join('\n');
+}
+
+/** A full reply: the main answer plus any second topic the question asked about. */
+export function askMarkdown(r: { agent: { name: string }; answer: Answer; more?: Answer[] }): string {
+  return [r.answer, ...(r.more ?? [])].map((a) => answerMarkdown(a, r.agent.name)).join('\n\n---\n\n');
 }
 
 /** Tools this connection may call: its role's tools (medha: all). */
@@ -127,7 +160,7 @@ async function handle(msg: Rpc, conn: Connection) {
           const allowed = await reachableAgents(role);
           if (!allowed.includes(agent)) return ok(msg.id, { isError: true, content: [{ type: 'text', text: `This connection cannot ask the ${agent} agent. It can ask: ${allowed.join(', ')}.` }] });
           const r = await ask(agent, String(args.question ?? '').slice(0, 1000), { channel: 'mcp', connectionId: conn.id });
-          return ok(msg.id, { content: [{ type: 'text', text: answerMarkdown(r.answer) }], structuredContent: r as unknown as Record<string, unknown> });
+          return ok(msg.id, { content: [{ type: 'text', text: askMarkdown(r) }], structuredContent: r as unknown as Record<string, unknown> });
         }
         if (name === 'open_board') {
           const b = boardLink(conn.id);

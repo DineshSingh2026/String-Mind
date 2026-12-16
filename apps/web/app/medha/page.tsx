@@ -13,14 +13,14 @@ import { LogoMark, Wordmark } from '@/components/brand/Logo';
 type RoleId = 'medha' | 'accounts' | 'finance' | 'reporting' | 'fraud' | 'health' | 'ceo';
 interface Agent { id: RoleId; name: string; role: string; sees: string[]; color: string; suggestions: string[]; status: string }
 interface Item { level: 'high' | 'medium' | 'info'; title: string; detail: string; agent?: RoleId }
-interface Answer { title: string; period?: string; text: string; facts?: { label: string; value: string }[]; table?: { head: string[]; rows: string[][] }; bars?: { label: string; value: number; display: string }[]; items?: Item[]; links?: { label: string; url: string }[]; sources: string[] }
+interface Answer { title: string; period?: string; text: string; facts?: { label: string; value: string }[]; table?: { head: string[]; rows: string[][] }; bars?: { label: string; value: number; display: string }[]; items?: Item[]; links?: { label: string; url: string }[]; sources: string[]; headline?: string; highlights?: string[]; compare?: { current: string; previous: string; rows: { label: string; current: string; previous: string; change: string }[] }; note?: string; asOf?: string }
 interface Pack { day: string; label: string; headline: string; builtAt: string; checks: { ok: boolean }[]; numbers: { newUsers: number; activeAgents: number; revenueUsd: number; invoices: number; skillSets: number; coursesStarted: number; coursesFinished: number; fraudOpen: number }; pdfs: { kind: string; label: string; url: string }[] }
 interface Board {
   connection: { label: string; client: string | null; model: string | null; name: string; connectedAt: string | null; expiresAt: string | null };
   agents: Agent[]; pack: Pack | null; alerts: Item[] | null; alertsText: string | null; packTime: string;
   recent: { role: RoleId; question: string; summary: string | null; at: string }[];
 }
-interface Msg { id: number; agent: RoleId; q: string; a?: Answer; redirectedTo?: { id: RoleId; name: string }; error?: string }
+interface Msg { id: number; agent: RoleId; q: string; a?: Answer; more?: Answer[]; redirectedTo?: { id: RoleId; name: string }; error?: string }
 
 const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const initials = (n: string) => n.split(/[^A-Za-z]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
@@ -98,7 +98,7 @@ function BoardView({ b, qs }: { b: Board; qs: string }) {
       const r = await fetch(`/api/company-agents/board/ask?${qs}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: who, question: text }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j?.error?.message ?? j?.message ?? 'The agent could not answer.');
-      setMsgs((x) => x.map((y) => (y.id === id ? { ...y, a: j.answer, redirectedTo: j.redirectedTo } : y)));
+      setMsgs((x) => x.map((y) => (y.id === id ? { ...y, a: j.answer, more: j.more, redirectedTo: j.redirectedTo } : y)));
     } catch (e) { setMsgs((x) => x.map((y) => (y.id === id ? { ...y, error: (e as Error).message } : y))); } finally { setBusy(false); }
   };
   const pick = (id: RoleId) => { setAgent(id); askRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -149,7 +149,7 @@ function BoardView({ b, qs }: { b: Board; qs: string }) {
                     <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-slate-900 px-3.5 py-2 text-sm text-paper">{m.q}</div>
                     <div className="rounded-2xl rounded-bl-sm border border-slate-200 bg-slate-50/60 p-3.5" style={{ boxShadow: `inset 3px 0 0 ${a?.color ?? '#94a3b8'}` }}>
                       <p className="mb-2 text-[12px] font-bold" style={{ color: a?.color }}>{a?.name}{m.redirectedTo && <button type="button" className="ml-2 font-normal text-slate-500 underline" onClick={() => setAgent(m.redirectedTo!.id)}>better asked to {m.redirectedTo.name}: switch</button>}</p>
-                      {m.error ? <p className="text-sm text-rose-600">{m.error}</p> : m.a ? <AnswerView a={m.a} color={a?.color ?? '#64748b'} /> : <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Reading live data…</div>}
+                      {m.error ? <p className="text-sm text-rose-600">{m.error}</p> : m.a ? <div className="space-y-5">{[m.a, ...(m.more ?? [])].map((x, i) => <div key={i} className={i ? 'border-t border-slate-200 pt-4' : ''}><AnswerView a={x} color={a?.color ?? '#64748b'} /></div>)}</div> : <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Reading live data…</div>}
                     </div>
                   </div>
                 );
@@ -212,22 +212,37 @@ function BoardView({ b, qs }: { b: Board; qs: string }) {
   );
 }
 
+const LINK = /^\[(.+)\]\((https?:\/\/[^)]+)\)$/;
+const Cell = ({ v }: { v: string }) => { const m = LINK.exec(v); return m ? <a href={m[2]} target="_blank" rel="noreferrer" className="font-semibold text-sky-700 underline">{m[1]}</a> : <>{v}</>; };
+const isNum = (v: string) => /^[-+−▲▼ ]*[$]?[\d,.]+(\s?(%|[A-Z]{2,5}|MB|h|days?|new))?$/.test(v.trim());
+const chg = (c: string) => (c.startsWith('+') ? { t: `▲ ${c.slice(1)}`, cls: 'text-emerald-700' } : c.startsWith('−') ? { t: `▼ ${c.slice(1)}`, cls: 'text-rose-600' } : c === 'New' ? { t: '▲ new', cls: 'text-emerald-700' } : { t: c, cls: 'text-slate-400' });
+
 function AnswerView({ a, color }: { a: Answer; color: string }) {
   const max = Math.max(1, ...(a.bars ?? []).map((x) => x.value));
+  const numCols = a.table ? a.table.head.map((_, i) => a.table!.rows.length > 0 && a.table!.rows.every((r) => isNum(r[i] ?? '') || (r[i] ?? '') === '-') && a.table!.rows.some((r) => /\d/.test(r[i] ?? ''))) : [];
   return (
     <div className="space-y-3">
-      <p className="text-[11.5px] font-semibold uppercase tracking-wide text-slate-400">{a.title}{a.period && !a.title.includes(a.period) ? ` · ${a.period}` : ''}</p>
-      <p className="whitespace-pre-line text-sm text-slate-800">{a.text}</p>
-      {!!a.facts?.length && <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">{a.facts.map((f) => <div key={f.label} className="rounded-xl border border-slate-200 bg-paper p-2.5"><dt className="text-[11.5px] text-slate-500">{f.label}</dt><dd className="mt-0.5 font-bold tabular-nums">{f.value}</dd></div>)}</dl>}
-      {!!a.bars?.length && <div className="space-y-1.5">{a.bars.map((x) => (
-        <div key={x.label} className="grid grid-cols-[110px_1fr_auto] items-center gap-2 text-[12.5px]"><span className="truncate text-slate-500">{x.label}</span>
-          <div className="h-3 rounded bg-slate-100"><div className="h-3 rounded" style={{ width: x.value > 0 ? `${Math.max(2, (x.value / max) * 100)}%` : 0, background: color }} /></div><span className="tabular-nums">{x.display}</span></div>))}</div>}
-      {!!a.table?.rows.length && <div className="max-h-80 overflow-auto rounded-xl border border-slate-200 bg-paper"><table className="w-full text-[12.5px]"><thead className="sticky top-0 bg-slate-50"><tr>{a.table.head.map((h) => <th key={h} className="px-3 py-2 text-left font-semibold text-slate-500">{h}</th>)}</tr></thead>
-        <tbody>{a.table.rows.map((r, i) => <tr key={i} className="border-t border-slate-100">{r.map((cell, j) => <td key={j} className="px-3 py-1.5">{cell}</td>)}</tr>)}</tbody></table></div>}
+      <p className="text-[11.5px] font-semibold uppercase tracking-wide text-slate-400">{a.title}</p>
+      {a.note && <p className="rounded-lg border border-sky-100 bg-sky-50 px-3 py-2 text-[13px] text-sky-800">{a.note}</p>}
+      {a.headline && <p className="text-[15px] font-semibold leading-snug text-slate-900">{a.headline}</p>}
+      {a.text && a.text !== a.headline && <p className="whitespace-pre-line text-sm text-slate-600">{a.text}</p>}
+      {a.compare?.rows.length ? (
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-paper"><table className="w-full text-[13px]">
+          <thead className="bg-slate-50 text-slate-500"><tr><th className="px-3 py-2 text-left font-semibold">Measure</th><th className="px-3 py-2 text-right font-semibold">{a.compare.current}</th><th className="px-3 py-2 text-right font-semibold">{a.compare.previous}</th><th className="px-3 py-2 text-right font-semibold">Change</th></tr></thead>
+          <tbody>{a.compare.rows.map((r, i) => { const c = chg(r.change); return (
+            <tr key={i} className="border-t border-slate-100"><td className={`px-3 py-1.5 ${r.label.startsWith('  ') ? 'pl-7 text-slate-500' : 'font-medium'}`}>{r.label.trim()}</td><td className="px-3 py-1.5 text-right font-semibold tabular-nums">{r.current}</td><td className="px-3 py-1.5 text-right tabular-nums text-slate-500">{r.previous}</td><td className={`px-3 py-1.5 text-right font-semibold tabular-nums ${c.cls}`}>{c.t}</td></tr>); })}</tbody>
+        </table></div>
+      ) : !!a.facts?.length && <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">{a.facts.map((f) => <div key={f.label} className="rounded-xl border border-slate-200 bg-paper p-2.5"><dt className="text-[11.5px] text-slate-500">{f.label}</dt><dd className="mt-0.5 font-bold tabular-nums">{f.value}</dd></div>)}</dl>}
+      {!!a.bars?.length && a.bars.some((x) => x.value > 0) && <div className="space-y-1.5 rounded-xl border border-slate-200 bg-paper p-3">{a.bars.map((x) => (
+        <div key={x.label} className="grid grid-cols-[96px_1fr_88px] items-center gap-2 text-[12.5px]"><span className="truncate text-slate-500">{x.label}</span>
+          <div className="h-3 rounded bg-slate-100"><div className="h-3 rounded" style={{ width: x.value > 0 ? `${Math.max(2, (x.value / max) * 100)}%` : 0, background: color }} /></div><span className="text-right tabular-nums">{x.display}</span></div>))}</div>}
       {!!a.items?.length && <ul className="space-y-1.5">{a.items.map((it, i) => (
-        <li key={i} className="flex gap-2 rounded-xl border border-slate-200 bg-paper p-2.5 text-sm"><span className={`h-fit rounded-full px-2 py-0.5 text-[11px] font-semibold ${it.level === 'high' ? 'bg-rose-50 text-rose-700' : it.level === 'medium' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>{it.level}</span><span><b>{it.title}</b> <span className="text-slate-500">{it.detail}</span></span></li>))}</ul>}
+        <li key={i} className="flex gap-2 rounded-xl border border-slate-200 bg-paper p-2.5 text-sm"><span className={`h-fit shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${it.level === 'high' ? 'bg-rose-50 text-rose-700' : it.level === 'medium' ? 'bg-amber-50 text-amber-700' : 'bg-sky-50 text-sky-700'}`}>{it.level === 'high' ? 'Urgent' : it.level === 'medium' ? 'Watch' : 'Info'}</span><span><b>{it.title}</b> <span className="text-slate-500">{it.detail}</span></span></li>))}</ul>}
+      {!!a.table?.rows.length && <div className="max-h-80 overflow-auto rounded-xl border border-slate-200 bg-paper"><table className="w-full text-[12.5px]"><thead className="sticky top-0 bg-slate-50"><tr>{a.table.head.map((h, i) => <th key={h} className={`px-3 py-2 font-semibold text-slate-500 ${numCols[i] ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+        <tbody>{a.table.rows.map((r, i) => <tr key={i} className="border-t border-slate-100">{r.map((cell, j) => <td key={j} className={`px-3 py-1.5 ${numCols[j] ? 'text-right tabular-nums' : ''}`}><Cell v={cell} /></td>)}</tr>)}</tbody></table></div>}
+      {!!a.highlights?.length && <div className="rounded-xl bg-slate-50 p-3"><p className="mb-1.5 text-[11.5px] font-bold uppercase tracking-wide text-slate-500">Highlights</p><ul className="space-y-1 text-[13px] text-slate-700">{a.highlights.map((h, i) => <li key={i} className="flex gap-2"><span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: color }} />{h}</li>)}</ul></div>}
       {!!a.links?.length && <div className="flex flex-wrap gap-2">{a.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-paper px-2.5 py-1.5 text-[12.5px] font-semibold text-slate-700 hover:border-slate-400"><FileText className="h-3.5 w-3.5 text-rose-500" />{l.label}</a>)}</div>}
-      <p className="text-[11px] text-slate-400">From live data: {a.sources.join(', ')} · logged</p>
+      <p className="text-[11px] text-slate-400">Live data{a.asOf ? ` as of ${a.asOf}` : ''} · read-only · {a.sources.join(', ')}</p>
     </div>
   );
 }

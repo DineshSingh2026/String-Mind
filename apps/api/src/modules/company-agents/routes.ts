@@ -32,7 +32,7 @@ import { PERIOD_HELP, ROLES, ROLE_IDS, type RoleId, SettingsSchema, TOOL_IDS, ty
 import { runTool, watchlist } from './data.js';
 import { ask } from './ask.js';
 import { apiBase, claim, connectionAuth, createConnectorKey, createPromptConnection, listConnections, mcpUrl, pruneStalePending, revokeConnection } from './connect.js';
-import { agentsMarkdown, agentsPayload, answerMarkdown, connectionTools, mcpHandler, reachableAgents } from './mcp.js';
+import { agentsMarkdown, agentsPayload, answerMarkdown, askMarkdown, connectionTools, mcpHandler, reachableAgents } from './mcp.js';
 import { type PackRow, buildPack, packView, renderPackPdf, startScheduler } from './pack.js';
 import { issueInvoices } from './invoices.js';
 import { PDF_KINDS, type PdfKind, boardLink, verifyPdfLink } from './links.js';
@@ -134,7 +134,7 @@ export default async function routes(app: FastifyInstance) {
     const allowed = await reachableAgents(c.role as RoleId);
     if (!allowed.includes(body.agent)) throw forbidden(`This board can ask: ${allowed.join(', ')}.`);
     const r = await ask(body.agent, body.question, { channel: 'api', connectionId: c.id });
-    return r;
+    return { ...r, markdown: askMarkdown(r) };
   });
 
   /* ───────────── connected agents ───────────── */
@@ -175,7 +175,7 @@ export default async function routes(app: FastifyInstance) {
     const allowed = await reachableAgents(c.role as RoleId);
     if (!allowed.includes(agent)) throw forbidden(`This connection can ask: ${allowed.join(', ')}.`);
     const r = await ask(agent, body.question, { channel: 'api', connectionId: c.id });
-    return { ...r, markdown: answerMarkdown(r.answer) };
+    return { ...r, markdown: askMarkdown(r) };
   });
 
   app.get('/v1/tools', async (req) => {

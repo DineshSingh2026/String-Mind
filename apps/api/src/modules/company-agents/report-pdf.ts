@@ -699,34 +699,65 @@ export function renderCustomReport(c: CustomReportInput): Buffer {
     periodText: periods.join(' · ') || 'As requested', checkedAt: at.split(', ')[1] ?? at,
   });
   r.callout('Request', c.request, 'info');
+  const LINKED = /^\[(.+)\]\((https?:\/\/[^)]+)\)$/;
+  const NUM = /^[-+−▲▼ ]*[$]?[\d,.]+(\s?(%|[A-Z]{2,5}|MB|h|days?|new))?$|^-$/;
+  const changeColor = (v: string) => (v.startsWith('+') || v === 'New' ? GOOD : v.startsWith('−') || v.startsWith('-') ? BAD : FAINT);
+  const arrow = (v: string) => v;
   for (const a of c.answers) {
-    const factRows = a.facts?.length ? Math.ceil(Math.min(8, a.facts.length) / Math.min(4, a.facts.length)) : 0;
-    r.need(Math.min(420, 34 + wrapText(a.text, 9.5, CW).length * 14 + factRows * 94));
+    const head = a.headline ? wrapText(a.headline, 11, CW, true).length * 16 : 0;
+    r.need(Math.min(300, 60 + head + (a.compare ? 26 + a.compare.rows.length * 20 : a.facts?.length ? 94 : 0)));
     r.section(a.title, a.period);
-    r.paragraph(a.text, { size: 9.5, color: INK, gap: 10 });
-    if (a.facts?.length) r.kpis(a.facts.slice(0, 8).map((f) => ({ label: f.label, value: f.value })), Math.min(4, a.facts.length));
-    if (a.bars?.length) {
-      const max = Math.max(...a.bars.map((b) => b.value), 0) || 1, rowH = 22;
-      const h = 30 + a.bars.length * rowH;
-      r.need(h + 10);
-      const pg = r.pg, y = r.y, labelW = 150;
-      pg.roundRect(M, y, CW, h, 8, { fill: WHITE, stroke: LINE, lineWidth: 0.8 });
-      a.bars.forEach((b, i) => {
-        const by = y + 16 + i * rowH, bw = ((CW - labelW - 120) * b.value) / max;
-        pg.text(M + 14, by + 2, wrapText(b.label, 8.5, labelW - 20)[0] ?? '', { size: 8.5, color: INK });
-        pg.roundRect(M + labelW, by, CW - labelW - 120, 12, 6, { fill: SOFT });
-        if (b.value > 0) pg.roundRect(M + labelW, by, Math.max(6, bw), 12, 6, { fill: ROLES[c.role].color });
-        pg.text(PAGE_W - M - 14, by + 2, b.display, { size: 8.5, bold: true, color: INK, align: 'right' });
-      });
-      r.y += h + 14;
-    }
-    if (a.table?.head.length) {
-      const numeric = a.table.head.map((_, i) => a.table!.rows.length > 0 && a.table!.rows.every((row) => /^[-+$]?[\d,.]+(\s?[A-Z%]+)?$|^-$/.test((row[i] ?? '').trim())));
-      r.table(a.table.head.map((h, i) => ({ label: h, w: Math.max(1.3, Math.min(4.5, Math.max(h.length, ...a.table!.rows.slice(0, 30).map((row) => (row[i] ?? '').length)) / 7)), align: numeric[i] ? 'r' as const : 'l' as const })), a.table.rows);
+    if (a.note) r.callout('Note', a.note, 'info');
+    if (a.headline) r.paragraph(a.headline, { size: 11, color: INK, bold: true, gap: 6 });
+    if (a.text && a.text !== a.headline) r.paragraph(a.text, { size: 9.5, gap: 10 });
+    if (a.compare?.rows.length) {
+      r.table([{ label: 'Measure', w: 4 }, { label: a.compare.current, w: 2, align: 'r' }, { label: a.compare.previous, w: 2, align: 'r' }, { label: 'Change', w: 1.4, align: 'r', color: changeColor }],
+        a.compare.rows.map((x) => [x.label.startsWith('  ') ? `   ${x.label.trim()}` : x.label, x.current, x.previous, arrow(x.change)]));
+    } else if (a.facts?.length) r.kpis(a.facts.slice(0, 8).map((f) => ({ label: f.label, value: f.value })), Math.min(4, a.facts.length));
+    if (a.bars?.length && a.bars.some((b) => b.value > 0)) {
+      if (a.bars.length > 6) {
+        r.row(176, (x, w) => r.bars(x, w, 176, 'Per day', a.period ?? '', a.bars!.map((b) => ({ label: b.label.replace(/^\w{3} /, ''), value: b.value })), { color: ROLES[c.role].color, fmt: (v) => (a.bars![0]!.display.startsWith('$') ? `$${Math.round(v).toLocaleString('en-US')}` : fmtInt(v)) }));
+      } else {
+        const max = Math.max(...a.bars.map((b) => b.value), 0) || 1, rowH = 22;
+        const h = 30 + a.bars.length * rowH;
+        r.need(h + 10);
+        const pg = r.pg, y = r.y, labelW = 150;
+        pg.roundRect(M, y, CW, h, 8, { fill: WHITE, stroke: LINE, lineWidth: 0.8 });
+        a.bars.forEach((b, i) => {
+          const by = y + 16 + i * rowH, bw = ((CW - labelW - 120) * b.value) / max;
+          pg.text(M + 14, by + 2, wrapText(b.label, 8.5, labelW - 20)[0] ?? '', { size: 8.5, color: INK });
+          pg.roundRect(M + labelW, by, CW - labelW - 120, 12, 6, { fill: SOFT });
+          if (b.value > 0) pg.roundRect(M + labelW, by, Math.max(6, bw), 12, 6, { fill: ROLES[c.role].color });
+          pg.text(PAGE_W - M - 14, by + 2, b.display, { size: 8.5, bold: true, color: INK, align: 'right' });
+        });
+        r.y += h + 14;
+      }
     }
     if (a.items?.length) r.items(a.items.map((it) => ({ ...it, agent: `${ROLES[it.agent]?.name ?? ''} agent` })), '');
+    if (a.table?.head.length && a.table.rows.length) {
+      const t = a.table;
+      const numeric = t.head.map((_, i) => t.rows.every((row) => NUM.test((row[i] ?? '').trim())) && t.rows.some((row) => /\d/.test(row[i] ?? '')));
+      const links = t.rows.map((row) => row.map((v) => LINKED.exec(v)?.[2] ?? null));
+      const rows = t.rows.map((row) => row.map((v) => LINKED.exec(v)?.[1] ?? v));
+      // width per column: room for the longest unbreakable word (whole value for numbers), long text gets the rest
+      const widths = t.head.map((h, i) => {
+        const cells = rows.slice(0, 30).map((row) => row[i] ?? '');
+        const maxLen = Math.max(h.length * 0.8, ...cells.map((v) => v.length));
+        const word = Math.max(...[h, ...cells].map((v) => (/^\d{1,2} [A-Z][a-z]{2}( \d{4})?$|^\d+ [A-Z]{2,5}$/.test(v) ? v.length : Math.max(...v.split(/\s+/).map((w) => w.length)))));
+        const min = (numeric[i] ? maxLen : word) / 6.2 + 0.5;
+        return Math.max(min, Math.min(5, maxLen / 6));
+      });
+      const statusColor = (v: string) => (/^(OK|Approved|Yes)$/i.test(v.trim()) ? GOOD : /watch/i.test(v) ? WARN : /action|held|failed/i.test(v) ? BAD : undefined);
+      r.table(t.head.map((h, i) => ({ label: h, w: widths[i]!, align: numeric[i] ? 'r' as const : 'l' as const, ...(/^status$/i.test(h) ? { color: statusColor } : {}) })), rows, { links });
+    }
+    if (a.highlights?.length) {
+      r.need(24 + a.highlights.length * 16);
+      r.paragraph('HIGHLIGHTS', { size: 7.5, color: FAINT, bold: true, gap: 4 });
+      for (const h of a.highlights) r.paragraph(`•  ${h}`, { size: 9.5, color: INK, gap: 3 });
+      r.y += 8;
+    }
     if (a.links?.length) r.links(a.links);
-    r.paragraph(`Source: ${a.sources.join(', ')} · live data, read-only.`, { size: 7.5, color: FAINT, gap: 16 });
+    r.paragraph(`Source: ${a.sources.join(', ')} · live data${a.asOf ? ` as of ${a.asOf}` : ''}, read-only.`, { size: 7.5, color: FAINT, gap: 16 });
   }
   return r.finish();
 }

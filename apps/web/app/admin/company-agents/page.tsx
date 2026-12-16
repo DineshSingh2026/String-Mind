@@ -15,7 +15,7 @@ type RoleId = 'medha' | 'accounts' | 'finance' | 'reporting' | 'fraud' | 'health
 interface Role { id: RoleId; name: string; role: string; sees: string[]; color: string; tools: string[]; suggestions: string[]; enabled: boolean; connected: number }
 interface Conn { webhook?: boolean; id: string; role: RoleId; label: string; method: 'prompt' | 'connector'; clientName: string | null; clientModel: string | null; status: string; tokenHint: string | null; codeExpiresAt: string | null; connectedAt: string | null; lastUsedAt: string | null; expiresAt: string | null; createdAt: string }
 interface Item { level: 'high' | 'medium' | 'info'; title: string; detail: string; agent: RoleId }
-interface Answer { tool: string; title: string; period?: string; text: string; facts?: { label: string; value: string }[]; table?: { head: string[]; rows: string[][] }; bars?: { label: string; value: number; display: string }[]; items?: Item[]; links?: { label: string; url: string }[]; sources: string[] }
+interface Answer { tool: string; title: string; period?: string; text: string; facts?: { label: string; value: string }[]; table?: { head: string[]; rows: string[][] }; bars?: { label: string; value: number; display: string }[]; items?: Item[]; links?: { label: string; url: string }[]; sources: string[]; headline?: string; highlights?: string[]; compare?: { current: string; previous: string; rows: { label: string; current: string; previous: string; change: string }[] }; note?: string; asOf?: string }
 interface Check { name: string; expected: string; actual: string; ok: boolean }
 interface Pack { day: string; label: string; status: 'approved' | 'held'; headline: string; builtAt: string; deliveredAt: string | null; deliveredTo: string | null; checks: Check[]; numbers: { newUsers: number; activeAgents: number; revenueUsd: number; invoices: number; skillSets: number; coursesStarted: number; coursesFinished: number; fraudOpen: number }; pdfs: { kind: string; label: string; url: string }[] }
 interface Settings { enabledRoles: RoleId[]; packEnabled: boolean; packHour: number; tzOffsetMin: number; tzLabel: string; emailTo: string | null; company: { name: string; address: string; taxId: string; email: string }; dbExpiresOn: string | null }
@@ -253,24 +253,39 @@ function ConnectModal({ d, initialRole, onClose }: { d: Overview; initialRole: R
 
 /* ───────────── Ask ───────────── */
 
-interface Msg { id: number; role: RoleId; q: string; a?: Answer; redirectedTo?: { id: RoleId; name: string }; error?: string }
+interface Msg { id: number; role: RoleId; q: string; a?: Answer; more?: Answer[]; redirectedTo?: { id: RoleId; name: string }; error?: string }
+
+const LINK_MD = /^\[(.+)\]\((https?:\/\/[^)]+)\)$/;
+const CellV = ({ v }: { v: string }) => { const m = LINK_MD.exec(v); return m ? <a href={m[2]} target="_blank" rel="noreferrer" className="font-semibold text-gold underline">{m[1]}</a> : <>{v}</>; };
+const isNumV = (v: string) => /^[-+−▲▼ ]*[$]?[\d,.]+(\s?(%|[A-Z]{2,5}|MB|h|days?|new))?$/.test(v.trim());
+const chgV = (c: string) => (c.startsWith('+') ? { t: `▲ ${c.slice(1)}`, cls: 'text-success' } : c.startsWith('−') ? { t: `▼ ${c.slice(1)}`, cls: 'text-danger' } : c === 'New' ? { t: '▲ new', cls: 'text-success' } : { t: c, cls: 'text-fg-subtle' });
 
 function AnswerView({ a, color }: { a: Answer; color: string }) {
   const max = Math.max(1, ...(a.bars ?? []).map((b) => b.value));
+  const numCols = a.table ? a.table.head.map((_, i) => a.table!.rows.length > 0 && a.table!.rows.every((r) => isNumV(r[i] ?? '') || (r[i] ?? '') === '-') && a.table!.rows.some((r) => /\d/.test(r[i] ?? ''))) : [];
   return (
     <div className="space-y-3">
-      <p className="text-[11.5px] font-semibold uppercase tracking-wide text-fg-subtle">{a.title}{a.period && !a.title.includes(a.period) ? ` · ${a.period}` : ''}</p>
-      <p className="whitespace-pre-line text-sm text-fg">{a.text}</p>
-      {!!a.facts?.length && <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">{a.facts.map((f) => <div key={f.label} className="rounded-lg border border-line bg-ink-900 p-2.5"><dt className="text-[11.5px] text-fg-muted">{f.label}</dt><dd className="mt-0.5 font-bold tabular-nums text-fg">{f.value}</dd></div>)}</dl>}
-      {!!a.bars?.length && <div className="space-y-1.5">{a.bars.map((b) => (
+      <p className="text-[11.5px] font-semibold uppercase tracking-wide text-fg-subtle">{a.title}</p>
+      {a.note && <p className="rounded-lg border border-line bg-ink-900 px-3 py-2 text-[13px] text-fg-muted">{a.note}</p>}
+      {a.headline && <p className="text-[15px] font-semibold leading-snug text-fg">{a.headline}</p>}
+      {a.text && a.text !== a.headline && <p className="whitespace-pre-line text-sm text-fg-muted">{a.text}</p>}
+      {a.compare?.rows.length ? (
+        <div className="overflow-hidden rounded-lg border border-line"><table className="w-full text-[13px]">
+          <thead className="bg-ink-900 text-fg-muted"><tr><th className="px-3 py-2 text-left font-semibold">Measure</th><th className="px-3 py-2 text-right font-semibold">{a.compare.current}</th><th className="px-3 py-2 text-right font-semibold">{a.compare.previous}</th><th className="px-3 py-2 text-right font-semibold">Change</th></tr></thead>
+          <tbody>{a.compare.rows.map((r, i) => { const c = chgV(r.change); return (
+            <tr key={i} className="border-t border-line"><td className={`px-3 py-1.5 ${r.label.startsWith('  ') ? 'pl-7 text-fg-muted' : 'font-medium text-fg'}`}>{r.label.trim()}</td><td className="px-3 py-1.5 text-right font-semibold tabular-nums text-fg">{r.current}</td><td className="px-3 py-1.5 text-right tabular-nums text-fg-muted">{r.previous}</td><td className={`px-3 py-1.5 text-right font-semibold tabular-nums ${c.cls}`}>{c.t}</td></tr>); })}</tbody>
+        </table></div>
+      ) : !!a.facts?.length && <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">{a.facts.map((f) => <div key={f.label} className="rounded-lg border border-line bg-ink-900 p-2.5"><dt className="text-[11.5px] text-fg-muted">{f.label}</dt><dd className="mt-0.5 font-bold tabular-nums text-fg">{f.value}</dd></div>)}</dl>}
+      {!!a.bars?.length && a.bars.some((b) => b.value > 0) && <div className="space-y-1.5">{a.bars.map((b) => (
         <div key={b.label} className="grid grid-cols-[110px_1fr_auto] items-center gap-2 text-[12.5px]"><span className="truncate text-fg-muted">{b.label}</span>
           <div className="h-3 rounded bg-ink-800"><div className="h-3 rounded" style={{ width: b.value > 0 ? `${Math.max(2, (b.value / max) * 100)}%` : 0, background: color }} /></div><span className="tabular-nums text-fg">{b.display}</span></div>))}</div>}
-      {!!a.table?.rows.length && <div className="max-h-80 overflow-auto rounded-lg border border-line"><table className="w-full text-[12.5px]"><thead className="sticky top-0 bg-ink-900"><tr>{a.table.head.map((h) => <th key={h} className="px-3 py-2 text-left font-semibold text-fg-muted">{h}</th>)}</tr></thead>
-        <tbody>{a.table.rows.map((r, i) => <tr key={i} className="border-t border-line">{r.map((c, j) => <td key={j} className="px-3 py-1.5 text-fg">{c}</td>)}</tr>)}</tbody></table></div>}
       {!!a.items?.length && <ul className="space-y-1.5">{a.items.map((it, i) => (
-        <li key={i} className="flex gap-2 rounded-lg border border-line bg-ink-900 p-2.5 text-sm"><Badge tone={it.level === 'high' ? 'danger' : it.level === 'medium' ? 'warning' : 'neutral'}>{it.level}</Badge><span><b className="text-fg">{it.title}</b> <span className="text-fg-muted">{it.detail}</span></span></li>))}</ul>}
+        <li key={i} className="flex gap-2 rounded-lg border border-line bg-ink-900 p-2.5 text-sm"><Badge tone={it.level === 'high' ? 'danger' : it.level === 'medium' ? 'warning' : 'neutral'}>{it.level === 'high' ? 'Urgent' : it.level === 'medium' ? 'Watch' : 'Info'}</Badge><span><b className="text-fg">{it.title}</b> <span className="text-fg-muted">{it.detail}</span></span></li>))}</ul>}
+      {!!a.table?.rows.length && <div className="max-h-80 overflow-auto rounded-lg border border-line"><table className="w-full text-[12.5px]"><thead className="sticky top-0 bg-ink-900"><tr>{a.table.head.map((h, i) => <th key={h} className={`px-3 py-2 font-semibold text-fg-muted ${numCols[i] ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+        <tbody>{a.table.rows.map((r, i) => <tr key={i} className="border-t border-line">{r.map((c, j) => <td key={j} className={`px-3 py-1.5 text-fg ${numCols[j] ? 'text-right tabular-nums' : ''}`}><CellV v={c} /></td>)}</tr>)}</tbody></table></div>}
+      {!!a.highlights?.length && <div className="rounded-lg bg-ink-900 p-3"><p className="mb-1.5 text-[11.5px] font-bold uppercase tracking-wide text-fg-muted">Highlights</p><ul className="space-y-1 text-[13px] text-fg">{a.highlights.map((h, i) => <li key={i} className="flex gap-2"><span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: color }} />{h}</li>)}</ul></div>}
       {!!a.links?.length && <div className="flex flex-wrap gap-2">{a.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-[12.5px] font-semibold text-gold hover:border-gold"><FileText className="h-3.5 w-3.5" />{l.label}</a>)}</div>}
-      <p className="text-[11px] text-fg-subtle">From live data: {a.sources.join(', ')} · logged in the audit trail</p>
+      <p className="text-[11px] text-fg-subtle">Live data{a.asOf ? ` as of ${a.asOf}` : ''} · {a.sources.join(', ')} · logged in the audit trail</p>
     </div>
   );
 }
@@ -288,8 +303,8 @@ function AskTab({ d, role, setRole }: { d: Overview; role: RoleId; setRole: (r: 
     const id = Date.now(); setQ(''); setBusy(true);
     setMsgs((m) => [...m, { id, role, q: question }]);
     try {
-      const res = await api.post<{ answer: Answer; redirectedTo?: { id: RoleId; name: string } }>('/company-agents/admin/ask', { role, question });
-      setMsgs((m) => m.map((x) => (x.id === id ? { ...x, a: res.answer, redirectedTo: res.redirectedTo } : x)));
+      const res = await api.post<{ answer: Answer; more?: Answer[]; redirectedTo?: { id: RoleId; name: string } }>('/company-agents/admin/ask', { role, question });
+      setMsgs((m) => m.map((x) => (x.id === id ? { ...x, a: res.answer, more: res.more, redirectedTo: res.redirectedTo } : x)));
     } catch (e) { setMsgs((m) => m.map((x) => (x.id === id ? { ...x, error: errorMessage(e) } : x))); } finally { setBusy(false); }
   };
   return (
@@ -311,7 +326,7 @@ function AskTab({ d, role, setRole }: { d: Overview; role: RoleId; setRole: (r: 
               <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-gold/15 px-3.5 py-2 text-sm text-fg">{m.q}</div>
               <div className="rounded-2xl rounded-bl-sm border border-line bg-ink-950 p-3.5" style={{ boxShadow: `inset 3px 0 0 ${color(m.role)}` }}>
                 <p className="mb-2 text-[12px] font-semibold" style={{ color: color(m.role) }}>{d.roles.find((x) => x.id === m.role)?.name}{m.redirectedTo && <span className="ml-2 font-normal text-fg-muted">→ better asked to {m.redirectedTo.name} <button type="button" className="text-gold underline" onClick={() => { setRole(m.redirectedTo!.id); void 0; }}>switch</button></span>}</p>
-                {m.error ? <p className="text-sm text-danger-soft">{m.error}</p> : m.a ? <><AnswerView a={m.a} color={color(m.role)} /><MakePdf role={m.role} request={m.q} /></> : <Skeleton className="h-16 w-full" />}
+                {m.error ? <p className="text-sm text-danger-soft">{m.error}</p> : m.a ? <><div className="space-y-5">{[m.a, ...(m.more ?? [])].map((x, i) => <div key={i} className={i ? 'border-t border-line pt-4' : ''}><AnswerView a={x} color={color(m.role)} /></div>)}</div><MakePdf role={m.role} request={m.q} /></> : <Skeleton className="h-16 w-full" />}
               </div>
             </div>
           ))}

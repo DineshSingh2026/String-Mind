@@ -12,7 +12,7 @@ const W_BOLD = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278,
 const WIN: Record<string, number> = { '€': 0x80, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '™': 0x99 };
 function toWin(s: string): number[] {
   const out: number[] = [];
-  for (const ch of s.replace(/₹/g, 'Rs ').replace(/→/g, '->').replace(/✓/g, 'OK').replace(/[✗✕]/g, 'x')) {
+  for (const ch of s.replace(/₹/g, 'Rs ').replace(/→/g, '->').replace(/✓/g, 'OK').replace(/[✗✕]/g, 'x').replace(/−/g, '-').replace(/▲ ?/g, '+').replace(/▼ ?/g, '-').replace(/↳ ?/g, '').replace(/(?:[\u{1F000}-\u{1FFFF}]|[\u2600-\u27BF])\uFE0F? ?/gu, '')) {
     const c = ch.codePointAt(0)!;
     out.push(WIN[ch] ?? (c >= 32 && c <= 255 ? c : 63));
   }
