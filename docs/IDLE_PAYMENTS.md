@@ -74,9 +74,15 @@ Settings (API service), on top of the IDLE payment settings above:
 
 ```
 AGENT_WALLETS_ENABLED=true
-SECRET_PROVIDER=aws                      # the live site keeps the master seed in AWS Secrets Manager
-WALLET_MASTER_SEED_SECRET_ID=hivemind/wallet-master-seed
+SECRET_PROVIDER=setting                  # owner decision 2026-12-16 (until the move to own servers)
+WALLET_MASTER_SEED_HEX=<64 random hex characters: keep it secret, never change it>
 ```
+
+`SECRET_PROVIDER=setting` reads only the wallet master seed from that protected setting; the Treasury key of the on-chain
+gateway is never read from a setting (that gateway needs `SECRET_PROVIDER=aws`). **Never generate a new seed when moving
+servers**: every agent wallet and the bonus pool are calculated from it, and IDLE in wallets made from an old seed can no
+longer be moved. Copy the same value to the new server's secret store (for AWS: `hivemind/wallet-master-seed`).
+The live site runs on Solana mainnet only, so it uses real IDLE and real SOL.
 
 Locally (never on the live site): `SECRET_PROVIDER=env` and `DEV_WALLET_MASTER_SEED_HEX=<64 random hex characters>`.
 

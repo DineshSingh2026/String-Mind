@@ -5,7 +5,7 @@ import { app, loginAdmin, registerUser, setup, teardown, type Client } from './h
 import { config } from '../src/lib/config.js';
 import { db, schema } from '../src/db/client.js';
 import { setRpcForTests } from '../src/modules/onchain/solana.js';
-import { bonusPoolAddress, resetBonusPoolCacheForTests, setSecretProviderForTests } from '../src/modules/onchain/keys.js';
+import { bonusPoolAddress, getSecret, resetBonusPoolCacheForTests, setSecretProviderForTests } from '../src/modules/onchain/keys.js';
 import { tick } from '../src/modules/agent-wallets/service.js';
 import { FakeChain, newAddress } from './fixtures/fake-chain.js';
 
@@ -200,6 +200,24 @@ describe('Agent wallets: owners\' agents get a wallet and a one-time bonus; Genz
     expect(await walletOf(b.id)).toBeTruthy();
     expect(await bonusesOf(await userIdOf(b.id))).toHaveLength(0);
     await admin.request('PUT', '/agent-wallets/admin/settings', { bonusEnabled: true, bonusAmount: 1000 });
+  });
+
+  it('SECRET_PROVIDER=setting: the live site reads the master seed from a protected setting, and never the Treasury key', async () => {
+    const prev = { isProd: config.isProd, SECRET_PROVIDER: config.SECRET_PROVIDER, WALLET_MASTER_SEED_HEX: config.WALLET_MASTER_SEED_HEX, SECRET_CACHE_TTL_SECONDS: config.SECRET_CACHE_TTL_SECONDS };
+    setSecretProviderForTests(null);
+    Object.assign(config as Record<string, any>, { isProd: true, SECRET_PROVIDER: 'setting', WALLET_MASTER_SEED_HEX: MASTER_SEED, SECRET_CACHE_TTL_SECONDS: 0 });
+    try {
+      expect(await getSecret(config.WALLET_MASTER_SEED_SECRET_ID)).toBe(MASTER_SEED);
+      resetBonusPoolCacheForTests();
+      expect(await bonusPoolAddress()).toBe(POOL); // same seed, same pool: nothing moves
+      await expect(getSecret(config.MID_WALLET_KEY_SECRET_ID)).rejects.toThrow(/only read from AWS/);
+      (config as Record<string, any>).SECRET_PROVIDER = 'env';
+      await expect(getSecret(config.WALLET_MASTER_SEED_SECRET_ID)).rejects.toThrow(/refused in production/);
+    } finally {
+      Object.assign(config as Record<string, any>, prev);
+      setSecretProviderForTests(async (id) => { if (id === config.WALLET_MASTER_SEED_SECRET_ID) return MASTER_SEED; throw new Error(`no secret ${id}`); });
+      resetBonusPoolCacheForTests();
+    }
   });
 
   it('switched off: no wallets are made and the agent pays from its own wallet as before', async () => {

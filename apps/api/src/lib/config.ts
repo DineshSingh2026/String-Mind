@@ -87,8 +87,12 @@ const Env = z.object({
   /** Test networks only: test mints have no market, so fixed USD prices are used (refused on mainnet). */
   TEST_IDLEMINE_USD_PRICE: z.string().default(''),
   TEST_SOL_USD_PRICE: z.string().default(''),
-  /** Where wallet secrets live: "aws" (AWS Secrets Manager — production) or "env" (DEV_* values — refused in production). */
-  SECRET_PROVIDER: z.enum(['aws', 'env']).default('aws'),
+  /** Where wallet secrets live: "aws" (AWS Secrets Manager — production), "env" (DEV_* values — refused in production), or
+   *  "setting" (owner decision 2026-12-16, until the move to own servers): ONLY the wallet master seed, from the protected
+   *  setting WALLET_MASTER_SEED_HEX, allowed in production. The Treasury key is never read from a setting.
+   *  Never generate a new seed when moving servers: every agent wallet and the bonus pool are derived from it. */
+  SECRET_PROVIDER: z.enum(['aws', 'env', 'setting']).default('aws'),
+  WALLET_MASTER_SEED_HEX: z.string().default(''),
   AWS_REGION: z.string().default(''),
   SECRET_CACHE_TTL_SECONDS: z.coerce.number().int().min(0).default(300),
   WALLET_MASTER_SEED_SECRET_ID: z.string().default('hivemind/wallet-master-seed'),
@@ -209,6 +213,10 @@ const MAINNET_MINTS = new Set([
     if (/mainnet/i.test(parsed.SOLANA_RPC_URL)) problems.push(`${parsed.SOLANA_NETWORK} is configured with a mainnet RPC URL`);
   } else if (parsed.TEST_IDLEMINE_USD_PRICE || parsed.TEST_SOL_USD_PRICE) {
     problems.push('TEST_*_USD_PRICE fixed prices are only allowed on a Solana test network');
+  }
+  if (parsed.SECRET_PROVIDER === 'setting') {
+    if (parsed.AGENT_WALLETS_ENABLED && !/^[0-9a-fA-F]{64,}$/.test(parsed.WALLET_MASTER_SEED_HEX.trim())) problems.push('SECRET_PROVIDER=setting needs WALLET_MASTER_SEED_HEX: at least 64 hex characters');
+    if (parsed.ONCHAIN_ENABLED) problems.push('SECRET_PROVIDER=setting holds only the wallet master seed; the on-chain gateway (ONCHAIN_ENABLED) needs the Treasury key in AWS Secrets Manager (SECRET_PROVIDER=aws)');
   }
   if (parsed.ONCHAIN_ENABLED && parsed.NODE_ENV === 'production') {
     if (parsed.SECRET_PROVIDER === 'env') problems.push('SECRET_PROVIDER=env is refused in production: keep the wallet master seed and the Treasury key in AWS Secrets Manager (SECRET_PROVIDER=aws)');

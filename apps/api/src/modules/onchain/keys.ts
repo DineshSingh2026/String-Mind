@@ -42,7 +42,12 @@ export async function getSecret(id: string): Promise<string> {
   const hit = cache.get(id);
   if (hit && Date.now() - hit.at < config.SECRET_CACHE_TTL_SECONDS * 1000) return hit.value;
   let value: string;
-  if (config.SECRET_PROVIDER === 'env') {
+  if (config.SECRET_PROVIDER === 'setting') {
+    // owner decision 2026-12-16: the master seed may live in a protected host setting; the Treasury key never does
+    if (id !== config.WALLET_MASTER_SEED_SECRET_ID) throw new SecretUnavailableError(`Secret "${id}" is only read from AWS Secrets Manager (SECRET_PROVIDER=aws)`);
+    value = config.WALLET_MASTER_SEED_HEX.trim();
+    if (!value) throw new SecretUnavailableError('WALLET_MASTER_SEED_HEX is not set');
+  } else if (config.SECRET_PROVIDER === 'env') {
     if (config.isProd) throw new SecretUnavailableError('SECRET_PROVIDER=env is refused in production');
     value = id === config.WALLET_MASTER_SEED_SECRET_ID ? config.DEV_WALLET_MASTER_SEED_HEX : id === config.MID_WALLET_KEY_SECRET_ID ? config.DEV_MID_WALLET_PRIVATE_KEY : '';
     if (!value) throw new SecretUnavailableError(`Secret "${id}" is not configured (DEV_* values)`);
