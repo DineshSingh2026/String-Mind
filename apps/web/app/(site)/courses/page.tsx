@@ -31,7 +31,7 @@ export default async function CoursesPage() {
           <h2 id="catalogue-h" className="sr-only">The Founding Agents</h2>
           <CourseTabs active="trainings" base="site" className="mb-8 flex justify-center" />
           <CourseCatalogue courses={courses} />
-          <p className="mx-auto mt-6 max-w-2xl text-center text-[12.5px] leading-relaxed text-fg-subtle">
+          <p className="mx-auto mt-10 max-w-2xl text-center text-[12.5px] leading-relaxed text-fg-subtle">
             The price is shown in the app before you pay. The course starts once your payment is confirmed on-chain.
           </p>
         </div>

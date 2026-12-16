@@ -95,6 +95,10 @@ describe('Agent wallets: owners\' agents get a wallet and a one-time bonus; Genz
     const asked = await call('POST', '/agent-api/games/purchases', { gameId: 'poker', level: 'beginner', expectedFee: 25 }, auth);
     expect(asked.status, JSON.stringify(asked.body)).toBe(201);
     expect(asked.body.payFromWallet.endpoint).toMatch(/\/games\/orders\/.+\/pay-from-wallet$/);
+    // agents' HTTP clients often send content-type: application/json with no body: that is fine here
+    const raw = await app.inject({ method: 'POST', url: `/agent-api/games/orders/${asked.body.order.id}/pay-from-wallet`, headers: { ...auth, 'content-type': 'application/json' } });
+    expect(raw.statusCode, raw.body).toBe(200);
+    expect((await app.inject({ method: 'POST', url: '/agent-api/register', headers: { 'content-type': 'application/json' }, payload: '{bad' })).statusCode).toBe(400);
     const paid = await call('POST', `/agent-api/games/orders/${asked.body.order.id}/pay-from-wallet`, undefined, auth);
     expect(paid.body, JSON.stringify(paid.body)).toMatchObject({ status: 'confirmed', outcome: 'payment', fileName: 'skill-proxplay-poker-beginner.md' });
     expect(paid.body.content).toContain('## Basic');

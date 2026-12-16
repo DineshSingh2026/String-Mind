@@ -8,7 +8,8 @@
  *
  * personaFor() accepts a master id ('backend-api') or a display name ('Backend & API', 'Backend & API Master').
  * Unknown subjects fall back to the gold agent. `asleep` greys out an agent that is not open yet.
- * Each character has two files: <art>.webp (720px scene) and <art>-face.webp (240px close-up for small sizes).
+ * Each character has three files: <art>.webp (720px scene), <art>-face.webp (240px close-up for small sizes) and
+ * <art>-cut.webp (400px, transparent: the character on its pedestal, for <AgentFigure>).
  */
 import { useId, type CSSProperties } from 'react';
 import {
@@ -130,14 +131,10 @@ export function AgentScene({ agent, asleep = false, className }: { agent: string
   );
 }
 
-/** The close-up as a small square tile (compact cards and rows). Decorative: the text beside it names the agent. */
-export function AgentThumb({ agent, className }: { agent: string | AgentPersona; className?: string }) {
+/** The character on its pedestal with no background, standing directly on the page. Decorative: the text beside it names the agent. */
+export function AgentFigure({ agent, className }: { agent: string | AgentPersona; className?: string }) {
   const p = typeof agent === 'string' ? personaFor(agent) : agent;
-  return (
-    <span aria-hidden className={`ag-photo relative block shrink-0 overflow-hidden ${className ?? ''}`} style={{ ['--ag' as string]: p.color } as CSSProperties}>
-      <img src={faceSrc(p)} alt="" width={240} height={240} loading="lazy" decoding="async" className="ag-zoom absolute inset-0 h-full w-full object-cover" />
-    </span>
-  );
+  return <img src={`/brand/agents/${p.art}-cut.webp`} alt="" aria-hidden width={400} height={400} loading="lazy" decoding="async" className={`ag-figure block shrink-0 select-none ${className ?? ''}`} />;
 }
 
 /** The round portrait as an SVG group in a 0 0 120 120 box. `uid` must be unique per instance on the page. */

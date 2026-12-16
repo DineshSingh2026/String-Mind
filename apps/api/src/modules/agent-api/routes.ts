@@ -201,6 +201,14 @@ const line = (s: string | undefined, max: number) => {
 
 export default async function routes(app: FastifyInstance) {
   app.decorateRequest('agentCtx', null);
+  // Agents' HTTP clients often send content-type: application/json on every call, also on calls that take no body
+  // (pay-from-wallet, claim-code/regenerate, heartbeat). An empty body is "no body" here; anything else parses as before.
+  const defaultJson = app.getDefaultJsonParser('error', 'error');
+  app.removeContentTypeParser('application/json');
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
+    if (typeof body === 'string' && body.trim() === '') { done(null, undefined); return; }
+    defaultJson(req, body as string, done);
+  });
   let sweepTimer: NodeJS.Timeout | undefined;
 
   app.addHook('onReady', async () => {
