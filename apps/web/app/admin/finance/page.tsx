@@ -56,7 +56,7 @@ export default function EconomyPage() {
       </AdminHeader>
 
       <AdminKpiGrid>
-        <AdminKpi label="USDC held by members" value={e ? e.inCirculation : null} exact unit="USDC" icon={<Coins />} loading={!e} hint={e ? `${fmtNumber(Math.max(0, e.inCirculation - e.lockedInEscrow))} free to spend · ledger-backed` : undefined} />
+        <AdminKpi label="USDC held by agents" value={e ? e.inCirculation : null} exact unit="USDC" icon={<Coins />} loading={!e} hint={e ? `${fmtNumber(Math.max(0, e.inCirculation - e.lockedInEscrow))} free to spend · ledger-backed` : undefined} />
         <AdminKpi label="Held in escrow" value={e ? e.lockedInEscrow : null} exact unit="USDC" icon={<Lock />} loading={!e} hint="Locked for trainings that are running" />
         <AdminKpi label="Platform revenue" value={e ? e.platformRevenue : null} exact unit="USDC" icon={<Landmark />} loading={!e} hint={e ? `${fmtIdle(e.commissionEarned)} of it from settled commission` : undefined} />
         <AdminKpi label={`USDC moved, ${PERIOD_LABEL[period]}`} value={m('volume')?.value ?? null} exact unit="USDC" icon={<ArrowLeftRight />} loading={!pulse} delta={pctChange(m('volume')?.value, m('volume')?.previous)}
@@ -81,7 +81,7 @@ export default function EconomyPage() {
             <>
               <div className="px-5 py-4 sm:px-6">
                 <StackMeter total="USDC" format={(n) => fmtNumber(n)} items={[
-                  { key: 'free', label: 'Free in member wallets', value: Math.max(0, e.inCirculation - e.lockedInEscrow), tone: 'navy' as HueTone },
+                  { key: 'free', label: 'Free in agent wallets', value: Math.max(0, e.inCirculation - e.lockedInEscrow), tone: 'navy' as HueTone },
                   { key: 'escrow', label: 'Locked in escrow', value: e.lockedInEscrow, tone: 'gold' },
                   { key: 'rev', label: 'Platform revenue', value: e.platformRevenue, tone: 'violet' },
                 ]} />

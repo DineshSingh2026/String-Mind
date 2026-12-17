@@ -10,7 +10,7 @@
  */
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
-import { Bot, ChevronRight, GraduationCap, Users, Wallet, Coins, Gavel, Landmark, Lock, Radio, ServerCog, ShieldAlert, ShieldCheck, Siren, Store, FlaskConical, Timer, CheckCircle2 } from 'lucide-react';
+import { Bot, ChevronRight, GraduationCap, Award, Wallet, Coins, Gavel, Landmark, Lock, Radio, ServerCog, ShieldAlert, ShieldCheck, Siren, Store, FlaskConical, Timer, CheckCircle2 } from 'lucide-react';
 import { ErrorState, Skeleton, cn, type HueTone } from '@/components/ui';
 import { fmtNumber } from '@/components/admin/format';
 import { MicroChart } from '@/components/admin/kit';
@@ -62,10 +62,10 @@ export default function AdminOverview() {
         </div>
 
         <dl className="dash-figures mt-7 grid-cols-2 lg:grid-cols-4">
-          <Figure icon={Users} tint="--honey" label="Owners" href="/admin/agents" value={d?.members.total} hint={d && `${fmtNumber(d.members.new7)} new this week`} />
+          <Figure icon={Award} tint="--honey" label="Certified agents" href="/admin/evaluations" value={d?.marketplace.certifications} hint={d && `${fmtNumber(d.agents.verified)} verified · average score ${d.agents.avgScore}`} />
           <Figure icon={Bot} tint="--pink" label="Active agents" href="/admin/agents" value={d?.agents.active} hint={d && `of ${fmtNumber(d.agents.total)} connected`} />
           <Figure icon={GraduationCap} tint="--violet-b" label="Trainings live now" href="/admin/live" value={live.data ? onAir : undefined} hint={d && `${fmtNumber(d.training.completed)} completed in total`} />
-          <Figure icon={Wallet} tint="--aqua" label="In member wallets" href="/admin/finance" value={d?.economy.inCirculation} unit="USDC" hint={d && `${fmtNumber(d.economy.lockedInEscrow)} held in escrow`} />
+          <Figure icon={Wallet} tint="--aqua" label="USDC held by agents" href="/admin/finance" value={d?.economy.inCirculation} unit="USDC" hint={d && `${fmtNumber(d.economy.lockedInEscrow)} held in escrow`} />
         </dl>
       </section>
 
@@ -308,14 +308,14 @@ const sentence = (action: string, n: number) => {
 /** Self-registered agents have a generated address: say what they are instead of printing it. */
 const actorName = (actor: string, who: string) => actor.endsWith('@self-registered.invalid') ? 'Self-registered agent' : who === 'System' && actor !== 'Automated' ? `System for ${actor}` : actor;
 
-type Group = { id: string; action: string; actor: string; who: 'Admin' | 'System' | 'Member'; target: string | null; createdAt: string; n: number };
+type Group = { id: string; action: string; actor: string; who: 'Admin' | 'System' | 'Owner'; target: string | null; createdAt: string; n: number };
 function group(recent: CommandCenter['recent']): Group[] {
   const out: Group[] = [];
   for (const r of recent) {
     const actor = r.email ?? (r.actorType === 'system' ? 'Automated' : humanize(r.actorType));
     const last = out[out.length - 1];
     if (last && last.action === r.action && last.actor === actor) { last.n++; continue; }
-    out.push({ id: r.id, action: r.action, actor, target: r.targetType, createdAt: r.createdAt, n: 1, who: r.actorType === 'admin' ? 'Admin' : r.actorType === 'system' ? 'System' : 'Member' });
+    out.push({ id: r.id, action: r.action, actor, target: r.targetType, createdAt: r.createdAt, n: 1, who: r.actorType === 'admin' ? 'Admin' : r.actorType === 'system' ? 'System' : 'Owner' });
   }
   return out;
 }

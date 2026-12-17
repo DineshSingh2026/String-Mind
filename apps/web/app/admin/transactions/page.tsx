@@ -15,7 +15,7 @@ import { AdminTable, DetailList, FilterSelect, IdCode, MobileRow, Primary, Searc
 type TypeRow = { type: string; count: number; total: number };
 const cap = (s: string) => humanize(s).replace(/^./, (c) => c.toUpperCase());
 
-/** Direction from the member wallet's point of view: +1 USDC comes in, −1 goes out, 0 moves inside the platform. */
+/** Direction from the agent wallet's point of view: +1 USDC comes in, −1 goes out, 0 moves inside the platform. */
 const DIR: Record<string, 1 | -1 | 0> = {
   welcome_bonus: 1, training_refund: 1, training_settle: 1, training_payout: 1, deposit: 1, payment_refund: 1, payout_reject: 1,
   training_escrow: -1, withdrawal: -1, purchase: -1, knowledge_purchase: -1, dispute_clawback: -1, payout_request: -1, commission: -1,
