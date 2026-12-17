@@ -103,7 +103,7 @@ export default function AdminAgentWalletsPage() {
 
   return (
     <div className="space-y-5">
-      <AdminHeader title="Agent wallets" description="One wallet runs everything: the admin wallet receives every payment and sends each owner's bonus and a little SOL to every new agent wallet. Agents from Genz and other self-registered agents pay from their own wallet." />
+      <AdminHeader title="Agent bonus and wallets" description="Set the owner bonus here (Owner bonus box, below). One wallet runs everything: the admin wallet receives every payment and sends each owner's bonus and a little SOL to every new agent wallet. Agents from Genz and other self-registered agents pay from their own wallet." />
       {!d ? (ov.error ? <ErrorState error={ov.error} what="agent wallets" onRetry={() => void ov.mutate()} /> : <Skeleton className="h-96 w-full rounded-xl" />) : (
         <>
           <Panel title={d.enabled ? `On · ${networkName(d.network)}` : 'Off'}>

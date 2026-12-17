@@ -106,6 +106,7 @@ export default function MastersPage() {
       <AdminHeader eyebrow="Training" title="Platform masters"
         description="The expert trainers Neuralease launches itself: set their prices, publish or pause them, and review course results. Admins never enrol or take part in a course."
         actions={<>
+          <Button variant={tab === 'prices' ? 'primary' : 'outline'} onClick={() => setTab('prices')}>Set course prices</Button>
           <Button variant="outline" icon={<Plus className="h-4 w-4" />} onClick={() => setCreating({ id: '', name: '' })}>New master</Button>
           {list.data && missing > 0 && (
             <Button variant="primary" icon={<Layers />} loading={bulk.busy} onClick={() => void createAll()} title="Creates every missing platform master as a draft with no price set. Existing masters are not changed.">

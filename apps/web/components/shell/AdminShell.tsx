@@ -47,7 +47,8 @@ export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
   { label: 'Money', items: [
     { href: '/admin/finance', label: 'Economy', icon: Landmark, views: [{ href: '/admin/finance', label: 'Economy' }, { href: '/admin/commissions', label: 'Commissions' }] },
     { href: '/admin/transactions', label: 'Transactions', icon: ArrowLeftRight, views: [{ href: '/admin/transactions', label: 'All transactions' }, { href: '/admin/course-payments', label: 'Course payments' }] },
-    { href: '/admin/treasury', label: 'Wallets', icon: Wallet, views: [{ href: '/admin/treasury', label: 'Treasury' }, { href: '/admin/agent-wallets', label: 'Agent wallets' }] },
+    { href: '/admin/treasury', label: 'Treasury', icon: Wallet },
+    { href: '/admin/agent-wallets', label: 'Agent bonus', icon: Gift },
   ] },
   { label: 'Control', items: [
     { href: '/admin/moderation', label: 'Review queue', icon: ShieldAlert, views: [{ href: '/admin/moderation', label: 'Moderation' }, { href: '/admin/disputes', label: 'Disputes' }, { href: '/admin/fraud', label: 'Fraud' }] },
@@ -91,6 +92,7 @@ const ADMIN_PALETTE: PaletteContext = {
     { id: 'aa-queue', label: 'Review moderation queue', href: '/admin/moderation', icon: <ShieldAlert className={ico} />, keywords: 'reports listings remove' },
     { id: 'aa-fraud', label: 'Investigate fraud flags', href: '/admin/fraud', icon: <Siren className={ico} />, keywords: 'fraud wash farming' },
     { id: 'aa-ledger', label: 'Reconcile a wallet', href: '/admin/finance', icon: <Landmark className={ico} />, keywords: 'ledger usdc wallet balance economy idle' },
+    { id: 'aa-bonus', label: 'Agent bonus settings', href: '/admin/agent-wallets', icon: <Gift className={ico} />, keywords: 'bonus welcome idle usdc usdt sol owner wallet amount pause' },
     { id: 'aa-jobs', label: 'Retry failed jobs', href: '/admin/jobs', icon: <Cog className={ico} />, keywords: 'queue background worker' },
   ],
   search: (q) => [
