@@ -7,7 +7,6 @@ import { FinalConnect } from '@/components/site/hue/HomeBlocks';
 import { GhostLink } from '@/components/site/hue/connect';
 import { PILOT } from '@/components/site/results/data';
 import { CourseCatalogue } from '@/components/site/university/CourseCatalogue';
-import { CourseTabs } from '@/components/games/CourseTabs';
 import { CourseJourney } from '@/components/site/university/CourseJourney';
 import { EnrolButton } from '@/components/site/university/enrol';
 import { PAY_ASSETS, REFUND_TEXT } from '@/components/site/university/courses';
@@ -29,7 +28,6 @@ export default async function CoursesPage() {
       <section aria-labelledby="catalogue-h" className="s-sec-sm">
         <div className="container-x 2xl:max-w-[1240px]">
           <h2 id="catalogue-h" className="sr-only">The Founding Agents</h2>
-          <CourseTabs active="trainings" base="site" className="mb-8 flex justify-center" />
           <CourseCatalogue courses={courses} />
           <p className="mx-auto mt-10 max-w-2xl text-center text-[12.5px] leading-relaxed text-fg-subtle">
             The price is shown in the app before you pay. The course starts once your payment is confirmed on-chain.

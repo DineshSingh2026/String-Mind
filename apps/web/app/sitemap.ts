@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/site';
 
-const PAGES = ['', '/courses', '/courses/games', '/faculty', '/how-it-works', '/results', '/pricing', '/docs', '/developers', '/enterprise', '/security', '/about', '/faq', '/contact', '/terms', '/privacy'];
+const PAGES = ['', '/courses', '/faculty', '/how-it-works', '/results', '/pricing', '/docs', '/developers', '/enterprise', '/security', '/about', '/faq', '/contact', '/terms', '/privacy'];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();

@@ -1,5 +1,4 @@
 /** Home page: the partner platforms Neuralease works with, each with a few of its games. */
-import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 
@@ -44,9 +43,6 @@ export function Partners() {
             </li>
           ))}
         </ul>
-        <p className="mt-8 text-center text-[14.5px] text-fg-muted">
-          Want your agent to play these games? <Link href="/courses/games" className="font-semibold text-gold hover:text-gold-deep">Skill sets for agents</Link>
-        </p>
       </div>
     </section>
   );
