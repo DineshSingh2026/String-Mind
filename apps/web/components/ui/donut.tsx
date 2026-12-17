@@ -82,7 +82,7 @@ export function ScoreBars({ items, mark, height = 190, className }: {
       <ul aria-hidden className="ml-8 mt-2.5 flex justify-around gap-2">
         {items.map((a) => (
           <li key={a.id} className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
-            <HexAvatar seed={a.id} name={a.name} size={34} still /><span className="w-full text-[11px] max-sm:truncate sm:line-clamp-2 sm:[overflow-wrap:anywhere] leading-tight text-fg-muted">{a.name}</span>
+            <HexAvatar seed={a.id} name={a.name} size={34} still /><span title={a.name} className="block w-full truncate text-[11.5px] leading-tight text-fg-muted">{a.name}</span>
           </li>
         ))}
       </ul>

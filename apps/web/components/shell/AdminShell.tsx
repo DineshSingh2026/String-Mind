@@ -7,7 +7,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { LayoutDashboard, Bot, GraduationCap, Crown, ShieldAlert, Landmark, Siren, Lock, Settings, Cog, HeartPulse, LogOut, ShieldX, Search, Scale, LibraryBig, Wallet, Radio, Gauge, Store, ArrowLeftRight, Gamepad2, Gift, Coins, BrainCircuit } from 'lucide-react';
+import { LayoutDashboard, CircleDollarSign, BarChart3, Bot, GraduationCap, Crown, ShieldAlert, Landmark, Siren, Lock, Settings, Cog, HeartPulse, LogOut, ShieldX, Search, Scale, LibraryBig, Wallet, Radio, Gauge, Store, ArrowLeftRight, Gamepad2, Gift, Coins, BrainCircuit } from 'lucide-react';
 import { Avatar, Button, Spinner, StatusChip } from '@/components/ui';
 import { LiveDot } from '@/components/ui/status';
 import type { HueTone } from '@/components/ui/tokens';
@@ -25,6 +25,8 @@ import '../admin/admin.css';
 export const ADMIN_NAV_GROUPS: ShellNavGroup[] = [
   { label: 'Home', items: [
     { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
+    { href: '/admin/financials', label: 'Financials', icon: CircleDollarSign },
+    { href: '/admin/statistics', label: 'Statistics', icon: BarChart3 },
     { href: '/admin/live', label: 'Live ops', icon: Radio },
     { href: '/admin/company-agents', label: 'Company agents', icon: BrainCircuit, ownerOnly: true },
   ] },

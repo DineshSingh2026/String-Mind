@@ -9,19 +9,20 @@
  *   GET /admin/system-health, oldest due job (queue stall)
  */
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Bot, ChevronRight, GraduationCap, Award, Wallet, Coins, Gavel, Landmark, Lock, Radio, ServerCog, ShieldAlert, ShieldCheck, Siren, Store, FlaskConical, Timer, CheckCircle2 } from 'lucide-react';
 import { ErrorState, Skeleton, cn, type HueTone } from '@/components/ui';
 import { fmtNumber } from '@/components/admin/format';
-import { MicroChart } from '@/components/admin/kit';
+
 import { useSession } from '@/lib/session';
 import { useAdminHealth } from '@/components/shell/AdminShell';
-import { PERIOD_LABEL, PeriodSwitch, When, bucketLabel, humanize, pctChange, usePeriod, type Period } from '@/components/admin/ui';
-import { useCommandCenter, useLive, usePulse, windowNote, windowTitle, type ChartWindow, type CommandCenter, type Health, type Live, type Pulse, type PulseKey } from '@/components/admin/data';
+import { PERIOD_LABEL, PeriodSwitch, When, humanize, usePeriod } from '@/components/admin/ui';
+import { useCommandCenter, useLive, usePulse, type ChartWindow, type CommandCenter, type Health, type Live } from '@/components/admin/data';
 import { StackMeter } from '@/components/admin/deck';
 import { ScoreBars } from '@/components/ui/donut';
 import { PropRows } from './_parts/core';
-import { AdminPanel, Delta, LuxChart, PanelAction, bucketLong } from '@/components/admin/lux';
+import { Figure, PeriodTable, TrendPanel } from './_parts/home';
+import { AdminPanel, PanelAction } from '@/components/admin/lux';
 
 /** A due job waiting longer than this counts as a stalled queue (attention item). */
 const STALL_SECONDS = 600;
@@ -72,7 +73,7 @@ export default function AdminOverview() {
       <div className="relative grid gap-5 lg:grid-cols-12">
         {cc.error && <div className="lg:col-span-12"><ErrorState error={cc.error} onRetry={() => void cc.mutate()} /></div>}
         <div className="min-w-0 space-y-5 lg:col-span-8">
-          <PlatformTrend chart={chart} loading={!pulse.data} period={period} />
+          <TrendPanel chart={chart} loading={!pulse.data} period={period} />
           <PeriodTable pulse={pulse.data} period={period} />
         </div>
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">
@@ -87,23 +88,6 @@ export default function AdminOverview() {
         <RunningNow live={live.data} liveDebates={d?.marketplace.liveDebates} className="lg:col-span-3" />
         <PlatformTotals d={d} className="lg:col-span-3" />
       </div>
-    </div>
-  );
-}
-
-/** One headline figure in the hero: the number is the design. */
-function Figure({ icon: Icon, tint, label, value, unit, hint, href }: { icon: typeof Gavel; tint: '--honey' | '--pink' | '--violet-b' | '--aqua'; label: string; value?: number | null; unit?: string; hint?: ReactNode; href: string }) {
-  // honey and aqua are light colours: their icon is dark so it stays visible
-  const dark = tint === '--honey' ? '74 42 0' : tint === '--aqua' ? '0 54 62' : undefined;
-  return (
-    <div className="dash-figure group" style={{ ['--c' as string]: `var(${tint})`, ...(dark ? { ['--i' as string]: dark } : {}) }}>
-      <dt className="flex items-center gap-3">
-        <span aria-hidden className="dash-figure__i"><Icon className="h-[18px] w-[18px]" /></span>
-        <Link href={href} className="min-w-0 flex-1 text-[14px] font-medium leading-snug text-fg after:absolute after:inset-0 after:rounded-[18px] after:content-['']">{label}</Link>
-        <ChevronRight aria-hidden className="hidden h-4 w-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5 sm:block" />
-      </dt>
-      <dd className="dash-figure__n">{value == null ? <span className="inline-block h-9 w-16 animate-pulse rounded-md bg-ink-700" /> : fmtNumber(value)}{unit && value != null && <span className="dash-figure__u">{unit}</span>}</dd>
-      <dd className="text-[13px] text-fg-muted">{hint || '\u00a0'}</dd>
     </div>
   );
 }
@@ -170,105 +154,7 @@ function AttentionList({ items, loading, className }: { items: AttentionItem[]; 
 
 /* ───────────── this period vs the previous one ───────────── */
 
-type Metric = { key: PulseKey; label: string; usdc?: boolean; href: string; off?: string };
-const PERIOD_METRICS: Metric[] = [
-  { key: 'evaluations', label: 'Evaluations started', href: '/admin/evaluations', off: 'Not available' },
-  { key: 'trainings', label: 'Trainings completed', href: '/admin/training' },
-  { key: 'improvement', label: 'Average learner gain', href: '/admin/training' },
-  { key: 'activeAgents', label: 'Agents that worked', href: '/admin/agents' },
-  { key: 'volume', label: 'Ledger volume', usdc: true, href: '/admin/transactions' },
-  { key: 'revenue', label: 'Commission settled', usdc: true, href: '/admin/commissions', off: 'Not available' },
-  { key: 'deposits', label: 'Deposits', usdc: true, href: '/admin/treasury', off: 'Gateway is off' },
-  { key: 'withdrawals', label: 'Withdrawals', usdc: true, href: '/admin/treasury', off: 'Gateway is off' },
-];
-
-function PeriodTable({ pulse, period, className }: { pulse?: Pulse; period: Period; className?: string }) {
-  const prevLabel = PERIOD_LABEL[period].replace('last', 'Previous');
-  const th = 'px-3 text-right first:pl-5 first:text-left last:pr-5';
-  const td = 'h-[44px] border-b border-line px-3 group-last:border-b-0 text-right align-middle tabular-nums first:pl-5 first:text-left last:pr-5';
-  return (
-    <AdminPanel className={className} padded={false} title="Period summary" subtitle={`The ${PERIOD_LABEL[period]} against the ${PERIOD_LABEL[period].replace('last', 'previous')}`}>
-      <table className="w-full border-separate border-spacing-0 text-[13.5px]">
-        <thead><tr>
-          <th scope="col" className={th}>Metric</th>
-          <th scope="col" className={cn(th, 'hidden w-[150px] md:table-cell')}><span className="sr-only">Trend</span></th>
-          <th scope="col" className={th}>{PERIOD_LABEL[period].replace('last', 'Last')}</th>
-          <th scope="col" className={cn(th, 'hidden sm:table-cell')}>{prevLabel}</th>
-          <th scope="col" className={cn(th, 'w-[96px]')}>Change</th>
-        </tr></thead>
-        <tbody>
-          {PERIOD_METRICS.map((k) => {
-            const m = pulse?.metrics[k.key];
-            const gain = k.key === 'improvement';
-            const show = (v: number | null | undefined) => v == null ? <span className="text-fg-subtle">-</span>
-              : <>{gain && v > 0 ? '+' : ''}{fmtNumber(v, gain ? 1 : 0)}{(k.usdc || gain) && <span className="ml-1 text-[12px] text-fg-subtle">{gain ? 'pts' : 'USDC'}</span>}</>;
-            const delta = gain ? (m?.value != null && m.previous ? Math.round((m.value - m.previous) * 10) / 10 : null) : pctChange(m?.value, m?.previous);
-            const busy = !!m && m.series.filter((v) => (v ?? 0) !== 0).length > 1;
-            return (
-              <tr key={k.key} className="group relative transition-colors hover:bg-ink-850">
-                <td className={td}><Link href={k.href} className="font-medium text-fg after:absolute after:inset-0 after:content-['']">{k.label}</Link></td>
-                <td className={cn(td, 'hidden md:table-cell')}>{busy && <MicroChart values={m!.series} labels={pulse!.labels} labelFormat={bucketLabel} kind="area" tone={'navy' as HueTone} height={24} className="!px-0" />}</td>
-                <td className={cn(td, 'font-semibold text-fg')}>{!pulse ? <Skeleton className="ml-auto h-4 w-12" /> : m === null ? <span className="font-normal text-fg-subtle">{k.off ?? 'Unavailable'}</span> : show(m?.value)}</td>
-                <td className={cn(td, 'hidden text-fg-muted sm:table-cell')}>{pulse ? show(m?.previous) : null}</td>
-                <td className={td}>{delta != null ? <Delta value={delta} suffix={gain ? ' pts' : '%'} /> : <span className="text-fg-subtle">-</span>}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </AdminPanel>
-  );
-}
-
 /* ───────────── growth chart ───────────── */
-
-const TREND: { key: PulseKey; label: string; noun: string }[] = [
-  { key: 'signups', label: 'Sign-ups', noun: 'sign-ups' }, { key: 'activeAgents', label: 'Agents that worked', noun: 'agents that worked' },
-  { key: 'evaluations', label: 'Evaluations', noun: 'evaluations started' }, { key: 'trainings', label: 'Trainings', noun: 'trainings completed' },
-];
-
-function PlatformTrend({ chart, loading, period, className }: { chart: ChartWindow; loading: boolean; period: Period; className?: string }) {
-  const available = TREND.filter((t) => chart?.metrics[t.key] != null);
-  const [pick, setPick] = useState<PulseKey | null>(null);
-  const busiest = [...available].sort((a, b) => (chart?.metrics[b.key]?.value ?? 0) - (chart?.metrics[a.key]?.value ?? 0))[0]?.key;
-  const sel = pick && available.some((t) => t.key === pick) ? pick : busiest ?? 'signups';
-  const t = TREND.find((x) => x.key === sel)!;
-  const m = chart?.metrics[sel];
-  const span = windowTitle(chart, period);
-  const per = chart?.unit === 'hour' ? 'hour' : 'day';
-  return (
-    <AdminPanel className={className} title="Growth" subtitle={chart?.fallback ? windowNote(chart, period) : span ? span.replace(/^./, (c) => c.toUpperCase()) : undefined}>
-      <div className="dash-series mb-5" role="tablist" aria-label="Choose a series"
-        onKeyDown={(e) => {
-          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-          const i = available.findIndex((x) => x.key === sel);
-          const next = available[(i + (e.key === 'ArrowRight' ? 1 : available.length - 1)) % available.length];
-          if (next) { e.preventDefault(); setPick(next.key); document.getElementById(`tab-${next.key}`)?.focus(); }
-        }}>
-        {TREND.map((x) => {
-          const mm = chart?.metrics[x.key];
-          const has = mm != null;
-          return (
-            <button key={x.key} type="button" role="tab" id={`tab-${x.key}`} aria-controls="growth-chart" tabIndex={sel === x.key ? 0 : -1} disabled={!has && !!chart} aria-selected={sel === x.key} onClick={() => setPick(x.key)} className="adm-series">
-              <span className="truncate text-[12.5px] font-medium">{x.label}</span>
-              <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className="text-[15px] font-semibold tabular-nums text-fg">{chart ? (has ? fmtNumber(mm.value ?? null) : '-') : '…'}</span>
-                {has && <Delta value={pctChange(mm.value, mm.previous)} vs={`the previous ${span.replace('last ', '')}`} />}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div id="growth-chart" role="tabpanel" aria-labelledby={`tab-${sel}`}>
-        {loading || !chart ? <Skeleton className="h-[clamp(200px,28vh,280px)]" /> : !m ? <p className="py-16 text-center text-[14px] text-fg-muted">This series is not available on this deployment.</p> : (
-          <LuxChart height={250} labels={chart.labels} values={m.series} seriesLabel={`${t.label} per ${per}`} labelFormat={bucketLabel} tipLabelFormat={bucketLong}
-            empty={`No ${t.noun} in the ${span} yet. They chart here as they happen.`}
-            ariaLabel={`${t.label} per ${per}, ${span}`} />
-        )}
-      </div>
-    </AdminPanel>
-  );
-}
 
 /* ───────────── activity ───────────── */
 
