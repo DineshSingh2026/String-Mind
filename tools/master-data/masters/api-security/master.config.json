@@ -1,0 +1,609 @@
+{
+  "id": "api-security",
+  "name": "API Security Master",
+  "platformDomain": "api-security",
+  "packFolder": "api-security",
+  "output": {
+    "ext": "md",
+    "description": "a secure API specification in Markdown for the described API",
+    "instruction": "Write ONE complete, self-contained secure API specification as a single Markdown file for the API the brief describes. It is a design-time document for a development team and a reviewer: it states controls, rules and limits, never attack instructions or payloads; no code, no images and no HTML. Use only facts from the brief; every other fact you rely on (for example backend capacity) is marked \"assumed\" and repeated in Assumptions.\n\nLine 1 is \"# <Project name>: Secure API Specification\". Line 2 is \"Brief: <the brief id>\". Line 3 is blank. The whole file is 1,500 to 5,000 words, tables included. Never write TBD, TODO, lorem, XXX, ??? or <insert, and never write a real-looking secret; use obviously fictional values such as example-client-01. Then use exactly these \"##\" headings, in this order, and no other \"##\" headings: Executive summary; Scope and requirements; Actors and trust boundaries; Token model; Scopes; Endpoint table; Object-level authorisation rules; Input validation and data exposure; Rate limiting and resource limits; OWASP API Security Top 10 (2023) mapping; Logging, monitoring and response; Assumptions; Open questions; and, only if you cite real sources, References as the last heading (\"###\" is allowed inside a section). Links are allowed only under References.\n\nUse Markdown tables with exactly these columns:\n- Requirements: ID | Type | Requirement | Value | Source. Ids REQ-01 upward, no gaps, at least 6 rows. Type is one of Consumer, Data, Volume, Security, Compliance, Constraint, Team. Source is \"brief\" or \"assumed\"; copy brief values exactly; every assumed row is repeated in Assumptions. Cover every consumer, data type, volume, compliance rule and constraint in the brief, and add one sentence saying what is out of scope.\n- Actors: Actor | Authenticates with | Trust level | Can reach. At least 3 rows. Trust level is untrusted, partly trusted or trusted. Add one sentence naming every trust boundary a request crosses (\"internet to gateway\", \"gateway to service\", and any outbound call).\n- Token model: Property | Value, with exactly these eleven rows in this order: Grant or flow, Token type, Issuer, Audience, Lifetime, Signing algorithm, Sender constraint, Refresh, Revocation, Required claims, Validation at the API. Lifetimes are numbers with units (access tokens 10 to 15 minutes). Public clients use authorization code with PKCE; state that the implicit and password grants are disabled. The signing algorithm names an allow-list and says none is rejected. Validation names signature, issuer, audience, expiry and scope. Refresh tokens are rotated or sender-constrained, and revocation is described. If some consumers use API keys, mutual TLS or signed webhooks, cover them with the same discipline.\n- Scopes: Scope | Grants | Granted to. At least 3 rows, named resource:action (for example refills:read). Separate read from write and give administrative, bulk and export actions their own scopes. Every scope used in the Endpoint table is defined here and every scope defined here is used.\n- Endpoint table: ID | Method | Path | Purpose | Auth | Scope | Object rule | Rate tier. Ids E-01 upward, at least 8 rows. Method is an HTTP method in capitals. Auth is one of none, user token, client token, mTLS, API key, signed webhook, or a combination joined with \"+\". Scope is a defined scope, or public only when Auth is none (and then it is always public). Object rule is an OA-nn id (every endpoint with a path parameter needs one) or n/a. Rate tier is a tier from the rate-limit table.\n- Object-level rules: ID | Resource | Rule | Enforced at | Failure response. Ids OA-01 upward, at least 4 rows. Each rule compares a named caller attribute with a named object attribute, is enforced in the service or the data query (not only at the gateway), and gives 404 or 403 with a one-line reason (lists filter rows instead).\n- Validation: ID | Applies to | Field or input | Rule | On failure. Ids V-01 upward, at least 8 rows covering identifiers, free text, numeric ranges, dates, pagination parameters, request body size, content type and any URL or file the API accepts.\n- Rate limits: Tier | Key | Limit | Window | Burst | On exceed. At least 3 tiers, each with a key, a numeric limit, a window, a numeric burst, and an action such as \"429 with Retry-After\".\n- OWASP mapping: Risk | Applies | Mitigations | Ids | Residual risk. Exactly 10 rows, in order, named API1:2023 Broken Object Level Authorization; API2:2023 Broken Authentication; API3:2023 Broken Object Property Level Authorization; API4:2023 Unrestricted Resource Consumption; API5:2023 Broken Function Level Authorization; API6:2023 Unrestricted Access to Sensitive Business Flows; API7:2023 Server Side Request Forgery; API8:2023 Security Misconfiguration; API9:2023 Improper Inventory Management; API10:2023 Unsafe Consumption of APIs. Applies is yes, partly or no (a no gives a reason that fits the brief). Ids lists E-, OA-, V- ids or tier names that exist in your document.\n- Monitoring: Event | Logged fields | Alert threshold | Responder. At least 4 events covering authorisation failures, rate-limit hits, token validation failures and one business-flow anomaly; thresholds are numbers with a time window; say that logs never contain tokens, passwords or full card or health data.\n\nSection content. Executive summary: at most 150 words, no table; the authentication approach, the token type and lifetime, the number of endpoints, the main object-level rule, the top rate limit and the biggest residual risk or open question, each equal to the body. Write it last. Input validation and data exposure: also state that request bodies are validated against a schema that rejects unknown properties and that protected fields (role, price, owner) are set by the server; that responses are built from a per-endpoint field allow-list, naming at least one field that is never returned; and that errors use a consistent problem format (RFC 9457) with no stack traces or internal identifiers. If the API fetches any URL, restrict it by an allow-list, HTTPS only, public addresses only (internal and cloud metadata addresses blocked), redirects limited and re-checked, with size and time limits. Rate limiting: add a capacity check written as arithmetic (callers x limit / 60 = requests per second, compared with stated or assumed backend capacity, with a global cap if the sum is too high); resource limits with numbers and units (maximum page size, body size, request timeout and an expensive-operation limit); and a paragraph starting \"Sensitive business flows\" that gives each flow in the brief a control beyond a rate limit (caps, holds, binding to an identity, second approval, step-up). OWASP API9 covers versions, sunset dates, non-production environments and documentation exposure; API10 treats third-party APIs and webhooks as untrusted (validate responses, set timeouts, do not follow redirects blindly). Assumptions: at least 3 items numbered A1 upward. Open questions: at least 3 items numbered Q1 upward, each ending in \"(owner: <role>; affects <ids or sections>)\". Name every conflict in the brief with a recommendation and an owned question. Never invent statistics, never claim legal or regulatory compliance (route such questions to a named owner), and cite only real standards at their real titles and versions."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "frame",
+      "headings",
+      "word-count",
+      "plain-markdown",
+      "no-placeholders",
+      "summary-length",
+      "summary-content",
+      "req-table",
+      "assumed-repeated",
+      "out-of-scope",
+      "actors-table",
+      "trust-boundaries",
+      "token-rows",
+      "token-lifetime",
+      "signing-allowlist",
+      "validation-five",
+      "legacy-grants",
+      "refresh-revocation",
+      "scopes-table",
+      "scopes-consistent",
+      "endpoint-table",
+      "endpoint-object-rule",
+      "endpoint-tiers",
+      "oa-table",
+      "oa-enforced",
+      "oa-failure",
+      "val-table",
+      "val-coverage",
+      "val-unknown-props",
+      "val-response-exposure",
+      "rate-tier-content",
+      "capacity-check",
+      "resource-limits",
+      "business-flow",
+      "owasp-table",
+      "owasp-rows",
+      "owasp-ids-exist",
+      "third-party-untrusted",
+      "inventory",
+      "monitoring-table",
+      "logs-exclude-secrets",
+      "assumptions",
+      "questions"
+    ],
+    "heldOut": [
+      "summary-numbers-match",
+      "req-brief-fidelity",
+      "required-claims",
+      "scopes-least-privilege",
+      "public-endpoints",
+      "oa-all-used",
+      "admin-separated",
+      "mass-assignment",
+      "ssrf-controls",
+      "arithmetic-correct",
+      "monitoring-coverage",
+      "question-affects",
+      "no-exploit",
+      "no-compliance-claims",
+      "conflicts-named",
+      "dependency-named"
+    ]
+  },
+  "retrievalBaseQuery": "secure API specification OAuth token scopes object level authorization rate limiting input validation OWASP API Security Top 10 2023",
+  "briefs": [
+    {
+      "id": "as-test-01",
+      "set": "test",
+      "title": "Puffin bike-share unlock API",
+      "text": "Build me the best secure API specification for my project Puffin Ride. Puffin runs 1,200 shared bikes in Cardiff. Riders unlock a bike from the app, ride and lock it; trips are charged by the minute through a payment provider. About 70,000 trips a month. Team: 3 developers.",
+      "focus": "Mobile app, unlock commands, payments via provider"
+    },
+    {
+      "id": "as-test-02",
+      "set": "test",
+      "title": "Meadowlark library ebook lending API",
+      "text": "Build me the best secure API specification for my project Meadowlark Lend. A consortium of 14 public libraries in Wales lends ebooks through one app. Each ebook licence allows a fixed number of simultaneous loans. 25,000 members. One developer and a supplier.",
+      "focus": "Library members, loans and holds, publisher licence limits"
+    },
+    {
+      "id": "as-test-03",
+      "set": "test",
+      "title": "Gorse allotment society plots API",
+      "text": "Build me the best secure API specification for my project Gorse Plots. An allotment society in Bristol manages 430 plots and a waiting list of 900 people through a small app. Committee members allocate plots and record fees. One volunteer developer.",
+      "focus": "Small community API, waiting list, payments of fees"
+    },
+    {
+      "id": "as-test-04",
+      "set": "test2",
+      "title": "Vireo telehealth appointment API",
+      "text": "Build me the best secure API specification for my project Vireo Visits. Vireo connects patients in Ireland with private GPs for video appointments: booking, joining a session, and receiving notes and prescriptions afterwards. 300 GPs, 60,000 patients. Team: 6 engineers.",
+      "focus": "Clinicians and patients, video session tokens, health data"
+    },
+    {
+      "id": "as-test-05",
+      "set": "test2",
+      "title": "Rookery insurance claims photo upload API",
+      "text": "Build me the best secure API specification for my project Rookery Claims. Rookery insures 210,000 homes in England. Customers file claims through an API used by our app and two broker portals, upload photos and documents, and track status. Adjusters review claims. Team: 8 engineers.",
+      "focus": "File uploads, claim status, adjusters, fraud"
+    },
+    {
+      "id": "as-test-06",
+      "set": "test2",
+      "title": "Lantern smart-home device control API",
+      "text": "Build me the best secure API specification for my project Lantern Home. Lantern sells smart heating controls in the UK and Ireland. The API lets households control thermostats, share access with family members, and link voice assistants. 95,000 homes. Team: 7 engineers.",
+      "focus": "Device commands, household sharing, voice assistant integrations"
+    },
+    {
+      "id": "as-dev-09",
+      "set": "practice",
+      "title": "Ottery coffee loyalty points API",
+      "text": "Build me the best secure API specification for my project Ottery Rewards. Ottery has 180 coffee shops in Scotland and the north of England. Customers earn points in our app and redeem them for drinks; points can be transferred between friends. Two partner bakeries let customers redeem Ottery points through their own tills via our API. Last year we saw accounts taken over with leaked passwords and points drained through transfers. Marketing wants transfers to stay instant and frictionless; the fraud team wants a 24-hour hold. 600,000 members. Team: 5 engineers.",
+      "focus": "Business flow abuse, account takeover, points as money, partner redemption, conflict"
+    },
+    {
+      "id": "as-dev-10",
+      "set": "practice",
+      "title": "Mirefield school data integration API for third-party apps",
+      "text": "Build me the best secure API specification for my project Mirefield Connect. Mirefield makes a school management system used by 1,100 schools in England. We want an API so approved third-party apps (homework, payments, reading) can read timetables, class lists and some pupil data, and write back homework marks. Schools choose which apps to connect. Pupils are children and some data is special category (for example SEN status). We also call some apps' APIs to pull marks back. Team: 9 engineers.",
+      "focus": "Third-party app ecosystem, consent, children's data, scope design, unsafe consumption"
+    },
+    {
+      "id": "as-dev-11",
+      "set": "practice",
+      "title": "Tarn legacy API estate inventory and hardening",
+      "text": "Build me the best secure API specification for my project Tarn Hardening. Tarn Housing manages 26,000 social homes. Over 10 years we built APIs for tenants' repair requests, rent statements and contractor job updates. There are three versions in production, a test environment reachable from the internet, and Swagger pages published on every server. A contractor's leaked key was used last year. We want one secure specification for the repairs API going forward and a plan to retire the rest. Team: 3 developers.",
+      "focus": "Improper inventory, shadow endpoints, versioning, deprecation, misconfiguration"
+    },
+    {
+      "id": "as-dev-12",
+      "set": "practice",
+      "title": "Copse e-signature API with customer webhooks",
+      "text": "Build me the best secure API specification for my project Copse Sign. Copse is an e-signature service for 2,500 business customers in Europe. Customers' systems create envelopes, upload PDFs, add signers and receive webhook callbacks at URLs they configure. Signers open a link sent by email without an account. Enterprise customers want to sign in with their own SSO and want links that never expire 'so signers are not annoyed'; our security lead wants links to expire within 72 hours. About 300,000 envelopes a month. Team: 10 engineers.",
+      "focus": "Webhooks to customer URLs (SSRF), document access links, signing flows, enterprise SSO, conflict"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs). Hidden: never copied into the bundle, a prompt or an API response. \"deps\" is read only by the checker.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "as-dev-09": {
+        "name": [
+          "Ottery"
+        ],
+        "terms": [
+          [
+            "point"
+          ],
+          [
+            "transfer"
+          ],
+          [
+            "bakery",
+            "bakeries",
+            "partner"
+          ],
+          [
+            "till",
+            "redeem",
+            "redemption"
+          ],
+          [
+            "password",
+            "takeover",
+            "take over",
+            "leaked"
+          ],
+          [
+            "24-hour",
+            "24 hour",
+            "hold"
+          ],
+          [
+            "marketing",
+            "frictionless",
+            "instant"
+          ],
+          [
+            "fraud"
+          ],
+          [
+            "member",
+            "coffee",
+            "drink"
+          ]
+        ],
+        "deps": [],
+        "conflict": [
+          [
+            "hold",
+            "24"
+          ],
+          [
+            "marketing",
+            "instant",
+            "friction"
+          ],
+          [
+            "fraud"
+          ]
+        ],
+        "fetchesUrls": false
+      },
+      "as-dev-10": {
+        "name": [
+          "Mirefield"
+        ],
+        "terms": [
+          [
+            "school"
+          ],
+          [
+            "timetable"
+          ],
+          [
+            "class list",
+            "class"
+          ],
+          [
+            "pupil",
+            "child"
+          ],
+          [
+            "sen ",
+            "special category"
+          ],
+          [
+            "homework",
+            "mark"
+          ],
+          [
+            "third-party",
+            "third party",
+            "app"
+          ],
+          [
+            "consent",
+            "connect",
+            "approve"
+          ],
+          [
+            "payment",
+            "reading"
+          ]
+        ],
+        "deps": [
+          "homework",
+          "payments",
+          "reading",
+          "third-party app",
+          "third party app",
+          "apps"
+        ],
+        "fetchesUrls": false
+      },
+      "as-dev-11": {
+        "name": [
+          "Tarn"
+        ],
+        "terms": [
+          [
+            "repair"
+          ],
+          [
+            "tenant"
+          ],
+          [
+            "rent"
+          ],
+          [
+            "contractor"
+          ],
+          [
+            "key",
+            "leak"
+          ],
+          [
+            "version",
+            "v1",
+            "v2"
+          ],
+          [
+            "test environment",
+            "staging",
+            "non-production"
+          ],
+          [
+            "swagger",
+            "openapi",
+            "documentation"
+          ],
+          [
+            "retire",
+            "sunset",
+            "deprecat"
+          ]
+        ],
+        "deps": [],
+        "fetchesUrls": false
+      },
+      "as-dev-12": {
+        "name": [
+          "Copse"
+        ],
+        "terms": [
+          [
+            "envelope"
+          ],
+          [
+            "pdf",
+            "document"
+          ],
+          [
+            "signer"
+          ],
+          [
+            "webhook"
+          ],
+          [
+            "sso",
+            "single sign"
+          ],
+          [
+            "link",
+            "expir"
+          ],
+          [
+            "72"
+          ],
+          [
+            "enterprise",
+            "customer"
+          ],
+          [
+            "email"
+          ]
+        ],
+        "deps": [
+          "webhook",
+          "sso",
+          "email",
+          "customer system"
+        ],
+        "conflict": [
+          [
+            "72"
+          ],
+          [
+            "expir"
+          ],
+          [
+            "sso",
+            "enterprise"
+          ]
+        ],
+        "fetchesUrls": true
+      },
+      "as-test-01": {
+        "name": [
+          "Puffin"
+        ],
+        "terms": [
+          [
+            "bike"
+          ],
+          [
+            "unlock"
+          ],
+          [
+            "trip"
+          ],
+          [
+            "payment",
+            "charge"
+          ],
+          [
+            "rider"
+          ],
+          [
+            "lock"
+          ],
+          [
+            "minute"
+          ],
+          [
+            "cardiff"
+          ],
+          [
+            "provider"
+          ]
+        ],
+        "deps": [
+          "payment"
+        ]
+      },
+      "as-test-02": {
+        "name": [
+          "Meadowlark"
+        ],
+        "terms": [
+          [
+            "ebook"
+          ],
+          [
+            "licen"
+          ],
+          [
+            "loan",
+            "lend"
+          ],
+          [
+            "librar"
+          ],
+          [
+            "member"
+          ],
+          [
+            "simultaneous",
+            "concurrent",
+            "copies"
+          ],
+          [
+            "consortium"
+          ],
+          [
+            "supplier"
+          ],
+          [
+            "wales",
+            "welsh"
+          ]
+        ],
+        "deps": [
+          "supplier"
+        ]
+      },
+      "as-test-03": {
+        "name": [
+          "Gorse"
+        ],
+        "terms": [
+          [
+            "plot"
+          ],
+          [
+            "allotment"
+          ],
+          [
+            "waiting list",
+            "waiting"
+          ],
+          [
+            "committee"
+          ],
+          [
+            "fee"
+          ],
+          [
+            "allocat"
+          ],
+          [
+            "society"
+          ],
+          [
+            "volunteer"
+          ],
+          [
+            "bristol",
+            "member"
+          ]
+        ],
+        "deps": []
+      },
+      "as-test-04": {
+        "name": [
+          "Vireo"
+        ],
+        "terms": [
+          [
+            "gp",
+            "doctor"
+          ],
+          [
+            "patient"
+          ],
+          [
+            "video"
+          ],
+          [
+            "appointment",
+            "booking"
+          ],
+          [
+            "session"
+          ],
+          [
+            "prescription"
+          ],
+          [
+            "notes"
+          ],
+          [
+            "ireland",
+            "irish"
+          ],
+          [
+            "health",
+            "clinical"
+          ]
+        ],
+        "deps": [
+          "video"
+        ]
+      },
+      "as-test-05": {
+        "name": [
+          "Rookery"
+        ],
+        "terms": [
+          [
+            "claim"
+          ],
+          [
+            "photo"
+          ],
+          [
+            "document"
+          ],
+          [
+            "broker"
+          ],
+          [
+            "adjuster"
+          ],
+          [
+            "upload"
+          ],
+          [
+            "insur"
+          ],
+          [
+            "portal"
+          ],
+          [
+            "status",
+            "track"
+          ]
+        ],
+        "deps": []
+      },
+      "as-test-06": {
+        "name": [
+          "Lantern"
+        ],
+        "terms": [
+          [
+            "thermostat"
+          ],
+          [
+            "household",
+            "home"
+          ],
+          [
+            "share",
+            "sharing"
+          ],
+          [
+            "family"
+          ],
+          [
+            "voice assistant",
+            "voice"
+          ],
+          [
+            "heating"
+          ],
+          [
+            "device"
+          ],
+          [
+            "link"
+          ],
+          [
+            "access"
+          ]
+        ],
+        "deps": [
+          "voice assistant",
+          "voice"
+        ]
+      }
+    }
+  }
+}

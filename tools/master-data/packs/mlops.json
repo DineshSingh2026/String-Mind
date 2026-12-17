@@ -1,0 +1,27 @@
+{
+  "_comment": "Pack spec for the MLOps master. No open-source fetching: the pack is the owner-supplied CC0 text (playbook, recipes, pitfalls, critiques, standards); the gold exemplars travel in the bundle.",
+  "domain": "mlops",
+  "docs": [],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "mlops.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "mlops.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "mlops.extra/critiques.md"
+    },
+    {
+      "id": "opus-standards",
+      "title": "Standards and frameworks",
+      "file": "mlops.extra/standards.md"
+    }
+  ]
+}

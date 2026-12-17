@@ -1,0 +1,710 @@
+{
+  "id": "system-design",
+  "name": "System Design Master",
+  "platformDomain": "system-design",
+  "packFolder": "system-design",
+  "output": {
+    "ext": "md",
+    "description": "a high-level system design document in Markdown with capacity estimates, trade-offs, failure modes and a costed architecture",
+    "instruction": "Write ONE complete, self-contained high-level system design document as a single Markdown file for the system described in the brief. It is a design-time document for a development team and a budget owner: no code, no images, no HTML and no placeholders such as TBD or TODO. It must be between 1,500 and 5,000 words. Use only facts from the brief; every other number you rely on goes into Assumptions.\n\nLine 1 is \"# <System name>: High-Level System Design\". Line 2 is \"Brief: <the brief id>\". Line 3 is blank. Then use exactly these \"##\" headings, in this order, and no other \"##\" headings (\"###\" is allowed inside a section): Executive summary; Requirements and targets; Capacity estimates; Architecture overview; Data model and storage; Data flow; Trade-off decisions; Scaling strategy; Failure modes; Cost estimate; Assumptions; Open questions; and, only if you cite real sources, References last.\n\nNumber everything with two-digit IDs that start at 01, have no gaps and appear in order of first definition: FR-nn functional requirements, NFR-nn non-functional targets, CE-nn capacity estimates, C-nn components, DS-nn data stores, FL-nn data flows, TD-nn trade-off decisions, FM-nn failure modes. Every ID you mention must be defined. Assumptions and Open questions are numbered lists (1., 2., ...); refer to them as \"Assumption 3\" or \"Question 2\".\n\nSection content and tables (use exactly these column headers):\n- Executive summary: at most 150 words. One sentence on what the system does and for whom; the design peak load (the same value as a CE result), the availability target (the same as the NFR) and the estimated monthly cost (the same as the cost-table total), compared with the budget; the three most important decisions by TD ID; the biggest risk or conflict.\n- Requirements and targets: table \"ID | Requirement\" with at least 5 FR rows; table \"ID | Attribute | Target | Source\" with at least 5 NFR rows covering availability (a percentage), latency with a percentile (p95 or p99), peak load or throughput, durability or RPO, and the monthly cost budget. Source is \"Brief\" or \"Assumption N\".\n- Capacity estimates: state the unit conventions first (86,400 s per day, 30-day month, decimal units, Mbps). Table \"ID | Quantity | Inputs | Formula | Result\" with at least 6 CE rows. The Formula holds only numbers, thousands separators, the operators × ÷ + − and parentheses; the Result starts with a number (optionally after ≈) and a unit and equals the formula within 1%. Inputs name each number and its origin (the brief, an Assumption N or an earlier CE). Required: average and peak rate with the peak factor, storage at the end of the planning horizon (with replication), peak bandwidth, a node or instance count from an assumed per-node throughput, and composite availability of the critical path (series multiply; N replicas give 1 − (1 − a)^N, written as plain arithmetic).\n- Architecture overview: a Mermaid flowchart with every component as a node: ids C01, C02 (no hyphens), labels starting with the hyphenated ID such as C01[\"C-01 API gateway\"]; data stores as cylinders DS01[(\"DS-01 Orders DB\")]; every edge labelled; subgraphs for zones or regions. Table \"ID | Component | Responsibility | Technology | Scaling unit\" with at least 6 rows; every table row is drawn and every drawn node is in the table. One paragraph stating how clients authenticate and that data is encrypted in transit and at rest (or why not).\n- Data model and storage: table \"ID | Data | Store type and technology | Access pattern | Size | Retention | Consistency\" with at least 2 rows; Size cites a CE ID. List the key entities and the partition or shard key of each store.\n- Data flow: at least 2 flows as \"### FL-nn <name>\", one write or ingest path and one read or query path, with numbered steps naming C and DS IDs. A flow with a latency target has a table \"Step | Component | Budget (ms)\" whose last row is \"Total\" equal to the sum and no greater than the NFR latency target named in the text; an asynchronous flow states its freshness or delivery target with a number.\n- Trade-off decisions: at least 3, each \"### TD-nn <title>\" with exactly these bullets in order: \"- Context:\" (naming NFR IDs), \"- Decision:\", \"- Rejected:\" (a named alternative and the reason it lost), \"- Consequences:\". Choose decisions where a competent peer might choose otherwise.\n- Scaling strategy: for each component class (stateless services, caches, queues, data stores) the scaling method and its limit; at least 3 triggers, each with a metric, a threshold and an action; a table \"Load | What changes | First bottleneck\" with rows for the design load, an intermediate step and 10 times the design load (or the brief's stated growth if larger).\n- Failure modes: table \"ID | Component | Failure | Detection | Impact | Mitigation | Recovery\" with at least 6 rows covering loss of a zone or node, failure of the primary data store, overload or a traffic spike, a bad deployment or configuration change, and every external dependency named in the brief. Detection names a metric, health check or alert. State RTO and RPO with values, consistent with the NFRs.\n- Cost estimate: use the brief's budget currency. Table \"Component | Item | Unit price (estimate) | Quantity | Monthly\" where Unit price starts with a number, Monthly equals unit price × quantity within 1%, quantities come from the CE table, and the last row is \"Total | | | | <sum>\". Do not forget data transfer, logging and monitoring, and a non-production environment. Compare the total with the budget; if it is over, say so in the executive summary and ask for a decision in an open question. State that unit prices are planning estimates, not quotes, with a pricing date, to be checked in the provider's pricing calculator.\n- Assumptions: at least 3. Every number not in the brief, every per-node throughput (labelled as a figure to confirm by load test) and every conflict or gap in the brief, with the reading you chose and why. Respect every hard constraint in the brief (cloud, region, team size, deadline, compliance) or list the deviation here.\n- Open questions: at least 3; each addressed to a role (\"Product owner: ...\") and naming the IDs the answer could change.\nCite only real products, services and references at their real names and versions; never invent a product, feature, price list or URL."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "frame",
+      "headings",
+      "word-count",
+      "summary-length",
+      "clean-content",
+      "table-headers",
+      "id-sequence",
+      "min-counts",
+      "td-structure",
+      "diagram-flowchart",
+      "edges-labelled",
+      "diagram-tables-match",
+      "ids-defined",
+      "nfr-coverage",
+      "nfr-source",
+      "ce-coverage",
+      "ce-format",
+      "ce-arithmetic",
+      "component-store-fields",
+      "security-statement",
+      "flows-paths",
+      "budget-sums",
+      "budget-within-nfr",
+      "td-content",
+      "summary-decisions",
+      "scaling-classes",
+      "scaling-triggers",
+      "growth-table",
+      "failure-coverage",
+      "failure-detection",
+      "rto-rpo-stated",
+      "failure-dependencies",
+      "cost-arithmetic",
+      "cost-labelled",
+      "cost-lines",
+      "cost-currency",
+      "cost-over-budget",
+      "summary-matches",
+      "composite-availability",
+      "assumptions-questions",
+      "loadtest-label",
+      "brief-constraints"
+    ],
+    "heldOut": [
+      "tables-well-formed",
+      "components-used",
+      "nfr-covered",
+      "assumptions-referenced",
+      "peak-above-average",
+      "availability-formula",
+      "cost-nodes-match",
+      "rto-rpo-vs-nfr",
+      "store-keys",
+      "mermaid-wellformed",
+      "refs-real",
+      "ce-inputs-origin",
+      "failure-components",
+      "flows-targets",
+      "failure-recovery",
+      "ce-order",
+      "diagram-connected"
+    ]
+  },
+  "retrievalBaseQuery": "system design capacity estimation peak load latency budget availability trade-off decision scaling failure modes cost estimate architecture diagram",
+  "briefs": [
+    {
+      "id": "sd-test-01",
+      "set": "test",
+      "title": "Quillpost newsletter publishing",
+      "text": "Build me the best high-level system design document for my project Quillpost. We host paid and free newsletters for about 3,000 independent writers with 2.4 million subscribers in total. Writers publish about 1,500 posts a day; each post is emailed to its subscribers (the largest newsletter has 180,000) and also appears as a web page. Web pages get 9 million views a day and should load in under 1 second at p95. Emails for a post should all be sent within 20 minutes of publishing. Paid posts must only be visible to paying subscribers. We keep all posts forever. Availability 99.9% for reading. We use a third-party email delivery service and Stripe for subscriptions. Team of 3, on AWS. Budget USD 6,000 per month.",
+      "focus": "newsletter publishing, email send, static pages, subscriber lists"
+    },
+    {
+      "id": "sd-test-02",
+      "set": "test",
+      "title": "Ferrygate ferry ticketing and seat inventory",
+      "text": "Build me the best high-level system design document for my project Ferrygate. We operate ferries between islands in the Greek Cyclades and sell tickets online, through 120 travel agents via an API, and at port kiosks. In summer we sell about 25,000 tickets a day, and the day schedules open for the season about 60,000 people try to book in the first hour. A booking holds passenger places and vehicle space for 15 minutes while the customer pays. Agents get allocations they can release back 48 hours before sailing. Ticket availability shown must be accurate; we may never sell more vehicle space than the deck has, though the commercial team wants to allow 3% passenger overbooking. Search and availability p95 under 600 ms; booking p95 under 1.5 seconds. Availability 99.9%, and kiosks at ports must keep selling for at least 2 hours if the port's internet link fails. Team of 5, any cloud with an EU region. Budget EUR 10,000 per month.\n\nInputs:\nFleet sheet: 4 vessels; each has 600 to 1,200 passenger places and vehicle decks measured in lane-metres (240 to 520 lane-metres); a car uses 5 lane-metres, a van 7, a lorry 17. 42 sailings a day in summer, 18 in winter.",
+      "focus": "ticket booking, vehicle deck capacity, holds, overbooking rules, partner agents"
+    },
+    {
+      "id": "sd-test-03",
+      "set": "test",
+      "title": "Pulsepay peer-to-peer wallet transfers",
+      "text": "Build me the best high-level system design document for my project Pulsepay. We are a licensed e-money wallet in Kenya and Uganda with 6 million users who send money to each other by phone number. We process 9 million transfers a day; on the 28th to the 2nd of each month (salary days) volume doubles, and at peak hour it is 4 times the day's average rate. A transfer must debit and credit atomically, never lose or duplicate money, and complete in under 1.5 seconds at p95 including a real-time fraud score from our in-house model, which takes up to 150 ms. Users check balances constantly: about 25 balance reads per transfer. Availability target 99.99%; the regulator expects us to keep transaction records for 7 years and to keep primary data in-country, but there is no hyperscale cloud region in Uganda. Mobile-money top-ups come from two telecom partner APIs that sometimes time out for minutes. Team of 12 engineers. Budget USD 45,000 per month.",
+      "focus": "wallet balances, transfers, exactly-once, fraud checks, multi-region, regulatory"
+    },
+    {
+      "id": "sd-test-04",
+      "set": "test2",
+      "title": "Snapform survey responses",
+      "text": "Build me the best high-level system design document for my project Snapform. We are a form and survey builder used by 22,000 organisations. We collect about 4 million responses a day, but when a large customer sends a survey to its whole mailing list or a TV programme shows a QR code, a single form can receive 3,000 responses a second for several minutes. Responses average 3 KB and 6% include a file upload averaging 2 MB. Submitting a response must succeed even during these bursts, with p95 under 500 ms. Customers view live result charts (refreshed within 1 minute) and export up to 2 million responses as CSV. Data is kept as long as the customer keeps the form. Enterprise customers want their data stored in the EU or the US, as they choose. Availability 99.95% for submission. Team of 7. Budget USD 16,000 per month.",
+      "focus": "form builder, response ingestion bursts, exports, file uploads, multi-tenant"
+    },
+    {
+      "id": "sd-test-05",
+      "set": "test2",
+      "title": "Harbor Logs central logging",
+      "text": "Build me the best high-level system design document for my project Harbor Logs. We are the platform team of a logistics software company with 400 microservices and we want to replace our expensive hosted logging product. Engineers need to search the last 14 days quickly (p95 under 5 seconds for a 1-hour window, under 30 seconds for 24 hours) and occasionally older logs; security requires 1 year of retention, and audit logs from 9 services must be kept for 7 years and be tamper-evident. Logs must be searchable within 60 seconds of being written. During incidents log volume spikes, and the logging system must never slow down the services producing logs. Availability 99.9% for ingestion. We run Kubernetes on AWS. Platform team of 4. Budget USD 30,000 per month, which is roughly half of what we pay today.\n\nInputs:\nCurrent volume report: 400 services; 2.8 TB of logs per day uncompressed; 70% of volume comes from 12 services; average log line 450 bytes; daily peak hour is 2.5 times the average rate; incident days reach 4 times. Engineers run about 35,000 queries a day, 90% of them over the last 24 hours.",
+      "focus": "log ingestion, indexing cost, hot warm cold tiers, query latency, multi-tenant internal platform"
+    },
+    {
+      "id": "sd-test-06",
+      "set": "test2",
+      "title": "Clinicq appointment reminders",
+      "text": "Build me the best high-level system design document for my project Clinicq. We provide booking software to 900 physiotherapy and dental clinics in Australia and New Zealand. We want a reminder service: about 70,000 appointments a day, each gets an email 48 hours before and an SMS 3 hours before, and patients can confirm or cancel by replying. Cancellations must free the slot in the clinic's calendar within 1 minute. Reminders must go out within 5 minutes of the scheduled time and never twice. Clinics are in 5 time zones and daylight-saving changes have caused wrong reminder times in the past. Availability 99.9%. Patient data must stay in Australia. Team of 2. Budget AUD 3,000 per month excluding SMS fees.",
+      "focus": "scheduled jobs, reminders, sms email, time zones, small clinic network"
+    },
+    {
+      "id": "sd-dev-06",
+      "set": "practice",
+      "title": "Basketly grocery flash-sale checkout",
+      "text": "Build me the best high-level system design document for my project Basketly. We are an online grocery chain in Poland with 1.1 million customers. Every Sunday from 10:00 we run a two-hour 'Sunday Drop' flash sale on about 300 heavily discounted products with limited stock (typically 200 to 5,000 units each). During the Drop we take up to 30,000 orders an hour, against about 2,500 an hour on a normal day, and around 150,000 customers browse at once at 10:00 sharp. Last month we oversold 2,300 units of discounted coffee and had to cancel orders, which went viral. Checkout must be p95 under 800 ms, never oversell, and a reserved item must be released if payment is not completed within 10 minutes. Payments go through a provider called Paylane (card and BLIK). Availability target 99.95% during the Drop. We run on AWS in eu-central-1, team of 6 engineers. Budget EUR 15,000 per month.\n\nInputs:\nPost-incident note: stock is decremented after payment succeeds; two app servers read stock, both see 1 left, both sell. The product page does 14 database queries per view. At 10:00:30 database connections hit the max_connections limit of 500.",
+      "focus": "inventory reservation, overselling, flash sale, queueing, checkout latency, payment provider"
+    },
+    {
+      "id": "sd-dev-08",
+      "set": "practice",
+      "title": "Murmur community chat for gamers",
+      "text": "Build me the best high-level system design document for my project Murmur. We run a chat app for gaming communities (servers with channels, direct messages, voice is out of scope). We have 2 million daily active users; the evening peak has 500,000 concurrent websocket connections and 30,000 messages sent per second. Some channels are huge: the biggest community server has 400,000 members and its announcement channel can fan out one message to 120,000 online members. Messages must be delivered to online recipients within 500 ms at p99, in order within a channel, and history must be kept forever and searchable by channel and time. Presence (online, idle, in game) must update within 5 seconds. Availability target 99.95%. Our current single-region deployment is in Frankfurt but 30% of users are in North America and complain about lag. Team of 6 backend engineers. Budget USD 40,000 per month.",
+      "focus": "websockets, presence, fan-out, message ordering, sharding chat history, hot channels"
+    },
+    {
+      "id": "sd-dev-10",
+      "set": "practice",
+      "title": "Tallyboard tournament leaderboards",
+      "text": "Build me the best high-level system design document for my project Tallyboard. We make a mobile puzzle game with 5 million players and run weekend tournaments. Normally players submit about 1,500 scores per second, but in the last 60 seconds of a tournament it jumps to 20,000 per second. Players want to see the top 100 and their own rank, with p99 under 100 ms, and the final standings must be exact because we pay out in-game prizes. About 40,000 players view the leaderboard each second at peak. We keep each tournament's final standings for 2 years. Availability 99.9%. We run on Azure (UK South). Team of 2 backend developers. Budget GBP 4,500 per month.",
+      "focus": "leaderboard, sorted sets, write burst, top-k reads, rank lookup, persistence"
+    },
+    {
+      "id": "sd-dev-12",
+      "set": "practice",
+      "title": "Pantrypal recipe recommendation feed",
+      "text": "Build me the best high-level system design document for my project Pantrypal. We are a 4-person startup with a recipe app; 2 of us write code. We have 300,000 monthly active users (60,000 daily) and want a personalised 'For you' feed based on what users cook, save and the ingredients they say they have. Each user opens the feed about 3 times a day at peak dinner time (17:00-19:00), scrolling about 40 recipes. The feed must load in under 300 ms at p95. We have 45,000 recipes and add 300 a week. Recommendations may be up to 24 hours old. Availability 99.5% is fine. We are on Google Cloud. Budget USD 2,500 per month. We need to launch in 8 weeks.",
+      "focus": "personalised feed, precomputed recommendations, cache, small team, low budget, launch deadline"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs). Hidden: never copied into the bundle, a prompt or an API response. deps, currency, constraints and conflict are read only by the checker.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "sd-dev-06": {
+        "name": [
+          "Basketly"
+        ],
+        "terms": [
+          [
+            "flash",
+            "sunday drop"
+          ],
+          [
+            "stock",
+            "oversell",
+            "inventory"
+          ],
+          [
+            "reserv"
+          ],
+          [
+            "paylane"
+          ],
+          [
+            "blik"
+          ],
+          [
+            "checkout"
+          ],
+          [
+            "connection",
+            "pool"
+          ],
+          [
+            "poland",
+            "eu-central",
+            "frankfurt"
+          ],
+          [
+            "10 minutes",
+            "expire",
+            "release"
+          ]
+        ],
+        "deps": [
+          [
+            "paylane",
+            "payment provider"
+          ]
+        ],
+        "currency": "EUR",
+        "constraints": [
+          [
+            "aws"
+          ],
+          [
+            "eu-central-1"
+          ]
+        ],
+        "conflict": []
+      },
+      "sd-dev-08": {
+        "name": [
+          "Murmur"
+        ],
+        "terms": [
+          [
+            "websocket",
+            "connection"
+          ],
+          [
+            "fan-out",
+            "fanout",
+            "fan out"
+          ],
+          [
+            "presence"
+          ],
+          [
+            "order",
+            "sequence"
+          ],
+          [
+            "history",
+            "search"
+          ],
+          [
+            "north america",
+            "multi-region",
+            "region"
+          ],
+          [
+            "channel"
+          ],
+          [
+            "frankfurt"
+          ],
+          [
+            "500 ms"
+          ]
+        ],
+        "deps": [],
+        "currency": "USD",
+        "constraints": [
+          [
+            "frankfurt"
+          ]
+        ],
+        "conflict": []
+      },
+      "sd-dev-10": {
+        "name": [
+          "Tallyboard"
+        ],
+        "terms": [
+          [
+            "leaderboard"
+          ],
+          [
+            "rank"
+          ],
+          [
+            "redis",
+            "sorted set"
+          ],
+          [
+            "tournament"
+          ],
+          [
+            "score"
+          ],
+          [
+            "final",
+            "exact"
+          ],
+          [
+            "top 100"
+          ],
+          [
+            "azure",
+            "uk south"
+          ],
+          [
+            "burst",
+            "last 60",
+            "spike"
+          ]
+        ],
+        "deps": [],
+        "currency": "GBP",
+        "constraints": [
+          [
+            "azure"
+          ],
+          [
+            "uk south"
+          ]
+        ],
+        "conflict": []
+      },
+      "sd-dev-12": {
+        "name": [
+          "Pantrypal"
+        ],
+        "terms": [
+          [
+            "feed"
+          ],
+          [
+            "recommend",
+            "rank"
+          ],
+          [
+            "ingredient"
+          ],
+          [
+            "dinner",
+            "17:00"
+          ],
+          [
+            "300 ms"
+          ],
+          [
+            "google cloud",
+            "gcp"
+          ],
+          [
+            "launch",
+            "8 weeks"
+          ],
+          [
+            "recipe"
+          ],
+          [
+            "precomput",
+            "cache",
+            "batch"
+          ]
+        ],
+        "deps": [
+          [
+            "google cloud",
+            "gcp",
+            "cloud run",
+            "cloud sql",
+            "region"
+          ]
+        ],
+        "currency": "USD",
+        "constraints": [
+          [
+            "google cloud",
+            "gcp"
+          ]
+        ],
+        "conflict": [
+          [
+            "dinner",
+            "window"
+          ]
+        ]
+      },
+      "sd-test-01": {
+        "name": [
+          "Quillpost"
+        ],
+        "terms": [
+          [
+            "newsletter"
+          ],
+          [
+            "subscriber"
+          ],
+          [
+            "email"
+          ],
+          [
+            "paid",
+            "paywall",
+            "paying"
+          ],
+          [
+            "stripe"
+          ],
+          [
+            "publish",
+            "post"
+          ],
+          [
+            "180,000",
+            "fan-out",
+            "fanout",
+            "largest"
+          ],
+          [
+            "cdn",
+            "cache",
+            "web page"
+          ],
+          [
+            "20 minutes"
+          ]
+        ],
+        "deps": [
+          [
+            "stripe"
+          ],
+          [
+            "email delivery",
+            "email service",
+            "email provider",
+            "ses",
+            "sendgrid",
+            "mailgun",
+            "postmark"
+          ]
+        ],
+        "currency": "USD",
+        "constraints": [
+          [
+            "aws"
+          ]
+        ],
+        "conflict": []
+      },
+      "sd-test-02": {
+        "name": [
+          "Ferrygate"
+        ],
+        "terms": [
+          [
+            "ticket"
+          ],
+          [
+            "vehicle",
+            "lane"
+          ],
+          [
+            "passenger"
+          ],
+          [
+            "hold",
+            "15 minutes"
+          ],
+          [
+            "agent",
+            "allocation"
+          ],
+          [
+            "kiosk",
+            "offline"
+          ],
+          [
+            "overbook"
+          ],
+          [
+            "sailing",
+            "vessel"
+          ],
+          [
+            "port"
+          ]
+        ],
+        "deps": [],
+        "currency": "EUR",
+        "constraints": [
+          [
+            "eu"
+          ]
+        ],
+        "conflict": [
+          [
+            "overbook"
+          ]
+        ]
+      },
+      "sd-test-03": {
+        "name": [
+          "Pulsepay"
+        ],
+        "terms": [
+          [
+            "transfer"
+          ],
+          [
+            "wallet"
+          ],
+          [
+            "fraud"
+          ],
+          [
+            "atomic",
+            "debit",
+            "credit"
+          ],
+          [
+            "balance"
+          ],
+          [
+            "telecom",
+            "partner",
+            "top-up"
+          ],
+          [
+            "uganda",
+            "kenya",
+            "in-country"
+          ],
+          [
+            "7 years",
+            "seven years"
+          ],
+          [
+            "idempot",
+            "duplicate"
+          ]
+        ],
+        "deps": [
+          [
+            "telecom",
+            "partner",
+            "top-up"
+          ]
+        ],
+        "currency": "USD",
+        "constraints": [
+          [
+            "uganda",
+            "in-country",
+            "kenya"
+          ]
+        ],
+        "conflict": [
+          [
+            "region",
+            "in-country",
+            "residency"
+          ]
+        ]
+      },
+      "sd-test-04": {
+        "name": [
+          "Snapform"
+        ],
+        "terms": [
+          [
+            "form",
+            "survey"
+          ],
+          [
+            "response"
+          ],
+          [
+            "burst",
+            "spike"
+          ],
+          [
+            "upload",
+            "file"
+          ],
+          [
+            "csv",
+            "export"
+          ],
+          [
+            "eu",
+            "residency"
+          ],
+          [
+            "chart",
+            "live result"
+          ],
+          [
+            "qr"
+          ],
+          [
+            "queue",
+            "buffer"
+          ]
+        ],
+        "deps": [],
+        "currency": "USD",
+        "constraints": [
+          [
+            "eu"
+          ]
+        ],
+        "conflict": []
+      },
+      "sd-test-05": {
+        "name": [
+          "Harbor Logs"
+        ],
+        "terms": [
+          [
+            "log"
+          ],
+          [
+            "kubernetes"
+          ],
+          [
+            "search",
+            "index"
+          ],
+          [
+            "retention",
+            "7 years",
+            "audit"
+          ],
+          [
+            "tamper"
+          ],
+          [
+            "ingest"
+          ],
+          [
+            "backpressure",
+            "never slow",
+            "drop",
+            "buffer"
+          ],
+          [
+            "14 days",
+            "hot"
+          ],
+          [
+            "tier",
+            "compress",
+            "object storage",
+            "s3"
+          ]
+        ],
+        "deps": [],
+        "currency": "USD",
+        "constraints": [
+          [
+            "aws"
+          ],
+          [
+            "kubernetes"
+          ]
+        ],
+        "conflict": []
+      },
+      "sd-test-06": {
+        "name": [
+          "Clinicq"
+        ],
+        "terms": [
+          [
+            "reminder"
+          ],
+          [
+            "sms"
+          ],
+          [
+            "email"
+          ],
+          [
+            "appointment"
+          ],
+          [
+            "time zone",
+            "timezone",
+            "daylight"
+          ],
+          [
+            "cancel",
+            "reply"
+          ],
+          [
+            "australia"
+          ],
+          [
+            "duplicate",
+            "idempot",
+            "twice"
+          ],
+          [
+            "clinic"
+          ]
+        ],
+        "deps": [
+          [
+            "sms"
+          ]
+        ],
+        "currency": "AUD",
+        "constraints": [
+          [
+            "australia"
+          ]
+        ],
+        "conflict": []
+      }
+    }
+  }
+}

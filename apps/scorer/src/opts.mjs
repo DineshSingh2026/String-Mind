@@ -12,11 +12,11 @@ export const MASTER_DATA = path.join(REPO_ROOT, 'tools', 'master-data');
 export const MASTERS_DIR = path.join(MASTER_DATA, 'masters');
 
 /** @type {readonly string[]} */
-export const MASTER_IDS = Object.freeze(['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development', 'cybersecurity']);
+export const MASTER_IDS = Object.freeze(['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development', 'cybersecurity', 'system-design', 'devops-infra', 'mlops', 'design-systems', 'frontend-architecture', 'database-design', 'api-security', 'cloud-architecture', 'agent-orchestration']);
 
 // server-safe: the checker only parses text (backend-api additionally relies on the no-net sandbox for Spectral).
 // worker: agent code executes (Chromium runs agent HTML+JS, or node runs the agent's test file).
-export const SERVER_SAFE = Object.freeze(['backend-api', 'content-creation', 'image-prompting', 'product-management', 'prompting', 'research-analysis', 'script-writing', 'cybersecurity']);
+export const SERVER_SAFE = Object.freeze(['backend-api', 'content-creation', 'image-prompting', 'product-management', 'prompting', 'research-analysis', 'script-writing', 'cybersecurity', 'system-design', 'devops-infra', 'mlops', 'design-systems', 'frontend-architecture', 'database-design', 'api-security', 'cloud-architecture', 'agent-orchestration']);
 export const WORKER_ONLY = Object.freeze(['design', 'frontend-eng', 'game-building', 'marketing-seo', 'web-development', 'qa-testing']);
 const BROWSER = new Set(['design', 'frontend-eng', 'game-building', 'marketing-seo', 'web-development']);
 
@@ -58,6 +58,15 @@ export function checkerOpts(id, brief) {
       return { brief: full || brief };
     }
     case 'cybersecurity':
+    case 'system-design':
+    case 'devops-infra':
+    case 'mlops':
+    case 'design-systems':
+    case 'frontend-architecture':
+    case 'database-design':
+    case 'api-security':
+    case 'cloud-architecture':
+    case 'agent-orchestration':
       return bid ? { briefId: bid } : {};
     case 'qa-testing':
       return bid ? { fixture: bid } : {};

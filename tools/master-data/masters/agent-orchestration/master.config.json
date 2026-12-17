@@ -1,0 +1,577 @@
+{
+  "id": "agent-orchestration",
+  "name": "Agent Orchestration Master",
+  "platformDomain": "agent-orchestration",
+  "packFolder": "agent-orchestration",
+  "output": {
+    "ext": "md",
+    "description": "a multi-agent workflow design (roles, message protocol, approvals, failure handling, cost limits) in Markdown for the described project",
+    "instruction": "Write ONE complete, self-contained design for a multi-agent workflow, its message protocol and its role definitions, as a single Markdown file for the project described in the brief. It is a design document for a small engineering team and a reviewer: no application code, no images and no HTML. Use only facts from the brief; every value you assume goes into Assumptions. The file must have 1,500 to 5,000 words, and must not contain TBD, TODO, lorem, XXX, ??? or <insert.\n\nLine 1 is \"# <Project name>: Multi-Agent Workflow Design\". Line 2 is \"Brief: <the brief id>\". Line 3 is blank. Then use exactly these \"##\" headings, in this order, and no other \"##\" headings (\"###\" is allowed inside a section): Executive summary; Scope and success criteria; Workflow overview; Role cards; Message protocol; Sequence diagram; Handoff rules; Failure and timeout handling; Human approval points; Cost and loop limits; Security and guardrails; Assumptions; Open questions; and, only if you cite real sources, References last (real https URLs only; no other links anywhere).\n\nExecutive summary: at most 150 words, no table; name the orchestration pattern, the number of agent roles, the number of human approval points, the run-level cost ceiling and the biggest open risk. Every number must equal the body. Scope and success criteria: one paragraph (at most 120 words) with the job, who triggers it, what is out of scope and why one agent alone is not enough (or which part one agent could do); then a table \"ID | Success criterion | Target | Measured by\" with ids SC-1, SC-2, ... (at least 4 rows), a number in every target, and each target labelled (brief) or (assumed). Workflow overview: name one pattern from sequential pipeline, orchestrator-workers, router, parallel fan-out/fan-in, evaluator-optimizer, hierarchical (or a stated combination) with a reason tied to the brief, and one rejected pattern with a reason; a Mermaid flowchart that shows every role by its exact name, every human approval point (node text starting HAP-1, HAP-2, ...) and terminal states such as Done, Failed and Escalated; and a numbered list of at least 4 steps. Prefer a deterministic orchestrator (code or an automation tool) over a planning model when the steps are known; agents never call each other.\n\nRole cards: 3 to 8 roles, each headed \"### Role: <RoleName>\" (one exact spelling, used identically in every table, schema and diagram; the orchestrator is a role card only if it is a model; humans are not role cards), followed by a two-column table \"Field | Value\" with exactly these rows in this order: Goal, Inputs, Outputs, Tools, Permissions, Model tier, Limits, Must not, Escalates to. Tools lists named tools or none; Permissions says read or write for every tool (or none); Limits must contain max turns, max input and output tokens (or a cost cap) and a timeout in seconds as numbers; Must not names at least one forbidden action. Anything that pays, sends to outsiders, deletes, publishes or changes production belongs to deterministic code holding the credential. Every system the brief names appears in some role's Tools row or is stated as out of scope or held only by the deterministic orchestrator.\n\nMessage protocol: a ```json block holding a JSON Schema with \"$schema\": \"https://json-schema.org/draft/2020-12/schema\", required message_id, run_id, parent_id, sender, recipient, type, created_at, attempt and payload; sender and recipient are enums that list every role (plus human and system endpoints); type is an enum equal to the set of types in a table \"Type | Sent by | Sent to | Payload must contain\" (at least 4 types); a second ```json block with one example message that is valid against the schema field by field; and a sentence stating at-least-once or at-most-once delivery and how duplicates are detected (for example by message_id). Sequence diagram: a Mermaid sequenceDiagram with a participant or actor for every role and every human approver, the happy path, at least one alt, opt or break block for a failure or rejection, and every HAP id. Handoff rules: a table \"ID | From | To | Trigger | Contract | Acceptance check\" with ids H-1, H-2, ... (at least 3), each acceptance check a deterministic test (schema valid, field present, count or total equal, substring found), never a judgement word. Failure and timeout handling: a table \"ID | Failure | Detection | Timeout | Retry policy | Fallback | End state\" with ids F-1, F-2, ... (at least 5) covering model or tool timeout, malformed output, tool or API error, loop or budget exhaustion and approval not given in time; every timeout a number with a unit, every retry policy a maximum attempt count (backoff with its numbers), and one sentence that retries reuse the same message_id or an idempotency key so side effects are not repeated. Human approval points: a table \"ID | Step | Approver role | Shown to approver | Options | Timeout | Default if no answer\" with ids HAP-1, ... (at least 1); every irreversible or external side effect named in the brief (payment, sending, deleting, publishing, merging, changing production) is behind an approval point or explicitly justified as automatic with a stated limit; the default is never to approve (use hold, do not send, or escalate to a named role).\n\nCost and loop limits: state model prices per million tokens for each tier labelled (assumed, <date>) unless the brief gives them; a table \"Role | Max turns | Max input tokens | Max output tokens | Max cost per run\" with a row for every role; show the arithmetic for each role's worst case, the total worst case per run (which must not exceed the run-level ceiling you state, with a wall-clock ceiling), and a typical run; where the brief gives a volume and a monthly budget, compute monthly typical and worst-case cost and compare each with the budget correctly (add a monthly spend guard if the worst case is over); and a loop rule giving the maximum iterations of every revise or retry loop and what happens when it is reached. Recompute every product and sum. Security and guardrails: a table \"ID | Threat | Control | Reference\" with ids G-1, ... (at least 5), each Reference an existing OWASP Top 10 for LLM Applications 2025 id (LLM01:2025 to LLM10:2025) or OWASP Top 10 for Agentic Applications id (ASI01 to ASI10); include untrusted content treated as data, least-privilege tools and output validation before any side effect. Assumptions: at least 3 items A1., A2., ..., including every (assumed) value. Open questions: at least 3 items Q1., Q2., ..., each with (owner: <role>) and the section or id it affects; name every conflict or gap in the brief and the resolution you chose. Never invent statistics, prices or vendor claims: anything not in the brief is labelled assumed."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "frame",
+      "headings",
+      "word-count",
+      "clean-markdown",
+      "no-placeholders",
+      "exec-summary",
+      "exec-numbers",
+      "success-criteria",
+      "target-labels",
+      "pattern-named",
+      "flowchart",
+      "steps-list",
+      "role-count",
+      "role-rows",
+      "role-limits",
+      "role-permissions",
+      "role-mustnot",
+      "schema-json",
+      "schema-required",
+      "schema-enums",
+      "type-enum-table",
+      "example-valid",
+      "delivery-guarantee",
+      "sequence-participants",
+      "sequence-alt-haps",
+      "handoff-table",
+      "failure-table",
+      "failure-numbers",
+      "idempotent-retries",
+      "approval-table",
+      "no-default-approve",
+      "cost-table",
+      "prices-labelled",
+      "cost-arithmetic",
+      "loop-rule",
+      "guardrail-table",
+      "guardrail-ids-real",
+      "guardrail-topics",
+      "assumptions",
+      "open-questions"
+    ],
+    "heldOut": [
+      "assumed-listed",
+      "scope-paragraph",
+      "mermaid-valid",
+      "role-escalation",
+      "role-names-consistent",
+      "role-tier-priced",
+      "side-effects-gated",
+      "limits-match-cost",
+      "worst-within-ceiling",
+      "exec-ceiling-in-body",
+      "monthly-budget",
+      "tools-consistent",
+      "brief-systems",
+      "xref-ids",
+      "conflicts-named",
+      "no-invented-claims",
+      "references-hygiene"
+    ]
+  },
+  "retrievalBaseQuery": "multi-agent workflow orchestrator pattern role cards message protocol JSON schema handoff failure timeout human approval cost limits OWASP LLM guardrails",
+  "briefs": [
+    {
+      "id": "ao-test-01",
+      "set": "test",
+      "title": "Wayfarer itinerary drafting",
+      "text": "Build me the best multi-agent workflow design for my project Wayfarer Trips. We are a 7-person travel agency in Edinburgh. Clients fill in a form (dates, budget, interests) and an agent spends 3 hours drafting a day-by-day itinerary with hotels from our preferred-partner list and rail times. We get about 220 requests a month. We want agents to research and draft, and our agents to check and send. We must never book or pay for anything automatically. Spend limit GBP 400 a month.",
+      "focus": "travel planning, drafting, supplier lookup, client approval"
+    },
+    {
+      "id": "ao-test-02",
+      "set": "test",
+      "title": "Kelvin University admissions enquiries",
+      "text": "Build me the best multi-agent workflow design for my project Kelvin Admissions Replies. Our admissions office gets 5,000 enquiry emails a month in peak season about entry requirements, deadlines and fees. Answers must come only from our published policy pages and the current prospectus; anything about individual applications goes to staff. We want replies drafted in under 15 minutes and staff to approve them in batches. Budget USD 1,200 a month.",
+      "focus": "FAQ answering, retrieval, policy documents, escalation to staff"
+    },
+    {
+      "id": "ao-test-03",
+      "set": "test",
+      "title": "Signal Path podcast show notes",
+      "text": "Build me the best multi-agent workflow design for my project Signal Path Notes. We publish 3 podcast episodes a week. For each we need show notes, chapter markers with timestamps, 3 suggested short clips with start and end times, and a newsletter blurb. The host approves before publishing to our podcast host. Transcripts come from our recording tool. Budget USD 200 a month and no developer on staff.",
+      "focus": "content pipeline, transcript, chapters, clip selection, host approval"
+    },
+    {
+      "id": "ao-test-04",
+      "set": "test2",
+      "title": "Corrin Engineering tender responses",
+      "text": "Build me the best multi-agent workflow design for my project Corrin Bids. Corrin is an engineering consultancy that answers about 25 public tenders a month, each with 60 to 200 questions. We keep a library of past answers and CVs. We want agents to build the compliance matrix, draft answers from the library, flag questions with no good source, and check word limits. Bid managers own every submission. Deadlines are fixed and late bids are rejected. Budget EUR 5,000 a month.",
+      "focus": "RFP response assembly, content library, compliance matrix, reviewer agents, deadlines"
+    },
+    {
+      "id": "ao-test-05",
+      "set": "test2",
+      "title": "Harbourview property listing checks",
+      "text": "Build me the best multi-agent workflow design for my project Harbourview Listings. We are an estate agency group in Sydney with 30 offices publishing about 1,400 listings a month to two property portals. Listings must not make misleading claims, must show the right price guide and must not reveal tenants' belongings in photos. We want agents to check text and photo descriptions against our checklist and prepare portal-ready listings; an office manager publishes. Budget AUD 3,000 a month.",
+      "focus": "listing compliance, image and text checks, publishing approval, portal integration"
+    },
+    {
+      "id": "ao-test-06",
+      "set": "test2",
+      "title": "Tamsin Foods supplier onboarding documents",
+      "text": "Build me the best multi-agent workflow design for my project Tamsin Onboarding. Tamsin Foods onboards about 120 new suppliers a month. Each must send tax registration, bank details, insurance certificates and a signed code of conduct. Fraudsters have tried to change bank details by email twice this year. We want agents to chase missing documents, check them for completeness and expiry, and prepare the supplier record; finance creates the supplier in the ERP. Budget USD 1,500 a month.",
+      "focus": "document collection, KYC-like checks, bank detail verification, fraud controls"
+    },
+    {
+      "id": "ao-dev-09",
+      "set": "practice",
+      "title": "Harrow Health trial document quality checks",
+      "text": "Build me the best multi-agent workflow design for my project Harrow TMF Checks. Harrow Health is a contract research organisation running 14 clinical trials. Our trial master file receives about 2,500 documents a month (site visit reports, training logs, signed forms). A quality team checks each for missing signatures, wrong dates, wrong versions and missing pages against a 38-item checklist, and logs findings in our quality system. We want agents to run the checklist, cite the page for every finding, and draft the finding records for a quality reviewer to accept or reject. The agents must not make clinical or safety judgements and must not edit source documents. Checks must be done within 3 working days. Our document repository has a read API; the quality system accepts new draft findings via API. Model budget USD 5,000 a month. Team: 1 developer, 4 QA staff.",
+      "focus": "document QC, clinical operations, checklists, evidence citation, reviewer agent, no clinical decisions"
+    },
+    {
+      "id": "ao-dev-10",
+      "set": "practice",
+      "title": "Saffron Securities surveillance alert triage",
+      "text": "Build me the best multi-agent workflow design for my project Saffron Alerts. Saffron Securities is a broker in London. Our trade surveillance system raises about 1,100 alerts a day for possible market abuse; 2 analysts can review perhaps 150 properly. We want agents to gather evidence for each alert (orders, trades, chat messages, news at the time), score it, write an evidence summary, and recommend close or escalate. Only a human analyst may close or escalate an alert, and any decision to report to the regulator is made by the Head of Compliance. Compliance wants every alert reviewed the same day; IT says the chat archive API allows only 20 queries per minute. The attached notes give more facts. Model budget GBP 12,000 a month.\n\nInputs:\nNotes (2026-12-01): alerts by type per day: 640 spoofing/layering, 310 insider dealing (pre-news trading), 150 other. Chat archive: 20 queries per minute, average 2.6 s per query. Market data API: no practical limit. Analysts work 08:00-18:00. 2025 internal audit finding: 'closure rationales are inconsistent and often one line'.",
+      "focus": "trade surveillance, alert triage, regulated decisions, evidence packs, latency vs depth conflict, audit"
+    },
+    {
+      "id": "ao-dev-11",
+      "set": "practice",
+      "title": "Pinecrest residents' association minutes and actions",
+      "text": "Build me the best multi-agent workflow design for my project Pinecrest Minutes. Pinecrest is a residents' association for a 320-flat building in Vancouver. We hold a committee meeting every two weeks and a general meeting four times a year. Volunteers record meetings on a phone; nobody wants to write minutes. We want agents to turn the transcript into minutes in our template, list decisions and action items with an owner and a due date, and send reminders to owners 3 days before the due date. The secretary must approve the minutes before they are emailed to residents. We spend at most CAD 40 a month and the setup must run on a shared Google account and a free automation tool our treasurer already uses.",
+      "focus": "meeting transcription summary, action extraction, owner assignment, reminders, small volunteer group"
+    },
+    {
+      "id": "ao-dev-12",
+      "set": "practice",
+      "title": "Atlas Field Services incident response agents",
+      "text": "Build me the best multi-agent workflow design for my project Atlas Ops Agents. Atlas runs a field-service app for 3,000 technicians on Kubernetes. We get about 70 production alerts a week; at night one on-call engineer handles them. We want agents that pick up an alert, gather metrics and logs, match a runbook, propose a fix, and, where allowed, carry it out. Our SRE lead wants agents to restart pods and scale deployments automatically at night; our Head of Engineering says no production change without a human. The runbook extract and constraints are attached. Diagnosis should be ready within 5 minutes of an alert. Budget USD 2,500 a month for model usage.\n\nInputs:\nRunbook extract: RB-01 High API latency: check DB connections, scale api deployment from 6 to max 12 replicas. RB-02 Pod crash loop: read last 200 log lines, roll back to previous image if deployed in last 2 hours. RB-03 Queue backlog over 50,000 messages: scale worker deployment to max 20. RB-04 Certificate expiry within 7 days: open ticket, never auto-rotate.\nConstraints: kubectl access via a service account; metrics in Prometheus; logs in Loki; tickets in the issue tracker; paging through the on-call tool. 2026 incidents: 11 of 70 weekly alerts were resolved by restarting or scaling.",
+      "focus": "SRE agents, alert diagnosis, runbooks, production change approval, blast radius, conflicting opinions"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs). Hidden: never copied into the bundle, a prompt or an API response. \"deps\" is read only by the checker.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "ao-dev-09": {
+        "name": [
+          "Harrow"
+        ],
+        "terms": [
+          [
+            "trial master file",
+            "tmf"
+          ],
+          [
+            "checklist",
+            "38"
+          ],
+          [
+            "signature"
+          ],
+          [
+            "quality"
+          ],
+          [
+            "finding"
+          ],
+          [
+            "page",
+            "citation",
+            "cite"
+          ],
+          [
+            "clinical",
+            "safety"
+          ],
+          [
+            "repository",
+            "document"
+          ],
+          [
+            "reviewer"
+          ]
+        ],
+        "deps": [
+          "repository",
+          "quality system"
+        ]
+      },
+      "ao-dev-10": {
+        "name": [
+          "Saffron"
+        ],
+        "terms": [
+          [
+            "alert"
+          ],
+          [
+            "chat archive",
+            "chat"
+          ],
+          [
+            "market data"
+          ],
+          [
+            "spoofing",
+            "layering"
+          ],
+          [
+            "insider"
+          ],
+          [
+            "analyst"
+          ],
+          [
+            "head of compliance",
+            "compliance"
+          ],
+          [
+            "regulator"
+          ],
+          [
+            "rationale",
+            "audit"
+          ]
+        ],
+        "deps": [
+          "chat archive",
+          "market data",
+          "surveillance system"
+        ]
+      },
+      "ao-dev-11": {
+        "name": [
+          "Pinecrest"
+        ],
+        "terms": [
+          [
+            "transcript"
+          ],
+          [
+            "minutes"
+          ],
+          [
+            "secretary"
+          ],
+          [
+            "action"
+          ],
+          [
+            "reminder"
+          ],
+          [
+            "owner"
+          ],
+          [
+            "due date",
+            "due"
+          ],
+          [
+            "google"
+          ],
+          [
+            "automation tool"
+          ],
+          [
+            "template",
+            "resident"
+          ]
+        ],
+        "deps": [
+          "google",
+          "automation tool"
+        ]
+      },
+      "ao-dev-12": {
+        "name": [
+          "Atlas"
+        ],
+        "terms": [
+          [
+            "alert"
+          ],
+          [
+            "runbook",
+            "rb-"
+          ],
+          [
+            "kubectl",
+            "kubernetes"
+          ],
+          [
+            "prometheus"
+          ],
+          [
+            "loki"
+          ],
+          [
+            "on-call",
+            "night"
+          ],
+          [
+            "rollback",
+            "roll back",
+            "scale",
+            "restart"
+          ],
+          [
+            "replica"
+          ],
+          [
+            "certificate"
+          ],
+          [
+            "approval",
+            "human"
+          ]
+        ],
+        "deps": [
+          "kubectl",
+          "prometheus",
+          "loki",
+          "issue tracker",
+          "on-call"
+        ]
+      },
+      "ao-test-01": {
+        "name": [
+          "Wayfarer"
+        ],
+        "terms": [
+          [
+            "itinerary"
+          ],
+          [
+            "hotel"
+          ],
+          [
+            "rail"
+          ],
+          [
+            "partner"
+          ],
+          [
+            "form",
+            "request"
+          ],
+          [
+            "book"
+          ],
+          [
+            "pay"
+          ],
+          [
+            "budget",
+            "spend"
+          ],
+          [
+            "check",
+            "approv"
+          ]
+        ],
+        "deps": [
+          "rail",
+          "partner",
+          "hotel"
+        ]
+      },
+      "ao-test-02": {
+        "name": [
+          "Kelvin"
+        ],
+        "terms": [
+          [
+            "admission"
+          ],
+          [
+            "prospectus"
+          ],
+          [
+            "polic"
+          ],
+          [
+            "entry requirement",
+            "deadline",
+            "fee"
+          ],
+          [
+            "batch"
+          ],
+          [
+            "staff"
+          ],
+          [
+            "individual application",
+            "application"
+          ],
+          [
+            "email",
+            "enquir"
+          ],
+          [
+            "15 minutes",
+            "15 min"
+          ]
+        ],
+        "deps": [
+          "prospectus",
+          "policy"
+        ]
+      },
+      "ao-test-03": {
+        "name": [
+          "Signal Path"
+        ],
+        "terms": [
+          [
+            "show notes"
+          ],
+          [
+            "chapter"
+          ],
+          [
+            "timestamp"
+          ],
+          [
+            "clip"
+          ],
+          [
+            "newsletter"
+          ],
+          [
+            "host"
+          ],
+          [
+            "transcript"
+          ],
+          [
+            "recording tool"
+          ],
+          [
+            "podcast"
+          ]
+        ],
+        "deps": [
+          "recording tool",
+          "podcast host",
+          "transcript"
+        ]
+      },
+      "ao-test-04": {
+        "name": [
+          "Corrin"
+        ],
+        "terms": [
+          [
+            "tender"
+          ],
+          [
+            "compliance matrix"
+          ],
+          [
+            "library"
+          ],
+          [
+            "cv"
+          ],
+          [
+            "word limit"
+          ],
+          [
+            "bid manager"
+          ],
+          [
+            "deadline"
+          ],
+          [
+            "question"
+          ],
+          [
+            "source"
+          ]
+        ],
+        "deps": [
+          "library",
+          "cv"
+        ]
+      },
+      "ao-test-05": {
+        "name": [
+          "Harbourview"
+        ],
+        "terms": [
+          [
+            "listing"
+          ],
+          [
+            "portal"
+          ],
+          [
+            "price guide"
+          ],
+          [
+            "misleading"
+          ],
+          [
+            "photo"
+          ],
+          [
+            "tenant"
+          ],
+          [
+            "checklist"
+          ],
+          [
+            "office manager"
+          ],
+          [
+            "publish"
+          ]
+        ],
+        "deps": [
+          "portal",
+          "checklist"
+        ]
+      },
+      "ao-test-06": {
+        "name": [
+          "Tamsin"
+        ],
+        "terms": [
+          [
+            "supplier"
+          ],
+          [
+            "tax"
+          ],
+          [
+            "bank"
+          ],
+          [
+            "insurance"
+          ],
+          [
+            "code of conduct"
+          ],
+          [
+            "fraud"
+          ],
+          [
+            "erp"
+          ],
+          [
+            "expir"
+          ],
+          [
+            "chase",
+            "missing"
+          ]
+        ],
+        "deps": [
+          "erp",
+          "bank",
+          "email"
+        ]
+      }
+    }
+  }
+}

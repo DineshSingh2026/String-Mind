@@ -1,0 +1,27 @@
+{
+  "_comment": "Pack spec for the API Security master. No open-source documents are fetched: the playbook, recipes, pitfalls, critiques and standards are original CC0 text supplied with the owner data pack, and the gold exemplars travel in the bundle.",
+  "domain": "api-security",
+  "docs": [],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "api-security.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "api-security.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "api-security.extra/critiques.md"
+    },
+    {
+      "id": "opus-standards",
+      "title": "Standards and frameworks",
+      "file": "api-security.extra/standards.md"
+    }
+  ]
+}

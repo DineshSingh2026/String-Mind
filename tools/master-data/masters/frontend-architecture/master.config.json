@@ -1,0 +1,686 @@
+{
+  "id": "frontend-architecture",
+  "name": "Frontend Architecture Master",
+  "platformDomain": "frontend-architecture",
+  "packFolder": "frontend-architecture",
+  "output": {
+    "ext": "md",
+    "description": "a frontend architecture, component structure and state-management plan in Markdown for the described product",
+    "instruction": "Write ONE complete, self-contained frontend architecture, component structure and state-management plan as a single Markdown file for the product described in the brief. It is a document for a development team, not code: no images and no HTML, at most 3 short code snippets of at most 15 lines each (the Mermaid diagram does not count), 1,500 to 5,000 words, and no placeholders such as TBD or TODO. Use only facts from the brief; every target, number or constraint you add goes into Assumptions.\n\nLine 1 is \"# <Product name>: Frontend Architecture Plan\". Line 2 is \"Brief: <the brief id>\". Line 3 is blank. Then use exactly these \"##\" headings, in this order, and no other \"##\" headings (\"###\" is allowed inside a section): Executive summary; Context and quality targets; Rendering strategy; Component tree; State ownership; Data fetching and caching; Performance budget; Accessibility; Testing approach; Architecture decisions; Assumptions; Open questions; and, only if you cite real sources, References (title, version or date, and a real https URL; invent nothing).\n\nNumber everything with these prefixes (two digits, starting at 01, no gaps, in order of first definition): QT-nn quality targets, RT-nn routes, CMP-nn components, ST-nn state items, DQ-nn data queries, PB-nn performance budget items, AX-nn accessibility requirements, AD-nn architecture decisions. Use Markdown tables with exactly these columns:\n- Quality targets: ID | Attribute | Target | Source. Routes: ID | Route | Rendering | Data | Caching | Auth. Components: ID | Component | Kind | Responsibility | Route.\n- State: ID | State | Category | Owner | Source of truth | Lifetime. Data: ID | Data | Source | Fetched on | Cache key | Stale time | Invalidated by.\n- Performance budget: ID | Metric | Target | Condition | Measured by. LCP breakdown: Phase | Budget (ms). JavaScript budget: Chunk | Size (KB).\n- Accessibility: ID | Requirement | WCAG 2.2 SC | Applies to | Verified by. Testing: Layer | Tool | Scope | Share of tests | Runs.\n\nSection content. Executive summary: at most 150 words; what the product is, who uses it and on which devices and networks, the rendering approach and framework, the LCP, INP and CLS targets (the same values as the PB rows), the three most important decisions by AD ID and the biggest risk. Context and quality targets: a short paragraph on users, devices, network, team and existing stack; a list of every hard constraint in the brief; at least 5 quality targets whose Source is \"Brief\" or \"Assumption N\" and that cover performance, accessibility conformance, browser or device support and a delivery constraint. Rendering strategy: at least 4 routes, each with Rendering SSG, ISR, SSR, CSR or Native shell, chosen per route group; a paragraph that justifies each group with QT IDs; the framework as a real product (no invented versions). Component tree: a Mermaid \"flowchart TD\" whose nodes are CMP01, CMP02 ... and whose labels start with the hyphenated ID, for example CMP01[\"CMP-01 AppShell\"]; a table of at least 10 components with Kind Layout, Page, Feature, Shared or Primitive and Route an RT ID or All; the diagram and the table must hold exactly the same components; for server-component frameworks say which components run on the client. State ownership: at least 8 items; Category exactly Local, Shared, Server cache or URL, all four used; the owner of Local and URL state is a CMP ID, of Shared state a named store plus the CMP ID of its provider, of Server cache state a DQ ID; one source of truth per fact and no server data copied into a client store; then a short numbered rule set for where new state goes. Data fetching and caching: at least 5 DQ rows (Fetched on Server, Client or Build; a cache key; a stale time such as 30 s or Revalidate on demand); at least 2 mutations, each optimistic or pessimistic, with rollback behaviour and the DQ IDs it invalidates; loading, empty and error states with a retry policy; how waterfalls are avoided on the primary route. Performance budget: at least 6 PB rows including LCP at most 2.5 s, INP at most 200 ms and CLS at most 0.1, each at the 75th percentile with a device class or network, and a JavaScript budget in KB; an LCP breakdown table with the four phases Time to First Byte, Resource load delay, Resource load duration and Element render delay and a Total row equal to their sum and at most the LCP target in ms; a JavaScript table by chunk with a Total row equal to the sum and at most the JavaScript PB target; techniques tied to PB IDs (images, code splitting, fonts, third-party scripts); enforcement by a CI check and field data. Label every figure not given in the brief an estimate or target; never use First Input Delay, Time to Interactive or a Lighthouse score as a target and never lazy-load the LCP image. Accessibility: WCAG 2.2 Level AA or stricter; at least 8 AX rows citing only real Level A or AA criteria (never 4.1.1) with at least 3 criteria new in 2.2 (2.4.11, 2.5.7, 2.5.8, 3.2.6, 3.3.7, 3.3.8); Applies to names CMP IDs or All; name the WAI-ARIA Authoring Practices pattern for each complex widget; if a law or procurement standard is named in the brief, name it with its jurisdiction and say the document is not legal advice. Testing approach: at least 4 layers with tool, scope and when it runs; shares as percentages summing to 100 across the layers that count tests and \"n/a\" for the rest; at least one end-to-end test per critical journey, naming RT IDs. Architecture decisions: at least 3, each as \"### AD-nn <title>\" followed by exactly four bullets in this order: \"- Context:\" (naming QT IDs), \"- Decision:\", \"- Rejected:\" (at least one named alternative with the reason it lost) and \"- Consequences:\" (cost or risk and its mitigation). Assumptions and Open questions: at least 3 numbered items each; name every conflict or gap in the brief with the reading you chose; address each open question to a role (\"Product owner: ...\") and name the IDs the answer could change. Every ID you mention must be defined, and the plan must respect every hard constraint in the brief or list the deviation in Assumptions."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "frame",
+      "headings",
+      "word-count",
+      "summary-length",
+      "no-placeholders",
+      "code-blocks",
+      "table-headers",
+      "ids-sequential",
+      "ids-defined",
+      "qt-table",
+      "constraints-list",
+      "routes-table",
+      "rendering-justified",
+      "components-table",
+      "diagram",
+      "diagram-table-match",
+      "state-table",
+      "state-owner",
+      "state-rules",
+      "data-table",
+      "mutations",
+      "states-waterfall",
+      "pb-table",
+      "pb-thresholds",
+      "pb-conditions",
+      "lcp-breakdown",
+      "js-budget",
+      "techniques-tied",
+      "ax-table",
+      "ax-criteria",
+      "ax-new-criteria",
+      "apg-patterns",
+      "legal-hedge",
+      "test-table",
+      "test-shares",
+      "ad-structure",
+      "summary-metrics",
+      "question-roles",
+      "assumptions-questions"
+    ],
+    "heldOut": [
+      "plain-markdown",
+      "qt-coverage",
+      "framework-named",
+      "diagram-nodes",
+      "client-boundary",
+      "single-source",
+      "mutation-dq",
+      "rendering-agrees",
+      "pb-measured",
+      "lazy-lcp",
+      "ax-applies",
+      "ad-rejected",
+      "estimates-labelled",
+      "references-hygiene",
+      "dependency-used"
+    ]
+  },
+  "retrievalBaseQuery": "frontend architecture rendering strategy component tree state management data fetching caching Core Web Vitals LCP INP CLS performance budget WCAG 2.2 accessibility testing",
+  "briefs": [
+    {
+      "id": "fa-test-01",
+      "set": "test",
+      "title": "Bloomcart florist shop",
+      "text": "Build me the best frontend architecture, component structure and state-management plan for my project Bloomcart. We are a florist with 3 shops in Edinburgh selling bouquets online for same-day and next-day delivery. We have 120 products, peaks around Valentine's Day and Mother's Day (10 times normal traffic), and customers mostly order on phones. Customers choose a delivery date and slot, write a card message and pay through Stripe Checkout. Our current Shopify theme is fine but slow and we want a custom frontend while keeping Shopify as the backend through its Storefront API. One developer, launch in 8 weeks.",
+      "focus": "small e-commerce, delivery date selection, product pages, checkout"
+    },
+    {
+      "id": "fa-test-02",
+      "set": "test",
+      "title": "Fleetdesk car-rental back office",
+      "text": "Build me the best frontend architecture, component structure and state-management plan for my project Fleetdesk. We run a car-rental company with 60 branches in Italy and need a new back-office web app for branch staff and head office: bookings, vehicle check-in and check-out with damage photos, fleet availability, pricing rules and reports. Different roles see different screens and actions. Staff use shared desktop PCs at counters and some tablets in car parks. The current app takes 20 seconds to open in the morning. Team of 4 developers using React. Our API is GraphQL.\n\nInputs:\nCurrent bundle: 1.4 MB gzip on first load; 22 screens; 9 user roles; largest table shows 3,000 bookings; average session 3 hours.",
+      "focus": "admin console, data tables, role-based ui, forms, bundle size"
+    },
+    {
+      "id": "fa-test-03",
+      "set": "test",
+      "title": "Tradewind trading screen",
+      "text": "Build me the best frontend architecture, component structure and state-management plan for my project Tradewind. We are a regulated broker offering a web trading platform to 40,000 active retail traders in Europe. The trading screen shows watchlists of up to 200 instruments with prices ticking up to 10 times a second, charts, an order book, open positions with live profit and loss, and an order-entry ticket. Traders expect keyboard shortcuts and multiple layouts saved per user, and some use two monitors with pop-out windows. Order submission must give clear confirmation and never submit twice. Desktop browsers only. Team of 8 frontend developers. Prices arrive over a WebSocket feed.",
+      "focus": "streaming market data, high-frequency updates, rendering performance, order entry, keyboard"
+    },
+    {
+      "id": "fa-test-04",
+      "set": "test2",
+      "title": "Learnloop course player",
+      "text": "Build me the best frontend architecture, component structure and state-management plan for my project Learnloop. We sell professional-development courses to nurses and care workers in the UK and Ireland. Learners watch short videos, read notes, answer quizzes and download certificates. Many study on phones during breaks with unreliable signal, and some use screen readers. Progress must never be lost, and employers see completion reports. We have 600 courses and 90,000 learners. Team of 3 developers using Svelte. Launch the new player in 4 months.",
+      "focus": "video course player, progress tracking, quizzes, offline downloads, accessibility captions"
+    },
+    {
+      "id": "fa-test-05",
+      "set": "test2",
+      "title": "Parishnet multi-tenant community sites",
+      "text": "Build me the best frontend architecture, component structure and state-management plan for my project Parishnet. We host websites for community organisations (faith groups, sports clubs, charities) across Europe and the Middle East. Each organisation gets a site with its own theme colours, logo, pages, events calendar, donations page and newsletter sign-up, editable in our CMS. Sites must be fast and cheap to host at our scale, support right-to-left languages, and let each tenant use its own domain. Team of 5 developers.\n\nInputs:\nTenants: 2,300 community organisations; 14 languages including Arabic and Hebrew; 40% of tenants change content weekly; 70 tenants use custom domains; largest tenant 80,000 monthly visits, median 900.",
+      "focus": "multi-tenant theming, white-label, i18n, rtl languages, isr at scale, custom domains"
+    },
+    {
+      "id": "fa-test-06",
+      "set": "test2",
+      "title": "Petpals adoption listings",
+      "text": "Build me the best frontend architecture, component structure and state-management plan for my project Petpals. We are a charity that lists dogs and cats from 45 rescue shelters in Australia. Visitors browse and filter animals, save favourites and send an adoption enquiry. Shelters log in to add animals with photos and update status. About 150,000 visits a month, mostly phones. One volunteer developer and one part-time contractor. Free or near-free hosting preferred.",
+      "focus": "listings, filters, favourites, image-heavy pages, shelter accounts"
+    },
+    {
+      "id": "fa-dev-06",
+      "set": "practice",
+      "title": "Tracklet live logistics dashboard",
+      "text": "Build me the best frontend architecture, component structure and state-management plan for my project Tracklet. We provide shipment tracking to 120 freight-forwarding companies. Their dispatchers keep our dashboard open all day on desktops: a map of up to 2,000 trucks, a list of active shipments with status, ETA and alerts, and a detail panel per shipment with documents and a timeline. Truck positions update every 15 seconds through a WebSocket feed; alerts (delays, temperature excursions for refrigerated loads) must appear within 5 seconds. Dispatchers filter by customer, status and region and share views with colleagues by link. Current app is a jQuery and Leaflet page that slows to a crawl after an hour (memory grows to 2 GB). Team of 3 frontend developers with React experience. Chrome and Edge only (company policy of our customers). We'd like the rebuild live in 4 months.",
+      "focus": "real-time dashboard, websockets, map rendering, virtualised lists, server cache, inp"
+    },
+    {
+      "id": "fa-dev-08",
+      "set": "practice",
+      "title": "Studio Mosaic collaborative whiteboard",
+      "text": "Build me the best frontend architecture, component structure and state-management plan for my project Studio Mosaic. We are building a browser-based whiteboard for design workshops: sticky notes, shapes, connectors, images and freehand drawing on an infinite canvas. Up to 50 people edit one board at once, and boards can contain 20,000 objects. Everyone must see others' cursors and edits within 200 ms, undo must undo only your own actions, and people on trains must be able to keep editing offline and merge later. We have prototyped with SVG and it becomes unusable above 3,000 objects. The rest of the app (board list, sharing settings, billing) is ordinary CRUD. Team of 6 frontend developers, including 2 with graphics experience. Desktop Chrome, Edge, Safari and Firefox; iPad Safari for viewing and light editing. Beta in 7 months.",
+      "focus": "real-time collaboration, crdt, canvas rendering, presence, undo, offline edits, performance at scale"
+    },
+    {
+      "id": "fa-dev-10",
+      "set": "practice",
+      "title": "Recipebox community recipe site",
+      "text": "Build me the best frontend architecture, component structure and state-management plan for my project Recipebox. We are two people running a community recipe site with 30,000 recipes submitted by members, 400,000 visits a month, mostly from Google and Pinterest. Members can submit recipes with photos, save favourites, rate and comment. Recipe pages must load fast on phones and look good when shared. Our current WordPress theme is slow and we want to rebuild the frontend, keeping WordPress as a headless CMS for now. One of us is a developer with JavaScript and some React experience; the other does content. Budget for hosting is about USD 50 a month. We'd like to launch in 3 months.",
+      "focus": "content site, user-generated content, search, images, small team, static generation"
+    },
+    {
+      "id": "fa-dev-12",
+      "set": "practice",
+      "title": "Kidsquest learning games for tablets",
+      "text": "Build me the best frontend architecture, component structure and state-management plan for my project Kidsquest. We make short maths and reading games for children aged 5 to 8, used in primary schools in Kenya and Tanzania on low-cost Android tablets (2 GB RAM, Chrome) shared by several children. School Wi-Fi is slow and often down, so games must keep working after the first load. Each game is 3 to 5 minutes with audio instructions in English and Swahili, and teachers see a simple class progress page. We must not collect personal data about children beyond a first name and class. Team: 2 developers who know JavaScript and a little React, plus an illustrator. We have 20 games planned for the first term, launch in 4 months.",
+      "focus": "children's educational web app, low-end tablets, canvas games, audio, offline caching, privacy"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs). Hidden: never copied into the bundle, a prompt or an API response. \"deps\" is read only by the checker.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "fa-dev-06": {
+        "name": [
+          "Tracklet"
+        ],
+        "terms": [
+          [
+            "truck",
+            "map"
+          ],
+          [
+            "websocket"
+          ],
+          [
+            "alert"
+          ],
+          [
+            "shipment"
+          ],
+          [
+            "dispatcher"
+          ],
+          [
+            "filter"
+          ],
+          [
+            "leaflet",
+            "marker",
+            "cluster"
+          ],
+          [
+            "virtualis",
+            "virtualiz",
+            "windowing"
+          ],
+          [
+            "memory"
+          ],
+          [
+            "share",
+            "link"
+          ]
+        ],
+        "deps": [
+          "websocket",
+          "feed",
+          "leaflet",
+          "api"
+        ]
+      },
+      "fa-dev-08": {
+        "name": [
+          "Studio Mosaic"
+        ],
+        "terms": [
+          [
+            "crdt",
+            "replicated",
+            "yjs",
+            "conflict-free"
+          ],
+          [
+            "canvas"
+          ],
+          [
+            "undo"
+          ],
+          [
+            "offline"
+          ],
+          [
+            "presence",
+            "cursor"
+          ],
+          [
+            "20,000",
+            "20000",
+            "spatial"
+          ],
+          [
+            "svg"
+          ],
+          [
+            "ipad"
+          ],
+          [
+            "board"
+          ],
+          [
+            "billing",
+            "sharing"
+          ]
+        ],
+        "deps": [
+          "sync",
+          "websocket",
+          "rest",
+          "api",
+          "billing",
+          "stripe"
+        ]
+      },
+      "fa-dev-10": {
+        "name": [
+          "Recipebox"
+        ],
+        "terms": [
+          [
+            "wordpress"
+          ],
+          [
+            "headless"
+          ],
+          [
+            "recipe"
+          ],
+          [
+            "pinterest",
+            "share"
+          ],
+          [
+            "photo",
+            "image"
+          ],
+          [
+            "favourite",
+            "favorite",
+            "saved"
+          ],
+          [
+            "rating",
+            "rate",
+            "comment"
+          ],
+          [
+            "isr",
+            "static",
+            "revalidat"
+          ],
+          [
+            "search"
+          ],
+          [
+            "hosting",
+            "budget",
+            "usd"
+          ]
+        ],
+        "deps": [
+          "wordpress",
+          "headless",
+          "rest",
+          "graphql",
+          "api"
+        ]
+      },
+      "fa-dev-12": {
+        "name": [
+          "Kidsquest"
+        ],
+        "terms": [
+          [
+            "tablet",
+            "android"
+          ],
+          [
+            "offline",
+            "service worker"
+          ],
+          [
+            "audio"
+          ],
+          [
+            "swahili"
+          ],
+          [
+            "canvas",
+            "game"
+          ],
+          [
+            "teacher",
+            "class"
+          ],
+          [
+            "personal data",
+            "privacy",
+            "first name"
+          ],
+          [
+            "2 gb",
+            "memory",
+            "low-end",
+            "ram"
+          ],
+          [
+            "cache",
+            "indexeddb",
+            "precache"
+          ],
+          [
+            "kenya",
+            "tanzania",
+            "school"
+          ]
+        ],
+        "deps": [
+          "api",
+          "audio",
+          "indexeddb",
+          "cache",
+          "class"
+        ]
+      },
+      "fa-test-01": {
+        "name": [
+          "Bloomcart"
+        ],
+        "terms": [
+          [
+            "shopify",
+            "storefront"
+          ],
+          [
+            "delivery",
+            "slot"
+          ],
+          [
+            "stripe",
+            "checkout"
+          ],
+          [
+            "bouquet",
+            "product"
+          ],
+          [
+            "valentine",
+            "peak",
+            "traffic"
+          ],
+          [
+            "card message",
+            "message"
+          ],
+          [
+            "phone",
+            "mobile"
+          ],
+          [
+            "cart",
+            "basket"
+          ],
+          [
+            "same-day",
+            "next-day",
+            "cut-off",
+            "cutoff"
+          ],
+          [
+            "edinburgh",
+            "shop"
+          ]
+        ],
+        "deps": [
+          "shopify",
+          "storefront",
+          "stripe"
+        ]
+      },
+      "fa-test-02": {
+        "name": [
+          "Fleetdesk"
+        ],
+        "terms": [
+          [
+            "graphql"
+          ],
+          [
+            "booking"
+          ],
+          [
+            "role",
+            "permission"
+          ],
+          [
+            "check-in",
+            "check-out",
+            "damage",
+            "photo"
+          ],
+          [
+            "table",
+            "virtualis",
+            "pagination"
+          ],
+          [
+            "bundle",
+            "gzip",
+            "code split",
+            "lazy"
+          ],
+          [
+            "branch"
+          ],
+          [
+            "pricing",
+            "fleet",
+            "availability"
+          ],
+          [
+            "tablet",
+            "desktop"
+          ],
+          [
+            "report"
+          ]
+        ],
+        "deps": [
+          "graphql",
+          "api"
+        ]
+      },
+      "fa-test-03": {
+        "name": [
+          "Tradewind"
+        ],
+        "terms": [
+          [
+            "websocket",
+            "feed",
+            "stream"
+          ],
+          [
+            "price",
+            "tick"
+          ],
+          [
+            "order"
+          ],
+          [
+            "twice",
+            "duplicate",
+            "idempot"
+          ],
+          [
+            "keyboard",
+            "shortcut"
+          ],
+          [
+            "layout"
+          ],
+          [
+            "pop-out",
+            "monitor",
+            "window"
+          ],
+          [
+            "chart",
+            "book"
+          ],
+          [
+            "watchlist",
+            "instrument"
+          ],
+          [
+            "latency",
+            "throttl",
+            "batch",
+            "frame"
+          ]
+        ],
+        "deps": [
+          "websocket",
+          "feed",
+          "api"
+        ]
+      },
+      "fa-test-04": {
+        "name": [
+          "Learnloop"
+        ],
+        "terms": [
+          [
+            "video",
+            "caption"
+          ],
+          [
+            "offline",
+            "download"
+          ],
+          [
+            "progress"
+          ],
+          [
+            "quiz"
+          ],
+          [
+            "screen reader",
+            "accessib"
+          ],
+          [
+            "svelte"
+          ],
+          [
+            "certificate"
+          ],
+          [
+            "employer",
+            "report"
+          ],
+          [
+            "phone",
+            "signal",
+            "mobile"
+          ],
+          [
+            "course",
+            "learner"
+          ]
+        ],
+        "deps": [
+          "video",
+          "api",
+          "cdn",
+          "progress"
+        ]
+      },
+      "fa-test-05": {
+        "name": [
+          "Parishnet"
+        ],
+        "terms": [
+          [
+            "tenant"
+          ],
+          [
+            "domain"
+          ],
+          [
+            "rtl",
+            "right-to-left",
+            "arabic",
+            "hebrew"
+          ],
+          [
+            "theme",
+            "colour",
+            "color",
+            "brand"
+          ],
+          [
+            "isr",
+            "revalidat",
+            "static"
+          ],
+          [
+            "cms"
+          ],
+          [
+            "donat"
+          ],
+          [
+            "language",
+            "i18n",
+            "locale"
+          ],
+          [
+            "calendar",
+            "event"
+          ],
+          [
+            "newsletter"
+          ]
+        ],
+        "deps": [
+          "cms",
+          "api"
+        ]
+      },
+      "fa-test-06": {
+        "name": [
+          "Petpals"
+        ],
+        "terms": [
+          [
+            "shelter"
+          ],
+          [
+            "filter"
+          ],
+          [
+            "favourite",
+            "favorite",
+            "save"
+          ],
+          [
+            "enquiry",
+            "adoption"
+          ],
+          [
+            "photo",
+            "image"
+          ],
+          [
+            "phone",
+            "mobile"
+          ],
+          [
+            "hosting",
+            "free"
+          ],
+          [
+            "volunteer",
+            "contractor",
+            "team"
+          ],
+          [
+            "login",
+            "auth",
+            "account"
+          ],
+          [
+            "animal",
+            "dog",
+            "cat",
+            "listing"
+          ]
+        ],
+        "deps": [
+          "api",
+          "cms",
+          "image",
+          "shelter"
+        ]
+      }
+    }
+  }
+}

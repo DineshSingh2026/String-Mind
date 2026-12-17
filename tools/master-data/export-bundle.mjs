@@ -22,7 +22,7 @@ const ROOT = path.resolve(MD, '..', '..');
 const OUT = path.join(ROOT, 'apps', 'api', 'assets', 'master-bundle');
 const FIXTURE = path.join(ROOT, 'apps', 'api', 'test', 'fixtures', 'master-parity-backend-api-hotel-booking.json');
 
-export const MASTERS = ['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development', 'cybersecurity'];
+export const MASTERS = ['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development', 'cybersecurity', 'system-design', 'devops-infra', 'mlops', 'design-systems', 'frontend-architecture', 'database-design', 'api-security', 'cloud-architecture', 'agent-orchestration'];
 
 const DOMAINS = {
   'design': 'design', 'image-prompting': 'design',
@@ -34,6 +34,15 @@ const DOMAINS = {
   'prompting': 'ai-ml',
   'research-analysis': 'data-science',
   'cybersecurity': 'cybersecurity',
+  'system-design': 'programming',
+  'devops-infra': 'programming',
+  'mlops': 'ai-ml',
+  'design-systems': 'design',
+  'frontend-architecture': 'programming',
+  'database-design': 'programming',
+  'api-security': 'cybersecurity',
+  'cloud-architecture': 'programming',
+  'agent-orchestration': 'automation',
 };
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));

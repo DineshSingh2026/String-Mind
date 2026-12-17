@@ -8,7 +8,7 @@ import {
 import { BUDGET_CHARS, PER_DOC } from '../src/modules/master-courses/retrieval.js';
 import type { Brief, CheckResult, MasterId } from '../src/modules/master-courses/types.js';
 
-const ALL: MasterId[] = ['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development', 'cybersecurity'];
+const ALL: MasterId[] = ['design', 'prompting', 'backend-api', 'qa-testing', 'frontend-eng', 'research-analysis', 'product-management', 'marketing-seo', 'game-building', 'script-writing', 'content-creation', 'image-prompting', 'web-development', 'cybersecurity', 'system-design', 'devops-infra', 'mlops', 'design-systems', 'frontend-architecture', 'database-design', 'api-security', 'cloud-architecture', 'agent-orchestration'];
 const briefOf = (id: MasterId, briefId: string) => getBundle(id).briefs.find((b) => b.id === briefId)!;
 const training = (p: string) => p.slice(p.indexOf('# Your training'));
 

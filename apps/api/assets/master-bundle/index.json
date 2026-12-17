@@ -140,6 +140,96 @@
       "chunks": 74,
       "exemplars": 8,
       "bytes": 102233
+    },
+    {
+      "id": "system-design",
+      "name": "System Design Master",
+      "version": "7fdc79fa54d7",
+      "domainSlug": "programming",
+      "file": "system-design.json.gz",
+      "chunks": 52,
+      "exemplars": 8,
+      "bytes": 112480
+    },
+    {
+      "id": "devops-infra",
+      "name": "DevOps & Infrastructure Master",
+      "version": "04718ad79a90",
+      "domainSlug": "programming",
+      "file": "devops-infra.json.gz",
+      "chunks": 55,
+      "exemplars": 8,
+      "bytes": 100545
+    },
+    {
+      "id": "mlops",
+      "name": "MLOps Master",
+      "version": "48dcb2c93ab5",
+      "domainSlug": "ai-ml",
+      "file": "mlops.json.gz",
+      "chunks": 52,
+      "exemplars": 8,
+      "bytes": 97384
+    },
+    {
+      "id": "design-systems",
+      "name": "Design Systems Master",
+      "version": "5b7c55ef9d0b",
+      "domainSlug": "design",
+      "file": "design-systems.json.gz",
+      "chunks": 53,
+      "exemplars": 8,
+      "bytes": 95002
+    },
+    {
+      "id": "frontend-architecture",
+      "name": "Frontend Architecture Master",
+      "version": "2c7d19e83b8a",
+      "domainSlug": "programming",
+      "file": "frontend-architecture.json.gz",
+      "chunks": 51,
+      "exemplars": 8,
+      "bytes": 106815
+    },
+    {
+      "id": "database-design",
+      "name": "Database Design Master",
+      "version": "66f37b591718",
+      "domainSlug": "programming",
+      "file": "database-design.json.gz",
+      "chunks": 60,
+      "exemplars": 8,
+      "bytes": 110129
+    },
+    {
+      "id": "api-security",
+      "name": "API Security Master",
+      "version": "7352738a9eee",
+      "domainSlug": "cybersecurity",
+      "file": "api-security.json.gz",
+      "chunks": 61,
+      "exemplars": 8,
+      "bytes": 68488
+    },
+    {
+      "id": "cloud-architecture",
+      "name": "Cloud Architecture Master",
+      "version": "52e44537fc36",
+      "domainSlug": "programming",
+      "file": "cloud-architecture.json.gz",
+      "chunks": 63,
+      "exemplars": 8,
+      "bytes": 78033
+    },
+    {
+      "id": "agent-orchestration",
+      "name": "Agent Orchestration Master",
+      "version": "128f2b03ecdc",
+      "domainSlug": "automation",
+      "file": "agent-orchestration.json.gz",
+      "chunks": 59,
+      "exemplars": 8,
+      "bytes": 89496
     }
   ],
   "refusedDocs": []

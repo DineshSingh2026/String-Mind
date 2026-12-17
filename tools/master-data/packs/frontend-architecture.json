@@ -1,0 +1,27 @@
+{
+  "_comment": "Pack spec for the Frontend Architecture master. No open-source fetching: the playbook, recipes, pitfalls, critiques and standards are original CC0 text supplied with the owner data pack, and the gold exemplars travel in the bundle.",
+  "domain": "frontend-architecture",
+  "docs": [],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "frontend-architecture.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "frontend-architecture.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "frontend-architecture.extra/critiques.md"
+    },
+    {
+      "id": "opus-standards",
+      "title": "Standards and frameworks",
+      "file": "frontend-architecture.extra/standards.md"
+    }
+  ]
+}

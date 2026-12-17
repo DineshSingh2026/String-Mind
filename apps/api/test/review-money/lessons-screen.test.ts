@@ -63,6 +63,45 @@ const GENERAL: Record<MasterId, string> = {
 - Rate likelihood and impact on defined 1 to 5 scales and recompute every score by hand before moving on.
 - Write each requirement with shall and a measurable condition, and link it to the threats it mitigates in both directions.
 - Record every assumption, name any conflict in the input, and say that a design-time analysis does not replace testing.`,
+  'system-design': `- Show every calculation with numbers only and recompute it before writing the result.
+- Make the summary, the tables, the diagram and the cost total agree with each other, and name every conflict in the brief.
+- Give every trade-off a real rejected alternative, and give every failure a way to detect it and a recovery.
+- Label throughput figures and prices as estimates to confirm, and give every open question to a named role.`,
+  'devops-infra': `- Write the summary and cost last, and copy every figure from the tables.
+- Make the numbers add up: stage durations to the lead-time target, cost rows to the total, the total against the budget.
+- Give every rollback trigger a number, a time window and an action, and keep rollout plans pointing at triggers that exist.
+- Keep secrets out of the repository and out of plain-text state, and prefer short-lived credentials to stored keys.`,
+  'mlops': `- Write down the numbers, limits and conflicts from the brief first, and reuse its figures exactly.
+- Make every table add up and every ID agree: a total is the exact sum of its rows and each ID is defined and used consistently.
+- Say what each tool does and what would stop a bad model reaching users: a baseline, a gate, a rollback and a failure path.
+- Label estimates and prices as estimates, and name any law with its jurisdiction.`,
+  'design-systems': `- Compute every number from the values you wrote down, truncate rather than round, and recheck each row once the tables are final.
+- Define every token, ID and component before you reference it, and make each table and diagram agree with the other.
+- Where a brand colour or constraint fails a standard, keep it unchanged, limit its role and say so plainly.
+- Size targets and text to the actual users, give every interactive item a visible keyboard focus state, and never rely on dragging or colour alone.`,
+  'frontend-architecture': `- Choose how each route is rendered from who uses it and what must be fast, before picking a framework or state library.
+- Give every piece of state exactly one owner and one source of truth, and never copy server data into a client store.
+- Add up your budget tables before submitting, and use current metrics rather than outdated ones.
+- Put every number not in the brief into Assumptions, name every conflict in the brief and say which reading you chose, and cite only real accessibility criteria.`,
+  'database-design': `- Write the requirements and numbers down first and copy the brief figures unchanged; label everything else an estimate or an assumption.
+- Make the diagram, the table list, the SQL and the access-pattern table name exactly the same tables and indexes, and give every index a job.
+- Enforce rules in the database with constraints, choose the types for money and time carefully, and say which lock or isolation level prevents each conflict.
+- Check that every ID you mention is defined, that sizes equal rows times bytes, and that the summary matches the body.`,
+  'api-security': `- Write the summary last and make every number in it match the body.
+- Every ID or scope used in one table must be defined in another, and every defined one must be used.
+- Show your arithmetic and recheck it.
+- Pair each rule with the layer that enforces it and the response it returns.
+- Give every open question an owner and the IDs it affects.`,
+  'cloud-architecture': `- Copy the brief numbers exactly and mark every other figure as assumed, then repeat it in Assumptions.
+- Show your arithmetic: put the computed quantity in the cost table and check that each row multiplies out and the total adds up.
+- Give every recovery time and data-loss figure a number and a unit, and make sure the stated mechanism can really deliver it.
+- Use official service names of the named provider and the same name in the table and the diagram.
+- Label each price as verified with a date or as unverified, and name conflicts in the brief with a recommendation and an owner.`,
+  'agent-orchestration': `- Write the executive summary last and make every number in it match the body.
+- Give every limit, timeout and retry as a number, and recompute every cost sum.
+- Keep money, sending and publishing behind a named human approval, and never default to approve on silence.
+- Use one exact spelling per role in every table, schema and diagram.
+- Name conflicts and assumptions openly instead of resolving them silently.`,
   'web-development': `- Use semantic landmarks, one H1 per page and a logical heading order.
 - Give every image meaningful alt text and every form control a visible label.
 - Make the layout mobile first and test at narrow widths.

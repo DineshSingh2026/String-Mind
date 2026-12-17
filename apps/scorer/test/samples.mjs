@@ -9,7 +9,7 @@ import { resolveChrome } from '../src/chrome.mjs';
 import { MASTER_IDS, MASTERS_DIR, usesBrowser } from '../src/opts.mjs';
 
 // the brief each sample pair was written for (masters whose checker auto-detects need none)
-const SAMPLE_BRIEF = { 'cybersecurity': 'cs-dev-06', 'frontend-eng': 'sortable-table', 'image-prompting': 'ledgerleaf-fintech', 'script-writing': 'ferry-key', 'content-creation': 'cc-pantry', 'marketing-seo': 'seo-inv', 'qa-testing': 'cart-pricing', 'web-development': 'web-repair' };
+const SAMPLE_BRIEF = { 'cybersecurity': 'cs-dev-06', 'system-design': 'sd-dev-12', 'devops-infra': 'do-dev-10', 'mlops': 'ml-dev-12', 'design-systems': 'ds-dev-12', 'frontend-architecture': 'fa-dev-08', 'database-design': 'db-dev-06', 'api-security': 'as-dev-11', 'cloud-architecture': 'ca-dev-11', 'agent-orchestration': 'ao-dev-11', 'frontend-eng': 'sortable-table', 'image-prompting': 'ledgerleaf-fintech', 'script-writing': 'ferry-key', 'content-creation': 'cc-pantry', 'marketing-seo': 'seo-inv', 'qa-testing': 'cart-pricing', 'web-development': 'web-repair' };
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : MASTER_IDS;
 const chrome = resolveChrome();
 console.log(`node ${process.version}, chromium: ${chrome || 'none'}`);

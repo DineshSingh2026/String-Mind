@@ -1,0 +1,633 @@
+{
+  "id": "mlops",
+  "name": "MLOps Master",
+  "platformDomain": "mlops",
+  "packFolder": "mlops",
+  "output": {
+    "ext": "md",
+    "description": "an end-to-end ML pipeline design document in Markdown for the described product",
+    "instruction": "Write ONE complete, self-contained end-to-end ML pipeline design as a single Markdown document of 1,500 to 5,000 words (every whitespace-separated token counts, tables and code included) for the project described in the brief. It describes how one ML system moves from raw data to training, evaluation, registration, serving and monitoring, and back to retraining. No HTML and no images. Use the numbers in the brief unchanged; label every other number an estimate or trace it to a numbered assumption; name only real, current tools and correct licences; never present a price as exact.\n\nLine 1 is \"# <Product name>: ML Pipeline Design\". Line 2 is \"Brief: <the brief id>\". Then use exactly these \"##\" headings, in this order, and no other \"##\" headings (\"###\" is allowed inside a section): Executive summary; Context and requirements; Pipeline architecture; Data sources and lineage; Features; Training and evaluation; Model registry and promotion; Serving and latency budget; Monitoring and drift; Retraining; Cost; Security and governance; Design decisions; Assumptions; Open questions; and optionally References (only real sources actually used).\n\nNumber everything with two-digit IDs starting at 01 with no gaps: RQ-nn requirements, DS-nn data sources, FT-nn features, EM-nn evaluation metrics, PG-nn promotion gates, MN-nn monitors, RT-nn retraining triggers, DD-nn design decisions. Every ID you mention must be defined in its table or heading. Use Markdown tables with exactly these columns:\n- Requirements: ID | Requirement | Value | Source (Source is \"Brief\" or \"Assumption N\").\n- Components: Stage | Component | Tool | Trigger | Output (Stage is one of Ingest, Validate, Feature, Train, Evaluate, Register, Deploy, Serve, Monitor, Retrain).\n- Data sources: ID | Source | Owner | Format and store | Volume | Freshness | Personal data (Yes, No or Pseudonymised). Lineage: Dataset | Built from | Transformation | Version key | Retention.\n- Features: ID | Feature | Type | Source | Computation | Availability | Freshness (Type is Numeric, Categorical, Boolean, Text, Embedding, Timestamp or Image; Availability is Online and offline, Offline only or Request time).\n- Metrics: ID | Metric | Slice | Baseline | Threshold | Gate (Gate is Blocking or Warning; Threshold starts with >=, <=, > or < and a number, or is a relative rule such as \"baseline + 0.02\").\n- Promotion gates: ID | From | To | Check | Evidence | Approver (From and To are Candidate, Staging, Shadow, Canary, Production or Archived).\n- Latency budget: Stage | Budget (ms) | Percentile | Notes (batch: Budget (minutes) with Percentile Max). Monitors: ID | Signal | Kind | Method | Window | Threshold | Action (Kind is Data quality, Data drift, Prediction drift, Concept drift, Performance or Service). Retraining: ID | Trigger | Condition | Action | Max frequency (Trigger is Scheduled, Drift, Performance, Data volume or Manual). Cost: Item | Basis | Monthly cost (<ISO currency of the brief, or USD>). Roles: Role | Access | Used by.\n\nSection content. Executive summary: at most 150 words; the ML task, the serving mode, the latency target and the budgeted Total, the primary metric with its threshold, at least 3 DD IDs with their one-line choice, and the biggest risk. Context and requirements: short context, then at least 6 requirements covering prediction volume or rate, the latency target or batch window, the monthly budget, label availability or delay and any compliance need. Pipeline architecture: a Mermaid \"flowchart LR\" or \"flowchart TD\" of the whole loop (sources, validation, features, training, evaluation, registry, deployment, serving, monitoring, and an edge from monitoring back to training labelled \"retraining trigger\"), every DS ID in a node label, then at least 9 component rows covering Ingest to Monitor, each with a tool, a trigger and a named output. Data sources: at least 3, each with a volume and a freshness that have units; a lineage of at least 4 rows from DS IDs through each dataset to the training set and the model, each with a version key that allows an exact rebuild. Features: at least 8, each with a checkable computation including any time window; describe point-in-time correct joins, how training-serving skew is prevented, and at least one excluded candidate feature with the reason. Training and evaluation: task, model family, a baseline, a split suited to the data (time-based for the future, grouped where entities repeat), class imbalance handling, hyperparameter search budget, reproducibility record (seeds, data version, code commit, image); at least 6 metrics including the primary metric, a named slice, a calibration, fairness or business-cost metric and an operational metric, each with a baseline. Registry: name it, list the stages used, say what is stored per version (artefact, data version, commit, environment, metrics, model card); at least 4 gates, at least one with a human approver, every Blocking EM ID in a gate's Check; the rollout, the automatic rollback condition and how long the previous Production version stays ready. Serving: mode; online paths give peak rate, replicas with arithmetic (peak rate / throughput per replica plus headroom), autoscaling bounds and a fallback; batch paths give the window and schedule and a fallback; a latency budget of at least 4 stage rows and a final Total that equals the exact sum of the rows and is at or below the target, one percentile in every row, stated to be a conservative sum. Monitoring: state the label delay; at least 6 monitors of at least 4 kinds including Data drift and Performance, each drift monitor naming its reference; call PSI thresholds rules of thumb. Retraining: at least 3 triggers including one Scheduled and one fired by an MN ID, each with a data window and a frequency cap; retrained versions pass the PG gates and never deploy straight to Production; say what happens when a retrained model fails its gates. Cost: at least 4 item rows with the arithmetic in Basis, prices labelled estimates with month and year, a Total that equals the exact sum and is at or below the budget (or the overrun named in Assumptions and asked in Open questions). Security and governance: at least 3 roles, every personal-data source by DS ID, encryption, secrets, audit trail, model card, explanations, any law with its jurisdiction and a statement that this is not legal advice. Design decisions: at least 3 as \"### DD-nn Title\" with bullets Context (naming an RQ ID), Decision, Rejected (an alternative and why), Consequences, in that order. Assumptions: at least 3, numbered; name any conflict in the brief and the reading you chose. Open questions: at least 3, numbered, each \"N. Role: question ... This affects <IDs>.\". At most 3 code blocks other than Mermaid, each at most 15 lines."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "frame",
+      "headings",
+      "exec-length",
+      "exec-content",
+      "req-table",
+      "req-coverage",
+      "mermaid-flowchart",
+      "mermaid-retrain-edge",
+      "mermaid-ds",
+      "components-table",
+      "sources-table",
+      "lineage-table",
+      "features-table",
+      "features-practice",
+      "training-prose",
+      "metrics-table",
+      "metrics-coverage",
+      "registry-text",
+      "gates-table",
+      "gate-human",
+      "blocking-gated",
+      "rollout-rollback",
+      "serving-text",
+      "latency-table",
+      "latency-sum",
+      "latency-target",
+      "monitors-table",
+      "drift-reference",
+      "retrain-table",
+      "retrain-failure",
+      "cost-table",
+      "cost-sum",
+      "cost-budget",
+      "cost-estimates",
+      "security-roles",
+      "security-topics",
+      "pii-governance",
+      "decisions-format",
+      "decisions-links",
+      "assumptions",
+      "ids-sequential",
+      "ids-defined",
+      "brief-numbers"
+    ],
+    "heldOut": [
+      "mermaid-wellformed",
+      "components-fields",
+      "sources-fields",
+      "lineage-references",
+      "features-computation",
+      "metric-claims",
+      "latency-percentile-uniform",
+      "feature-serving-fit",
+      "drift-claims",
+      "retrain-conditions",
+      "cost-basis-arithmetic",
+      "open-questions",
+      "assumption-refs",
+      "summary-agrees",
+      "no-placeholders",
+      "plain-markdown",
+      "length",
+      "code-blocks",
+      "tool-licences",
+      "brief-cloud"
+    ]
+  },
+  "retrievalBaseQuery": "ML pipeline design feature store training evaluation model registry promotion gates serving latency budget drift monitoring retraining cost MLflow",
+  "briefs": [
+    {
+      "id": "ml-test-01",
+      "set": "test",
+      "title": "Streamcove video moderation",
+      "text": "Build me the best end-to-end ML pipeline design for my project Streamcove. We are a fictional short-video app with 4 million daily users. Every uploaded video must be checked for policy violations before it is public, and human moderators review what the model is unsure about. We use Google Cloud. Team: 8 ML engineers.",
+      "focus": "multimodal classification, moderation queue"
+    },
+    {
+      "id": "ml-test-02",
+      "set": "test",
+      "title": "Greenbin bin fill-level forecasting",
+      "text": "Build me the best end-to-end ML pipeline design for my project Greenbin. We are a fictional city waste contractor with 9,000 street bins fitted with fill sensors. We want to forecast which bins will be full tomorrow so we can plan collection routes each night. Team: 1 data scientist.",
+      "focus": "sensor forecasting, nightly batch"
+    },
+    {
+      "id": "ml-test-03",
+      "set": "test",
+      "title": "Hireway job search ranking",
+      "text": "Build me the best end-to-end ML pipeline design for my project Hireway. We are a fictional job board with 300,000 open jobs and 2 million job seekers. We want to rank search results by how likely a seeker is to apply. Search must stay fast. Team: 4 engineers.",
+      "focus": "search ranking, learning to rank"
+    },
+    {
+      "id": "ml-test-04",
+      "set": "test2",
+      "title": "Pulsewatch wearable arrhythmia alerts",
+      "text": "Build me the best end-to-end ML pipeline design for my project Pulsewatch. We are a fictional wearable maker. Our watch records heart rhythm and we want to alert users to possible atrial fibrillation, with a cardiologist service reviewing alerts. Some processing is on the watch and some in the cloud. Team: 10 engineers.",
+      "focus": "medical signals, edge and cloud, alerts"
+    },
+    {
+      "id": "ml-test-05",
+      "set": "test2",
+      "title": "Quillmark invoice field extraction",
+      "text": "Build me the best end-to-end ML pipeline design for my project Quillmark. We are a fictional bookkeeping firm receiving 20,000 supplier invoices a month as PDFs. We want to extract supplier, date, totals and VAT automatically and send uncertain ones to a clerk. Team: 2 developers.",
+      "focus": "document extraction, human review"
+    },
+    {
+      "id": "ml-test-06",
+      "set": "test2",
+      "title": "Tidefleet vessel arrival prediction",
+      "text": "Build me the best end-to-end ML pipeline design for my project Tidefleet. We are a fictional port operator. We want to predict when each incoming container ship will arrive at the berth so we can plan cranes and labour, using ship position data and weather. Team: 3 data scientists.",
+      "focus": "arrival time regression, positional data"
+    },
+    {
+      "id": "ml-dev-06",
+      "set": "practice",
+      "title": "Voltgrid household load forecasting",
+      "text": "Build me the best end-to-end ML pipeline design for my project Voltgrid. We are a fictional electricity retailer in Victoria, Australia, with 260,000 households on smart meters. We buy power on the wholesale market in 5-minute intervals and need a forecast of our customers' total demand for each 30-minute period over the next 48 hours, refreshed every 30 minutes, plus a per-household forecast for the app once a day. Meter data arrives with a delay of up to 24 hours for some meters. We are on AWS. Budget: AUD 9,000 per month. Team: 2 data scientists and 1 data engineer. Data is attached.\n\nInputs:\nData we have:\n- Interval reads: 30-minute kWh per meter, 4 years of history, about 12.5 million rows per day.\n- Meter arrival: 92% of a day's reads arrive by 06:00 the next day, 99.5% within 3 days.\n- Weather: hourly forecasts and actuals for 14 weather stations from a paid feed.\n- Rooftop solar: 31% of households have panels; system size known for 70% of them.\n- Current method: same half-hour last week adjusted by temperature; aggregate error is 6.8% weighted absolute percentage error over the last year, worse on hot days.",
+      "focus": "hierarchical time-series forecasting, late data, quantile forecasts, batch and near-real-time"
+    },
+    {
+      "id": "ml-dev-07",
+      "set": "practice",
+      "title": "Pawprint pet insurance claim fast-track",
+      "text": "Build me the best end-to-end ML pipeline design for my project Pawprint. We are a fictional pet insurer in Canada with 180,000 policies. About 1,200 claims arrive each day through the app. We want a model to pick simple, low-risk claims for automatic payment so customers are paid the same day, and send the rest to claims handlers. The app shows the decision to the customer within 1 second. A wrong automatic payment costs us the claim amount; a needless manual review costs about CAD 18 in handler time. We have 5 years of claims with outcomes in Snowflake. We are on AWS. Budget: CAD 3,000 per month. Team: 1 data scientist and 2 developers.",
+      "focus": "binary classification, cost-sensitive threshold, auto-approval, explanations"
+    },
+    {
+      "id": "ml-dev-10",
+      "set": "practice",
+      "title": "Stayhaven hotel price recommendations",
+      "text": "Build me the best end-to-end ML pipeline design for my project Stayhaven. We are a fictional group of 28 independent hotels in Spain and Portugal. Revenue managers set room prices by hand once a week. We want a model that recommends a nightly price per hotel and room type for the next 180 days, refreshed every night, which revenue managers can accept or override in our booking system. Our booking history is in MySQL and we buy daily competitor rate data. We want results before the summer season starts in 4 months. Budget: EUR 1,200 per month, including whatever data we buy. Team: 1 analyst who knows Python, plus an external developer 2 days a week.",
+      "focus": "demand forecasting for pricing, human override, batch, tight budget, conflicting constraints"
+    },
+    {
+      "id": "ml-dev-12",
+      "set": "practice",
+      "title": "Churnguard broadband churn propensity",
+      "text": "Build me the best end-to-end ML pipeline design for my project Churnguard. We are a fictional broadband provider in Poland with 650,000 customers. Our retention team can call 5,000 customers a week and wants a ranked list each Monday of those most likely to cancel in the next 60 days. We have billing, usage, support-ticket and network-fault data in a Snowflake warehouse. We use Azure. Budget: USD 2,500 per month. Team: 2 data scientists and 1 data engineer.",
+      "focus": "churn propensity, weekly batch scoring, top-k precision, uplift caveat"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs). Hidden: never copied into the bundle, a prompt or an API response. \"deps\" is reserved.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "ml-dev-06": {
+        "name": [
+          "Voltgrid"
+        ],
+        "terms": [
+          [
+            "forecast"
+          ],
+          [
+            "half-hour",
+            "30-minute",
+            "interval"
+          ],
+          [
+            "meter"
+          ],
+          [
+            "weather",
+            "temperature"
+          ],
+          [
+            "solar",
+            "rooftop"
+          ],
+          [
+            "wape",
+            "weighted absolute"
+          ],
+          [
+            "5-minute",
+            "wholesale"
+          ],
+          [
+            "48 hours",
+            "horizon"
+          ],
+          [
+            "household"
+          ]
+        ],
+        "deps": [
+          "weather",
+          "aws",
+          "meter"
+        ]
+      },
+      "ml-dev-07": {
+        "name": [
+          "Pawprint"
+        ],
+        "terms": [
+          [
+            "claim"
+          ],
+          [
+            "auto",
+            "fast-track",
+            "automatic payment"
+          ],
+          [
+            "handler",
+            "manual review"
+          ],
+          [
+            "snowflake"
+          ],
+          [
+            "cad 18",
+            "cost"
+          ],
+          [
+            "threshold"
+          ],
+          [
+            "fraud",
+            "risk"
+          ],
+          [
+            "1 second",
+            "latency"
+          ],
+          [
+            "policy",
+            "policies"
+          ]
+        ],
+        "deps": [
+          "snowflake",
+          "aws"
+        ]
+      },
+      "ml-dev-10": {
+        "name": [
+          "Stayhaven"
+        ],
+        "terms": [
+          [
+            "hotel"
+          ],
+          [
+            "price",
+            "pricing"
+          ],
+          [
+            "revenue manager",
+            "override"
+          ],
+          [
+            "competitor"
+          ],
+          [
+            "mysql"
+          ],
+          [
+            "180 days",
+            "horizon"
+          ],
+          [
+            "demand",
+            "booking"
+          ],
+          [
+            "season"
+          ],
+          [
+            "nightly",
+            "refresh"
+          ]
+        ],
+        "deps": [
+          "mysql",
+          "competitor",
+          "airflow"
+        ]
+      },
+      "ml-dev-12": {
+        "name": [
+          "Churnguard"
+        ],
+        "terms": [
+          [
+            "churn",
+            "cancel"
+          ],
+          [
+            "retention"
+          ],
+          [
+            "snowflake"
+          ],
+          [
+            "60 days",
+            "60-day"
+          ],
+          [
+            "ranked",
+            "ranking",
+            "top 5,000",
+            "precision at"
+          ],
+          [
+            "billing"
+          ],
+          [
+            "ticket"
+          ],
+          [
+            "fault"
+          ],
+          [
+            "monday",
+            "weekly"
+          ]
+        ],
+        "deps": [
+          "snowflake",
+          "azure",
+          "crm"
+        ]
+      },
+      "ml-test-01": {
+        "name": [
+          "Streamcove"
+        ],
+        "terms": [
+          [
+            "video"
+          ],
+          [
+            "moderat"
+          ],
+          [
+            "violation",
+            "policy"
+          ],
+          [
+            "human",
+            "reviewer"
+          ],
+          [
+            "upload"
+          ],
+          [
+            "uncertain",
+            "confidence",
+            "threshold"
+          ],
+          [
+            "google cloud",
+            "vertex",
+            "gcs"
+          ],
+          [
+            "frame",
+            "audio",
+            "multimodal"
+          ],
+          [
+            "appeal",
+            "false positive"
+          ]
+        ],
+        "deps": [
+          "google cloud",
+          "vertex"
+        ]
+      },
+      "ml-test-02": {
+        "name": [
+          "Greenbin"
+        ],
+        "terms": [
+          [
+            "bin"
+          ],
+          [
+            "fill",
+            "sensor"
+          ],
+          [
+            "forecast"
+          ],
+          [
+            "collection",
+            "route"
+          ],
+          [
+            "full",
+            "overflow"
+          ],
+          [
+            "night",
+            "nightly"
+          ],
+          [
+            "weather",
+            "holiday",
+            "event"
+          ],
+          [
+            "time-based",
+            "time split",
+            "rolling"
+          ],
+          [
+            "missing",
+            "sensor fault",
+            "dropout"
+          ]
+        ],
+        "deps": [
+          "sensor",
+          "routing"
+        ]
+      },
+      "ml-test-03": {
+        "name": [
+          "Hireway"
+        ],
+        "terms": [
+          [
+            "rank",
+            "ranking"
+          ],
+          [
+            "job"
+          ],
+          [
+            "seeker",
+            "candidate"
+          ],
+          [
+            "apply",
+            "application"
+          ],
+          [
+            "search"
+          ],
+          [
+            "ndcg",
+            "mrr",
+            "recall@"
+          ],
+          [
+            "latency",
+            "fast"
+          ],
+          [
+            "embedding",
+            "retriev",
+            "two-stage",
+            "candidate generation"
+          ],
+          [
+            "position bias",
+            "bias",
+            "click"
+          ]
+        ],
+        "deps": [
+          "search",
+          "index",
+          "elasticsearch",
+          "opensearch"
+        ]
+      },
+      "ml-test-04": {
+        "name": [
+          "Pulsewatch"
+        ],
+        "terms": [
+          [
+            "arrhythmia",
+            "atrial",
+            "rhythm"
+          ],
+          [
+            "watch",
+            "wearable"
+          ],
+          [
+            "cardiolog"
+          ],
+          [
+            "alert"
+          ],
+          [
+            "on-device",
+            "on the watch",
+            "edge"
+          ],
+          [
+            "cloud"
+          ],
+          [
+            "ecg",
+            "ppg",
+            "signal"
+          ],
+          [
+            "sensitivity",
+            "recall",
+            "specificity"
+          ],
+          [
+            "regulat",
+            "medical device",
+            "clinical"
+          ]
+        ],
+        "deps": [
+          "watch",
+          "firmware",
+          "cardiolog"
+        ]
+      },
+      "ml-test-05": {
+        "name": [
+          "Quillmark"
+        ],
+        "terms": [
+          [
+            "invoice"
+          ],
+          [
+            "pdf"
+          ],
+          [
+            "supplier"
+          ],
+          [
+            "vat"
+          ],
+          [
+            "extract",
+            "ocr",
+            "layout"
+          ],
+          [
+            "clerk",
+            "review"
+          ],
+          [
+            "uncertain",
+            "confidence",
+            "threshold"
+          ],
+          [
+            "field"
+          ],
+          [
+            "20,000",
+            "month"
+          ]
+        ],
+        "deps": [
+          "ocr",
+          "pdf",
+          "vat"
+        ]
+      },
+      "ml-test-06": {
+        "name": [
+          "Tidefleet"
+        ],
+        "terms": [
+          [
+            "vessel",
+            "ship"
+          ],
+          [
+            "arrival",
+            "eta",
+            "berth"
+          ],
+          [
+            "position",
+            "ais",
+            "gps"
+          ],
+          [
+            "weather"
+          ],
+          [
+            "crane",
+            "labour",
+            "plan"
+          ],
+          [
+            "port"
+          ],
+          [
+            "container"
+          ],
+          [
+            "time-based",
+            "time split",
+            "rolling",
+            "backtest"
+          ],
+          [
+            "mae",
+            "error"
+          ]
+        ],
+        "deps": [
+          "ais",
+          "weather",
+          "position"
+        ]
+      }
+    }
+  }
+}

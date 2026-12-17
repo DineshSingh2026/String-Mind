@@ -1,0 +1,27 @@
+{
+  "_comment": "Pack spec for the Cloud Architecture master. No open-source fetching: the playbook, recipes, pitfalls, critiques and standards are original CC0 text supplied with the owner data pack, and the gold exemplars travel in the bundle.",
+  "domain": "cloud-architecture",
+  "docs": [],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "cloud-architecture.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "cloud-architecture.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "cloud-architecture.extra/critiques.md"
+    },
+    {
+      "id": "opus-standards",
+      "title": "Standards and frameworks",
+      "file": "cloud-architecture.extra/standards.md"
+    }
+  ]
+}

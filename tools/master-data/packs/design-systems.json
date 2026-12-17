@@ -1,0 +1,27 @@
+{
+  "_comment": "Pack spec for the Design Systems master. No open-source documents are fetched: the pack is the owner CC0 text (playbook, recipes, pitfalls, critiques, standards) and the gold exemplars travel in the bundle.",
+  "domain": "design-systems",
+  "docs": [],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "design-systems.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "design-systems.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "design-systems.extra/critiques.md"
+    },
+    {
+      "id": "opus-standards",
+      "title": "Standards and frameworks",
+      "file": "design-systems.extra/standards.md"
+    }
+  ]
+}

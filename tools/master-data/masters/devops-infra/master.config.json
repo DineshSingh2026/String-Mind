@@ -1,0 +1,616 @@
+{
+  "id": "devops-infra",
+  "name": "DevOps & Infrastructure Master",
+  "platformDomain": "devops-infra",
+  "packFolder": "devops-infra",
+  "output": {
+    "ext": "md",
+    "description": "an infrastructure-as-code plan, CI/CD pipeline design and deployment strategy in Markdown for the described project",
+    "instruction": "Write ONE complete, self-contained infrastructure-as-code plan, CI/CD pipeline design and deployment strategy as a single Markdown document for the project described in the brief. It is a plan, not a repository: 1,500 to 5,000 words (every whitespace-separated token counts, tables included), no HTML, no images. Use only facts from the brief; every other fact or number you rely on goes into Assumptions and is labelled as an assumption or estimate. Never write a real or realistic-looking secret anywhere.\n\nLine 1 is \"# <Product name>: Infrastructure and Delivery Plan\". Line 2 is \"Brief: <the brief id>\". Then use exactly these \"##\" headings, in this order, and no other \"##\" headings (\"###\" is allowed inside a section): Executive summary; Context and targets; Environment matrix; Infrastructure as Code; CI/CD pipeline; Secrets handling; Deployment strategy; DORA metrics; Supply-chain and compliance controls; Cost; Decisions; Assumptions; Open questions; and, only if you cite sources you really used, References.\n\nNumber everything with these two-digit prefixes, starting at 01 with no gaps: T-nn targets, EN-nn environments, M-nn IaC modules, S-nn pipeline stages, SE-nn secrets, R-nn rollout plans, RB-nn rollback triggers, SC-nn supply-chain or compliance controls, DC-nn decisions. Every ID you mention anywhere must be defined in its table or heading. Use Markdown tables with exactly these columns:\n- Targets: ID | Target | Value | Source. Environments: ID | Environment | Purpose | Account or project | Region | Scale | Data | Access | Deploys from.\n- Modules: ID | Module | Resources | Inputs | Outputs | Used by. Stages: ID | Stage | Trigger | Steps | Gate | Max duration (min) | On failure.\n- Secrets: ID | Secret | Store | Consumed by | Rotation | Access. Rollout plans: ID | Service | Strategy | Steps | Rollback trigger | Rollback time (min). Rollback triggers: ID | Signal | Threshold | Window | Action.\n- DORA: Metric | Baseline | Target | Measured by. Controls: ID | Control | Stage | Tool | Standard. Cost: Item | Environment | Monthly cost | Basis.\n\nSection content. Executive summary: at most 150 words; names the product, platform and cloud, the rollout strategy, the deployment-frequency and change-lead-time targets written exactly as in the DORA table, at least 3 DC IDs and the biggest risk or open question. Context and targets: short context, then at least 5 targets including availability, recovery (RTO and RPO), a monthly cost budget and any named compliance regime; Value is a number with a unit or a checkable statement; Source is \"Brief\" or \"Assumption N\" (N must exist). Environment matrix: at least 3 environments, production in its own account or project, synthetic or masked data outside production (never production personal data), access (who and how) and what each deploys from (a branch, tag or promotion source). Infrastructure as Code: name the tool and why (Terraform has been under the Business Source License since 2023; OpenTofu is the MPL-2.0 fork), remote state with locking, one state per environment and component, how plans are reviewed, drift detection; at most 4 non-Mermaid code blocks of at most 15 lines; at least 6 modules, \"Used by\" being EN IDs or All. CI/CD pipeline: a Mermaid \"flowchart LR\" whose node labels start with S IDs (\"S-01 Stage name\") and match the stage table; at least 7 stages covering build, test, security scanning, artifact publication, non-production deployment, production deployment and post-deployment verification; Gate is one of Automated, Manual approval, Policy, None, and production has a gate that is not None; Max duration is a whole number of minutes; after the table one line exactly \"Critical path: S-01, S-02, ... = N min\" where N equals the sum of those stages' durations and does not exceed the change lead-time target in minutes; state the branching model, short-lived OIDC credentials instead of stored cloud keys, and that artifacts are built once and promoted unchanged. Secrets handling: at least 5 secrets with a named store, consumer, rotation (a period or an event; Never only with a reason) and access rule, how secrets reach workloads at runtime, how leaks are detected and revoked, and that no secret is in the repository or in plain-text state. Deployment strategy: one rollout plan per deployable service, Strategy one of Canary, Blue-green, Rolling, Recreate, Feature flag; canary percentages increase and end at 100%; Rollback trigger lists existing RB IDs; at least 4 rollback triggers with numeric thresholds, a duration window and an action (at least one automatic rollback); database migrations by expand and contract; how rollback is tested; what happens to in-flight requests. DORA metrics: exactly five rows in this order: Deployment frequency, Change lead time, Change fail rate, Failed deployment recovery time, Deployment rework rate; baselines copied from the brief or \"Not measured\", numeric targets, a data source for each. Supply-chain and compliance controls: at least 6 controls with S IDs, a tool and a real standard or n/a, including dependency scanning, image scanning, an SBOM, artifact signing or provenance and secret scanning; cite only real SLSA Build levels (L0 to L3), OWASP CICD-SEC-1 to 10 and real NIST SP numbers; if a law or regulated regime is named, give its jurisdiction and say the document is not legal advice. Cost: at least 5 rows ending with a Total row that equals the sum, one currency matching the brief's budget, quantity and unit-price basis, a statement that these are estimates, the pricing month, and a comparison of the Total with the budget. Decisions: at least 3, each a \"### DC-nn Title\" heading followed by bullets Context (names a T ID), Decision, Rejected (an alternative and why) and Consequences, in that order. Assumptions: at least 3 numbered; name any conflict in the brief and the reading you chose. Open questions: at least 3 numbered, each \"N. Role: question ... This affects <IDs>.\" Cite only real tools, versions, services and standards; never invent a version or feature."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "frame",
+      "product-name",
+      "headings",
+      "tables-headers",
+      "summary-length",
+      "summary-content",
+      "no-placeholders",
+      "ids-sequential",
+      "ids-defined",
+      "targets-table",
+      "targets-coverage",
+      "env-table",
+      "env-data-safety",
+      "iac-practices",
+      "modules-table",
+      "pipeline-diagram",
+      "stages-table",
+      "stages-coverage",
+      "prod-gate",
+      "critical-path-sum",
+      "lead-time-fit",
+      "pipeline-auth-promotion",
+      "secrets-table",
+      "secrets-practices",
+      "rollouts-table",
+      "canary-steps",
+      "triggers-table",
+      "migrations",
+      "dora-rows",
+      "controls-table",
+      "controls-coverage",
+      "standards-real",
+      "legal-advice",
+      "cost-table",
+      "cost-arithmetic",
+      "cost-labelled",
+      "decisions-format",
+      "assumptions"
+    ],
+    "heldOut": [
+      "summary-quotes",
+      "summary-cost-agrees",
+      "length",
+      "code-blocks",
+      "target-sources",
+      "env-isolation",
+      "env-deploys-from",
+      "licence-facts",
+      "modules-used-by",
+      "critical-path-form",
+      "pipeline-branching",
+      "no-realistic-secrets",
+      "rollout-refs",
+      "inflight-and-test",
+      "dora-values",
+      "cost-budget",
+      "decision-links",
+      "questions-format",
+      "brief-constraints"
+    ]
+  },
+  "retrievalBaseQuery": "infrastructure as code CI/CD pipeline deployment canary blue-green rollback secrets DORA metrics SLSA OWASP CI/CD supply chain environments cost",
+  "briefs": [
+    {
+      "id": "do-test-01",
+      "set": "test",
+      "title": "Cartwheel food delivery on AWS",
+      "text": "Build me the best Infrastructure-as-Code plan, CI/CD pipeline design and deployment strategy for my project Cartwheel. We are a fictional food-delivery company with 25 services on ECS and Aurora. Deploys are manual and dinner-time incidents are common. We want canary releases and better recovery. Team: 30 developers, 4 platform engineers. Budget: USD 45,000 a month. Deadline: 4 months.",
+      "focus": "ecs, canary, peak-time releases"
+    },
+    {
+      "id": "do-test-02",
+      "set": "test",
+      "title": "Seabird charter booking on Azure",
+      "text": "Build me the best Infrastructure-as-Code plan, CI/CD pipeline design and deployment strategy for my project Seabird. We are a fictional boat-charter booking site. A PHP app on Azure App Service, deployed by FTP. We want IaC and pipelines. Our current Azure resource list is attached. Team: 2 developers. Budget: EUR 400 a month. Deadline: 5 weeks.\n\nInputs:\nAzure resources today: 1 App Service plan P1v3 (Linux), 2 web apps (site and admin), 1 Azure Database for MySQL Flexible Server B2s, 1 storage account for images, DNS hosted elsewhere.",
+      "focus": "azure app service, bicep, small team"
+    },
+    {
+      "id": "do-test-03",
+      "set": "test",
+      "title": "Hollow Oak library catalogue",
+      "text": "Build me the best Infrastructure-as-Code plan, CI/CD pipeline design and deployment strategy for my project Hollow Oak. We are a fictional regional library consortium running a catalogue app on Kubernetes in a government cloud. Releases need approval from the consortium's security officer. Team: 4 developers. Deadline: 3 months.",
+      "focus": "approvals, kubernetes, government cloud"
+    },
+    {
+      "id": "do-test-04",
+      "set": "test2",
+      "title": "Quarry analytics on GCP",
+      "text": "Build me the best Infrastructure-as-Code plan, CI/CD pipeline design and deployment strategy for my project Quarry. We are a fictional analytics start-up with dbt jobs, a Python API on Cloud Run and BigQuery. We want CI for data models and the API, with environments. Team: 5. Budget: USD 3,000 a month. Deadline: 6 weeks.",
+      "focus": "data pipelines ci, cloud run, environments"
+    },
+    {
+      "id": "do-test-05",
+      "set": "test2",
+      "title": "Larkspur school portal",
+      "text": "Build me the best Infrastructure-as-Code plan, CI/CD pipeline design and deployment strategy for my project Larkspur. We are a fictional school-management SaaS. Releases must avoid school hours in 4 time zones. Our deployment history is attached. Team: 10 developers. Deadline: 3 months.\n\nInputs:\nDeployment history (last quarter): 11 releases, 3 rolled back, median lead time 12 days, longest outage 4 h during a school morning.",
+      "focus": "release windows, time zones, feature flags"
+    },
+    {
+      "id": "do-test-06",
+      "set": "test2",
+      "title": "Tessellate design tool on multi-cloud",
+      "text": "Build me the best Infrastructure-as-Code plan, CI/CD pipeline design and deployment strategy for my project Tessellate. We are a fictional collaborative design tool running on AWS and GCP for redundancy, with WebSocket services and object storage. We want one delivery system for both clouds. Team: 40 developers, 6 platform engineers. Deadline: 6 months.",
+      "focus": "multi-cloud, websockets, gitops"
+    },
+    {
+      "id": "do-dev-06",
+      "set": "practice",
+      "title": "Fieldkit mobile backend on serverless",
+      "text": "Build me the best Infrastructure-as-Code plan, CI/CD pipeline design and deployment strategy for my project Fieldkit. We are a fictional start-up making an app for gardeners. The backend is a set of AWS Lambda functions (Python) behind API Gateway, with DynamoDB and S3 for photos, all created by hand in the AWS console. We have 2 developers and use GitHub. We want everything in code and automatic deployments, with a staging environment. Budget: USD 300 a month. Deadline: 4 weeks.",
+      "focus": "serverless, lambda, aws sam or cdk, small budget"
+    },
+    {
+      "id": "do-dev-08",
+      "set": "practice",
+      "title": "Datavault hybrid and air-gapped deployments",
+      "text": "Build me the best Infrastructure-as-Code plan, CI/CD pipeline design and deployment strategy for my project Datavault. We are a fictional company selling a document-archive product to banks and government agencies. Most customers use our SaaS on AWS, but 6 customers run it in their own data centres, 2 of them in air-gapped networks with no internet access. The product is 9 containerised services plus PostgreSQL and Elasticsearch-compatible search (OpenSearch). We release monthly and installing an update at an on-premises customer takes a week of engineer time. We want one pipeline that produces signed, verifiable releases for SaaS and for on-premises and air-gapped installs. Team: 15 developers, 3 platform engineers. Deadline: 6 months.",
+      "focus": "air-gapped delivery, signed artifacts, helm, offline registries, release channels"
+    },
+    {
+      "id": "do-dev-10",
+      "set": "practice",
+      "title": "Tutorly exam-season scaling",
+      "text": "Build me the best Infrastructure-as-Code plan, CI/CD pipeline design and deployment strategy for my project Tutorly. We are a fictional tutoring marketplace. Our Python (Django) web app and Celery workers run on Google Cloud Run and Cloud SQL. Traffic is 8 times higher during exam season in May and June. We deploy from a developer's laptop with gcloud commands. We want proper pipelines, preview environments for pull requests, and safe releases during exam season. Team: 7 developers. CI: GitHub Actions. Budget: USD 4,000 a month. Deadline: 6 weeks.",
+      "focus": "cloud run, preview environments, traffic splitting, seasonal load"
+    },
+    {
+      "id": "do-dev-12",
+      "set": "practice",
+      "title": "Pixelforge game backend",
+      "text": "Build me the best Infrastructure-as-Code plan, CI/CD pipeline design and deployment strategy for my project Pixelforge. We are a fictional indie game studio. Our mobile game has a small backend for player accounts, leaderboards and daily events: a Node.js service and Redis on a single DigitalOcean droplet, deployed by hand. A new game launches in 10 weeks and could bring a spike of players. We want reproducible infrastructure, automatic deployments and a way to roll back quickly on launch day. Team: 2 backend developers. CI: GitHub. Budget: USD 500 a month.",
+      "focus": "small team, launch spike, rollback, digitalocean, managed services"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs). Hidden: never copied into the bundle, a prompt or an API response. \"deps\" is read only by the checker.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "do-dev-06": {
+        "name": [
+          "Fieldkit"
+        ],
+        "terms": [
+          [
+            "lambda"
+          ],
+          [
+            "api gateway"
+          ],
+          [
+            "dynamodb"
+          ],
+          [
+            "s3",
+            "photo"
+          ],
+          [
+            "console",
+            "by hand",
+            "manual"
+          ],
+          [
+            "staging"
+          ],
+          [
+            "python"
+          ],
+          [
+            "github"
+          ],
+          [
+            "budget",
+            "300"
+          ]
+        ],
+        "deps": [
+          "lambda",
+          "api gateway",
+          "dynamodb",
+          "github",
+          "weather",
+          "firebase"
+        ]
+      },
+      "do-dev-08": {
+        "name": [
+          "Datavault"
+        ],
+        "terms": [
+          [
+            "air-gap",
+            "air gap",
+            "offline"
+          ],
+          [
+            "on-prem",
+            "own data cent"
+          ],
+          [
+            "bank",
+            "government"
+          ],
+          [
+            "signed",
+            "signing",
+            "signature"
+          ],
+          [
+            "opensearch",
+            "elasticsearch"
+          ],
+          [
+            "postgres"
+          ],
+          [
+            "container",
+            "image"
+          ],
+          [
+            "monthly",
+            "release"
+          ],
+          [
+            "sbom",
+            "provenance"
+          ]
+        ],
+        "deps": [
+          "opensearch",
+          "postgres",
+          "registry",
+          "cosign",
+          "sigstore"
+        ]
+      },
+      "do-dev-10": {
+        "name": [
+          "Tutorly"
+        ],
+        "terms": [
+          [
+            "cloud run"
+          ],
+          [
+            "cloud sql"
+          ],
+          [
+            "django"
+          ],
+          [
+            "celery"
+          ],
+          [
+            "exam season",
+            "may and june",
+            "peak"
+          ],
+          [
+            "preview"
+          ],
+          [
+            "laptop",
+            "gcloud"
+          ],
+          [
+            "github actions"
+          ],
+          [
+            "canary",
+            "traffic"
+          ]
+        ],
+        "deps": [
+          "cloud run",
+          "cloud sql",
+          "github actions",
+          "celery",
+          "django"
+        ]
+      },
+      "do-dev-12": {
+        "name": [
+          "Pixelforge"
+        ],
+        "terms": [
+          [
+            "digitalocean",
+            "droplet"
+          ],
+          [
+            "redis"
+          ],
+          [
+            "node"
+          ],
+          [
+            "launch"
+          ],
+          [
+            "roll back",
+            "rollback"
+          ],
+          [
+            "leaderboard"
+          ],
+          [
+            "reproducible",
+            "infrastructure as code",
+            "opentofu",
+            "terraform"
+          ],
+          [
+            "github"
+          ],
+          [
+            "budget",
+            "500"
+          ]
+        ],
+        "deps": [
+          "digitalocean",
+          "redis",
+          "github",
+          "droplet"
+        ]
+      },
+      "do-test-01": {
+        "name": [
+          "Cartwheel"
+        ],
+        "terms": [
+          [
+            "ecs"
+          ],
+          [
+            "aurora"
+          ],
+          [
+            "canary"
+          ],
+          [
+            "dinner",
+            "peak"
+          ],
+          [
+            "25 services",
+            "services"
+          ],
+          [
+            "platform"
+          ],
+          [
+            "manual"
+          ],
+          [
+            "recover",
+            "rollback"
+          ],
+          [
+            "budget",
+            "45,000"
+          ]
+        ],
+        "deps": [
+          "ecs",
+          "aurora",
+          "aws"
+        ]
+      },
+      "do-test-02": {
+        "name": [
+          "Seabird"
+        ],
+        "terms": [
+          [
+            "app service"
+          ],
+          [
+            "php"
+          ],
+          [
+            "ftp"
+          ],
+          [
+            "mysql"
+          ],
+          [
+            "storage account",
+            "image"
+          ],
+          [
+            "site",
+            "admin"
+          ],
+          [
+            "p1v3",
+            "plan"
+          ],
+          [
+            "slot",
+            "staging"
+          ],
+          [
+            "budget",
+            "400"
+          ]
+        ],
+        "deps": [
+          "app service",
+          "mysql",
+          "storage",
+          "azure",
+          "dns"
+        ]
+      },
+      "do-test-03": {
+        "name": [
+          "Hollow Oak"
+        ],
+        "terms": [
+          [
+            "kubernetes"
+          ],
+          [
+            "government cloud",
+            "sovereign",
+            "gov"
+          ],
+          [
+            "security officer"
+          ],
+          [
+            "approval"
+          ],
+          [
+            "catalogue",
+            "library"
+          ],
+          [
+            "consortium"
+          ],
+          [
+            "4 developers",
+            "four developers",
+            "team"
+          ],
+          [
+            "3 months",
+            "three months"
+          ],
+          [
+            "audit"
+          ]
+        ],
+        "deps": [
+          "kubernetes",
+          "government cloud",
+          "security officer"
+        ]
+      },
+      "do-test-04": {
+        "name": [
+          "Quarry"
+        ],
+        "terms": [
+          [
+            "dbt"
+          ],
+          [
+            "bigquery"
+          ],
+          [
+            "cloud run"
+          ],
+          [
+            "python"
+          ],
+          [
+            "data model",
+            "models"
+          ],
+          [
+            "environment"
+          ],
+          [
+            "ci"
+          ],
+          [
+            "budget",
+            "3,000"
+          ],
+          [
+            "6 weeks",
+            "six weeks"
+          ]
+        ],
+        "deps": [
+          "dbt",
+          "bigquery",
+          "cloud run",
+          "gcp",
+          "google"
+        ]
+      },
+      "do-test-05": {
+        "name": [
+          "Larkspur"
+        ],
+        "terms": [
+          [
+            "school hour",
+            "school morning"
+          ],
+          [
+            "time zone",
+            "timezone"
+          ],
+          [
+            "rolled back",
+            "rollback",
+            "roll back"
+          ],
+          [
+            "lead time",
+            "12 days"
+          ],
+          [
+            "4 h",
+            "outage"
+          ],
+          [
+            "release",
+            "deploy"
+          ],
+          [
+            "saas"
+          ],
+          [
+            "window",
+            "freeze"
+          ],
+          [
+            "3 months",
+            "three months"
+          ]
+        ],
+        "deps": [
+          "time zone",
+          "timezone"
+        ]
+      },
+      "do-test-06": {
+        "name": [
+          "Tessellate"
+        ],
+        "terms": [
+          [
+            "aws"
+          ],
+          [
+            "gcp",
+            "google cloud"
+          ],
+          [
+            "websocket"
+          ],
+          [
+            "object storage",
+            "bucket",
+            "s3"
+          ],
+          [
+            "multi-cloud",
+            "both clouds"
+          ],
+          [
+            "redundan",
+            "failover"
+          ],
+          [
+            "platform"
+          ],
+          [
+            "40 developers",
+            "developers"
+          ],
+          [
+            "6 months",
+            "six months"
+          ]
+        ],
+        "deps": [
+          "aws",
+          "gcp",
+          "google cloud",
+          "websocket"
+        ]
+      }
+    }
+  }
+}

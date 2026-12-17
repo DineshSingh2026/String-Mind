@@ -1,0 +1,27 @@
+{
+  "_comment": "Pack spec for the Database Design master. No open-source documents are fetched; the playbook, recipes, pitfalls, critiques and standards are original CC0 text supplied with the data pack, and the gold exemplars travel in the bundle.",
+  "domain": "database-design",
+  "docs": [],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "database-design.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "database-design.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "database-design.extra/critiques.md"
+    },
+    {
+      "id": "opus-standards",
+      "title": "Standards and frameworks",
+      "file": "database-design.extra/standards.md"
+    }
+  ]
+}

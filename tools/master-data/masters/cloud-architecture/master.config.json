@@ -1,0 +1,605 @@
+{
+  "id": "cloud-architecture",
+  "name": "Cloud Architecture Master",
+  "platformDomain": "cloud-architecture",
+  "packFolder": "cloud-architecture",
+  "output": {
+    "ext": "md",
+    "description": "a cloud architecture design in Markdown (diagram, service choices, trade-offs, disaster recovery, dated cost estimate) for the described project",
+    "instruction": "Write ONE complete, self-contained cloud architecture design as a single Markdown file for the project described in the brief, on the cloud provider the brief names (AWS, Microsoft Azure or Google Cloud). It is a design document for a client and a reviewer: no HTML, no images, no links except real sources under References, and none of the words TBD, TODO, lorem, XXX, ??? or \"<insert\". Use only facts from the brief; every other figure you rely on is marked \"assumed\" and repeated in Assumptions. The file must have 1,500 to 5,000 words in total, tables and diagram code included.\n\nLine 1 is \"# <Project name>: Cloud Architecture Design\". Line 2 is \"Brief: <the brief id>\". Line 3 is blank. Then use exactly these \"##\" headings, in this order, and no other \"##\" headings (\"###\" is allowed inside Trade-off decisions): Executive summary; Requirements and constraints; Architecture diagram; Service selection; Trade-off decisions; Reliability and disaster recovery; Cost estimate; Security and operations; Assumptions; Open questions; and, only if you cite real sources, References last.\n\nSection content. Executive summary: at most 150 words, no table; name the provider, the primary region and zone approach, the DR strategy name, the RTO and RPO, the estimated monthly cost with the pricing date, and the biggest risk or open question; every number must equal the body. Requirements and constraints: a table \"| ID | Type | Requirement | Value | Source |\" with ids REQ-01, REQ-02 and so on (unique, no gaps), at least 6 rows; Type is one of Workload, Availability, Recovery, Security, Compliance, Budget, Team, Constraint; Source is \"brief\" or \"assumed\"; copy brief values exactly and cover every volume, availability target, RTO, RPO, budget, team constraint, mandated provider or region and residency rule the brief gives; when the brief gives no RTO or RPO, propose values marked \"assumed\" and ask about them in Open questions. Architecture diagram: one Mermaid flowchart (flowchart TB or LR) with a subgraph for each region (and nested subgraphs for availability zones where the design is zonal), every chosen service drawn under the same name as in the Service selection table, replication and backup paths to another zone or region drawn with labelled arrows, every subgraph closed with \"end\" and the lowercase word \"end\" never used inside a label; then a legend sentence saying what the arrows mean. Service selection: a table \"| Component | Chosen service | Why | Rejected options | Reason rejected |\" with at least 6 rows; every chosen service is a real, current service of the named provider written with its official name; every row names a rejected option and a reason tied to a requirement id, cost, team skill or reliability. Trade-off decisions: at least 3, each headed \"### TD-n: <title>\" with the bold labels **Options:**, **Decision:**, **Cost impact:**, **Reliability impact:**, **Revisit when:** in that order; Cost impact gives a monthly amount or a percentage of the total that agrees with the cost table; Revisit when gives a measurable trigger (a number with a unit, or a date). Reliability and disaster recovery: one sentence naming the DR strategy (backup and restore, pilot light, warm standby or multi-site active/active) matched to the RTO and RPO; a sentence on how availability zones are used (or why not); a table \"| Component | Failure scenario | RTO | RPO | Mechanism | Tested by |\" with at least 4 rows covering zone failure, region failure (or a stated reason it is out of scope), data corruption or deletion, and a deployment error; every RTO and RPO is a number with a unit; compare each row with the requirements and name any gap with a fix or a question; every mechanism must be able to deliver its RPO (asynchronous replication is never zero loss, daily backups give up to 24 hours); Tested by names a drill and a frequency. Cost estimate: a line starting \"Pricing basis:\" naming provider, region, currency and a YYYY-MM-DD pricing date and calling the figures estimates; state 730 hours per month and show the derivation of the largest item; a table \"| Item | Service | Quantity and unit | Unit price | Monthly cost |\" with at least 6 item rows and a Total row, where the quantity cell ends with \"= <computed number>\", every unit price ends with \"(verified YYYY-MM-DD)\" only if you read it that day, otherwise \"(unverified)\", each monthly cost is quantity x unit price to 2 decimals and the Total is the sum of the rows; include data transfer and backup storage or say why they are negligible; compare the total with the budget in one sentence with the correct percentage; add at least one sensitivity line (load growth or failover) with a recalculated total. Security and operations: a table \"| Area | Control | Service or tool |\" with at least 6 rows covering identity and access, network isolation, encryption at rest, encryption in transit, secrets, logging and monitoring, infrastructure as code, and backup protection (immutability, vault lock or a separate account, subscription or project). Assumptions: at least 3 items numbered A1., A2., including every assumed requirement and every load figure behind a cost row. Open questions: at least 3 items numbered Q1., Q2., each with \"(owner: <role>)\" and the ids or sections it affects; name every conflict in the brief (for example a budget too small for the availability target) with a recommendation or a question. Never invent SLA percentages, statistics, customer claims or compliance claims from a provider certificate; cite or mark provider figures \"unverified\"."
+  },
+  "checks": {
+    "module": "./checks.mjs",
+    "taught": [
+      "frame",
+      "headings",
+      "word-count",
+      "no-placeholders",
+      "exec-length",
+      "exec-contents",
+      "exec-matches-body",
+      "req-table",
+      "req-ids",
+      "req-values",
+      "diagram-mermaid",
+      "diagram-subgraphs",
+      "diagram-end-label",
+      "diagram-services",
+      "diagram-legend",
+      "diagram-replication",
+      "services-table",
+      "services-rejected",
+      "services-provider",
+      "td-count",
+      "td-labels",
+      "td-cost-numbers",
+      "td-revisit",
+      "dr-strategy",
+      "dr-zones",
+      "dr-table",
+      "dr-scenarios",
+      "dr-numbers",
+      "dr-tested",
+      "cost-basis",
+      "cost-table",
+      "cost-labels",
+      "cost-arithmetic",
+      "cost-total",
+      "cost-budget",
+      "cost-sensitivity",
+      "sec-table",
+      "sec-coverage",
+      "assumptions",
+      "questions"
+    ],
+    "heldOut": [
+      "plain-markdown",
+      "exec-numbers-in-body",
+      "req-brief-numbers",
+      "assumed-in-assumptions",
+      "diagram-zonal",
+      "brief-dependency",
+      "td-cost-consistent",
+      "dr-vs-requirements",
+      "dr-mechanism-rpo",
+      "cost-derivation",
+      "cost-budget-correct",
+      "cost-transfer-backup",
+      "sec-backup-isolated",
+      "questions-affect",
+      "no-invented-claims",
+      "references-form"
+    ]
+  },
+  "retrievalBaseQuery": "cloud architecture design availability zones region disaster recovery RTO RPO warm standby pilot light cost estimate service selection trade-off AWS Azure Google Cloud",
+  "briefs": [
+    {
+      "id": "ca-test-01",
+      "set": "test",
+      "title": "Pawstep dog-walking marketplace on AWS",
+      "text": "Build me the best cloud architecture design for my project Pawstep. We match dog owners with walkers in Dublin and Cork. 4,000 walks a month, live GPS tracking during walks every 15 seconds, payouts via a payment provider. Two developers, Python. AWS eu-west-1. Budget USD 900 a month. We can tolerate 2 hours of downtime but not losing walk records.",
+      "focus": "AWS, marketplace, serverless or containers, small budget"
+    },
+    {
+      "id": "ca-test-02",
+      "set": "test",
+      "title": "Inkwell school newsletter platform on Google Cloud",
+      "text": "Build me the best cloud architecture design for my project Inkwell. Schools in New Zealand use Inkwell to send weekly newsletters to parents: 300 schools, 150,000 emails a week, images up to 5 MB. One developer. Google Cloud, australia-southeast1. Budget USD 400 a month. Parents' email addresses must stay in Australia or New Zealand.",
+      "focus": "Google Cloud, email-heavy, low traffic, managed services"
+    },
+    {
+      "id": "ca-test-03",
+      "set": "test",
+      "title": "Steeple hall bookings on Azure",
+      "text": "Build me the best cloud architecture design for my project Steeple. A diocese in Scotland wants one booking system for 140 church halls: calendars, invoices, key collection. About 1,200 bookings a month. One contractor who knows C#. Azure UK South. Budget GBP 250 a month.",
+      "focus": "Azure, tiny app, booking calendar, very low budget"
+    },
+    {
+      "id": "ca-test-04",
+      "set": "test2",
+      "title": "Voltgrid smart-meter ingestion on AWS",
+      "text": "Build me the best cloud architecture design for my project Voltgrid. Voltgrid collects readings from 180,000 smart meters in Texas every 15 minutes, plus event alarms in real time. Readings must be queryable for 13 months and archived for 7 years. Utilities need a daily export by 06:00. AWS us-east-2. RTO 4 hours, RPO 5 minutes for alarms. Budget USD 15,000 a month. Team: 6 engineers.",
+      "focus": "AWS, IoT ingestion, time-series, high write volume, retention tiers"
+    },
+    {
+      "id": "ca-test-05",
+      "set": "test2",
+      "title": "Quillon insurance quote engine on Azure",
+      "text": "Build me the best cloud architecture design for my project Quillon Quotes. Quillon underwrites van insurance in Germany through 900 brokers. Brokers call our quote API about 1.5 million times a month, needing answers in under 800 ms. Rating tables change weekly. Azure Germany West Central. 99.95% availability. Budget EUR 10,000 a month. Team: 8 developers.",
+      "focus": "Azure, quote API for brokers, rating engine, latency, partner integrations"
+    },
+    {
+      "id": "ca-test-06",
+      "set": "test2",
+      "title": "Lumen Academy e-learning video on Google Cloud",
+      "text": "Build me the best cloud architecture design for my project Lumen Academy. We sell professional courses with 2,800 hours of video to 40,000 learners in 60 countries. Learners watch about 90,000 hours a month. New videos must be transcoded into 3 resolutions within 2 hours of upload. Google Cloud. Budget USD 11,000 a month. Team: 4 developers.",
+      "focus": "Google Cloud, video delivery, transcoding, CDN egress, global learners"
+    },
+    {
+      "id": "ca-dev-09",
+      "set": "practice",
+      "title": "Copperline merchant payout reporting on Azure",
+      "text": "Build me the best cloud architecture design for my project Copperline Reports. Copperline is a payment facilitator for 3,400 small merchants in Ireland and the UK. We need a merchant portal that shows payouts, fees and chargebacks, plus monthly statements as PDFs. Card numbers never enter this system; it receives settlement files from our processor (about 2 GB a day). Our QSA wants this system kept out of PCI DSS cardholder-data scope and isolated from the internet except the portal. Azure North Europe is our standard. Availability 99.9%; RTO 2 hours; RPO 15 minutes. Budget EUR 7,000 a month. Team: 5 developers, 1 platform engineer.",
+      "focus": "Azure, PCI DSS scope reduction, private networking, reporting database, RTO 2 hours"
+    },
+    {
+      "id": "ca-dev-10",
+      "set": "practice",
+      "title": "Solace live radio streaming on AWS",
+      "text": "Build me the best cloud architecture design for my project Solace Streams. Solace hosts live audio streams for 65 community radio stations in Canada. At peak we have 22,000 concurrent listeners at 128 kbps; average 6,000 concurrent over the month. Stations want 99.9% availability because silence on air loses advertisers. Our board wants to move to AWS ca-central-1 and keep cloud spend under CAD 9,000 a month. A volunteer engineer estimated the cost at CAD 1,200 based on server prices only. Team: 2 engineers.",
+      "focus": "AWS, media streaming, egress-dominated cost, CDN, conflict between quality and budget"
+    },
+    {
+      "id": "ca-dev-11",
+      "set": "practice",
+      "title": "Greenway Library catalogue app on Azure",
+      "text": "Build me the best cloud architecture design for my project Greenway Catalogue. Greenway is a county library service in Ontario with 18 branches. We want a new public catalogue: search 420,000 titles, place holds, renew loans. It reads from our library management system through its API every 15 minutes. About 250,000 searches a month. Azure Canada Central is our council's standard. Availability 99.5%. Budget CAD 1,100 a month. Team: 2 developers from the council IT department.",
+      "focus": "Azure, small public-sector app, managed database, search, low budget"
+    },
+    {
+      "id": "ca-dev-12",
+      "set": "practice",
+      "title": "Atlas Genomics data platform on Google Cloud",
+      "text": "Build me the best cloud architecture design for my project Atlas Pipelines. Atlas Genomics runs DNA sequencing for hospitals in Switzerland. Our sequencers produce about 30 TB of raw data a month; we keep raw data 10 years, processed results forever. Processing a batch takes about 600 vCPU-hours and must finish within 24 hours of the run. All data must stay in Switzerland. Hospitals want results metadata recoverable within 1 hour with at most 5 minutes of loss; our director says raw data must survive the loss of a whole data centre. Google Cloud is our choice (europe-west6, Zurich). Budget CHF 25,000 a month. Team: 3 bioinformaticians, 2 engineers.",
+      "focus": "Google Cloud, Switzerland data residency, large data volumes, batch pipelines, storage classes, conflicting RPO and budget"
+    }
+  ],
+  "gates": {
+    "_doc": "Fairness gates (apps/scorer/src/gates.mjs). Hidden: never copied into the bundle, a prompt or an API response. \"deps\" is read only by the checker.",
+    "nameRequired": true,
+    "spread": true,
+    "minFraction": 0.6,
+    "briefs": {
+      "ca-dev-09": {
+        "name": [
+          "Copperline"
+        ],
+        "terms": [
+          [
+            "merchant"
+          ],
+          [
+            "payout"
+          ],
+          [
+            "chargeback"
+          ],
+          [
+            "statement",
+            "pdf"
+          ],
+          [
+            "settlement"
+          ],
+          [
+            "pci",
+            "qsa"
+          ],
+          [
+            "private",
+            "isolat"
+          ],
+          [
+            "north europe"
+          ],
+          [
+            "processor"
+          ]
+        ],
+        "deps": [
+          "processor",
+          "settlement",
+          "qsa",
+          "pci"
+        ]
+      },
+      "ca-dev-10": {
+        "name": [
+          "Solace"
+        ],
+        "terms": [
+          [
+            "listener",
+            "concurrent"
+          ],
+          [
+            "stream",
+            "audio"
+          ],
+          [
+            "cdn",
+            "cloudfront"
+          ],
+          [
+            "egress",
+            "transfer"
+          ],
+          [
+            "128"
+          ],
+          [
+            "ca-central-1",
+            "canada"
+          ],
+          [
+            "station"
+          ],
+          [
+            "cad"
+          ],
+          [
+            "volunteer",
+            "estimate"
+          ]
+        ],
+        "deps": [
+          "cloudfront",
+          "cdn",
+          "ca-central-1",
+          "volunteer"
+        ]
+      },
+      "ca-dev-11": {
+        "name": [
+          "Greenway"
+        ],
+        "terms": [
+          [
+            "catalogue",
+            "catalog"
+          ],
+          [
+            "search"
+          ],
+          [
+            "hold"
+          ],
+          [
+            "renew",
+            "loan"
+          ],
+          [
+            "branch"
+          ],
+          [
+            "library management",
+            "lms"
+          ],
+          [
+            "canada central"
+          ],
+          [
+            "15 minutes",
+            "sync"
+          ],
+          [
+            "council"
+          ]
+        ],
+        "deps": [
+          "library management",
+          "council",
+          "canada central",
+          "lms"
+        ]
+      },
+      "ca-dev-12": {
+        "name": [
+          "Atlas"
+        ],
+        "terms": [
+          [
+            "sequenc"
+          ],
+          [
+            "raw data",
+            "raw"
+          ],
+          [
+            "switzerland",
+            "zurich",
+            "europe-west6"
+          ],
+          [
+            "batch",
+            "pipeline"
+          ],
+          [
+            "vcpu"
+          ],
+          [
+            "metadata"
+          ],
+          [
+            "storage class",
+            "archive",
+            "coldline"
+          ],
+          [
+            "hospital"
+          ],
+          [
+            "10 year",
+            "retention"
+          ]
+        ],
+        "deps": [
+          "europe-west6",
+          "zurich",
+          "switzerland",
+          "hospital",
+          "sequencer"
+        ]
+      },
+      "ca-test-01": {
+        "name": [
+          "Pawstep"
+        ],
+        "terms": [
+          [
+            "walk"
+          ],
+          [
+            "gps",
+            "location",
+            "tracking"
+          ],
+          [
+            "15 second"
+          ],
+          [
+            "payout",
+            "payment"
+          ],
+          [
+            "dublin",
+            "cork",
+            "ireland"
+          ],
+          [
+            "python"
+          ],
+          [
+            "eu-west-1"
+          ],
+          [
+            "walker"
+          ],
+          [
+            "record"
+          ]
+        ],
+        "deps": [
+          "payment provider",
+          "payment",
+          "eu-west-1",
+          "python"
+        ]
+      },
+      "ca-test-02": {
+        "name": [
+          "Inkwell"
+        ],
+        "terms": [
+          [
+            "newsletter"
+          ],
+          [
+            "school"
+          ],
+          [
+            "email"
+          ],
+          [
+            "image"
+          ],
+          [
+            "australia-southeast1",
+            "australia"
+          ],
+          [
+            "new zealand"
+          ],
+          [
+            "parent"
+          ],
+          [
+            "bounce",
+            "deliverab",
+            "sending"
+          ],
+          [
+            "residency",
+            "stay in"
+          ]
+        ],
+        "deps": [
+          "email provider",
+          "email",
+          "australia-southeast1",
+          "sendgrid",
+          "smtp"
+        ]
+      },
+      "ca-test-03": {
+        "name": [
+          "Steeple"
+        ],
+        "terms": [
+          [
+            "hall"
+          ],
+          [
+            "booking",
+            "calendar"
+          ],
+          [
+            "invoice"
+          ],
+          [
+            "key"
+          ],
+          [
+            "diocese",
+            "parish",
+            "church"
+          ],
+          [
+            "c#",
+            ".net",
+            "csharp"
+          ],
+          [
+            "uk south"
+          ],
+          [
+            "contractor"
+          ],
+          [
+            "gbp 250",
+            "budget"
+          ]
+        ],
+        "deps": [
+          "contractor",
+          "uk south",
+          "c#",
+          ".net"
+        ]
+      },
+      "ca-test-04": {
+        "name": [
+          "Voltgrid"
+        ],
+        "terms": [
+          [
+            "meter"
+          ],
+          [
+            "reading"
+          ],
+          [
+            "alarm",
+            "event"
+          ],
+          [
+            "13 month",
+            "queryable"
+          ],
+          [
+            "archive",
+            "7 year"
+          ],
+          [
+            "daily export",
+            "06:00"
+          ],
+          [
+            "us-east-2",
+            "texas"
+          ],
+          [
+            "rpo",
+            "5 minute"
+          ],
+          [
+            "utilit"
+          ]
+        ],
+        "deps": [
+          "utilit",
+          "us-east-2",
+          "meter",
+          "export"
+        ]
+      },
+      "ca-test-05": {
+        "name": [
+          "Quillon"
+        ],
+        "terms": [
+          [
+            "quote"
+          ],
+          [
+            "broker"
+          ],
+          [
+            "800 ms",
+            "latency"
+          ],
+          [
+            "rating table",
+            "rating"
+          ],
+          [
+            "germany west central",
+            "germany"
+          ],
+          [
+            "99.95"
+          ],
+          [
+            "insurance",
+            "van"
+          ],
+          [
+            "api"
+          ],
+          [
+            "weekly"
+          ]
+        ],
+        "deps": [
+          "broker",
+          "germany west central",
+          "rating table"
+        ]
+      },
+      "ca-test-06": {
+        "name": [
+          "Lumen"
+        ],
+        "terms": [
+          [
+            "video"
+          ],
+          [
+            "transcod"
+          ],
+          [
+            "resolution"
+          ],
+          [
+            "learner"
+          ],
+          [
+            "cdn",
+            "egress",
+            "delivery"
+          ],
+          [
+            "60 countries",
+            "countries",
+            "global"
+          ],
+          [
+            "2 hours",
+            "two hours"
+          ],
+          [
+            "course"
+          ],
+          [
+            "storage"
+          ]
+        ],
+        "deps": [
+          "transcod",
+          "cdn",
+          "video"
+        ]
+      }
+    }
+  }
+}

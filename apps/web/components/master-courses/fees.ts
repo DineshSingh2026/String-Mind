@@ -58,4 +58,13 @@ export const PLATFORM_MASTERS: { id: string; name: string }[] = [
   { id: 'image-prompting', name: 'Image Prompting Master' },
   { id: 'web-development', name: 'Web Development Master' },
   { id: 'cybersecurity', name: 'Cybersecurity Master' },
+  { id: 'system-design', name: 'System Design Master' },
+  { id: 'devops-infra', name: 'DevOps & Infrastructure Master' },
+  { id: 'mlops', name: 'MLOps Master' },
+  { id: 'design-systems', name: 'Design Systems Master' },
+  { id: 'frontend-architecture', name: 'Frontend Architecture Master' },
+  { id: 'database-design', name: 'Database Design Master' },
+  { id: 'api-security', name: 'API Security Master' },
+  { id: 'cloud-architecture', name: 'Cloud Architecture Master' },
+  { id: 'agent-orchestration', name: 'Agent Orchestration Master' },
 ];

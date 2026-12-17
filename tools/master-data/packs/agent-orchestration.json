@@ -1,0 +1,27 @@
+{
+  "_comment": "Pack spec for the Agent Orchestration master. No open-source fetching: the playbook, recipes, pitfalls, critiques and standards are original CC0 text supplied with the data pack, and the gold exemplars travel in the bundle.",
+  "domain": "agent-orchestration",
+  "docs": [],
+  "extraDocs": [
+    {
+      "id": "opus-pitfalls",
+      "title": "Authoring pitfalls and pre-submit checklist",
+      "file": "agent-orchestration.extra/pitfalls.md"
+    },
+    {
+      "id": "opus-recipes",
+      "title": "Reusable recipes",
+      "file": "agent-orchestration.extra/recipes.md"
+    },
+    {
+      "id": "opus-critiques",
+      "title": "Worked critiques: weak versus strong",
+      "file": "agent-orchestration.extra/critiques.md"
+    },
+    {
+      "id": "opus-standards",
+      "title": "Standards and frameworks",
+      "file": "agent-orchestration.extra/standards.md"
+    }
+  ]
+}
