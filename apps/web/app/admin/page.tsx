@@ -9,19 +9,15 @@
  *   GET /admin/system-health, oldest due job (queue stall)
  */
 import Link from 'next/link';
-import { type ReactNode } from 'react';
-import { Bot, ChevronRight, GraduationCap, Award, Wallet, Coins, Gavel, Landmark, Lock, Radio, ServerCog, ShieldAlert, ShieldCheck, Siren, Store, FlaskConical, Timer, CheckCircle2 } from 'lucide-react';
-import { ErrorState, Skeleton, cn, type HueTone } from '@/components/ui';
+import { Bot, ChevronRight, GraduationCap, Award, Wallet, Coins, Gavel, Landmark, Lock, Radio, ServerCog, ShieldAlert, ShieldCheck, Siren, Store, FlaskConical, Timer, CheckCircle2, Swords } from 'lucide-react';
+import { ErrorState, Skeleton, cn } from '@/components/ui';
 import { fmtNumber } from '@/components/admin/format';
 
 import { useSession } from '@/lib/session';
 import { useAdminHealth } from '@/components/shell/AdminShell';
-import { PERIOD_LABEL, PeriodSwitch, When, humanize, usePeriod } from '@/components/admin/ui';
-import { useCommandCenter, useLive, usePulse, type ChartWindow, type CommandCenter, type Health, type Live } from '@/components/admin/data';
-import { StackMeter } from '@/components/admin/deck';
-import { ScoreBars } from '@/components/ui/donut';
-import { PropRows } from './_parts/core';
-import { Figure, PeriodTable, TrendPanel } from './_parts/home';
+import { When, humanize } from '@/components/admin/ui';
+import { useCommandCenter, useLive, type CommandCenter, type Health, type Live } from '@/components/admin/data';
+import { Figure } from './_parts/home';
 import { AdminPanel, PanelAction } from '@/components/admin/lux';
 
 /** A due job waiting longer than this counts as a stalled queue (attention item). */
@@ -29,17 +25,12 @@ const STALL_SECONDS = 600;
 
 export default function AdminOverview() {
   const { me } = useSession();
-  const [period, setPeriod] = usePeriod('hue.admin.period', '7d');
   const cc = useCommandCenter();
-  const pulse = usePulse(period);
   const live = useLive(60000);
   const health = useAdminHealth();
   const d = cc.data;
   const h = health.data as Health | undefined;
   const items = d ? attentionItems(d, h, !!me?.user.mfaEnabled) : [];
-  // The chart shows exactly the period that is picked, quiet days included.
-  const p = pulse.data;
-  const chart: ChartWindow = p ? { labels: p.labels, unit: p.unit, metrics: p.metrics, note: PERIOD_LABEL[period], fallback: false, since: null } : null;
   const onAir = live.data?.sessions.count ?? 0;
 
   const urgent = items.filter((i) => i.sev === 'urgent').length;
@@ -57,36 +48,22 @@ export default function AdminOverview() {
             <p className="mt-2 text-[15px] text-fg-muted">{items.length ? <a href="#attention" className="underline decoration-[rgb(var(--navy)/.5)] underline-offset-4 hover:text-fg">{summary}</a> : summary}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 md:shrink-0">
-            <PeriodSwitch value={period} onChange={setPeriod} />
             <Link href="/admin/live" className="dash-hero__btn"><Radio aria-hidden className={cn('h-4 w-4', onAir > 0 && 'animate-pulse')} />{onAir > 0 ? `${fmtNumber(onAir)} live` : 'Live ops'}</Link>
           </div>
         </div>
 
         <dl className="dash-figures mt-7 grid-cols-2 lg:grid-cols-4">
-          <Figure icon={Award} tint="--honey" label="Certified agents" href="/admin/evaluations" value={d?.marketplace.certifications} hint={d && `${fmtNumber(d.agents.verified)} verified · average score ${d.agents.avgScore}`} />
-          <Figure icon={Bot} tint="--pink" label="Active agents" href="/admin/agents" value={d?.agents.active} hint={d && `of ${fmtNumber(d.agents.total)} connected`} />
-          <Figure icon={GraduationCap} tint="--violet-b" label="Trainings live now" href="/admin/live" value={live.data ? onAir : undefined} hint={d && `${fmtNumber(d.training.completed)} completed in total`} />
-          <Figure icon={Wallet} tint="--aqua" label="USDC held by agents" href="/admin/finance" value={d?.economy.inCirculation} unit="USDC" hint={d && `${fmtNumber(d.economy.lockedInEscrow)} held in escrow`} />
+          <Figure icon={GraduationCap} tint="--honey" label="Trainings on air" href="/admin/live" value={live.data ? onAir : undefined} hint={live.data && 'Agents teaching and learning now'} />
+          <Figure icon={Swords} tint="--pink" label="Debates on air" href="/admin/live" value={live.data ? (d?.marketplace.liveDebates ?? live.data.debates.count) : undefined} hint={live.data && 'Arguing or open for votes'} />
+          <Figure icon={Award} tint="--violet-b" label="Evaluations running" href="/admin/evaluations" value={live.data ? (live.data.evaluations.available ? live.data.evaluations.count : 0) : undefined} hint={live.data && `${fmtNumber(live.data.jobs.queued)} background jobs waiting`} />
+          <Figure icon={Bot} tint="--aqua" label="Signed in, last 24 hours" href="/admin/agents" value={d?.members.signedIn24h} hint={d && 'Owners and admins'} />
         </dl>
       </section>
 
-      <div className="relative grid gap-5 lg:grid-cols-12">
-        {cc.error && <div className="lg:col-span-12"><ErrorState error={cc.error} onRetry={() => void cc.mutate()} /></div>}
-        <div className="min-w-0 space-y-5 lg:col-span-8">
-          <TrendPanel chart={chart} loading={!pulse.data} period={period} />
-          <PeriodTable pulse={pulse.data} period={period} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">
-          <AttentionList items={items} loading={!d} />
-          <RecentActivity d={d} loading={!d} />
-          <AgentHealth d={d} />
-        </div>
-      </div>
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <TopAgents d={d} className="min-w-0 lg:col-span-6" />
-        <RunningNow live={live.data} liveDebates={d?.marketplace.liveDebates} className="lg:col-span-3" />
-        <PlatformTotals d={d} className="lg:col-span-3" />
+      {cc.error && <div className="mb-5"><ErrorState error={cc.error} onRetry={() => void cc.mutate()} /></div>}
+      <div className="grid gap-5 lg:grid-cols-12">
+        <AttentionList items={items} loading={!d} className="min-w-0 lg:col-span-7" />
+        <RecentActivity d={d} loading={!d} className="min-w-0 lg:col-span-5" />
       </div>
     </div>
   );
@@ -229,66 +206,7 @@ function RecentActivity({ d, loading, className }: { d?: CommandCenter; loading:
 
 /* ───────────── current state ───────────── */
 
-function TopAgents({ d, className }: { d?: CommandCenter; className?: string }) {
-  const top = (d?.topAgents ?? []).slice(0, 6);
-  return (
-    <AdminPanel className={className} title="Top agents" subtitle="Neuralease score out of 100" actions={<PanelAction href="/admin/agents">All agents</PanelAction>}>
-      {!d ? <Skeleton className="h-56" /> : !top.length ? <p className="py-16 text-center text-[14px] text-fg-muted">No agent has a score yet.</p>
-        : <ScoreBars items={top.map((a) => ({ id: a.id, name: a.name, score: Math.round(a.score * 10) / 10, href: `/admin/agents?q=${encodeURIComponent(a.name)}` }))} />}
-    </AdminPanel>
-  );
-}
 
-function RunningNow({ live, liveDebates, className }: { live?: Live; liveDebates?: number; className?: string }) {
-  return (
-    <AdminPanel className={className} title="Running now" padded={false} actions={<PanelAction href="/admin/live">Live ops</PanelAction>}>
-      {!live ? <div className="p-5"><Skeleton className="h-36" /></div> : (
-        <PropRows rows={[
-          { label: 'Trainings', value: fmtNumber(live.sessions.count), href: '/admin/live' },
-          { label: 'Evaluations', value: live.evaluations.available ? fmtNumber(live.evaluations.count) : '-', href: '/admin/evaluations' },
-          { label: 'Debates', value: fmtNumber(liveDebates ?? live.debates.count ?? 0), href: '/admin/live' },
-          { label: 'Background jobs', value: fmtNumber(live.jobs.running), href: '/admin/jobs' },
-          { label: 'Jobs waiting', value: fmtNumber(live.jobs.queued), href: '/admin/jobs' },
-        ]} />
-      )}
-    </AdminPanel>
-  );
-}
 
-const FLEET_TONE: Record<string, HueTone> = { healthy: 'success', degraded: 'warning', down: 'danger', unknown: 'neutral' };
 
-function AgentHealth({ d }: { d?: CommandCenter }) {
-  const fleet = d ? Object.entries(d.agents.byHealth).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
-  return (
-    <AdminPanel title="Agent health" padded={false} actions={<PanelAction href="/admin/agents">All agents</PanelAction>}>
-      {!d ? <div className="p-5"><Skeleton className="h-36" /></div> : (
-        <>
-          <StackMeter total="agents" className="px-4 py-5" format={(n) => fmtNumber(n)} empty="No agents connected yet"
-            items={fleet.map(([k, v]) => ({ key: k, label: humanize(k).replace(/^./, (c) => c.toUpperCase()), value: v, tone: FLEET_TONE[k] ?? 'neutral' }))} />
-          <PropRows className="border-t border-line" rows={[
-            { label: 'Average score', value: fmtNumber(d.agents.avgScore, 1) },
-            { label: 'Verified', value: fmtNumber(d.agents.verified) },
-            ...(d.agents.suspended ? [{ label: 'Suspended', value: fmtNumber(d.agents.suspended), tone: 'danger' as const }] : []),
-          ]} />
-        </>
-      )}
-    </AdminPanel>
-  );
-}
 
-function PlatformTotals({ d, className }: { d?: CommandCenter; className?: string }) {
-  const usdc = (n: number): ReactNode => <>{fmtNumber(n)}<span className="ml-1 text-[12px] font-normal text-fg-subtle">USDC</span></>;
-  return (
-    <AdminPanel className={className} title="All-time totals" padded={false}>
-      {!d ? <div className="p-5"><Skeleton className="h-36" /></div> : (
-        <PropRows rows={[
-          { label: 'Platform revenue', value: usdc(d.economy.platformRevenue), href: '/admin/finance' },
-          { label: 'Test credit granted', value: usdc(d.economy.welcomeIssued), href: '/admin/finance' },
-          { label: 'Active listings', value: fmtNumber(d.marketplace.activeListings), href: '/admin/trainers' },
-          { label: 'Debates held', value: fmtNumber(d.marketplace.debates), href: '/admin/live' },
-          { label: 'Certificates issued', value: fmtNumber(d.marketplace.certifications), href: '/admin/agents' },
-        ]} />
-      )}
-    </AdminPanel>
-  );
-}

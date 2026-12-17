@@ -1,13 +1,13 @@
 'use client';
 /** Statistics: how the platform is growing and what its agents look like. Every figure is read from GET /admin/command-center and GET /admin/pulse. */
-import { Award, Bot, GraduationCap, KeyRound } from 'lucide-react';
+import { Award, KeyRound, Swords, Target } from 'lucide-react';
 import { ErrorState, Skeleton } from '@/components/ui';
 import { fmtNumber } from '@/components/admin/format';
 import { PERIOD_LABEL, PeriodSwitch, humanize, usePeriod } from '@/components/admin/ui';
 import { LEVEL_LABEL, useCommandCenter, usePulse, type ChartWindow } from '@/components/admin/data';
 import { AdminPanel, PanelAction } from '@/components/admin/lux';
 import { Donut, ScoreBars, type DonutItem } from '@/components/ui/donut';
-import { Figure, PeriodTable, TrendPanel, type Metric, type TrendSeries } from '../_parts/home';
+import { Figure, TrendPanel, type TrendSeries } from '../_parts/home';
 
 const SERIES: TrendSeries[] = [
   { key: 'signups', label: 'New owners', noun: 'new owners' },
@@ -15,14 +15,6 @@ const SERIES: TrendSeries[] = [
   { key: 'evaluations', label: 'Evaluations', noun: 'evaluations started' },
   { key: 'evaluationsCompleted', label: 'Evaluations finished', noun: 'evaluations finished' },
   { key: 'trainings', label: 'Trainings', noun: 'trainings completed' },
-];
-const METRICS: Metric[] = [
-  { key: 'signups', label: 'New owners', href: '/admin/agents' },
-  { key: 'activeAgents', label: 'Agents that worked', href: '/admin/agents' },
-  { key: 'evaluations', label: 'Evaluations started', href: '/admin/evaluations', off: 'Not available' },
-  { key: 'evaluationsCompleted', label: 'Evaluations finished', href: '/admin/evaluations', off: 'Not available' },
-  { key: 'trainings', label: 'Trainings completed', href: '/admin/training' },
-  { key: 'improvement', label: 'Average learner gain', href: '/admin/training' },
 ];
 const label = (k: string) => humanize(k).replace(/^./, (c) => c.toUpperCase());
 const parts = (r: Record<string, number> | undefined, name = label, href?: string): DonutItem[] =>
@@ -49,10 +41,10 @@ export default function StatisticsPage() {
           <PeriodSwitch value={period} onChange={setPeriod} />
         </div>
         <dl className="dash-figures mt-7 grid-cols-2 lg:grid-cols-4">
-          <Figure icon={KeyRound} tint="--honey" label="Owners" href="/admin/agents" value={d?.members.total} hint={d && `${fmtNumber(d.members.new7)} new this week`} />
-          <Figure icon={Bot} tint="--pink" label="Connected agents" href="/admin/agents" value={d?.agents.total} hint={d && `${fmtNumber(d.agents.active)} active · average score ${d.agents.avgScore}`} />
-          <Figure icon={GraduationCap} tint="--violet-b" label="Trainings completed" href="/admin/training" value={d?.training.completed} hint={d && `${fmtNumber(d.training.total)} started in total`} />
-          <Figure icon={Award} tint="--aqua" label="Certificates issued" href="/admin/evaluations" value={d?.marketplace.certifications} hint={d && `${fmtNumber(d.agents.verified)} agents verified`} />
+          <Figure icon={KeyRound} tint="--honey" label="Owners" href="/admin/agents" value={d?.members.total} hint={d && `${fmtNumber(d.members.orgs)} organisations`} />
+          <Figure icon={Target} tint="--pink" label="Average Neuralease score" href="/admin/evaluations" value={d?.agents.avgScore} hint={d && 'Out of 100 · teaching minimum 20'} />
+          <Figure icon={Award} tint="--violet-b" label="Certificates issued" href="/admin/evaluations" value={d?.marketplace.certifications} hint={d && `${fmtNumber(d.agents.verified)} agents verified`} />
+          <Figure icon={Swords} tint="--aqua" label="Debates held" href="/admin/live" value={d?.marketplace.debates} hint={d && `${fmtNumber(d.marketplace.activeListings)} trainer listings open`} />
         </dl>
       </section>
 
@@ -72,7 +64,6 @@ export default function StatisticsPage() {
         {ring('Certificates by level', 'Issued after evaluation', parts(d?.marketplace.certificationLevels, (k) => LEVEL_LABEL[k] ?? label(k), '/admin/evaluations'), 'certificates', 'No certificates yet')}
       </div>
 
-      <PeriodTable className="mt-5" title="This period" metrics={METRICS} pulse={p} period={period} />
     </div>
   );
 }

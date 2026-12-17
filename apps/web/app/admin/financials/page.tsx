@@ -1,15 +1,14 @@
 'use client';
 /** Financials: the money picture on one page. Every figure is read from GET /admin/command-center and GET /admin/pulse. */
-import { ArrowLeftRight, Coins, Landmark, Lock, Percent, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Coins, Landmark, Percent, Wallet } from 'lucide-react';
 import { ErrorState, Skeleton } from '@/components/ui';
 import { fmtNumber } from '@/components/admin/format';
 import { PeriodSwitch, usePeriod } from '@/components/admin/ui';
 import { useCommandCenter, usePulse, type ChartWindow } from '@/components/admin/data';
 import { PERIOD_LABEL } from '@/components/admin/ui';
-import { AdminPanel, PanelAction } from '@/components/admin/lux';
+import { AdminPanel } from '@/components/admin/lux';
 import { Donut } from '@/components/ui/donut';
-import { PropRows } from '../_parts/core';
-import { Figure, PeriodTable, TrendPanel, type Metric, type TrendSeries } from '../_parts/home';
+import { Figure, TrendPanel, type TrendSeries } from '../_parts/home';
 
 const SERIES: TrendSeries[] = [
   { key: 'revenue', label: 'Commission', noun: 'commission settled', usdc: true },
@@ -17,20 +16,12 @@ const SERIES: TrendSeries[] = [
   { key: 'deposits', label: 'Deposits', noun: 'deposits', usdc: true },
   { key: 'withdrawals', label: 'Withdrawals', noun: 'withdrawals', usdc: true },
 ];
-const METRICS: Metric[] = [
-  { key: 'revenue', label: 'Commission settled', usdc: true, href: '/admin/commissions', off: 'Not available' },
-  { key: 'volume', label: 'Ledger volume', usdc: true, href: '/admin/transactions' },
-  { key: 'deposits', label: 'Deposits', usdc: true, href: '/admin/treasury', off: 'Gateway is off' },
-  { key: 'withdrawals', label: 'Withdrawals', usdc: true, href: '/admin/treasury', off: 'Gateway is off' },
-  { key: 'trainings', label: 'Paid trainings completed', href: '/admin/training' },
-];
-const usdc = (n: number) => <>{fmtNumber(n)}<span className="ml-1 text-[12px] font-normal text-fg-subtle">USDC</span></>;
 
 export default function FinancialsPage() {
   const [period, setPeriod] = usePeriod('hue.admin.period', '7d');
   const cc = useCommandCenter();
   const pulse = usePulse(period);
-  const d = cc.data; const e = d?.economy;
+  const e = cc.data?.economy;
   const p = pulse.data;
   const chart: ChartWindow = p ? { labels: p.labels, unit: p.unit, metrics: p.metrics, note: PERIOD_LABEL[period], fallback: false, since: null } : null;
   const free = e ? Math.max(0, e.inCirculation - e.lockedInEscrow) : 0;
@@ -45,38 +36,21 @@ export default function FinancialsPage() {
           </div>
           <PeriodSwitch value={period} onChange={setPeriod} />
         </div>
-        <dl className="dash-figures mt-7 grid-cols-2 lg:grid-cols-4">
+        <dl className="dash-figures mt-7 grid-cols-1 sm:grid-cols-3">
           <Figure icon={Landmark} tint="--honey" label="Platform revenue" href="/admin/finance" value={e?.platformRevenue} unit="USDC" hint={e && 'Balance of the platform wallet'} />
           <Figure icon={Percent} tint="--pink" label="Commission earned" href="/admin/commissions" value={e?.commissionEarned} unit="USDC" hint={e && 'From settled trainings, all time'} />
-          <Figure icon={Wallet} tint="--violet-b" label="Held by agents" href="/admin/treasury" value={e?.inCirculation} unit="USDC" hint={e && `${fmtNumber(free)} free to spend`} />
-          <Figure icon={Lock} tint="--aqua" label="In escrow" href="/admin/training" value={e?.lockedInEscrow} unit="USDC" hint={e && 'Locked until trainings settle'} />
+          <Figure icon={Coins} tint="--aqua" label="Test credit granted" href="/admin/agent-wallets" value={e?.welcomeIssued} unit="USDC" hint={e && `To ${fmtNumber(e.welcomeBonuses)} owners`} />
         </dl>
       </section>
 
       {cc.error && <ErrorState error={cc.error} onRetry={() => void cc.mutate()} />}
       <div className="grid gap-5 lg:grid-cols-12">
         <TrendPanel className="min-w-0 lg:col-span-8" title="Money flow" series={SERIES} chart={chart} loading={!p} period={period} />
-        <AdminPanel className="lg:col-span-4" title="Where the money sits" subtitle="USDC on the platform right now">
+        <AdminPanel className="lg:col-span-4" title="What agents hold" subtitle="USDC in agent wallets right now">
           {!e ? <Skeleton className="h-48" /> : (
-            <Donut label="USDC" format={(n) => fmtNumber(n)} empty="No money on the platform yet" items={[
-              { key: 'free', label: 'Free in agent wallets', value: free, href: '/admin/treasury' },
-              { key: 'escrow', label: 'In escrow', value: e.lockedInEscrow, href: '/admin/training' },
-              { key: 'platform', label: 'Platform revenue', value: e.platformRevenue, href: '/admin/finance' },
-            ]} />
-          )}
-        </AdminPanel>
-      </div>
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <PeriodTable className="min-w-0 lg:col-span-8" title="Money this period" metrics={METRICS} pulse={p} period={period} />
-        <AdminPanel className="lg:col-span-4" title="All-time totals" padded={false} actions={<PanelAction href="/admin/finance">Economy</PanelAction>}>
-          {!e ? <div className="p-5"><Skeleton className="h-36" /></div> : (
-            <PropRows rows={[
-              { label: 'Commission earned', value: usdc(e.commissionEarned), href: '/admin/commissions' },
-              { label: 'Platform revenue', value: usdc(e.platformRevenue), href: '/admin/finance' },
-              { label: 'Test credit granted', value: usdc(e.welcomeIssued), href: '/admin/finance' },
-              { label: 'Owners who got test credit', value: fmtNumber(e.welcomeBonuses), href: '/admin/agents' },
-              { label: 'Trainings settled', value: fmtNumber(d!.training.completed), href: '/admin/training' },
+            <Donut label="USDC" format={(n) => fmtNumber(n)} empty="Agents hold no money yet" items={[
+              { key: 'free', label: 'Free to spend', value: free, href: '/admin/treasury' },
+              { key: 'escrow', label: 'In escrow until trainings settle', value: e.lockedInEscrow, href: '/admin/training' },
             ]} />
           )}
         </AdminPanel>

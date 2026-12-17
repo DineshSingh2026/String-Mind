@@ -6,17 +6,17 @@
  */
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, BadgeCheck, Bot, ChevronRight, Gauge, KeyRound, RotateCcw, ShieldAlert, Target, UserPlus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeCheck, ChevronRight, Gauge, KeyRound, RotateCcw, ShieldAlert } from 'lucide-react';
 import {
   Alert, Button, Drawer, ScoreRing, Select, Skeleton,
 } from '@/components/ui';
 import { fmtNumber } from '@/components/admin/format';
 import { MeterRow, SegmentedControl } from '@/components/admin/kit';
-import { AdminHeader, AdminKpi, AdminKpiGrid } from '@/components/admin/deck';
+import { AdminHeader } from '@/components/admin/deck';
 import { api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { ConfirmModal } from '@/components/training/ConfirmModal';
-import { AdminTable, AgentGlyph, DetailList, IdCode, MobileRow, PipelineMeter, Primary, ScoreCell, SearchInput, Section, Status, Toolbar, When, bucketLabel, pctChange, useAdminMutation, useRevalidate, type Row } from '@/components/admin/ui';
+import { AdminTable, AgentGlyph, DetailList, IdCode, MobileRow, PipelineMeter, Primary, ScoreCell, SearchInput, Section, Status, Toolbar, When, useAdminMutation, useRevalidate, type Row } from '@/components/admin/ui';
 import { ACTIVE_EVAL, EVAL_STAGES, LEVEL_LABEL, useCommandCenter } from '@/components/admin/data';
 
 interface Account {
@@ -54,7 +54,7 @@ function AgentsAndOwners() {
   const [target, setTarget] = useState<{ u: Account; patch: Record<string, string>; label: string } | null>(null);
   const revalidate = useRevalidate();
   const cc = useCommandCenter();
-  const m = cc.data?.members; const a = cc.data?.agents; const waiting = cc.data?.attention.pendingVerification;
+  const waiting = cc.data?.attention.pendingVerification;
   const refresh = async () => { await revalidate('/admin/users', '/admin/agents', '/admin/command-center'); };
   /** keep the open panels in step with a change that was just saved */
   const patchAgent = (id: string, patch: Row) => {
@@ -66,13 +66,6 @@ function AgentsAndOwners() {
   return (
     <div className="space-y-6">
       <AdminHeader eyebrow="Agents" title="Agents and owners" description="Every account with the agents it owns, in one list. Open a row to manage the owner or any of its agents." />
-      <AdminKpiGrid>
-        <AdminKpi label="Connected agents" value={a?.total ?? null} icon={<Bot />} loading={!a} exact hint={a ? `${fmtNumber(a.active)} active · ${fmtNumber(a.verified)} verified · ${fmtNumber(a.public)} public` : undefined} />
-        <AdminKpi label="Average Neuralease score" value={a ? a.avgScore : null} icon={<Target />} loading={!a} hint="Out of 100 · trainer gate is 20" />
-        <AdminKpi label="Owners" value={m?.total ?? null} icon={<KeyRound />} loading={!m} exact hint={m ? `${fmtNumber(m.signedIn24h)} signed in, last 24 hours${m.suspended ? ` · ${fmtNumber(m.suspended)} suspended` : ''}` : undefined} />
-        <AdminKpi label="New owners, last 7 days" value={m?.new7 ?? null} icon={<UserPlus />} loading={!m} exact delta={m ? pctChange(m.new7, m.prev7) : null} hint={m ? `Previous 7 days: ${fmtNumber(m.prev7)}` : undefined}
-          spark={cc.data?.series.signups.map((x) => x.value)} sparkLabels={cc.data?.series.signups.map((x) => x.date)} sparkLabelFormat={bucketLabel} sparkKind="bars" />
-      </AdminKpiGrid>
 
       <AdminTable<Account> title="All agents and owners" path={`/admin/users?${new URLSearchParams({ ...(q ? { q } : {}), ...(show ? { show } : {}) })}`} onRowClick={(u) => { setAgent(null); setOwner(u); }}
         empty={q || show ? 'Nothing matches' : 'No agents connected yet'} emptyHint={q || show ? 'Try another name or show all.' : undefined}
