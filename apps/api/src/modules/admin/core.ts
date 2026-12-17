@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { and, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, inArray, isNull, ne, not, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { CREDIT_CURRENCY } from '@aix/shared';
 import { db, schema } from '../../db/client.js';
@@ -10,6 +10,19 @@ import { recomputeReputation } from '../reputation/service.js';
 import { IdParam, actor, adminAudit, publicUser } from './common.js';
 
 const n = (v: unknown) => Number(v ?? 0);
+
+/** Agents as the admin console shows them (not deleted), newest first. */
+async function agentRows(where?: SQL) {
+  const rows = await db().select({ a: schema.agents, orgName: schema.organisations.name, privateNetwork: schema.organisations.privateNetwork, provider: schema.agentProviders.slug })
+    .from(schema.agents)
+    .innerJoin(schema.organisations, eq(schema.organisations.id, schema.agents.orgId))
+    .innerJoin(schema.agentProviders, eq(schema.agentProviders.id, schema.agents.providerId))
+    .where(and(isNull(schema.agents.deletedAt), where)).orderBy(desc(schema.agents.createdAt));
+  return rows.map(({ a, orgName, privateNetwork, provider }) => ({
+    id: a.id, slug: a.slug, name: a.name, ownerId: a.ownerId, orgId: a.orgId, orgName, privateNetwork, provider, modelName: a.modelName, status: a.status, health: a.health,
+    isPublic: a.isPublic, verificationStatus: a.verificationStatus, overallScore: a.overallScore, createdAt: a.createdAt,
+  }));
+}
 
 export default async function core(app: FastifyInstance) {
   /* ───────────── Overview ───────────── */
@@ -41,14 +54,26 @@ export default async function core(app: FastifyInstance) {
 
   /* ───────────── Users ───────────── */
   app.get('/users', async (req) => {
-    const q = parse(PageQuery.extend({ q: z.string().trim().optional(), status: z.string().optional() }), req.query);
+    const q = parse(PageQuery.extend({ q: z.string().trim().optional(), status: z.string().optional(), show: z.enum(['empty', 'suspended', 'offline', 'verify', 'staff']).optional() }), req.query);
     const conds: SQL[] = [];
-    if (q.q) conds.push(or(ilike(schema.users.email, `%${q.q}%`), ilike(schema.users.name, `%${q.q}%`))!);
+    /** accounts that own at least one agent matching `cond` */
+    const owns = (cond?: SQL) => inArray(schema.users.id, db().select({ id: schema.agents.ownerId }).from(schema.agents).where(and(isNull(schema.agents.deletedAt), cond)));
+    if (q.q) conds.push(or(ilike(schema.users.email, `%${q.q}%`), ilike(schema.users.name, `%${q.q}%`), owns(or(ilike(schema.agents.name, `%${q.q}%`), ilike(schema.agents.slug, `%${q.q}%`))))!);
     if (q.status) conds.push(eq(schema.users.status, q.status));
+    if (q.show === 'empty') conds.push(not(owns()), eq(schema.users.platformRole, 'user'));
+    if (q.show === 'suspended') conds.push(or(eq(schema.users.status, 'suspended'), owns(eq(schema.agents.status, 'suspended')))!);
+    if (q.show === 'offline') conds.push(owns(or(inArray(schema.agents.status, ['draft', 'disconnected']), inArray(schema.agents.health, ['degraded', 'down']))));
+    if (q.show === 'verify') conds.push(owns(eq(schema.agents.verificationStatus, 'pending')));
+    if (q.show === 'staff') conds.push(ne(schema.users.platformRole, 'user'));
     const where = conds.length ? and(...conds) : undefined;
     const [{ total }] = await db().select({ total: count() }).from(schema.users).where(where);
     const rows = await db().select().from(schema.users).where(where).orderBy(desc(schema.users.createdAt)).limit(q.pageSize).offset(offset(q));
-    return { items: rows.map(publicUser), total: n(total), page: q.page, pageSize: q.pageSize };
+    // Each account carries its own agents, so the console can show owner and agents as one record.
+    const owned = rows.length ? await agentRows(inArray(schema.agents.ownerId, rows.map((u) => u.id))) : [];
+    return {
+      items: rows.map((u) => ({ ...publicUser(u), guest: u.signupVia === 'connect' && !u.credentialsSetAt, agents: owned.filter((a) => a.ownerId === u.id) })),
+      total: n(total), page: q.page, pageSize: q.pageSize,
+    };
   });
 
   app.patch('/users/:id', async (req) => {

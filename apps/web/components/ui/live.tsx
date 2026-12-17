@@ -19,7 +19,7 @@ export function LiveChip({ children, tone = 'mint', idle, className, size = 'md'
 }) {
   const c = idle ? 'rgb(var(--fg-subtle))' : toneColor[tone];
   return (
-    <span title={title} className={cn('inline-flex max-w-full items-center gap-2 whitespace-nowrap rounded-full border font-semibold uppercase leading-none tracking-[0.14em]',
+    <span title={title} className={cn('hue-chip inline-flex max-w-full items-center gap-2 whitespace-nowrap rounded-full border font-semibold uppercase leading-none tracking-[0.14em]',
       size === 'sm' ? 'h-6 px-2.5 text-[10.5px]' : 'h-7 px-3 text-[11px]', className)}
       style={{ color: idle ? 'rgb(var(--fg-muted))' : c, borderColor: `color-mix(in srgb, ${c} 32%, transparent)`, background: `color-mix(in srgb, ${c} 9%, transparent)` }}>
       <PulseDot tone={tone} live={!idle} size={size === 'sm' ? 6 : 7} />

@@ -449,3 +449,24 @@ a.adm-stat:focus-visible, .adm-scope a:focus-visible, .adm-scope button:focus-vi
 
 /* v3: empty tables inside a panel read as one quiet line, not a dashed box inside the box */
 .adm-dt.border-dashed, .adm-dt > .border-dashed, .adm-panel .border-dashed.adm-dt { border: 0; border-radius: 0; margin: 0; padding: 28px 20px; }
+
+/* ═════ dashboard finish (admin only; loads with body.dash) ═════ */
+/* gold is retired in admin: one slate blue takes its place in text, dots and charts; "below" bars are grey. Drawers and dialogs are portals, hence :has(). */
+body.dash:has(.adm-scope), body.dash .adm-scope { --gold: 84 104 148; --gold-soft: 24 39 75; --gold-deep: 37 56 102; --champagne: 172 177 190; --violet: 84 80 128; --magenta: 124 70 92; --cyan: 52 82 132; --coral: 168 60 50; }
+body.dash .adm-status--gold { color: rgb(var(--navy)); background: rgb(var(--navy) / .07); }
+/* kit Badge: the same soft chip as Status */
+body.dash:has(.adm-scope) span.inline-flex.rounded-full.border.px-2.py-0\.5 { height: 22px; padding: 0 8px; border-color: transparent; border-radius: 6px; font-size: 12px; line-height: 1; white-space: nowrap; }
+/* quiet buttons are white with a hairline; icons without a size follow the text */
+body.dash .adm-scope .ax-btn.border:not(.text-coral) { border-color: rgb(var(--line-strong)); background-color: rgb(var(--ink-900)); }
+body.dash .adm-scope .ax-btn.border:not(.text-coral):hover:not(:disabled) { border-color: rgb(var(--ink-600)); background-color: rgb(var(--ink-850)); }
+body.dash .adm-scope .ax-btn { font-weight: 500; }
+body.dash .adm-scope .ax-btn.h-8 { font-size: 13px; }
+body.dash:has(.adm-scope) .ax-btn > svg:not([class*='h-']) { width: 16px; height: 16px; flex-shrink: 0; }
+body.dash .adm-scope .adm-dt table tbody td .font-mono { letter-spacing: 0; }
+/* one 20px gutter: panel bodies line up with their titles and tables */
+@media (min-width: 640px) { body.dash .adm-scope .sm\:px-6 { padding-left: 20px; padding-right: 20px; } }
+body.dash .adm-scope .border.border-dashed { border-color: transparent; background: none; }
+body.dash .adm-scope .adm-livechip, body.dash .adm-scope .adm-livechip * { letter-spacing: 0; text-transform: none; font-size: 12.5px; font-weight: 500; }
+/* the table's own empty icon already gives the space */
+body.dash .adm-scope .adm-dt .text-center p.py-8, body.dash .adm-scope .adm-dt .text-center p.py-6 { padding-top: 0; padding-bottom: 0; }
+body.dash .adm-select.sm\:w-full { width: 100%; max-width: none; }

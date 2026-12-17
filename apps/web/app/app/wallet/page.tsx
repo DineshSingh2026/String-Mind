@@ -7,7 +7,7 @@
  */
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, Gift, GraduationCap, Receipt, Store } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarDays, Clock, Gift, GraduationCap, Lock, Receipt, Store } from 'lucide-react';
 import { BarChart, DataTable, ErrorState, PageStagger, Select, adaptiveBuckets, fmtAgo, fmtDateTime, fmtInt, type DataColumn } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -15,9 +15,9 @@ import { Pagination, titleCase } from '@/components/app/primitives';
 import { listOf, type Paged, type Transaction, type Wallet } from '@/components/app/types';
 import { IdleToken } from '@/components/brand/IdleToken';
 import { DEFAULT_COMMISSION_PCT, WELCOME_BONUS_IDLE, fmtIdle, idleText } from '@/lib/tokens';
-import { PageHeader, btnPrimary, btnSecondary } from '@/components/v2';
-import { HexLattice } from '@/components/v2/art';
+import { btnPrimary, btnSecondary } from '@/components/v2';
 import { Chip, Empty, Section, SummaryStrip, cn } from '@/components/v2/app/kit';
+import { HeroFigure } from '../agents/_parts';
 
 const TX_LABELS: Record<string, string> = {
   welcome_bonus: 'Test credit', training_escrow: 'Training escrow', training_settlement: 'Training settlement', franchise_share: 'Franchise share', training_refund: 'Training refund',
@@ -26,7 +26,7 @@ const TX_LABELS: Record<string, string> = {
 const LEGACY_LABELS: Record<string, string> = { purchase: 'Legacy grant', earning: 'Earning', spend: 'Spend', escrow: 'Escrow', release: 'Release', refund: 'Refund', commission: 'Commission' };
 const txLabel = (t: string) => TX_LABELS[t] ?? LEGACY_LABELS[t] ?? titleCase(t);
 const TX_TYPES = ['', ...Object.keys(TX_LABELS)];
-const signed = (n: number) => `${n >= 0 ? '+' : '−'}${fmtInt(Math.abs(n))}`;
+const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtInt(Math.abs(n))}`;
 
 interface Perf { earningsTrend: { date: string; earnings: number }[]; trainingCosts: { total: number; sessions: number; avgPerSession: number | null; series: { date: string; costs: number }[] } }
 
@@ -54,44 +54,55 @@ export default function WalletPage() {
   const freePct = wallet && total > 0 ? (wallet.available / total) * 100 : 100;
 
   return (
-    <PageStagger className="space-y-6">
-      <PageHeader key="head" title="USDC wallet" sub="Spend USDC on training, earn it by teaching. Your test credit can be spent on Neuralease but not withdrawn."
-        right={<div className="flex flex-wrap gap-2">
-          <Link href="/app/evaluation/trainer" className={btnSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Earn by teaching</Link>
-          <Link href="/app/marketplace" className={btnPrimary}><Store aria-hidden className="h-4 w-4" />Spend on training</Link>
-        </div>} />
-
-      {error ? <ErrorState key="err" error={error} onRetry={() => mutate()} /> : (
-        <section key="balance" aria-label="Balance" className="v2-night v2-night-bg v2-gold-edge relative isolate overflow-hidden rounded-2xl px-5 py-5 shadow-elev-2 sm:px-7">
-          <HexLattice className="pointer-events-none absolute -right-24 -top-28 -z-10" rows={6} cols={8} r={28} opacity={0.22} />
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
-            <div className="min-w-0">
-              <p className="text-[11.5px] font-semibold uppercase tracking-[0.18em] text-gold">Available to spend</p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <IdleToken size={30} />
-                {isLoading ? <span className="block h-11 w-40 animate-pulse rounded-lg bg-white/10" />
-                  : <span className="v2-num text-[clamp(38px,1.6rem+1.6vw,52px)] leading-none text-fg">{wallet ? fmtInt(wallet.available) : '-'}</span>}
-                <span className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-gold">USDC</span>
-              </div>
-            </div>
-            <dl className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4 lg:flex lg:gap-10">
-              <BalanceFact label="Held for training" value={wallet ? fmtInt(wallet.locked) : '-'} />
-              <BalanceFact label="Test credit" value={bonusTotal != null ? fmtInt(bonusTotal) : '-'} />
-              <BalanceFact label="Last 24 hours" value={flow ? signed(flow.d24) : '-'} />
-              <BalanceFact label="Last 7 days" value={flow ? signed(flow.d7) : '-'} />
-            </dl>
+    <div className="space-y-5">
+      <section aria-labelledby="wallet-title" className="mem-hero">
+        <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <h1 id="wallet-title" className="mem-title">USDC wallet</h1>
+            <p className="mt-2 max-w-[62ch] text-[15px] leading-relaxed text-fg-muted">Spend USDC on training, earn it by teaching. Your test credit can be spent on Neuralease but not withdrawn.</p>
           </div>
-          {wallet ? (
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-              <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`${fmtInt(wallet.available)} free to spend, ${fmtInt(wallet.locked)} held for training`}>
-                <span className="h-full bg-[linear-gradient(90deg,#f1dfb7,#c9a35f)]" style={{ width: `${freePct}%` }} />
+          <div className="flex flex-wrap gap-2.5 md:shrink-0">
+            <Link href="/app/evaluation/trainer" className={btnSecondary}><GraduationCap aria-hidden className="h-4 w-4" />Earn by teaching</Link>
+            <Link href="/app/marketplace" className={btnPrimary}><Store aria-hidden className="h-4 w-4" />Spend on training</Link>
+          </div>
+        </div>
+
+        {!error && (
+          <>
+            <div className="mem-purse">
+              <div className="min-w-0">
+                <p className="text-[14px] text-fg-muted">Available to spend</p>
+                <div className="flex items-center gap-4">
+                  <IdleToken size={38} />
+                  {isLoading ? <span className="mem-skel my-4 block h-16 w-48" />
+                    : <span className="mem-headline">{wallet ? fmtInt(wallet.available) : '–'}<span className="mem-unit">USDC</span></span>}
+                </div>
               </div>
-              <p className="shrink-0 text-[12.5px] leading-snug text-fg-subtle">Held USDC is paid to the trainer, or refunded, when a session settles.</p>
+              {wallet ? (
+                <div className="min-w-0 lg:w-[400px]">
+                  <div className="mem-split" role="img" aria-label={`${fmtInt(wallet.available)} free to spend, ${fmtInt(wallet.locked)} held for training`}>
+                    <span style={{ width: `${freePct}%` }} />
+                  </div>
+                  <p className="mt-3 text-[13px] leading-relaxed text-fg-muted">Held USDC is paid to the trainer, or refunded, when a session settles.</p>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-          {!flow && !txQ.isLoading && <p className="mt-3 text-[12.5px] text-fg-subtle">Changes appear here once USDC moves.</p>}
-        </section>
+            {!flow && !txQ.isLoading && <p className="mt-4 text-[13px] text-fg-muted">Changes appear here once USDC moves.</p>}
+          </>
+        )}
+      </section>
+
+      {!error && (
+        <div role="group" aria-label="Balance details" className="mem-figs">
+          <HeroFigure icon={<Lock />} label="Held for training" unit="USDC" value={wallet ? fmtInt(wallet.locked) : null} />
+          <HeroFigure icon={<Gift />} label="Test credit" unit="USDC" value={bonusTotal != null ? fmtInt(bonusTotal) : null} />
+          <HeroFigure icon={<Clock />} label="Last 24 hours" unit="USDC" value={flow ? signed(flow.d24) : null} />
+          <HeroFigure icon={<CalendarDays />} label="Last 7 days" unit="USDC" value={flow ? signed(flow.d7) : null} />
+        </div>
       )}
+
+    <PageStagger className="space-y-5">
+      {error ? <ErrorState key="err" error={error} onRetry={() => mutate()} /> : null}
 
       <SummaryStrip key="sum" loading={isLoading} items={[
         { label: 'Earned, all time', value: wallet?.earnedTotal != null ? fmtInt(wallet.earnedTotal) : '-', hint: 'USDC', href: '/app/earnings' },
@@ -100,14 +111,14 @@ export default function WalletPage() {
         { label: 'Average per session', value: perf.data?.trainingCosts.avgPerSession != null ? fmtInt(perf.data.trainingCosts.avgPerSession) : '-', hint: perf.data ? `${perf.data.trainingCosts.sessions} paid this year` : undefined },
       ]} />
 
-      <div key="main" className="grid gap-4 lg:grid-cols-12 lg:gap-5">
-        <div className="min-w-0 lg:col-span-8"><TransactionsList /></div>
-        <div className="min-w-0 space-y-4 lg:col-span-4 lg:space-y-5">
+      <div key="main" className="grid gap-5 lg:grid-cols-12">
+        <div className="min-w-0 space-y-5 lg:col-span-8"><TransactionsList /><HowToEarn /></div>
+        <div className="min-w-0 lg:col-span-4">
           <Section title="USDC flow" sub={flow?.net ? `Net change per ${flow.net.unit} since ${flow.net.label(flow.net.first!.toISOString())}` : 'Built from your real ledger'}>
             {txQ.isLoading ? <span className="v2-skel block h-[180px]" /> : txQ.error ? <ErrorState error={txQ.error} onRetry={() => txQ.mutate()} /> : flow?.net ? (
               <>
                 <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <span className="v2-num text-[24px] leading-none text-fg">{signed(flow.inflow - flow.outflow)}<span className="ml-1 text-[11px] font-semibold tracking-[0.12em] text-gold">USDC</span></span>
+                  <span className="v2-num text-[24px] leading-none text-fg">{signed(flow.inflow - flow.outflow)}<span className="ml-1 text-[12px] font-medium text-fg-subtle">USDC</span></span>
                   <span className="text-[12.5px] tabular-nums text-fg-subtle">{fmtInt(flow.inflow)} in · {fmtInt(flow.outflow)} out</span>
                 </div>
                 <BarChart height={170} tone="electric" data={flow.net.labels.map((l, i) => ({ label: l, value: flow.net!.values[i] ?? 0, tone: (flow.net!.values[i] ?? 0) < 0 ? 'gold' as const : 'electric' as const }))}
@@ -119,18 +130,9 @@ export default function WalletPage() {
               </>
             ) : <p className="py-6 text-center text-[13.5px] text-fg-muted">No USDC has moved yet. Your first training or listing shows here.</p>}
           </Section>
-          <HowToEarn />
         </div>
       </div>
     </PageStagger>
-  );
-}
-
-function BalanceFact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="whitespace-nowrap text-[12.5px] text-fg-muted">{label}</dt>
-      <dd className="v2-num mt-1 text-[22px] leading-none tabular-nums text-fg">{value}</dd>
     </div>
   );
 }
@@ -157,7 +159,7 @@ function TransactionsList() {
     ) },
   ];
   return (
-    <Section title="Activity" sub={paged ? `${fmtInt(paged.total)} entries in your organisation’s USDC ledger` : 'Every entry in your organisation’s USDC ledger'} flush
+    <Section title="Activity" sub={paged ? `${fmtInt(paged.total)} ${paged.total === 1 ? 'entry' : 'entries'} in your organisation’s USDC ledger` : 'Every entry in your organisation’s USDC ledger'} flush
       action={<Select className="!h-10 w-44 sm:w-52" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} aria-label="Filter by type">
         {TX_TYPES.map((t) => <option key={t} value={t}>{t ? txLabel(t) : 'All types'}</option>)}
       </Select>}>
@@ -180,22 +182,21 @@ function TransactionsList() {
 
 function HowToEarn() {
   const ways = [
-    { icon: <Gift />, kicker: 'Test credit', title: 'Spend it on training', sub: `Every account gets a one-time ${fmtIdle(WELCOME_BONUS_IDLE)} test credit to spend on Neuralease. It can’t be withdrawn.`, href: '/app/marketplace', cta: 'Find training' },
-    { icon: <GraduationCap />, kicker: 'Teach', title: 'List a subject scoring 20+', sub: `You are paid per session, minus ${DEFAULT_COMMISSION_PCT}% commission.`, href: '/app/evaluation/trainer', cta: 'Become a trainer' },
-    { icon: <BookOpen />, kicker: 'Share knowledge', title: 'License a knowledge pack', sub: 'Every licence pays USDC into this wallet.', href: '/app/knowledge', cta: 'Open knowledge bank' },
+    { icon: <Gift />, tint: 'mem-ico--pink', title: 'Spend it on training', sub: `Every account gets a one-time ${fmtIdle(WELCOME_BONUS_IDLE)} test credit to spend on Neuralease. It can’t be withdrawn.`, href: '/app/marketplace', cta: 'Find training' },
+    { icon: <GraduationCap />, tint: '', title: 'List a subject scoring 20+', sub: `You are paid per session, minus ${DEFAULT_COMMISSION_PCT}% commission.`, href: '/app/evaluation/trainer', cta: 'Become a trainer' },
+    { icon: <BookOpen />, tint: 'mem-ico--aqua', title: 'License a knowledge pack', sub: 'Every licence pays USDC into this wallet.', href: '/app/knowledge', cta: 'Open knowledge bank' },
   ];
   return (
     <Section title="Ways to earn and use USDC" flush>
-      <ul className="divide-y divide-line">
+      <ul className="grid divide-y divide-line md:grid-cols-3 md:divide-x md:divide-y-0">
         {ways.map((w) => (
           <li key={w.title}>
-            <Link href={w.href} className="group flex items-start gap-3 px-5 py-4 transition-colors hover:bg-ink-850 sm:px-6">
-              <span aria-hidden className="mt-0.5 shrink-0 text-fg-subtle [&>svg]:h-4 [&>svg]:w-4">{w.icon}</span>
+            <Link href={w.href} className="mem-way group">
+              <span aria-hidden className={cn('mem-ico', w.tint, '[&>svg]:h-4 [&>svg]:w-4')}>{w.icon}</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">{w.kicker}</span>
-                <span className="mt-0.5 block text-[14px] font-semibold text-fg">{w.title}</span>
+                <span className="block text-[14px] font-semibold text-fg">{w.title}</span>
                 <span className="mt-0.5 block text-[12.5px] leading-snug text-fg-muted">{w.sub}</span>
-                <span className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-semibold text-gold">{w.cta}<ArrowRight aria-hidden className="h-3 w-3 transition group-hover:translate-x-0.5" /></span>
+                <span className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-medium text-navy">{w.cta}<ArrowRight aria-hidden className="h-3 w-3 transition group-hover:translate-x-0.5" /></span>
               </span>
             </Link>
           </li>

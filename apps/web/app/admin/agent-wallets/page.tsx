@@ -7,7 +7,7 @@
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Alert, Badge, Button, ErrorState, Input, Skeleton, Table, Td, useToast } from '@/components/ui';
+import { Alert, Badge, Button, ErrorState, Input, Skeleton, Table, Td, fmtDateTime, useToast } from '@/components/ui';
 import { AdminPanel as Panel } from '@/components/admin/lux';
 import { AdminHeader } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
@@ -34,7 +34,7 @@ interface Overview {
   };
   transfers: Transfer[];
 }
-const link = 'font-semibold text-gold';
+const link = 'font-medium text-navy underline decoration-line-strong underline-offset-4 hover:decoration-navy';
 const TONE: Record<string, 'success' | 'electric' | 'neutral' | 'danger'> = { confirmed: 'success', sent: 'electric', pending: 'neutral', failed: 'danger' };
 const LABEL: Record<string, string> = { confirmed: 'Confirmed', sent: 'Sent', pending: 'Waiting', failed: 'Failed' };
 const KIND: Record<string, string> = { bonus: 'Owner bonus', bonus_email: 'Verified email bonus', sol: 'SOL for fees', order: 'Skill set payment', course: 'Course payment', test_tokens: 'Test tokens' };
@@ -47,7 +47,7 @@ function sumText(m: Record<string, string> | undefined, keys: string[] = [...TOK
 }
 
 function Stat({ label, value }: { label: string; value: React.ReactNode }) {
-  return <div><dt className="text-fg-muted">{label}</dt><dd className="font-semibold tabular-nums text-fg">{value}</dd></div>;
+  return <div className="min-w-0"><dt className="text-[12.5px] text-fg-muted">{label}</dt><dd className="mt-0.5 break-words text-[15px] font-semibold tabular-nums text-fg">{value}</dd></div>;
 }
 
 /** Owners who sign up by connecting an agent get the bonus in two parts, with limits against people making many accounts. */
@@ -63,7 +63,7 @@ function ConnectSplit({ settings, busy, onSave }: { settings: Overview['settings
   return (
     <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void onSave(Object.fromEntries(keys.map((k) => [k, Number(f[k])])), 'Saved. It applies to accounts that have not had their bonus yet.'); }}>
       {fields.map(([k, label]) => (
-        <label key={k} className="block"><span className="block text-[13px] font-semibold text-fg-muted">{label}</span>
+        <label key={k} className="block"><span className="block text-[13px] font-medium text-fg-muted">{label}</span>
           <Input inputMode="numeric" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.trim() })} className="mt-1 w-44 tabular-nums" /></label>
       ))}
       <Button type="submit" disabled={busy || !valid || !changed}>Save</Button>
@@ -118,11 +118,11 @@ export default function AdminAgentWalletsPage() {
               <Alert tone="warning" title="The admin wallet key is not on the server">Set IDLE_PAYMENT_WALLET_KEY on the API. Until then no bonus, SOL or refund can be sent.</Alert>
             )}
             {d.adminWallet ? (
-              <div className="min-w-0 rounded-xl border border-line p-4">
+              <div className="min-w-0">
                 <p className="font-semibold text-fg">Admin wallet (main)</p>
                 <p className="mt-0.5 text-[12.5px] text-fg-muted">Receives every payment, sends every bonus and pays every network fee. Keep each bonus token and some SOL in it.</p>
                 <a className={`${link} mt-2 block break-all font-mono text-[12.5px]`} href={d.adminWallet.explorerUrl} target="_blank" rel="noreferrer">{d.adminWallet.address}</a>
-                <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-4">
+                <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-4">
                   {TOKENS.map((a) => <Stat key={a} label={a} value={payable(a) ? (balOf(a) ?? '…') : <span className="font-normal text-fg-subtle">not set up</span>} />)}
                   <Stat label="SOL" value={bal?.sol ?? '…'} />
                 </dl>
@@ -141,12 +141,12 @@ export default function AdminAgentWalletsPage() {
               }}>
                 {TOKENS.map((a) => (
                   <label key={a} className="block">
-                    <span className="block text-[13px] font-semibold text-fg-muted">{a} per owner{!payable(a) && ' (not set up)'}</span>
+                    <span className="block text-[13px] font-medium text-fg-muted">{a} per owner{!payable(a) && ' (not set up)'}</span>
                     <Input inputMode="decimal" value={bonus[a]} onChange={(e) => setBonus({ ...bonus, [a]: e.target.value.trim() })} className="mt-1 w-32 tabular-nums" disabled={!payable(a) && !nonZero(bonus[a])} />
                   </label>
                 ))}
                 <label className="block">
-                  <span className="block text-[13px] font-semibold text-fg-muted">SOL per agent wallet</span>
+                  <span className="block text-[13px] font-medium text-fg-muted">SOL per agent wallet</span>
                   <Input inputMode="decimal" value={solAmount ?? ''} onChange={(e) => setSolAmount(e.target.value.trim())} className="mt-1 w-32 tabular-nums" />
                 </label>
                 <Button type="submit" disabled={busy || !changed}>Save</Button>
@@ -157,7 +157,7 @@ export default function AdminAgentWalletsPage() {
               </form>
             )}
             {t && (
-              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3 lg:grid-cols-4">
+              <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-5 text-sm sm:grid-cols-3 lg:grid-cols-4">
                 <Stat label="Agent wallets" value={t.wallets} />
                 <Stat label="Owners paid a bonus" value={t.owners ?? t.bonusesSent} />
                 <Stat label="Bonus given" value={t.bonusByToken ? sumText(t.bonusByToken, TOKENS) : `${t.bonusIdle.toLocaleString('en-US')} IDLE`} />
@@ -187,7 +187,7 @@ export default function AdminAgentWalletsPage() {
                       <Td>{x.ownerEmail}</Td>
                       <Td className="tabular-nums">{x.amountText ?? x.amount.toLocaleString('en-US')} {x.asset ?? 'IDLE'}</Td>
                       <Td><Badge tone={TONE[x.status] ?? 'neutral'}>{LABEL[x.status] ?? x.status}</Badge>{x.note && x.status !== 'confirmed' && <span className="mt-1 block max-w-xs text-[12px] text-fg-muted">{x.note}</span>}</Td>
-                      <Td>{new Date(x.createdAt).toLocaleString()}</Td>
+                      <Td className="whitespace-nowrap">{fmtDateTime(x.createdAt)}</Td>
                       <Td>
                         {x.explorerUrl && <a className={link} href={x.explorerUrl} target="_blank" rel="noreferrer">View</a>}
                         {x.status === 'failed' && <Button size="sm" variant="secondary" className="ml-2" disabled={busy} onClick={() => void retry(x.id)}>Try again</Button>}

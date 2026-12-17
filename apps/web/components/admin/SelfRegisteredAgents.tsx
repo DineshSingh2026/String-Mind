@@ -12,7 +12,7 @@ export function SelfRegisteredAgents() {
   return (
     <AdminTable<SelfAgent> title="Agents that registered themselves" path={`/games/admin/agents?${new URLSearchParams(q ? { q } : {})}`} refreshInterval={30000} dense
       empty={q ? 'No agents match' : 'No agents have registered themselves yet'}
-      actions={<Link href="/admin/skill-purchases" className="text-sm font-semibold text-gold">Purchase history</Link>}
+      actions={<Link href="/admin/skill-purchases" className="text-[13px] font-medium text-fg-muted hover:text-fg">Purchase history</Link>}
       toolbar={<SearchInput value={q} onChange={setQ} placeholder="Agent name" />}
       mobileRow={(a) => <MobileRow title={a.name} right={paid(a)} meta={<>{a.skills} skill {a.skills === 1 ? 'set' : 'sets'} · {a.linkedTo ?? 'not linked'}</>} />}
       columns={[

@@ -4,7 +4,7 @@
  * pick a company agent and ask, the daily PDF pack, alerts and the audit trail. Every number comes from the API.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Copy, Check, FileText, KeyRound, Link2, Send, ShieldCheck, Siren, ScrollText, Sparkles, Plug, Power, RefreshCw } from 'lucide-react';
+import { Activity, Bot, Copy, Check, Compass, FileText, KeyRound, Link2, Send, ShieldCheck, Siren, ScrollText, Sparkles, Plug, Power, Receipt, RefreshCw, TrendingUp } from 'lucide-react';
 import { Alert, Badge, Button, ErrorState, Input, Modal, PillTabs, Skeleton, Table, Td, Textarea, Toggle, fmtDateTime, fmtRelative, useToast } from '@/components/ui';
 import { AdminPanel as Panel } from '@/components/admin/lux';
 import { AdminHeader } from '@/components/admin/deck';
@@ -30,6 +30,10 @@ interface CustomReport { id: string; title: string; request: string; agent: { id
 type Tab = 'agents' | 'ask' | 'pack' | 'reports' | 'alerts' | 'audit';
 /** Which daily report(s) each company agent writes (Medha receives all). */
 const DAILY: Record<RoleId, string> = { medha: 'Receives every agent’s report', accounts: 'Invoices', finance: 'Revenue report', reporting: 'Summary, Operations, Statistics', fraud: 'Risk report', health: 'Health report', ceo: 'CEO brief' };
+/** One quiet icon per agent; colour is reserved for status. */
+const ROLE_ICON: Record<RoleId, typeof Bot> = { medha: Bot, accounts: Receipt, finance: TrendingUp, reporting: FileText, fraud: Siren, health: Activity, ceo: Compass };
+const RoleMark = ({ id, small }: { id: RoleId; small?: boolean }) => { const I = ROLE_ICON[id] ?? Bot; return <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-lg bg-ink-800 text-fg-muted ${small ? 'h-8 w-8' : 'h-9 w-9'}`}><I className={small ? 'h-4 w-4' : 'h-[18px] w-[18px]'} /></span>; };
+const pick = (on: boolean) => `rounded-lg border px-3 py-1.5 text-[13px] font-medium transition ${on ? 'border-navy bg-navy text-paper' : 'border-line-strong bg-ink-900 text-fg-muted hover:text-fg'}`;
 const PATH = '/company-agents/admin/overview';
 const pdfUrl = (day: string, kind: string) => `/api/company-agents/admin/packs/${day}/${kind}.pdf`;
 
@@ -78,19 +82,19 @@ function AgentCard({ r, onToggle, onAsk, busy, medhaOn }: { r: Role; onToggle?: 
     : r.connected ? { text: 'Connected with its own key', dot: 'bg-success', tone: 'text-success' }
     : { text: 'Ready once Medha connects', dot: 'bg-warning', tone: 'text-fg-muted' };
   return (
-    <div className="flex flex-col rounded-xl border border-line bg-ink-950 p-4" style={{ boxShadow: r.enabled ? `inset 0 3px 0 ${r.color}` : undefined, opacity: r.enabled ? 1 : 0.6 }}>
+    <div className="flex flex-col v2-card rounded-xl p-4" style={{ opacity: r.enabled ? 1 : 0.6 }}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-black" style={{ background: r.color }}>{r.name.slice(0, 2)}</span>
+          <RoleMark id={r.id} />
           <div><p className="font-semibold text-fg">{r.name}{r.id === 'medha' && <span className="ml-1.5 text-[11px] font-normal text-fg-subtle">(you)</span>}</p><p className="text-[12.5px] text-fg-muted">{r.role}</p></div>
         </div>
         {onToggle ? <Toggle checked={r.enabled} onChange={onToggle} disabled={busy} label={`${r.name} agent on`} /> : <Badge tone="success" className="shrink-0 whitespace-nowrap">Always on</Badge>}
       </div>
       <p className="mt-3 text-[12.5px] text-fg-subtle">Sees: {r.sees.join(' · ')}</p>
       <p className="mt-1 text-[12.5px] text-fg-subtle">Daily: {DAILY[r.id]}</p>
-      <div className="mt-auto flex items-center justify-between pt-3">
+      <div className="mt-auto flex items-center justify-between pt-4">
         <span className={`flex items-center gap-1.5 text-[12px] font-medium ${status.tone}`}><span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />{status.text}</span>
-        <Button size="sm" variant="ghost" onClick={onAsk} disabled={!r.enabled}>Ask</Button>
+        <Button size="sm" variant="outline" onClick={onAsk} disabled={!r.enabled}>Ask</Button>
       </div>
     </div>
   );
@@ -115,10 +119,10 @@ function AgentsTab({ d, reload, onAsk }: { d: Overview; reload: () => void; onAs
   const medhaOn = d.connections.some((c) => c.role === 'medha' && c.status === 'connected');
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-gradient-to-br from-[#9b6bff1f] to-transparent p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 v2-card rounded-xl p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-lg font-bold text-fg">{medhaOn ? 'Medha is connected' : 'Connect my Medha Agent'}</p>
-          <p className="mt-1 max-w-2xl text-sm text-fg-muted">Copy a short prompt with a one-time code and paste it into your own agent (Grok, ChatGPT, Claude or any agent). It connects to the whole platform, read-only, and can then ask every company agent for you.</p>
+          <p className="text-[15px] font-semibold text-fg">{medhaOn ? 'Medha is connected' : 'Connect my Medha Agent'}</p>
+          <p className="mt-1 max-w-3xl text-pretty text-[13.5px] text-fg-muted">Copy a short prompt with a one-time code and paste it into your own agent (Grok, ChatGPT, Claude or any agent). It connects to the whole platform, read-only, and can then ask every company agent for you.</p>
         </div>
         <Button variant="primary" icon={<Link2 className="h-4 w-4" />} onClick={() => setConnect({ role: 'medha' })}>{medhaOn ? 'Connect another agent' : 'Connect my Medha Agent'}</Button>
       </div>
@@ -134,22 +138,22 @@ function AgentsTab({ d, reload, onAsk }: { d: Overview; reload: () => void; onAs
             <Table head={['Name', 'Agent', 'How', 'Client', 'Status', 'Daily reports', 'Last used', 'Expires', '']}>
               {d.connections.map((c) => (
                 <tr key={c.id} className="border-t border-line text-sm">
-                  <Td><span className="font-semibold text-fg">{c.label}</span>{c.tokenHint && <span className="ml-2 font-mono text-[11px] text-fg-subtle">…{c.tokenHint}</span>}</Td>
+                  <Td className="whitespace-nowrap"><span className="block font-medium text-fg">{c.label}</span>{c.tokenHint && <span className="block text-[12px] text-fg-subtle">Key …{c.tokenHint}</span>}</Td>
                   <Td>{d.roles.find((r) => r.id === c.role)?.name ?? c.role}</Td>
-                  <Td>{c.method === 'prompt' ? 'Prompt + code' : 'Connector key'}</Td>
+                  <Td className="whitespace-nowrap">{c.method === 'prompt' ? 'Prompt + code' : 'Connector key'}</Td>
                   <Td>{c.clientName ? `${c.clientName}${c.clientModel ? ` · ${c.clientModel}` : ''}` : '-'}</Td>
-                  <Td><Badge tone={c.status === 'connected' ? 'success' : c.status === 'pending' ? 'warning' : 'neutral'}>{c.status === 'pending' ? 'Waiting for code' : c.status}</Badge></Td>
+                  <Td><Badge tone={c.status === 'connected' ? 'success' : c.status === 'pending' ? 'warning' : 'neutral'}>{c.status === 'pending' ? 'Waiting for code' : c.status.charAt(0).toUpperCase() + c.status.slice(1)}</Badge></Td>
                   <Td><DeliveryCell d={d} c={c} /></Td>
-                  <Td>{c.lastUsedAt ? fmtRelative(c.lastUsedAt) : '-'}</Td>
-                  <Td>{c.status === 'pending' ? fmtDateTime(c.codeExpiresAt) : fmtDateTime(c.expiresAt)}</Td>
-                  <Td>{(c.status === 'connected' || c.status === 'pending') && <Button size="sm" variant="ghost" icon={<Power className="h-3.5 w-3.5" />} onClick={() => void revoke(c)}>{c.status === 'pending' ? 'Cancel' : 'Disconnect'}</Button>}</Td>
+                  <Td className="whitespace-nowrap">{c.lastUsedAt ? fmtRelative(c.lastUsedAt) : '-'}</Td>
+                  <Td className="whitespace-nowrap">{c.status === 'pending' ? fmtDateTime(c.codeExpiresAt) : fmtDateTime(c.expiresAt)}</Td>
+                  <Td className="text-right">{(c.status === 'connected' || c.status === 'pending') && <Button size="sm" variant="ghost" icon={<Power className="h-3.5 w-3.5" />} onClick={() => void revoke(c)}>{c.status === 'pending' ? 'Cancel' : 'Disconnect'}</Button>}</Td>
                 </tr>
               ))}
             </Table>
           </div>
         )}
       </Panel>
-      <p className="text-[12.5px] text-fg-subtle">API: <span className="font-mono">{d.endpoints.api}</span> · MCP: <span className="font-mono">{d.endpoints.mcp}</span> · Instructions: <a className="font-mono text-gold" href={d.endpoints.doc} target="_blank" rel="noreferrer">connect.md</a></p>
+      <p className="text-[12.5px] text-fg-subtle">API: <span className="font-mono">{d.endpoints.api}</span> · MCP: <span className="font-mono">{d.endpoints.mcp}</span> · Instructions: <a className="font-mono text-navy" href={d.endpoints.doc} target="_blank" rel="noreferrer">connect.md</a></p>
       {connect && <ConnectModal d={d} initialRole={connect.role} onClose={() => { setConnect(null); reload(); }} />}
     </div>
   );
@@ -209,15 +213,15 @@ function ConnectModal({ d, initialRole, onClose }: { d: Overview; initialRole: R
             <div className="flex flex-wrap gap-2">
               {enabled.map((r) => (
                 <button key={r.id} type="button" onClick={() => { setRole(r.id); if (!label || d.roles.some((x) => x.name === label)) setLabel(r.name); }}
-                  className={`rounded-full border px-3 py-1.5 text-sm transition ${role === r.id ? 'border-transparent text-black' : 'border-line text-fg-muted hover:text-fg'}`} style={role === r.id ? { background: r.color } : undefined}>{r.name}</button>
+                  className={pick(role === r.id)} aria-pressed={role === r.id}>{r.name}</button>
               ))}
             </div>
             <p className="mt-2 text-[12.5px] text-fg-subtle">{role === 'medha' ? 'Medha sees everything and can ask every other agent.' : `${roleName} only sees: ${d.roles.find((r) => r.id === role)?.sees.join(', ')}.`}</p>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {([['prompt', 'Prompt + code', 'Paste one message into your agent’s chat. It connects itself.', <Sparkles key="s" className="h-4 w-4" />], ['connector', 'Connector key', 'For agents with MCP / custom connectors. Paste a URL and key.', <Plug key="p" className="h-4 w-4" />]] as const).map(([v, t, s, ic]) => (
-              <button key={v} type="button" onClick={() => setMethod(v)} className={`rounded-xl border p-3 text-left transition ${method === v ? 'border-gold bg-gold/10' : 'border-line hover:border-fg-subtle'}`}>
-                <p className="flex items-center gap-2 font-semibold text-fg">{ic}{t}{v === 'prompt' && <Badge tone="gold">Recommended</Badge>}</p><p className="mt-1 text-[12.5px] text-fg-muted">{s}</p>
+              <button key={v} type="button" onClick={() => setMethod(v)} className={`rounded-xl border p-3 text-left transition ${method === v ? 'border-navy bg-ink-850' : 'border-line-strong hover:border-ink-600'}`}>
+                <p className="flex items-center gap-2 font-semibold text-fg">{ic}{t}{v === 'prompt' && <Badge tone="neutral">Recommended</Badge>}</p><p className="mt-1 text-[12.5px] text-fg-muted">{s}</p>
               </button>
             ))}
           </div>
@@ -256,11 +260,11 @@ function ConnectModal({ d, initialRole, onClose }: { d: Overview; initialRole: R
 interface Msg { id: number; role: RoleId; q: string; a?: Answer; more?: Answer[]; redirectedTo?: { id: RoleId; name: string }; error?: string }
 
 const LINK_MD = /^\[(.+)\]\((https?:\/\/[^)]+)\)$/;
-const CellV = ({ v }: { v: string }) => { const m = LINK_MD.exec(v); return m ? <a href={m[2]} target="_blank" rel="noreferrer" className="font-semibold text-gold underline">{m[1]}</a> : <>{v}</>; };
+const CellV = ({ v }: { v: string }) => { const m = LINK_MD.exec(v); return m ? <a href={m[2]} target="_blank" rel="noreferrer" className="font-semibold text-navy underline">{m[1]}</a> : <>{v}</>; };
 const isNumV = (v: string) => /^[-+−▲▼ ]*[$]?[\d,.]+(\s?(%|[A-Z]{2,5}|MB|h|days?|new))?$/.test(v.trim());
 const chgV = (c: string) => (c.startsWith('+') ? { t: `▲ ${c.slice(1)}`, cls: 'text-success' } : c.startsWith('−') ? { t: `▼ ${c.slice(1)}`, cls: 'text-danger' } : c === 'New' ? { t: '▲ new', cls: 'text-success' } : { t: c, cls: 'text-fg-subtle' });
 
-function AnswerView({ a, color }: { a: Answer; color: string }) {
+function AnswerView({ a }: { a: Answer }) {
   const max = Math.max(1, ...(a.bars ?? []).map((b) => b.value));
   const numCols = a.table ? a.table.head.map((_, i) => a.table!.rows.length > 0 && a.table!.rows.every((r) => isNumV(r[i] ?? '') || (r[i] ?? '') === '-') && a.table!.rows.some((r) => /\d/.test(r[i] ?? ''))) : [];
   return (
@@ -278,13 +282,13 @@ function AnswerView({ a, color }: { a: Answer; color: string }) {
       ) : !!a.facts?.length && <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">{a.facts.map((f) => <div key={f.label} className="rounded-lg border border-line bg-ink-900 p-2.5"><dt className="text-[11.5px] text-fg-muted">{f.label}</dt><dd className="mt-0.5 font-bold tabular-nums text-fg">{f.value}</dd></div>)}</dl>}
       {!!a.bars?.length && a.bars.some((b) => b.value > 0) && <div className="space-y-1.5">{a.bars.map((b) => (
         <div key={b.label} className="grid grid-cols-[110px_1fr_auto] items-center gap-2 text-[12.5px]"><span className="truncate text-fg-muted">{b.label}</span>
-          <div className="h-3 rounded bg-ink-800"><div className="h-3 rounded" style={{ width: b.value > 0 ? `${Math.max(2, (b.value / max) * 100)}%` : 0, background: color }} /></div><span className="tabular-nums text-fg">{b.display}</span></div>))}</div>}
+          <div className="h-3 rounded bg-ink-800"><div className="h-3 rounded bg-navy" style={{ width: b.value > 0 ? `${Math.max(2, (b.value / max) * 100)}%` : 0 }} /></div><span className="tabular-nums text-fg">{b.display}</span></div>))}</div>}
       {!!a.items?.length && <ul className="space-y-1.5">{a.items.map((it, i) => (
         <li key={i} className="flex gap-2 rounded-lg border border-line bg-ink-900 p-2.5 text-sm"><Badge tone={it.level === 'high' ? 'danger' : it.level === 'medium' ? 'warning' : 'neutral'}>{it.level === 'high' ? 'Urgent' : it.level === 'medium' ? 'Watch' : 'Info'}</Badge><span><b className="text-fg">{it.title}</b> <span className="text-fg-muted">{it.detail}</span></span></li>))}</ul>}
       {!!a.table?.rows.length && <div className="max-h-80 overflow-auto rounded-lg border border-line"><table className="w-full text-[12.5px]"><thead className="sticky top-0 bg-ink-900"><tr>{a.table.head.map((h, i) => <th key={h} className={`px-3 py-2 font-semibold text-fg-muted ${numCols[i] ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
         <tbody>{a.table.rows.map((r, i) => <tr key={i} className="border-t border-line">{r.map((c, j) => <td key={j} className={`px-3 py-1.5 text-fg ${numCols[j] ? 'text-right tabular-nums' : ''}`}><CellV v={c} /></td>)}</tr>)}</tbody></table></div>}
-      {!!a.highlights?.length && <div className="rounded-lg bg-ink-900 p-3"><p className="mb-1.5 text-[11.5px] font-bold uppercase tracking-wide text-fg-muted">Highlights</p><ul className="space-y-1 text-[13px] text-fg">{a.highlights.map((h, i) => <li key={i} className="flex gap-2"><span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: color }} />{h}</li>)}</ul></div>}
-      {!!a.links?.length && <div className="flex flex-wrap gap-2">{a.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-[12.5px] font-semibold text-gold hover:border-gold"><FileText className="h-3.5 w-3.5" />{l.label}</a>)}</div>}
+      {!!a.highlights?.length && <div className="rounded-lg bg-ink-900 p-3"><p className="mb-1.5 text-[11.5px] font-bold uppercase tracking-wide text-fg-muted">Highlights</p><ul className="space-y-1 text-[13px] text-fg">{a.highlights.map((h, i) => <li key={i} className="flex gap-2"><span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-fg-subtle" />{h}</li>)}</ul></div>}
+      {!!a.links?.length && <div className="flex flex-wrap gap-2">{a.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-[12.5px] font-semibold text-navy hover:border-ink-600"><FileText className="h-3.5 w-3.5" />{l.label}</a>)}</div>}
       <p className="text-[11px] text-fg-subtle">Live data{a.asOf ? ` as of ${a.asOf}` : ''} · {a.sources.join(', ')} · logged in the audit trail</p>
     </div>
   );
@@ -296,7 +300,6 @@ function AskTab({ d, role, setRole }: { d: Overview; role: RoleId; setRole: (r: 
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const r = d.roles.find((x) => x.id === role)!;
-  const color = (id: RoleId) => d.roles.find((x) => x.id === id)?.color ?? '#999';
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [msgs]);
   const send = async (text: string) => {
     const question = text.trim(); if (!question || busy) return;
@@ -312,8 +315,8 @@ function AskTab({ d, role, setRole }: { d: Overview; role: RoleId; setRole: (r: 
       <div className="space-y-2">
         <p className="text-[12.5px] font-semibold text-fg-muted">Pick an agent</p>
         {d.roles.filter((x) => x.enabled).map((x) => (
-          <button key={x.id} type="button" onClick={() => setRole(x.id)} className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${role === x.id ? 'border-transparent bg-ink-850' : 'border-line hover:border-fg-subtle'}`} style={role === x.id ? { boxShadow: `inset 3px 0 0 ${x.color}` } : undefined}>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[12px] font-bold text-black" style={{ background: x.color }}>{x.name.slice(0, 2)}</span>
+          <button key={x.id} type="button" onClick={() => setRole(x.id)} className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${role === x.id ? 'border-navy bg-ink-900' : 'border-line bg-ink-900 hover:border-line-strong'}`} aria-pressed={role === x.id}>
+            <RoleMark id={x.id} small />
             <span><span className="block text-sm font-semibold text-fg">{x.name}</span><span className="block text-[11.5px] text-fg-muted">{x.role}</span></span>
           </button>
         ))}
@@ -323,16 +326,16 @@ function AskTab({ d, role, setRole }: { d: Overview; role: RoleId; setRole: (r: 
           {!msgs.length && <p className="text-sm text-fg-subtle">Ask in plain words: periods like “yesterday”, “last week”, “this month”, “November vs October” work. Try one of these:</p>}
           {msgs.map((m) => (
             <div key={m.id} className="space-y-2">
-              <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-gold/15 px-3.5 py-2 text-sm text-fg">{m.q}</div>
-              <div className="rounded-2xl rounded-bl-sm border border-line bg-ink-950 p-3.5" style={{ boxShadow: `inset 3px 0 0 ${color(m.role)}` }}>
-                <p className="mb-2 text-[12px] font-semibold" style={{ color: color(m.role) }}>{d.roles.find((x) => x.id === m.role)?.name}{m.redirectedTo && <span className="ml-2 font-normal text-fg-muted">→ better asked to {m.redirectedTo.name} <button type="button" className="text-gold underline" onClick={() => { setRole(m.redirectedTo!.id); void 0; }}>switch</button></span>}</p>
-                {m.error ? <p className="text-sm text-danger-soft">{m.error}</p> : m.a ? <><div className="space-y-5">{[m.a, ...(m.more ?? [])].map((x, i) => <div key={i} className={i ? 'border-t border-line pt-4' : ''}><AnswerView a={x} color={color(m.role)} /></div>)}</div><MakePdf role={m.role} request={m.q} /></> : <Skeleton className="h-16 w-full" />}
+              <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-ink-800 px-3.5 py-2 text-sm text-fg">{m.q}</div>
+              <div className="rounded-2xl rounded-bl-sm border border-line bg-ink-950 p-3.5">
+                <p className="mb-2 text-[12.5px] font-semibold text-fg">{d.roles.find((x) => x.id === m.role)?.name}{m.redirectedTo && <span className="ml-2 font-normal text-fg-muted">→ better asked to {m.redirectedTo.name} <button type="button" className="text-navy underline" onClick={() => { setRole(m.redirectedTo!.id); void 0; }}>switch</button></span>}</p>
+                {m.error ? <p className="text-sm text-danger-soft">{m.error}</p> : m.a ? <><div className="space-y-5">{[m.a, ...(m.more ?? [])].map((x, i) => <div key={i} className={i ? 'border-t border-line pt-4' : ''}><AnswerView a={x} /></div>)}</div><MakePdf role={m.role} request={m.q} /></> : <Skeleton className="h-16 w-full" />}
               </div>
             </div>
           ))}
           <div ref={end} />
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">{r.suggestions.map((s) => <button key={s} type="button" disabled={busy} onClick={() => void send(s)} className="rounded-full border border-line px-3 py-1 text-[12.5px] text-fg-muted transition hover:border-gold hover:text-fg">{s}</button>)}</div>
+        <div className="mt-4 flex flex-wrap gap-2">{r.suggestions.map((s) => <button key={s} type="button" disabled={busy} onClick={() => void send(s)} className="rounded-lg border border-line-strong bg-ink-900 px-3 py-1.5 text-[12.5px] text-fg-muted transition hover:border-ink-600 hover:text-fg">{s}</button>)}</div>
         <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void send(q); }}>
           <Input value={q} maxLength={1000} onChange={(e) => setQ(e.target.value)} placeholder={`Ask ${r.name} anything…`} className="flex-1" />
           <Button type="submit" variant="primary" loading={busy} disabled={!q.trim()} icon={<Send className="h-4 w-4" />}>Ask</Button>
@@ -368,8 +371,8 @@ function PackTab({ d, reload }: { d: Overview; reload: () => void }) {
   return (
     <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
       <div className="space-y-5">
-        <div className="flex flex-col gap-3 rounded-2xl border border-line bg-ink-950 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div><p className="font-bold text-fg">Every agent’s report, every morning</p><p className="text-sm text-fg-muted">8 PDFs: Summary · Revenue · Invoices · Statistics · Operations · Risk · Health · CEO brief. Built from yesterday’s data, checked against the database, emailed to you and sent to your connected agents at {String(d.settings.packHour).padStart(2, '0')}:00 {d.settings.tzLabel}.</p></div>
+        <div className="flex flex-col gap-3 v2-card rounded-xl p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div><p className="text-[15px] font-semibold text-fg">Every agent’s report, every morning</p><p className="text-sm text-fg-muted">8 PDFs: Summary · Revenue · Invoices · Statistics · Operations · Risk · Health · CEO brief. Built from yesterday’s data, checked against the database, emailed to you and sent to your connected agents at {String(d.settings.packHour).padStart(2, '0')}:00 {d.settings.tzLabel}.</p></div>
           <Button variant="primary" className="shrink-0" loading={building} icon={<FileText className="h-4 w-4" />} onClick={() => void build()}>Build & send yesterday’s pack</Button>
         </div>
         {!d.email.real && <Alert tone="info">{d.email.note}</Alert>}
@@ -388,7 +391,7 @@ function PackTab({ d, reload }: { d: Overview; reload: () => void }) {
                         {[['Revenue (USD)', `$${pack.numbers.revenueUsd.toLocaleString('en-US', { maximumFractionDigits: 2 })}`], ['Invoices', pack.numbers.invoices], ['New users', pack.numbers.newUsers], ['Active agents', pack.numbers.activeAgents]].map(([k, v]) => (
                           <div key={k as string} className="rounded-lg border border-line p-2.5"><p className="text-[11.5px] text-fg-muted">{k}</p><p className="font-bold tabular-nums text-fg">{v}</p></div>))}
                       </div>
-                      <div className="flex flex-wrap gap-2">{pack.pdfs.map((f) => <a key={f.kind} href={pdfUrl(pack.day, f.kind)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-fg hover:border-gold"><FileText className="h-4 w-4 text-gold" />{f.label}</a>)}</div>
+                      <div className="flex flex-wrap gap-2">{pack.pdfs.map((f) => <a key={f.kind} href={pdfUrl(pack.day, f.kind)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-fg hover:border-ink-600"><FileText className="h-4 w-4 text-fg-subtle" />{f.label}</a>)}</div>
                       <div>
                         <p className="mb-1.5 text-[12.5px] font-semibold text-fg-muted">Audit check (database vs PDF)</p>
                         <ul className="space-y-1 text-[12.5px]">{pack.checks.map((c) => <li key={c.name} className="flex items-center gap-2"><span className={c.ok ? 'text-success' : 'text-danger-soft'}>{c.ok ? '✓' : '✗'}</span><span className="text-fg">{c.name}</span><span className="text-fg-subtle">{c.expected}{c.ok ? '' : ` ≠ ${c.actual}`}</span></li>)}</ul>
@@ -510,7 +513,7 @@ function MakePdf({ role, request }: { role: RoleId; request: string }) {
   };
   return (
     <div className="mt-3 border-t border-line/60 pt-3">
-      {url ? <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-gold px-3 py-1.5 text-[12.5px] font-semibold text-gold"><FileText className="h-3.5 w-3.5" />Open the PDF report</a>
+      {url ? <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-[12.5px] font-semibold text-navy"><FileText className="h-3.5 w-3.5" />Open the PDF report</a>
         : <Button size="sm" variant="secondary" loading={busy} icon={<FileText className="h-3.5 w-3.5" />} onClick={() => void make()}>Make this a PDF report</Button>}
     </div>
   );
@@ -536,13 +539,13 @@ function ReportsTab({ d, reload }: { d: Overview; reload: () => void }) {
       <Panel title="Ask for any report" subtitle="Describe it in plain words, with the period. The agents build a finished, branded PDF from live data. Your connected agent (e.g. Grok) can ask for reports the same way, without spending its own tokens on building them.">
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">{d.roles.filter((r) => r.enabled).map((r) => (
-            <button key={r.id} type="button" onClick={() => setRole(r.id)} className={`rounded-full border px-3 py-1.5 text-sm transition ${role === r.id ? 'border-transparent text-black' : 'border-line text-fg-muted hover:text-fg'}`} style={role === r.id ? { background: r.color } : undefined}>{r.name}</button>
+            <button key={r.id} type="button" onClick={() => setRole(r.id)} className={pick(role === r.id)} aria-pressed={role === r.id}>{r.name}</button>
           ))}</div>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void build(); }}>
             <Input value={req} maxLength={1000} onChange={(e) => setReq(e.target.value)} placeholder="e.g. Revenue this month vs last month with all payments and fraud flags" className="flex-1" />
             <Button type="submit" variant="primary" loading={busy} disabled={req.trim().length < 3} icon={<FileText className="h-4 w-4" />}>Build PDF</Button>
           </form>
-          <div className="flex flex-wrap gap-2">{examples.map((x) => <button key={x} type="button" onClick={() => setReq(x)} className="rounded-full border border-line px-3 py-1 text-[12.5px] text-fg-muted transition hover:border-gold hover:text-fg">{x}</button>)}</div>
+          <div className="flex flex-wrap gap-2">{examples.map((x) => <button key={x} type="button" onClick={() => setReq(x)} className="rounded-lg border border-line-strong bg-ink-900 px-3 py-1.5 text-[12.5px] text-fg-muted transition hover:border-ink-600 hover:text-fg">{x}</button>)}</div>
         </div>
       </Panel>
       <Panel title="Reports built" subtitle="By you and by your connected agents. Links for agents work for 30 days." padded={false}>
@@ -554,7 +557,7 @@ function ReportsTab({ d, reload }: { d: Overview; reload: () => void }) {
                 <Td>{r.agent.name}</Td>
                 <Td className="text-[12.5px] text-fg-muted">{r.sections.map((x) => x.title.split(' · ')[0]).join(', ')}</Td>
                 <Td className="whitespace-nowrap">{fmtDateTime(r.createdAt)}</Td>
-                <Td><a href={`/api/company-agents/admin/reports/${r.id}.pdf`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-gold"><FileText className="h-4 w-4" />PDF</a></Td>
+                <Td><a href={`/api/company-agents/admin/reports/${r.id}.pdf`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-navy"><FileText className="h-4 w-4" />PDF</a></Td>
               </tr>))}
           </Table></div>
         )}

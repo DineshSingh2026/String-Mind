@@ -60,7 +60,7 @@ export function CommsTabs() {
 export function SplitInbox({ list, thread, selected, onBack, placeholder, listHeader, className }: {
   list: ReactNode; thread: ReactNode; selected: boolean; onBack: () => void; placeholder: ReactNode; listHeader?: ReactNode; className?: string;
 }) {
-  const pane = 'min-w-0 flex-col overflow-hidden lg:sticky lg:top-[76px] lg:flex lg:h-[calc(100dvh-92px)] lg:min-h-[560px]';
+  const pane = 'min-w-0 flex-col overflow-hidden lg:!sticky lg:top-[76px] lg:flex lg:h-[calc(100dvh-92px)] lg:min-h-[560px]';
   return (
     <div className={cn('grid gap-4 lg:grid-cols-12 lg:gap-6', className)}>
       <section aria-label="Inbox" className={cn(kit.s1, pane, 'lg:col-span-4', selected ? 'hidden' : 'flex')}>

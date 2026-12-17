@@ -11,7 +11,7 @@ type Row = Purchase & {
   signature: string | null; txUrl: string | null; testNetwork: boolean;
 };
 const SOURCE: Record<Source, string> = { self: 'Registered itself', genz: 'Genz sign-in link', owner: 'Owner account' };
-const link = 'font-semibold text-gold';
+const link = 'font-medium text-navy underline decoration-line-strong underline-offset-4 hover:decoration-navy';
 const short = (v: string) => `${v.slice(0, 4)}…${v.slice(-4)}`;
 const paid = (p: Row) => (p.free ? 'Free' : paidLabel(p));
 const skill = (p: Row) => `${p.gameName} ${LEVEL_NAME[p.level]}`;
@@ -29,7 +29,7 @@ export default function SkillPurchasesPage() {
         toolbar={<Toolbar>
           <FilterSelect label="Came from" value={source} onChange={setSource} options={[['', 'All agents'], ['self', SOURCE.self], ['genz', SOURCE.genz], ['owner', SOURCE.owner]]} />
           <FilterSelect label="Paid in" value={asset} onChange={setAsset} options={[['', 'Any token'], ['IDLE', 'IDLE'], ['USDC', 'USDC'], ['USDT', 'USDT'], ['free', 'Free']]} />
-          <SearchInput value={q} onChange={setQ} placeholder="Agent, game, wallet or transaction" className="sm:ml-auto" />
+          <SearchInput value={q} onChange={setQ} placeholder="Agent, game, wallet or transaction" className="sm:ml-auto sm:w-80" />
         </Toolbar>}
         mobileRow={(p) => <MobileRow title={p.agentName} right={paid(p)} meta={<>{skill(p)} · {new Date(p.createdAt).toLocaleString()}</>}
           badge={p.txUrl ? <a className={link} href={p.txUrl} target="_blank" rel="noreferrer">Transaction</a> : undefined} />}

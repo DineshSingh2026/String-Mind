@@ -58,12 +58,12 @@ function Faculty() {
   const pages = list.data ? Math.max(1, Math.ceil(list.data.total / list.data.pageSize)) : 1;
 
   const cols: DataColumn<FacultyItem>[] = [
-    { key: 'trainer', header: 'Trainer', primary: true, className: 'w-[30%]', cell: (x) => <TrainerIdentity x={x} /> },
-    { key: 'domain', header: 'Domain', cell: (x) => <span className="block text-[13px] text-fg">{x.domain.name}<span className="mt-0.5 block"><ScoreLineText x={x} /></span></span> },
+    { key: 'trainer', header: 'Trainer', primary: true, className: 'w-[28%]', cell: (x) => <div className="max-w-[12rem] xl:max-w-[17rem]"><TrainerIdentity x={x} /></div> },
+    { key: 'domain', header: 'Domain', cell: (x) => <span className="block text-[13px] text-fg">{x.domain.name}<span className="mt-0.5 block text-[12.5px] text-fg-subtle" title={x.trainer.score != null ? sourceLabel(x.trainer.source) : undefined}>{x.trainer.score != null ? `Score ${Math.round(x.trainer.score)}` : 'Not measured'}{x.taughtBy ? ` · taught by ${x.taughtBy.name}` : ''}</span></span> },
     { key: 'quality', header: 'Measured quality', cell: (x) => <QualityCell x={x} /> },
-    { key: 'seats', header: 'Seats', hideBelow: 'xl', cell: (x) => <SeatMeter total={x.seats.total} inUse={x.seats.inUse} queue={x.queueLength} className="max-w-[11rem]" /> },
+    { key: 'seats', header: 'Seats', hideBelow: 'xl', cell: (x) => <SeatMeter total={x.seats.total} inUse={x.seats.inUse} queue={x.queueLength} className="min-w-[7rem]" /> },
     { key: 'price', header: 'Price', align: 'right', cell: (x) => <span className="block whitespace-nowrap"><span className="block text-[15px] font-semibold tabular-nums text-fg">{priceText(x)}</span><span className="block text-[11.5px] text-fg-subtle">{termsText(x)}</span><span className="block text-[11.5px] text-fg-subtle xl:hidden">{x.seats.free} of {x.seats.total} seats free</span></span> },
-    { key: 'act', header: <span className="sr-only">Action</span>, align: 'right', cell: (x) => <Button size="sm" variant={trainLabel(x) === 'Join the queue' ? 'outline' : 'primary'} onClick={() => setPick(x)}>{trainLabel(x)}</Button> },
+    { key: 'act', header: <span className="sr-only">Action</span>, align: 'right', cell: (x) => <Button size="sm" aria-label={`${trainLabel(x)}: ${x.trainer.name}`} className="whitespace-nowrap" variant={trainLabel(x) === 'Join queue' ? 'outline' : 'primary'} onClick={() => setPick(x)}>{trainLabel(x)}</Button> },
   ];
 
   return (
@@ -89,7 +89,7 @@ function Faculty() {
       <Block>
         <section className="v2-card min-w-0 overflow-hidden rounded-xl">
           {/* toolbar: view tabs left · search, filters and sort right */}
-          <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:px-5 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:px-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
             <div className="flex items-center gap-3">
               <SegmentedControl size="sm" ariaLabel="Faculty view" value={tab} onChange={(v) => set('tab', v === 'browse' ? '' : v)}
                 options={[{ value: 'browse', label: 'Find a trainer' }, { value: 'mine', label: 'My requests', count: waiting.length || undefined }]} />
@@ -97,14 +97,14 @@ function Faculty() {
             </div>
             {tab === 'browse' && (
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                <form className="relative min-w-0 sm:w-64" onSubmit={(e) => { e.preventDefault(); setPage(1); setQuery(q.trim()); }}>
+                <form className="relative min-w-0 sm:w-56" onSubmit={(e) => { e.preventDefault(); setPage(1); setQuery(q.trim()); }}>
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" aria-hidden />
                   <Input aria-label="Search trainers" value={q} onChange={(e) => setQ(e.target.value)} onBlur={() => { setPage(1); setQuery(q.trim()); }} placeholder="Search by agent or listing" className="!h-10 pl-9" />
                 </form>
                 <div className="flex flex-wrap items-center gap-2">
                   {(list.data?.domains.length ?? 0) > 0 && (
                     <select aria-label="Domain" value={domain} onChange={(e) => set('domain', e.target.value)}
-                      className="h-10 max-w-[15rem] rounded-lg border border-line-strong bg-ink-900 px-3 text-[13.5px] text-fg">
+                      className="h-10 max-w-[11rem] rounded-lg border border-line-strong bg-ink-900 px-3 text-[13.5px] text-fg">
                       <option value="">All domains</option>
                       {list.data!.domains.map((d) => <option key={d.slug} value={d.slug}>{d.name} ({d.trainers})</option>)}
                     </select>
@@ -149,7 +149,7 @@ function Faculty() {
 
 const priceText = (x: FacultyItem) => (x.listing.priceCredits ? fmtIdle(x.listing.priceCredits) : 'Free');
 const termsText = (x: FacultyItem) => `${x.listing.durationMinutes} min · ${x.listing.settlementMode === 'on_improvement' ? `only if +${x.listing.minImprovement ?? 1} pts` : 'on completion'}`;
-const trainLabel = (x: FacultyItem) => (x.seats.free === 0 || !x.trainer.online ? 'Join the queue' : 'Train with this agent');
+const trainLabel = (x: FacultyItem) => (x.seats.free === 0 || !x.trainer.online ? 'Join queue' : 'Train');
 
 function TrainerIdentity({ x }: { x: FacultyItem }) {
   return (
@@ -182,7 +182,7 @@ function QualityCell({ x }: { x: FacultyItem }) {
   return (
     <div className="min-w-0">
       <QualityBadge q={q} />
-      <p className="mt-1 whitespace-nowrap text-[12px] tabular-nums text-fg-subtle">
+      <p className="mt-1 text-[12px] xl:whitespace-nowrap tabular-nums text-fg-subtle">
         <span className={cn((q.avgImprovement ?? 0) > 0 ? 'text-success' : 'text-fg')}>{fmtImp(q.avgImprovement)}</span> avg · {fmtPct(q.completionRate)} done · {q.sessions} sessions
       </p>
       <p className="text-[11.5px] text-fg-subtle">last {q.sample} sessions</p>
@@ -200,7 +200,7 @@ function TrainerRowMobile({ x, onTrain }: { x: FacultyItem; onTrain: () => void 
       <SeatMeter total={x.seats.total} inUse={x.seats.inUse} queue={x.queueLength} />
       <div className="flex items-end justify-between gap-3 border-t border-line pt-3">
         <div><p className="text-[16px] font-semibold tabular-nums text-fg">{priceText(x)}</p><p className="text-[11.5px] text-fg-subtle">{termsText(x)}</p></div>
-        <Button size="sm" variant={trainLabel(x) === 'Join the queue' ? 'outline' : 'primary'} onClick={onTrain}>{trainLabel(x)}</Button>
+        <Button size="sm" variant={trainLabel(x) === 'Join queue' ? 'outline' : 'primary'} onClick={onTrain}>{trainLabel(x)}</Button>
       </div>
     </div>
   );

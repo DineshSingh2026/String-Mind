@@ -48,7 +48,7 @@ export function SeatMeter({ total, inUse, queue, className }: { total: number; i
   const cells = Math.min(total, 30);
   return (
     <div className={className}>
-      <div className="flex flex-wrap gap-1" role="img" aria-label={`${inUse} of ${total} seats in use`}>
+      <div className="seat-cells flex flex-wrap gap-1" role="img" aria-label={`${inUse} of ${total} seats in use`}>
         {Array.from({ length: cells }, (_, i) => (
           <span key={i} className={cn('h-2.5 w-2.5 rounded-[3px] border', i < inUse ? 'border-gold/60 bg-gold/70' : 'border-line-strong bg-ink-850')} />
         ))}

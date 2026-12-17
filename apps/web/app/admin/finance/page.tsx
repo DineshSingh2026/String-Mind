@@ -80,7 +80,7 @@ export default function EconomyPage() {
           {!e ? <div className="p-5"><Skeleton className="h-40" /></div> : (
             <>
               <div className="px-5 py-4 sm:px-6">
-                <StackMeter format={(n) => fmtNumber(n)} items={[
+                <StackMeter total="USDC" format={(n) => fmtNumber(n)} items={[
                   { key: 'free', label: 'Free in member wallets', value: Math.max(0, e.inCirculation - e.lockedInEscrow), tone: 'navy' as HueTone },
                   { key: 'escrow', label: 'Locked in escrow', value: e.lockedInEscrow, tone: 'gold' },
                   { key: 'rev', label: 'Platform revenue', value: e.platformRevenue, tone: 'violet' },

@@ -54,7 +54,7 @@ export default function SettingsPage() {
                     </button>
                   </li>
                 ))}
-                {exact && <li><button onClick={() => setSelected(filter.trim())} className="min-h-[44px] w-full px-3.5 py-2 text-left text-xs font-semibold text-gold-soft hover:bg-ink-950">Open “{filter.trim()}”</button></li>}
+                {exact && <li><button onClick={() => setSelected(filter.trim())} className="min-h-[44px] w-full px-3.5 py-2 text-left text-xs font-medium text-navy hover:bg-ink-950">Open “{filter.trim()}”</button></li>}
                 {!shown.length && !exact && <li className="px-3 py-4 text-center text-xs text-fg-subtle">No keys.</li>}
               </ul>
             )}
@@ -92,7 +92,7 @@ function Editor({ settingKey }: { settingKey: string }) {
       footer={!q.isLoading && !(q.error && !isNew) ? (
         <div className="flex flex-wrap items-center gap-2">
           {parseErr ? <span className="text-xs text-danger-soft">Invalid JSON</span> : <span className="text-xs text-success-soft">Valid JSON</span>}
-          {dirty && !isNew && <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[11px] font-semibold text-gold-soft"><span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />Unsaved changes</span>}
+          {dirty && !isNew && <span className="inline-flex items-center gap-1.5 rounded-md bg-warning/10 px-2 py-1 text-[12px] font-medium text-warning"><span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden />Unsaved changes</span>}
           <span className="ml-auto flex gap-2">
             <Button size="sm" variant="ghost" disabled={!!parseErr} onClick={() => setText(JSON.stringify(parsed, null, 2))}>Format</Button>
             <Button size="sm" variant="ghost" disabled={!dirty || isNew} onClick={() => setText(JSON.stringify(value, null, 2))}>Revert</Button>
@@ -118,7 +118,7 @@ function Editor({ settingKey }: { settingKey: string }) {
             </ul>
           )}
           {!showRaw && (
-            <button type="button" onClick={() => setRaw(true)} className="adm-focus inline-flex h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-ink-900 px-4 text-[13px] font-semibold text-fg transition hover:border-gold">
+            <button type="button" onClick={() => setRaw(true)} className="adm-focus inline-flex h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-ink-900 px-4 text-[13px] font-semibold text-fg transition hover:border-ink-600">
               <ChevronDown className="h-3.5 w-3.5" aria-hidden />Edit raw JSON ({fmtBytes(size)})
             </button>
           )}

@@ -1,26 +1,28 @@
 'use client';
 /**
- * DashboardShell: the responsive frame shared by the agent dashboard (/app, via AppShell) and the admin
- * command centre (/admin, via AdminShell). Purely presentational: callers pass nav groups and slot content.
+ * DashboardShell: the responsive frame shared by the member dashboard (/app, via AppShell) and the admin console
+ * (/admin, via AdminShell). Purely presentational: callers pass nav groups and slot content. Look: shell/dash.css.
  *
- * Dashboard Language v2 §C:
- *  ≥ lg   FULL-HEIGHT sticky sidebar flush left (248px, 72px rail), border-right hairline. The nav scrolls itself
- *         (thin scrollbar, 24px fade masks only while scrollable); the footer is pinned. Groups collapse.
- *         1024–1439 defaults to the rail (unless the user chose otherwise). Topbar 60px, blur over ink-950/70.
- *  < lg   56px top bar + left drawer (S4, 85vw); optional 64px glass bottom tab bar with a sliding gold pill.
+ *  layout 'side'  light sidebar (236px, 64px rail) with grouped pages and a pinned footer, 56px top bar.
+ *  layout 'top'   no sidebar: 56px bar with the sections (hover or arrow-down opens a section's pages), and a 44px
+ *                 row of tabs with every page of the current section.
+ *  < lg (both)    56px bar + left drawer with every page; optional bottom tab bar.
  *
  * The page never scrolls sideways: the main column is min-w-0 and every slot truncates or scrolls inside itself.
  */
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
-import { ChevronDown, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ChevronDown, Menu, PanelLeft, X } from 'lucide-react';
 import { clsx as cn } from 'clsx';
 import { Logo, LogoMark } from '@/components/brand/Logo';
 import { toneChip, type HueTone } from '@/components/ui/tokens';
 import { LiveDot } from '@/components/ui/status';
 import { useDocumentHiddenFlag } from '@/components/ui/motion';
+import './dash.css';
+
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export interface ShellNavItem {
   href: string;
@@ -37,118 +39,186 @@ export interface ShellNavItem {
   exact?: boolean;
   /** a sub-path that has its own menu entry, so it must not highlight this one */
   except?: string;
+  /** closely related pages kept under this one entry: shown as a switch at the top of the page. The first is `href` itself. */
+  views?: ShellNavView[];
+  /** other paths (opened from inside pages) that belong to this entry, so the menu still shows where you are */
+  also?: string[];
 }
+export interface ShellNavView { href: string; label: string; badge?: ReactNode; badgeTone?: HueTone; dot?: HueTone }
 /** v2: a group with one item is a plain link; a group with several is one menu row (give it an `icon`) that opens its pages. */
 export interface ShellNavGroup { label: string; icon?: ComponentType<{ className?: string }>; items: ShellNavItem[] }
 
 export interface DashboardShellProps {
   nav: ShellNavGroup[];
-  /** where the logo links, and an optional tag chip next to it (e.g. "ADMIN") */
-  /** `full` shows the "Neuralease" wordmark in the mobile/tablet top bar instead of the short "Neuralease" */
-  brand: { href: string; tag?: string; full?: boolean };
-  /** localStorage key for the collapsed state */
+  /** 'side' = sidebar, 'top' = sections in the top bar and the section's pages as tabs under it */
+  layout?: 'side' | 'top';
+  /** where the logo links, and an optional tag chip next to it (e.g. "Admin") */
+  brand: { href: string; tag?: string };
+  /** localStorage key for the collapsed sidebar */
   storageKey?: string;
-  /** pill nav for the current area (PillNav). Shown in the top bar on 2xl+, as a row under it below 2xl. */
-  topNav?: ReactNode;
-  topNavMobile?: boolean;
-  topNavRow?: boolean;
   search?: ReactNode;
   searchCompact?: ReactNode;
-  /** live status chip ("Online · 3 live", "2 critical") */
+  /** live status chip ("Operational", "2 critical") */
   status?: ReactNode;
-  /** right-side actions: wallet chip, notifications, clock… */
+  /** right-side actions: wallet chip, notifications… */
   actions?: ReactNode;
   /** user menu (far right) */
   user?: ReactNode;
-  /** content pinned to the bottom of the sidebar (receives the collapsed flag) */
-  sidebarFooter?: (collapsed: boolean) => ReactNode;
-  /** extra content under the nav (e.g. an upgrade card) */
-  sidebarExtra?: (collapsed: boolean) => ReactNode;
+  /** pages pinned to the bottom of the sidebar (settings, support) */
+  footerNav?: ShellNavItem[];
   /** up to 5 items for the phone bottom tab bar (omit for none) */
   mobileTabs?: (ShellNavItem & { short?: string })[];
-  /** decorative background layer (AmbientBackground) */
-  background?: ReactNode;
-  /** constrain the main column (default 'shell' = 1600px; 'none' for edge-to-edge) */
-  maxWidth?: 'shell' | '7xl' | 'none';
   children: ReactNode;
 }
 
-const isActive = (path: string, it: ShellNavItem, rootHref: string) =>
-  it.exact || it.href === rootHref ? path === it.href : (path === it.href || path.startsWith(it.href + '/')) && !(it.except && (path === it.except || path.startsWith(it.except + '/')));
+const under = (path: string, href: string) => path === href || path.startsWith(href + '/');
+/** Length of the path this entry matches (0 = not current). */
+const matchLength = (path: string, it: ShellNavItem, rootHref: string) => {
+  if (it.exact || it.href === rootHref) return path === it.href ? it.href.length : 0;
+  if (it.except && under(path, it.except)) return 0;
+  return Math.max(0, ...[it.href, ...(it.views ?? []).map((v) => v.href), ...(it.also ?? [])].filter((h) => under(path, h)).map((h) => h.length));
+};
 
-function NavBadge({ item, collapsed }: { item: ShellNavItem; collapsed: boolean }) {
-  if (collapsed) {
-    if (item.badge == null && !item.dot) return null;
-    return <span aria-hidden className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-ink-900" style={{ background: item.dot ? `rgb(var(--${item.dot === 'neutral' ? 'fg-subtle' : item.dot}))` : 'rgb(var(--gold))' }} />;
-  }
+/** The one page that is current: the most specific match wins (/admin/hive and /admin/hive-judge never both light up). */
+const activeItem = (nav: ShellNavGroup[], path: string, rootHref: string) =>
+  nav.flatMap((g) => g.items).map((it) => ({ it, n: matchLength(path, it, rootHref) })).filter((m) => m.n > 0).sort((a, b) => b.n - a.n)[0]?.it;
+
+const TONE_RANK: HueTone[] = ['danger', 'warning', 'success'];
+/** An entry with views carries their counts, so a warning is visible before the page is opened. */
+function rollUp(it: ShellNavItem): ShellNavItem {
+  if (!it.views) return it;
+  const n = it.views.reduce((t, v) => t + (typeof v.badge === 'number' ? v.badge : 0), 0);
+  const tone = TONE_RANK.find((t) => it.views!.some((v) => v.badge && v.badgeTone === t));
+  return { ...it, badge: n || it.badge, badgeTone: tone ?? it.badgeTone, dot: it.dot ?? it.views.find((v) => v.dot)?.dot };
+}
+
+/** Switch between the pages that share one menu entry. Each view keeps its own address. */
+function ViewSwitch({ item, path }: { item: ShellNavItem; path: string }) {
+  const current = [...item.views!].filter((v) => under(path, v.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const box = ref.current; const el = box?.querySelector<HTMLElement>('[aria-current]');
+    if (box && el) box.scrollLeft = Math.max(0, el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2);
+  }, [current]);
+  if (!current) return null;
   return (
-    <span className="relative ml-auto flex shrink-0 items-center gap-1.5">
-      {item.dot && <LiveDot tone={item.dot} />}
-      {item.badge != null && item.badge !== '' && (
-        <span className={cn('inline-flex h-5 min-w-5 items-center justify-center rounded-full border px-1.5 text-[11px] font-semibold tabular-nums', toneChip[item.badgeTone ?? 'neutral'])}>{item.badge}</span>
-      )}
+    <nav aria-label={`${item.label} views`} ref={ref} className="dash-views">
+      <ul>
+        {item.views!.map((v) => (
+          <li key={v.href}><Link href={v.href} aria-current={v.href === current ? 'page' : undefined} className="dash-view">{v.label}<NavBadge item={v} /></Link></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function NavBadge({ item, className }: { item: Pick<ShellNavItem, 'badge' | 'badgeTone' | 'dot'>; className?: string }) {
+  if (item.badge == null && !item.dot) return null;
+  return (
+    <span className={cn('flex shrink-0 items-center gap-1.5', className)}>
+      {item.dot && item.dot !== 'neutral' && item.dot !== 'success' && <LiveDot tone={item.dot} />}
+      {item.badge != null && item.badge !== '' && <span className={cn('dash-count', item.badgeTone && item.badgeTone !== 'neutral' && toneChip[item.badgeTone])}>{item.badge}</span>}
     </span>
   );
 }
 
-function ShellNav({ nav, path, rootHref, collapsed, onNavigate, layoutId }: {
-  nav: ShellNavGroup[]; path: string; rootHref: string; collapsed: boolean; onNavigate?: () => void; layoutId: string;
-}) {
-  // Only the most specific match is active (so /admin/hive and /admin/hive-judge don't both light up).
-  const all = nav.flatMap((g) => g.items);
-  const activeHref = all.filter((it) => isActive(path, it, rootHref)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
-  const activeGroup = nav.find((g) => g.items.some((it) => it.href === activeHref))?.label ?? null;
-  // Every page is visible by default (no hidden menus). A section can be folded; the choice is remembered.
-  const [folded, setFolded] = useState<string[]>([]);
-  useEffect(() => { try { setFolded(JSON.parse(localStorage.getItem(`${layoutId}.folded`) ?? '[]')); } catch { /* ignore */ } }, [layoutId]);
-  const fold = (label: string) => setFolded((f) => {
-    const n = f.includes(label) ? f.filter((x) => x !== label) : [...f, label];
-    try { localStorage.setItem(`${layoutId}.folded`, JSON.stringify(n)); } catch { /* ignore */ }
-    return n;
-  });
-
-  const row = (it: ShellNavItem, label: string, Icon: ComponentType<{ className?: string }>, on = it.href === activeHref) => (
-    <Link href={it.href} onClick={onNavigate} aria-current={on ? 'page' : undefined}
-      title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined}
-      className={cn('relative flex items-center gap-3 rounded-lg text-[14px] font-medium transition-colors', collapsed ? 'h-10 justify-center' : 'h-9 px-2.5',
-        on ? 'v2-side-on font-semibold' : 'text-fg-muted hover:bg-white/[0.07] hover:text-fg')}>
-      <Icon className="h-[17px] w-[17px] shrink-0" />
-      {!collapsed && <span className="min-w-0 truncate">{label}</span>}
-      <NavBadge item={on ? { ...it, badge: undefined, dot: undefined } : it} collapsed={collapsed} />
-    </Link>
-  );
-
+/** Vertical page list: the sidebar, its collapsed rail and the phone drawer. */
+function ShellNav({ nav, activeHref, collapsed, onNavigate }: { nav: ShellNavGroup[]; activeHref?: string; collapsed: boolean; onNavigate?: () => void }) {
   return (
     <nav aria-label="Main">
-      <ul className={cn(collapsed ? 'space-y-1' : 'space-y-0.5')}>
-        {nav.map((g, gi) => {
-          const single = g.items.length === 1;
-          // collapsed rail: every page as an icon, sections separated by a hairline
-          if (collapsed) {
-            return (
-              <li key={g.label} className={cn(gi > 0 && !single && 'mt-2 border-t border-white/[0.08] pt-2')}>
-                <ul className="space-y-1">{g.items.map((it) => <li key={it.href}>{row(it, it.label, it.icon)}</li>)}</ul>
-              </li>
-            );
-          }
-          if (single) { const it = g.items[0]!; return <li key={g.label}>{row(it, it.label, it.icon)}</li>; }
-          const isFolded = folded.includes(g.label) && activeGroup !== g.label;
-          const gid = `${layoutId}-g${gi}`;
-          // counts and warning dots stay visible on the heading while the section is folded
-          const count = g.items.reduce((n, it) => n + (typeof it.badge === 'number' ? it.badge : 0), 0);
-          const alert = g.items.find((it) => it.badgeTone === 'danger' && it.badge) ?? g.items.find((it) => it.badge && it.badgeTone);
-          return (
-            <li key={g.label} className="pt-4">
-              <button type="button" onClick={() => fold(g.label)} aria-expanded={!isFolded} aria-controls={gid}
-                className="group/h flex h-7 w-full items-center gap-2 rounded-md px-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-subtle transition-colors hover:text-fg-muted">
-                <span className="min-w-0 flex-1 truncate">{g.label}</span>
-                {isFolded && count > 0 && <span className={cn('inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full border px-1 text-[10.5px] font-semibold normal-case tracking-normal tabular-nums', toneChip[alert?.badgeTone ?? 'neutral'])}>{count}</span>}
-                <ChevronDown aria-hidden className={cn('h-3.5 w-3.5 shrink-0 opacity-0 transition group-hover/h:opacity-100 focus-visible:opacity-100', isFolded && '-rotate-90 opacity-100')} />
-              </button>
-              {!isFolded && <ul id={gid} className="mt-0.5 space-y-0.5">{g.items.map((it) => <li key={it.href}>{row(it, it.label, it.icon)}</li>)}</ul>}
-            </li>
-          );
-        })}
+      {nav.map((g, gi) => (
+        <div key={g.label} className={cn(gi > 0 && (collapsed ? 'mt-2 border-t border-line pt-2' : 'mt-4'))}>
+          {g.items.length > 1 && !collapsed && <p className="dash-side-label">{g.label}</p>}
+          <ul className="space-y-px">{g.items.map((it) => <li key={it.href}><SideLink item={it} on={it.href === activeHref} collapsed={collapsed} onNavigate={onNavigate} /></li>)}</ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function SideLink({ item, on, collapsed, onNavigate }: { item: ShellNavItem; on: boolean; collapsed: boolean; onNavigate?: () => void }) {
+  const Icon = item.icon;
+  return (
+    <Link href={item.href} onClick={onNavigate} aria-current={on ? 'page' : undefined} title={collapsed ? item.label : undefined} aria-label={collapsed ? item.label : undefined}
+      className={cn('dash-side-link', collapsed && 'justify-center !px-0')}>
+      <Icon className="h-4 w-4 shrink-0" />
+      {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
+      {!collapsed && <NavBadge item={item} />}
+    </Link>
+  );
+}
+
+/** Highest-priority badge of a section, so a warning is visible before the section is opened. */
+function sectionBadge(g: ShellNavGroup) {
+  const n = g.items.reduce((t, it) => t + (typeof it.badge === 'number' ? it.badge : 0), 0);
+  const lead = g.items.find((it) => it.badge && it.badgeTone === 'danger') ?? g.items.find((it) => it.badge && it.badgeTone === 'warning') ?? g.items.find((it) => it.badge && it.badgeTone);
+  return n > 0 ? { n, tone: lead?.badgeTone ?? ('neutral' as HueTone) } : null;
+}
+
+/** One section in the top bar. The label opens its first page; hover, or arrow-down on the keyboard, lists all its pages. */
+function TopSection({ group, activeHref }: { group: ShellNavGroup; activeHref?: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLLIElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const on = group.items.some((it) => it.href === activeHref);
+  const first = group.items[0]!;
+  const badge = sectionBadge(group);
+  const multi = group.items.length > 1;
+  const later = (v: boolean, ms: number) => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(v), ms); };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => { clearTimeout(timer.current); setOpen(false); }, [activeHref]);
+  const links = () => [...(ref.current?.querySelectorAll<HTMLAnchorElement>('[data-menu] a') ?? [])];
+  return (
+    <li ref={ref} className="relative" onPointerEnter={(e) => { if (multi && e.pointerType === 'mouse') later(true, 90); }} onPointerLeave={() => later(false, 140)}
+      onBlur={(e) => { if (!ref.current?.contains(e.relatedTarget as Node)) setOpen(false); }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) { setOpen(false); ref.current?.querySelector('a')?.focus(); return; }
+        if (!multi || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+        e.preventDefault();
+        if (!open) { setOpen(true); requestAnimationFrame(() => links()[0]?.focus()); return; }
+        const l = links(); const i = l.indexOf(document.activeElement as HTMLAnchorElement);
+        l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length]?.focus();
+      }}>
+      <Link href={first.href} aria-current={on ? 'true' : undefined} aria-haspopup={multi || undefined} aria-expanded={multi ? open : undefined} onClick={() => { clearTimeout(timer.current); setOpen(false); }} className="dash-top-link">
+        {group.label}
+        {badge && <span className={cn('dash-count', badge.tone !== 'neutral' && toneChip[badge.tone])}>{badge.n}</span>}
+        {multi && <ChevronDown aria-hidden className={cn('-mr-0.5 h-3 w-3 text-fg-subtle transition-transform', open && 'rotate-180')} />}
+      </Link>
+      {open && (
+        <div data-menu className="absolute left-0 top-full z-40 pt-1.5">
+          <ul className="dash-menu">
+            {group.items.map((it) => {
+              const Icon = it.icon;
+              return (
+                <li key={it.href}>
+                  <Link href={it.href} aria-current={it.href === activeHref ? 'page' : undefined} onClick={() => setOpen(false)} className="dash-menu-item">
+                    <Icon className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{it.label}</span><NavBadge item={it} />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Every page of the current section as underline tabs (scrolls inside itself when narrow, keeps the active one in view). */
+function SectionTabs({ group, activeHref }: { group: ShellNavGroup; activeHref?: string }) {
+  const ref = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const ul = ref.current; const el = ul?.querySelector<HTMLElement>('[aria-current]');
+    if (ul && el) ul.scrollLeft = Math.max(0, el.offsetLeft - (ul.clientWidth - el.offsetWidth) / 2);
+  }, [activeHref]);
+  return (
+    <nav aria-label={`${group.label} pages`}>
+      <ul ref={ref} className="dash-tabs">
+        {group.items.map((it) => (
+          <li key={it.href} className="shrink-0">
+            <Link href={it.href} aria-current={it.href === activeHref ? 'page' : undefined} className="dash-tab">{it.label}<NavBadge item={it} /></Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );
@@ -171,16 +241,16 @@ function FadeScroll({ children, className }: { children: ReactNode; className?: 
   return <div ref={ref} className={cn('nav-fade min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin]', className)}><div>{children}</div></div>;
 }
 
-export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed', topNav, topNavMobile = true, topNavRow = true, search, searchCompact, status, actions, user, sidebarFooter, sidebarExtra, mobileTabs, background, maxWidth = 'shell', children }: DashboardShellProps) {
+export function DashboardShell({ nav: navIn, layout = 'side', brand, storageKey = 'hue.sidebar.collapsed', search, searchCompact, status, actions, user, footerNav, mobileTabs, children }: DashboardShellProps) {
   const path = usePathname() ?? '';
   const reduce = useReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const top = layout === 'top';
   useDocumentHiddenFlag();
-  useEffect(() => {
-    // Labels are always shown unless the person folds the sidebar themselves (the choice is remembered).
-    try { setCollapsed(localStorage.getItem(`${storageKey}.v3`) === '1'); } catch { setCollapsed(false); }
-  }, [storageKey]);
+  // On <body> so dialogs, menus and toasts (rendered in portals) share the dashboard look.
+  useIsoLayoutEffect(() => { document.body.classList.add('dash'); return () => document.body.classList.remove('dash'); }, []);
+  useEffect(() => { try { setCollapsed(localStorage.getItem(`${storageKey}.v3`) === '1'); } catch { setCollapsed(false); } }, [storageKey]);
   useEffect(() => setDrawer(false), [path]);
   useEffect(() => {
     if (!drawer) return;
@@ -190,111 +260,107 @@ export function DashboardShell({ nav, brand, storageKey = 'hue.sidebar.collapsed
     return () => { document.removeEventListener('keydown', k); document.body.style.overflow = o; };
   }, [drawer]);
   const toggle = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem(`${storageKey}.v3`, n ? '1' : '0'); } catch { /* ignore */ } return n; });
-  const sbw = collapsed ? 'var(--shell-sidebar-collapsed)' : 'var(--shell-sidebar)';
-  const mw = maxWidth === 'shell' ? 'max-w-shell' : maxWidth === '7xl' ? 'max-w-7xl' : '';
-  const crumb = (() => {
-    let best: { group: string; label: string; len: number } | null = null;
-    for (const g of nav) for (const it of g.items) if (isActive(path, it, brand.href) && (!best || it.href.length > best.len)) best = { group: g.label, label: it.label, len: it.href.length };
-    return best;
-  })();
+
+  const nav = navIn.map((g) => ({ ...g, items: g.items.map(rollUp) }));
+  const pinned: ShellNavGroup[] = footerNav?.length ? [{ label: 'Account', items: footerNav }] : [];
+  const active = activeItem([...nav, ...pinned], path, brand.href);
+  const activeHref = active?.href;
+  const section = top ? nav.find((g) => g.items.some((it) => it.href === activeHref)) : undefined;
+  const tabs = section && section.items.length > 1 ? section : undefined;
+  const sbw = top ? '0px' : collapsed ? 'var(--shell-sidebar-collapsed)' : 'var(--shell-sidebar)';
+  const width = top ? 'max-w-[1440px]' : 'max-w-[1360px]';
+  const gutter = 'px-4 sm:px-5 lg:px-8';
+  const menuButton = (
+    <button type="button" onClick={() => setDrawer(true)} className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-ink-800 hover:text-fg lg:hidden" aria-label="Open menu" aria-expanded={drawer}><Menu className="h-5 w-5" /></button>
+  );
+  const logo = (
+    <span className="flex min-w-0 shrink-0 items-center gap-2">
+      <Logo href={brand.href} compact size={26} className="min-w-0" />
+      {brand.tag && <span className="dash-tag">{brand.tag}</span>}
+    </span>
+  );
 
   return (
-    <div className="relative min-h-screen bg-ink-950" style={{ ['--sbw' as string]: sbw }}>
-      {background}
-      <a href="#main" className="sr-only z-[70] rounded-lg bg-ink-800 px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
+    <div className="dash-root relative min-h-screen bg-ink-950" style={{ ['--sbw' as string]: sbw, ['--shell-sticky' as string]: top ? (tabs ? '108px' : '64px') : '56px' }}>
+      <a href="#main" className="sr-only z-[70] rounded-lg bg-ink-900 px-3 py-2 text-sm shadow-elev-3 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
 
-      {/* navy backing so the sidebar column reads as one surface for the full length of the page */}
-      <div aria-hidden className="absolute inset-y-0 left-0 hidden bg-[#0f1a36] lg:block" style={{ width: sbw }} />
-      {/* Desktop sidebar: full height, flush left */}
-      <aside aria-label="Sidebar" className="fixed inset-y-0 left-0 z-30 v2-night v2-sidebar hidden flex-col border-r border-white/[0.06] transition-[width] duration-300 ease-hue-out lg:flex"
-        style={{ width: sbw }}>
-        <div className={cn('flex h-[var(--shell-topbar)] shrink-0 items-center', collapsed ? 'justify-center px-2' : 'justify-between gap-2 pl-4 pr-3')}>
-          {collapsed
-            ? <button type="button" onClick={toggle} aria-label="Expand sidebar" title="Expand sidebar" className="group relative rounded-xl p-1"><LogoMark size={32} className="transition group-hover:opacity-30" /><PanelLeftOpen className="absolute inset-0 m-auto h-4 w-4 text-fg opacity-0 transition group-hover:opacity-100" /></button>
-            : <><Logo href={brand.href} compact tag={brand.tag} size={30} className="min-w-0" />
-              <button type="button" onClick={toggle} aria-label="Collapse sidebar" title="Collapse sidebar" className="rounded-lg border border-white/[0.08] p-1.5 text-fg-subtle transition hover:border-white/20 hover:text-fg"><PanelLeftClose className="h-4 w-4" /></button></>}
-        </div>
-        <FadeScroll className={cn('pb-3 pt-2', collapsed ? 'px-2' : 'px-3')}>
-          <ShellNav nav={nav} path={path} rootHref={brand.href} collapsed={collapsed} layoutId="shell-desk" />
-          {sidebarExtra?.(collapsed)}
-        </FadeScroll>
-        {sidebarFooter && <div className={cn('shrink-0 border-t border-white/[0.06] py-3', collapsed ? 'px-2' : 'px-3')}>{sidebarFooter(collapsed)}</div>}
-      </aside>
+      {!top && (
+        <aside aria-label="Sidebar" className="dash-side fixed inset-y-0 left-0 z-30 hidden flex-col transition-[width] duration-200 lg:flex" style={{ width: sbw }}>
+          <div className={cn('flex h-14 shrink-0 items-center', collapsed ? 'justify-center' : 'px-4')}>
+            {collapsed ? <Link href={brand.href} aria-label="Home"><LogoMark size={28} /></Link> : logo}
+          </div>
+          <FadeScroll className={cn('pb-3 pt-2', collapsed ? 'px-2.5' : 'px-3')}><ShellNav nav={nav} activeHref={activeHref} collapsed={collapsed} /></FadeScroll>
+          {footerNav && footerNav.length > 0 && (
+            <ul className={cn('shrink-0 space-y-px border-t border-line py-2.5', collapsed ? 'px-2.5' : 'px-3')}>
+              {footerNav.map((it) => <li key={it.href}><SideLink item={it} on={it.href === activeHref} collapsed={collapsed} /></li>)}
+            </ul>
+          )}
+        </aside>
+      )}
 
-      {/* Mobile / tablet drawer (S4, 85vw) */}
       <AnimatePresence>
         {drawer && (
           <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-            <motion.div className="absolute inset-0 bg-navy/40 backdrop-blur-sm" onClick={() => setDrawer(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+            <motion.div className="absolute inset-0 bg-navy/40" onClick={() => setDrawer(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} />
             <motion.aside initial={reduce ? { opacity: 0 } : { x: '-100%' }} animate={reduce ? { opacity: 1 } : { x: 0 }} exit={reduce ? { opacity: 0 } : { x: '-100%' }}
-              transition={reduce ? { duration: 0.12 } : { type: 'spring', stiffness: 420, damping: 42 }}
-              className="v2-night v2-sidebar absolute inset-y-0 left-0 flex w-[85vw] max-w-[320px] flex-col border-r border-line shadow-elev-3">
-              <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.06] pl-4 pr-3">
-                <Logo href={brand.href} compact tag={brand.tag} size={30} />
+              transition={{ duration: reduce ? 0.12 : 0.22, ease: [0.2, 0.7, 0.2, 1] }}
+              className="dash-side dash-drawer absolute inset-y-0 left-0 flex w-[85vw] max-w-[320px] flex-col shadow-elev-3">
+              <div className="flex h-14 shrink-0 items-center justify-between border-b border-line pl-4 pr-2">
+                {logo}
                 <button type="button" onClick={() => setDrawer(false)} aria-label="Close menu" className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-fg-muted hover:bg-ink-800 hover:text-fg"><X className="h-5 w-5" /></button>
               </div>
-              <FadeScroll className="px-3 py-3">
-                <ShellNav nav={nav} path={path} rootHref={brand.href} collapsed={false} onNavigate={() => setDrawer(false)} layoutId="shell-drawer" />
-                {sidebarExtra?.(false)}
+              <FadeScroll className="px-3 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <ShellNav nav={[...nav, ...pinned]} activeHref={activeHref} collapsed={false} onNavigate={() => setDrawer(false)} />
               </FadeScroll>
-              {sidebarFooter && <div className="shrink-0 border-t border-white/[0.06] px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{sidebarFooter(false)}</div>}
             </motion.aside>
           </div>
         )}
       </AnimatePresence>
 
-      {/* Main column */}
-      <div className="relative z-10 min-w-0 transition-[padding] duration-300 ease-hue-out lg:pl-[var(--sbw)]">
-        <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-ink-950/70 backdrop-blur-[14px]">
-          <div className={cn('mx-auto flex h-14 min-w-0 items-center gap-2 px-3 sm:gap-3 sm:px-4 lg:h-[var(--shell-topbar)] lg:px-6', mw)}>
-            <button type="button" onClick={() => setDrawer(true)} className="-ml-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-ink-800 hover:text-fg lg:hidden" aria-label="Open menu" aria-expanded={drawer}><Menu className="h-5 w-5" /></button>
-            <Logo href={brand.href} short={!brand.full} compact tag={brand.tag} size={brand.full ? 24 : 26} className="min-w-0 shrink lg:hidden" />
-            {crumb && (
-              <p className={cn('hidden min-w-0 shrink-0 items-center gap-2 text-[13px] lg:flex', topNav && '2xl:hidden')} aria-label="Current section">
-                {crumb.group !== crumb.label && <><span className="text-fg-subtle">{crumb.group}</span><span aria-hidden className="text-fg-subtle/50">/</span></>}
-                <span className="truncate font-medium text-fg">{crumb.label}</span>
-              </p>
-            )}
-            {topNav && <div className="hidden min-w-0 shrink 2xl:block">{topNav}</div>}
-            {search && (
-              <div className={cn('hidden min-w-0 flex-1 justify-center sm:flex', topNav && '2xl:ml-auto 2xl:w-72 2xl:flex-none')}>
-                <div className="w-full max-w-[520px]">{search}</div>
-              </div>
+      <div className="relative min-w-0 transition-[padding] duration-200 lg:pl-[var(--sbw)]">
+        <header className={cn('sticky top-0 z-20', top ? 'dash-bar' : 'border-b border-line bg-ink-900')}>
+          <div className={cn('mx-auto flex min-w-0 items-center gap-2', top ? 'h-16' : 'h-14', gutter, width)}>
+            {menuButton}
+            <div className={cn('flex min-w-0 items-center', !top && 'lg:hidden')}>{logo}</div>
+            {top ? (
+              <nav aria-label="Sections" className="ml-3 hidden min-w-0 lg:block xl:ml-5">
+                <ul className="flex items-center gap-0.5">{nav.map((g) => <TopSection key={g.label} group={g} activeHref={activeHref} />)}</ul>
+              </nav>
+            ) : (
+              <>
+                <button type="button" onClick={toggle} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-pressed={collapsed} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="-ml-2 hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-subtle transition-colors hover:bg-ink-800 hover:text-fg lg:inline-flex"><PanelLeft className="h-4 w-4" /></button>
+                {search && <div className="ml-1 hidden w-full max-w-[380px] min-w-0 lg:block">{search}</div>}
+              </>
             )}
             <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
-              {searchCompact && <div className="sm:hidden">{searchCompact}</div>}
+              {searchCompact && <div className={top ? undefined : 'lg:hidden'}>{searchCompact}</div>}
               {status && <div className="hidden md:block">{status}</div>}
               {actions}
               {user}
             </div>
           </div>
-          {topNav && topNavRow && <div className={cn('mx-auto min-w-0 px-3 pb-2.5 sm:px-4 lg:px-6 2xl:hidden', !topNavMobile && 'hidden md:block', mw)}>{topNav}</div>}
+          {tabs && <div className={cn('mx-auto min-w-0', gutter, width)}><SectionTabs group={tabs} activeHref={activeHref} /></div>}
         </header>
-        <main id="main" className={cn('mx-auto min-w-0 px-4 pt-4 sm:pt-5 lg:px-6 lg:pb-12 lg:pt-6', mobileTabs?.length ? 'pb-24' : 'pb-12', mw)}>
+        <main id="main" className={cn('mx-auto min-w-0 pt-5 lg:pb-16 lg:pt-7', gutter, width, mobileTabs?.length ? 'pb-24' : 'pb-12')}>
+          {active?.views && <ViewSwitch item={active} path={path} />}
           {children}
         </main>
       </div>
 
-      {/* Phone bottom tabs: 64px + safe area, glass, gold pill behind the active icon */}
       {mobileTabs && mobileTabs.length > 0 && (
-        <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid h-[calc(64px+env(safe-area-inset-bottom))] border-t border-white/[0.07] bg-ink-900/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+        <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid h-[calc(60px+env(safe-area-inset-bottom))] border-t border-line bg-ink-900 pb-[env(safe-area-inset-bottom)] lg:hidden"
           style={{ gridTemplateColumns: `repeat(${mobileTabs.length}, minmax(0, 1fr))` }}>
-          <LayoutGroup id="mobile-tabs">
-            {mobileTabs.map((t) => {
-              const on = isActive(path, t, brand.href);
-              const Icon = t.icon;
-              return (
-                <Link key={t.href} href={t.href} aria-label={t.label} aria-current={on ? 'page' : undefined}
-                  className={cn('relative flex min-w-0 flex-col items-center justify-center gap-1 text-[12px] font-medium leading-none transition-colors', on ? 'text-fg' : 'text-fg-muted hover:text-fg')}>
-                  <span className={cn('relative flex h-8 w-14 items-center justify-center rounded-full transition', on && 'text-paper')}>
-                    {on && <motion.span layoutId="tab-pill" aria-hidden transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 40 }} className="absolute inset-0 rounded-full bg-navy" />}
-                    <Icon className="relative h-[19px] w-[19px]" />
-                  </span>
-                  <span className="max-w-full truncate px-0.5">{t.short ?? t.label}</span>
-                </Link>
-              );
-            })}
-          </LayoutGroup>
+          {mobileTabs.map((t) => {
+            // a tab stands for its whole section, so it stays lit on every page inside it
+            const on = section ? section.items.some((it) => it.href === t.href) : t.href === activeHref;
+            const Icon = t.icon;
+            return (
+              <Link key={t.href} href={t.href} aria-label={t.label} aria-current={on ? 'page' : undefined}
+                className={cn('flex min-w-0 flex-col items-center justify-center gap-1 text-[11.5px] leading-none transition-colors', on ? 'font-semibold text-navy' : 'font-medium text-fg-subtle hover:text-fg')}>
+                <Icon className="h-5 w-5" /><span className="max-w-full truncate px-0.5">{t.short ?? t.label}</span>
+              </Link>
+            );
+          })}
         </nav>
       )}
     </div>

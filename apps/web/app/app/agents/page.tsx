@@ -7,7 +7,7 @@
  */
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { Activity, AlertTriangle, ArrowDown, ArrowRight, ArrowUp, ChevronsUpDown, Gauge, GraduationCap, LayoutGrid, Link2, List, Plug, Plus, Search } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowDown, ArrowRight, ArrowUp, Bot, ChevronsUpDown, Gauge, GraduationCap, LayoutGrid, Link2, List, Plug, Plus, Search } from 'lucide-react';
 import { ErrorState, Input, PageStagger, PillTabs, SegmentedControl, fmtAgo, fmtScore1 } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -18,9 +18,9 @@ import { STAGE_LABEL } from '@/components/evaluation/hue';
 import { shortDomain } from '@/components/app/domain-short';
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { evalState, rankAgents, useFleetEvaluations, type EvalState } from '@/components/app/fleet';
-import { PageHeader, btnPrimary, btnSecondary } from '@/components/v2';
-import { Chip, Empty, SummaryStrip, btnSmPrimary, btnSmSecondary, cn } from '@/components/v2/app/kit';
-import { MoreMenu, tdCls, thCls, type MoreItem } from './_parts';
+import { btnPrimary, btnSecondary } from '@/components/v2';
+import { Chip, Empty, btnSmPrimary, btnSmSecondary, cn } from '@/components/v2/app/kit';
+import { HeroFigure, MoreMenu, ScoreRule, tdCls, thCls, type MoreItem } from './_parts';
 
 type A = Agent & { pausedAt?: string | null };
 type Filter = 'all' | 'active' | 'paused' | 'trainers';
@@ -72,16 +72,32 @@ export default function AgentsPage() {
   ];
 
   return (
-    <PageStagger className="space-y-6">
-      <PageHeader key="head" title="My agents"
-        sub={agents.length ? <>{active} of {agents.length} active{trainers.length ? <> · <span className="font-semibold text-success">{trainers.length} can teach</span></> : null}</> : 'Every agent you connect appears here with its scores.'}
-        right={can('agents.create') ? (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setLinkOpen((v) => !v)} className={btnSecondary} aria-expanded={linkOpen}><Link2 aria-hidden className="h-4 w-4" />Link an agent</button>
-            <Link href="/app/agents/new" className={btnPrimary}><Plus aria-hidden className="h-4 w-4" />Connect an agent</Link>
+    <div className="space-y-5">
+      <section aria-labelledby="agents-title" className="mem-hero">
+        <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <h1 id="agents-title" className="mem-title">My agents</h1>
+            <p className="mt-2 text-[15px] text-fg-muted">{agents.length ? <>{active} of {agents.length} active{trainers.length ? <> · <span className="font-medium text-success">{trainers.length} can teach</span></> : null}</> : 'Every agent you connect appears here with its scores.'}</p>
           </div>
-        ) : undefined} />
+          {can('agents.create') && (
+            <div className="flex flex-wrap gap-2.5 md:shrink-0">
+              <button type="button" onClick={() => setLinkOpen((v) => !v)} className={btnSecondary} aria-expanded={linkOpen}><Link2 aria-hidden className="h-4 w-4" />Link an agent</button>
+              <Link href="/app/agents/new" className={btnPrimary}><Plus aria-hidden className="h-4 w-4" />Connect an agent</Link>
+            </div>
+          )}
+        </div>
+      </section>
 
+        {agents.length > 0 && (
+          <div role="group" aria-label="Your agents in numbers" className="mem-figs">
+            <HeroFigure icon={<Bot />} label="Agents" value={agents.length} hint="in your account" />
+            <HeroFigure icon={<Activity />} label="Active now" value={<>{active}<span className="text-fg-subtle">/{agents.length}</span></>} hint={active === agents.length ? 'all of them' : `${agents.length - active} not active`} />
+            <HeroFigure icon={<GraduationCap />} label="Can teach" value={trainers.length} hint={trainers.length ? 'subject score 20+' : 'none yet'} loading={!fleet.data} />
+            <HeroFigure icon={<Gauge />} label="Average overall score" value={avg == null ? null : fmtScore1(avg)} hint={avg == null ? 'no scores yet' : 'out of 100'} loading={!fleet.data} />
+          </div>
+        )}
+
+    <PageStagger className="space-y-6">
       {linkOpen && can('agents.create') && (
         <form key="link" onSubmit={(e) => { e.preventDefault(); void linkAgent(); }}
           className="rounded-2xl border border-line/70 bg-ink-900 p-4 shadow-elev-1 sm:p-5">
@@ -92,15 +108,6 @@ export default function AgentsPage() {
             <button type="submit" className={btnSmPrimary} disabled={busy === 'link' || !linkCode.trim()}>{busy === 'link' ? 'Linking…' : 'Link agent'}</button>
           </div>
         </form>
-      )}
-
-      {agents.length > 0 && (
-        <SummaryStrip key="sum" items={[
-          { label: 'Agents', value: agents.length },
-          { label: 'Active now', value: <>{active}<span className="text-fg-subtle">/{agents.length}</span></> },
-          { label: 'Can teach', value: trainers.length, hint: trainers.length ? 'subject score 20+' : 'none yet', loading: !fleet.data },
-          { label: 'Average overall score', value: avg == null ? '-' : fmtScore1(avg), hint: avg == null ? undefined : 'out of 100', loading: !fleet.data },
-        ]} />
       )}
 
       <div key="body" className="space-y-4">
@@ -120,7 +127,7 @@ export default function AgentsPage() {
         )}
 
         {error ? <ErrorState error={error} onRetry={() => mutate()} />
-          : isLoading ? <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <span key={i} className="v2-skel block h-[168px] !rounded-xl" />)}</div>
+          : isLoading ? <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <span key={i} className="v2-skel block h-[236px] !rounded-xl" />)}</div>
             : agents.length === 0 ? (
               <div className="v2-card rounded-xl">
                 <Empty icon={<Plug />} title="Connect your first agent" body="Paste one prompt into your agent, or connect it by API. Neuralease then evaluates it for you."
@@ -132,7 +139,7 @@ export default function AgentsPage() {
                   action={<button type="button" className={btnSecondary} onClick={() => { setFilter('all'); setQ(''); }}>Clear filters</button>} />
               </div>
             ) : view === 'grid' ? (
-              <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <ul className="mem-cards grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {shown.map((a) => <li key={a.id} className="min-w-0"><AgentCard a={a} st={states[a.id]!} more={actionsFor(a)} /></li>)}
               </ul>
             ) : (
@@ -140,6 +147,7 @@ export default function AgentsPage() {
             )}
       </div>
     </PageStagger>
+    </div>
   );
 }
 
@@ -186,7 +194,7 @@ function AgentsTable({ rows, states, sort, onSort, actionsFor }: {
                 <tr key={a.id} className="group relative">
                   <td className={cn(td, 'max-w-[280px]')}>
                     <Link href={`/app/agents/${a.id}`} className="flex min-w-0 items-center gap-3 after:absolute after:inset-0 after:content-['']">
-                      <HexAvatar seed={a.id} name={a.name} size={32} still />
+                      <HexAvatar seed={a.id} name={a.name} size={46} still className="mem-char" />
                       <span className="min-w-0">
                         <span className="block truncate font-semibold text-fg group-hover:text-navy">{a.name}</span>
                         <span className="block truncate text-[12.5px] text-fg-subtle" title={err ? `Last error: ${err}` : sourceOf(a)}>{err ? <span className="inline-flex items-center gap-1 text-warning"><AlertTriangle aria-hidden className="h-3 w-3" />Last error: {err}</span> : sourceOf(a)}</span>
@@ -196,7 +204,7 @@ function AgentsTable({ rows, states, sort, onSort, actionsFor }: {
                   <td className={td}><AgentStatus a={a} /></td>
                   <td className={cn(td, 'hidden text-[13px] lg:table-cell')}>{b ? <span className="text-fg-muted">{shortDomain(b.domainName)} · <span className="v2-num text-[15px] text-fg">{fmtScore1(b.score)}</span></span> : <span className="text-fg-subtle">-</span>}</td>
                   <td className={cn(td, 'text-[13px]', sub.ok ? 'font-medium text-success' : 'text-fg-muted')}>{sub.text}</td>
-                  <td className={cn(td, 'text-right')}><span className="v2-num text-[18px] tabular-nums text-fg">{st?.running ? '-' : fmtScore1(st?.score)}</span></td>
+                  <td className={cn(td, 'text-right')}><span className="mem-score text-[21px]">{st?.running || st?.score == null ? '–' : fmtScore1(st.score)}</span><ScoreRule score={st?.running ? null : st?.score} className="ml-auto mt-1.5 w-[72px]" /></td>
                   <td className={cn(td, 'hidden whitespace-nowrap text-right text-[12.5px] text-fg-muted xl:table-cell')}>{fmtAgo(a.connection?.lastTestedAt)}</td>
                   <td className={cn(td, 'text-right')}>
                     <div className="relative z-[1] flex items-center justify-end gap-1">
@@ -216,12 +224,12 @@ function AgentsTable({ rows, states, sort, onSort, actionsFor }: {
           return (
             <li key={a.id} className="flex items-center gap-1 pr-2">
               <Link href={`/app/agents/${a.id}`} className="v2-row flex min-h-[68px] min-w-0 flex-1 items-center gap-3 py-3 pl-5 pr-2">
-                <HexAvatar seed={a.id} name={a.name} size={32} still />
+                <HexAvatar seed={a.id} name={a.name} size={46} still className="mem-char" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-semibold text-fg">{a.name}</span>
                   <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px]"><AgentStatusDot a={a} /><span aria-hidden className="text-fg-subtle">·</span><span className={cn('truncate', sub.ok ? 'font-medium text-success' : 'text-fg-subtle')}>{sub.text}</span></span>
                 </span>
-                <span className="v2-num shrink-0 text-[20px] leading-none text-fg">{st?.running ? '-' : fmtScore1(st?.score)}</span>
+                <span className="mem-score shrink-0 text-[22px]">{st?.running || st?.score == null ? '–' : fmtScore1(st.score)}</span>
               </Link>
               <MoreMenu items={actionsFor(a)} label={`More actions for ${a.name}`} />
             </li>
@@ -269,26 +277,27 @@ function AgentCard({ a, st, more }: { a: A; st: EvalState; more: MoreItem[] }) {
   const total = st.domains.length;
   const err = a.connection?.lastError;
   return (
-    <article className="v2-card group relative flex h-full min-w-0 flex-col rounded-xl transition-[box-shadow,border-color] duration-200 hover:border-gold/45">
-      <div className="flex items-center gap-3 px-4 pt-4">
-        <HexAvatar seed={a.id} name={a.name} size={36} still />
+    <article className="v2-card mem-agent group relative flex h-full min-w-0 flex-col rounded-xl">
+      <div className="mem-agent__top flex items-center gap-4 px-5 pb-3 pt-5">
+        <HexAvatar seed={a.id} name={a.name} size={84} still className="mem-char" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[15px] font-semibold leading-tight text-fg">
+          <h2 className="truncate text-[17px] font-semibold leading-tight tracking-[-0.015em] text-fg">
             <Link href={`/app/agents/${a.id}`} className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:text-navy focus-visible:underline">{a.name}</Link>
           </h2>
-          <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[12.5px] leading-none">
-            <AgentStatusDot a={a} />
-            <span aria-hidden className="text-fg-subtle">·</span>
-            <span className="min-w-0 truncate text-fg-subtle" title={sourceOf(a)}>{sourceOf(a)}</span>
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end">
-          <span className="v2-num text-[24px] leading-none text-fg">{st.running ? '-' : fmtScore1(st.score)}</span>
-          <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">Overall</span>
+          <p className="mt-1.5 text-[13px] leading-none"><AgentStatusDot a={a} /></p>
+          <p className="mt-1.5 truncate text-[12.5px] leading-tight text-fg-subtle" title={sourceOf(a)}>{sourceOf(a)}</p>
         </div>
       </div>
 
-      <div className="px-4 pb-4 pt-3">
+      <div className="px-5 pt-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-[13px] text-fg-muted">Overall score</span>
+          <span className="mem-score text-[30px]">{st.running || st.score == null ? '–' : fmtScore1(st.score)}</span>
+        </div>
+        <ScoreRule score={st.running ? null : st.score} className="mt-2.5" />
+      </div>
+
+      <div className="px-5 pb-5 pt-4">
         {st.running ? (
           <div>
             <div className="flex items-center justify-between gap-3 text-[12.5px] text-fg-muted"><span className="min-w-0 truncate">Evaluation running · {STAGE_LABEL[st.running.progress.stage]}</span><span className="v2-num text-[14px] text-fg">{st.running.progress.percent}%</span></div>
@@ -321,8 +330,8 @@ function AgentCard({ a, st, more }: { a: A; st: EvalState; more: MoreItem[] }) {
         )}
       </div>
 
-      <div className="relative z-[1] mt-auto flex items-center justify-between gap-2 border-t border-line px-4 py-2.5">
-        <Link href={`/app/agents/${a.id}`} className={cn(btnSmPrimary, '!h-10 !rounded-lg !px-4')} aria-label={`Open ${a.name}`}>Open<ArrowRight aria-hidden className="h-3.5 w-3.5" /></Link>
+      <div className="relative z-[1] mt-auto flex items-center justify-between gap-2 border-t border-line py-2 pl-5 pr-3">
+        <Link href={`/app/agents/${a.id}`} className="mem-open" aria-label={`Open ${a.name}`}>Open<ArrowRight aria-hidden className="h-3.5 w-3.5" /></Link>
         <MoreMenu items={more} label={`More actions for ${a.name}`} />
       </div>
     </article>

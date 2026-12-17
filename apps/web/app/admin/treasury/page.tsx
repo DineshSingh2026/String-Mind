@@ -180,8 +180,8 @@ export default function TreasuryPage() {
         </Panel>
       )}
       {form && o && dirty && (
-        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-hue-lg border border-gold/30 bg-ink-900/95 px-4 py-3 shadow-elev-3 backdrop-blur-xl max-lg:bottom-20" role="region" aria-label="Unsaved policy changes">
-          <p className="text-sm text-fg"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-gold align-middle shadow-[0_0_8px_rgb(var(--gold))]" aria-hidden />Unsaved policy changes</p>
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-hue-lg border border-line-strong bg-ink-900/95 px-4 py-3 shadow-elev-3 backdrop-blur-xl max-lg:bottom-20" role="region" aria-label="Unsaved policy changes">
+          <p className="text-sm text-fg"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-warning align-middle" aria-hidden />Unsaved policy changes</p>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={() => setForm(o.settings)}>Discard</Button>
             <Button variant="primary" size="sm" loading={busy === 'save'} onClick={() => void act('save', async () => { await api.put('/onchain/admin/settings', form); return 'Policy saved.'; })}>Save policy</Button>

@@ -108,8 +108,8 @@ export default function EvaluationRunsPage() {
       </div>
 
       <AdminPanel title="Domains" subtitle={`Average score and trainer eligibility${s?.domains?.length ? ` across ${s.domains.length} domains` : ''} · latest completed run per agent`}
-        footer={s?.domains && s.domains.length > 12 ? <button type="button" onClick={() => setAllDomains((v) => !v)} aria-expanded={allDomains} className="min-h-[44px] w-full rounded-xl text-center text-[13.5px] font-semibold text-gold-soft transition hover:bg-ink-950">{allDomains ? 'Show the top 12' : `Show all ${s.domains.length} domains`}</button> : undefined}>
-        {err ? failed : !s ? <Skeleton className="h-40" /> : !s.domains?.length ? <p className="py-8 text-center text-sm text-fg-subtle">No domain results yet.</p> : (
+        footer={s?.domains && s.domains.length > 12 ? <button type="button" onClick={() => setAllDomains((v) => !v)} aria-expanded={allDomains} className="min-h-[44px] w-full rounded-xl text-center text-[13.5px] font-medium text-navy transition hover:bg-ink-950">{allDomains ? 'Show the top 12' : `Show all ${s.domains.length} domains`}</button> : undefined}>
+        {err ? failed : !s ? <Skeleton className="h-40" /> : !s.domains?.length ? <p className="py-2 text-center text-[13.5px] text-fg-subtle">No domain results yet.</p> : (
           <ul className="grid gap-x-8 gap-y-1 md:grid-cols-2 2xl:grid-cols-3">
             {(allDomains ? s.domains : s.domains.slice(0, 12)).map((d, i) => (
               <li key={d.slug}>

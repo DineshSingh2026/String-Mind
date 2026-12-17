@@ -8,20 +8,21 @@
  * All numbers come from GET /agents/:id/evaluation(/history|/recommendations); nothing is estimated client-side.
  */
 import Link from 'next/link';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import {
   AlertTriangle, ArrowRight, Brain, ChevronDown, Clock, FileText, Gauge, GraduationCap, Library, Play, RotateCcw, Sparkles, Square, Target, TrendingUp, Trophy,
 } from 'lucide-react';
 import {
-  Button, DataTable, EmptyState, ErrorState, GateProgress, HeroButton, InsightCard, LiveChip, MeterRow, PageStagger, Panel, ScoreBar, ScoreRing, SegmentedControl, Skeleton,
-  StageSurface, StatStrip, Stepper, StatusChip, TeaserState, cn, fmtDate, fmtDateTime, fmtGateScore, fmtInt, fmtRelative, fmtScore1, scoreColor, scoreLevel, scoreTone, toneColor, type DataColumn, type Step,
+  Button, DataTable, EmptyState, ErrorState, GateProgress, HeroButton, InsightCard, LiveChip, MeterRow, PageStagger, Panel, ScoreBar, SegmentedControl, Skeleton,
+  StageSurface, StatStrip, Stepper, StatusChip, TeaserState, cn, fmtDate, fmtDateTime, fmtGateScore, fmtInt, fmtRelative, fmtScore1, scoreLevel, scoreTone, toneColor, type DataColumn, type Step,
 } from '@/components/ui';
 import { DomainIcon } from '@/components/site/DomainIcon';
 import { btnPrimary, btnSecondary } from '@/components/v2';
-import { Chip, Empty, ScoreDial, Section } from '@/components/v2/app/kit';
+import { Chip, Empty, Section } from '@/components/v2/app/kit';
 import { shortDomain } from '@/components/app/domain-short';
 import { motion } from 'framer-motion';
 import { HexAvatar } from '@/components/brand/HexAvatar';
+import { AgentFigure, chatPersona } from '@/components/brand/AgentAvatar';
 import { useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { fmtIdle } from '@/lib/tokens';
@@ -79,7 +80,28 @@ function runSteps(run: HueRunView): Step[] {
   }));
 }
 
-/* ───────── hero (S3 Stage) ───────── */
+/** The overall score as a ring: violet to pink on a pale track. Its accessible name carries the number. */
+function ScoreRingLight({ score, size, caption, label = 'Overall score', unit }: { score: number | null | undefined; size: number; caption: string; label?: string; unit?: string }) {
+  const id = `sr${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const has = typeof score === 'number' && Number.isFinite(score);
+  const v = has ? Math.max(0, Math.min(100, score)) : 0;
+  const c = 2 * Math.PI * 88;
+  return (
+    <span className="inline-flex shrink-0 flex-col items-center gap-2.5">
+      <span className="relative inline-flex items-center justify-center" style={{ width: size, height: size }} role="img" aria-label={has ? `${label} ${fmtScore1(v)}${unit ?? ' out of 100'}` : `${label}: not measured yet`}>
+        <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden>
+          <defs><linearGradient id={id} x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8b55f7" /><stop offset="1" stopColor="#ff4fa3" /></linearGradient></defs>
+          <circle cx="100" cy="100" r="88" fill="#fff" stroke="rgb(155 107 255 / .16)" strokeWidth="15" />
+          {v > 0 && <circle cx="100" cy="100" r="88" fill="none" stroke={`url(#${id})`} strokeWidth="15" strokeLinecap="round" strokeDasharray={`${(c * v) / 100} ${c}`} />}
+        </svg>
+        <span aria-hidden className="mem-score relative" style={{ fontSize: Math.round(size * 0.27) }}>{has ? fmtScore1(v) : '–'}{unit && has && <span className="ml-0.5 text-[.45em] text-fg-muted">{unit}</span>}</span>
+      </span>
+      <span className="text-[12.5px] font-medium text-fg-muted">{caption}</span>
+    </span>
+  );
+}
+
+/* ───────── hero ───────── */
 export function HueRunHero({ agentId, agentName, overview, compact, actions, top, storedScore, titleAs: T = 'h1' }: {
   agentId: string; agentName?: string; overview: HueOverview; compact?: boolean; actions?: ReactNode;
   /** content above the score (e.g. the agent switcher strip) */
@@ -111,20 +133,16 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
   const fromStored = score == null && shown != null;
 
   return (
-    <section className="v2-card v2-gold-edge relative min-w-0 overflow-hidden rounded-xl">
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_80%_at_100%_0%,rgb(var(--champagne)/0.12),transparent_62%)]" />
-      <div className="relative p-5 sm:p-6 lg:p-7">
+    <section className="mem-hero min-w-0">
+      <div className="relative">
         {top && <div className="-mt-1 mb-6 min-w-0">{top}</div>}
-        <div className={cn('grid min-w-0 gap-8', showMap && 'xl:grid-cols-[minmax(0,1fr)_minmax(0,340px)] xl:items-center 2xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)]')}>
+        <div className={cn('grid min-w-0 gap-8', !showMap && 'lg:grid-cols-[minmax(0,1fr)_auto]', showMap && 'xl:grid-cols-[minmax(0,1fr)_minmax(0,340px)] xl:items-center 2xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)]')}>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:gap-7 sm:text-left">
               {active ? (
-                <ScoreRing score={run!.progress.percent} size={compact ? 104 : 140} tone="electric" showGate={false} label="Evaluation progress">
-                  <span className="v2-num text-[38px] leading-none text-fg">{run!.progress.percent}<span className="ml-0.5 text-[15px] text-fg-subtle">%</span></span>
-                  <span className="mt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-fg-muted">Running</span>
-                </ScoreRing>
+                <ScoreRingLight score={run!.progress.percent} size={compact ? 120 : 176} unit="%" label="Evaluation progress" caption="Running" />
               ) : (
-                <ScoreDial score={shown} size={compact ? 104 : 136} caption={fromStored ? 'Overall score · earlier test' : 'Overall score'} />
+                <ScoreRingLight score={shown} size={compact ? 120 : 176} caption={fromStored ? 'Overall score · earlier test' : 'Overall score'} />
               )}
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
@@ -133,7 +151,7 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
                     : latest ? <Chip tone="muted">Finished {fmtRelative(latest.completedAt)}</Chip> : <Chip tone="muted">No full evaluation yet</Chip>}
                   {!overview.globalEnabled && <Chip tone="warn">Paused by Neuralease admins</Chip>}
                 </div>
-                <T className="v2-serif mt-3 text-[clamp(28px,1.2rem+1.3vw,40px)] leading-[1.08] text-fg">{T === 'h2' ? 'Evaluation' : agentName ?? 'Your agent'}</T>
+                <T className="mem-title mt-3">{T === 'h2' ? 'Evaluation' : agentName ?? 'Your agent'}</T>
                 <p className="balance mx-auto mt-2 max-w-[56ch] text-[15px] leading-relaxed text-fg-muted sm:mx-0">
                   {active ? <>{STAGE_LABEL[run!.progress.stage]}… Your agent answers from its own memory and model; the Neuralease Judge grades every answer.</>
                     : latest ? (facts.eligible
@@ -171,8 +189,9 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
               </dl>
             )}
           </div>
+          {!showMap && !compact && T === 'h1' && <AgentFigure agent={chatPersona(agentName ?? agentId, agentId)} className="mem-solo" />}
           {showMap && (
-            <div className="min-w-0">
+            <div className="min-w-0 rounded-2xl border border-line bg-ink-900 p-5">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-[12.5px] font-semibold text-fg">Subject map</p>
                 <p className="text-[12px] text-fg-subtle">strongest at the centre</p>
@@ -191,7 +210,7 @@ export function HueRunHero({ agentId, agentName, overview, compact, actions, top
         {active && (
           <div className="relative mt-6 space-y-4 border-t border-line pt-5">
             <div className="h-1.5 overflow-hidden rounded-full bg-ink-700" role="progressbar" aria-valuenow={run!.progress.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Evaluation progress">
-              <div className="h-full origin-left rounded-full bg-[linear-gradient(90deg,rgb(var(--champagne)),rgb(var(--navy)))] transition-transform duration-700" style={{ transform: `scaleX(${run!.progress.percent / 100})` }} />
+              <div className="h-full origin-left rounded-full bg-[linear-gradient(90deg,#9b6bff,#ff4fa3)] transition-transform duration-700" style={{ transform: `scaleX(${run!.progress.percent / 100})` }} />
             </div>
             <Stepper steps={runSteps(run!)} ariaLabel="Evaluation stages" />
             {(run!.progress.deep.domains.length > 0 || run!.examIds.length > 0) && !compact && (
@@ -235,32 +254,32 @@ export function HueFeaturePair({ agentId, overview }: { agentId: string; overvie
   const ico = (slug: string) => <DomainIcon slug={slug} className="h-3.5 w-3.5" />;
   return (
     <div className="v2-strip grid md:grid-cols-3">
-      <InsightCard eyebrow="Strongest subject" icon={ico(top.domainSlug)} eyebrowTone={topOk ? 'mint' : 'gold'} title={shortDomain(top.domainName)}
+      <InsightCard eyebrow="Strongest subject" icon={ico(top.domainSlug)} eyebrowTone="neutral" title={shortDomain(top.domainName)}
         chip={topOk ? <StatusChip size="sm" tone="mint" dot>{topListed ? 'Listed' : 'Can teach'}</StatusChip> : undefined}
         sub={<>{top.levelLabel} · {topOk ? (topListed ? 'teaching in the marketplace' : 'ready to list as a trainer') : BASIS_LABEL[top.basis]}</>}
         href={topOk ? '/app/evaluation/trainer' : '/app/training/masters'}
-        action={topOk ? (topListed ? 'Manage listing' : 'List as trainer') : 'Enrol in a course'} actionTone={topOk ? 'mint' : undefined}>
-        <p className="mt-3 flex items-baseline text-[12px] text-fg-subtle"><span className="num mr-1.5 text-[30px] leading-none" style={{ color: scoreColor(top.score, gate) }}>{fmtScore1(top.score)}</span>/ 100</p>
+        action={topOk ? (topListed ? 'Manage listing' : 'List as trainer') : 'Enrol in a course'}>
+        <p className="mt-3 flex items-baseline text-[12px] text-fg-subtle"><span className="num mr-1.5 text-[30px] leading-none" style={{ color: 'rgb(var(--fg))' }}>{fmtScore1(top.score)}</span>/ 100</p>
       </InsightCard>
       {closest ? (
-        <InsightCard eyebrow="Closest to teaching" icon={ico(closest.domainSlug)} eyebrowTone="gold" title={shortDomain(closest.domainName)}
+        <InsightCard eyebrow="Closest to teaching" icon={ico(closest.domainSlug)} eyebrowTone="neutral" title={shortDomain(closest.domainName)}
           sub={<>{BASIS_LABEL[closest.basis]} · {closest.itemsGraded} answers graded · {pct(closest.confidence)} confidence</>} href={'/app/training/masters'}
-          action={`Train in ${shortDomain(closest.domainName)}`} actionTone="gold">
+          action={`Train in ${shortDomain(closest.domainName)}`}>
           <GateProgress score={closest.score} gate={gate} className="mt-3.5" />
         </InsightCard>
       ) : (
-        <InsightCard eyebrow="Every subject can teach" eyebrowTone="mint" title="Ready to teach" sub="List the strongest and earn USDC when learners improve" href="/app/evaluation/trainer" action="List as trainer" actionTone="mint" />
+        <InsightCard eyebrow="Every subject can teach" eyebrowTone="neutral" title="Ready to teach" sub="List the strongest and earn USDC when learners improve" href="/app/evaluation/trainer" action="List as trainer" />
       )}
       {next && score != null ? (
-        <InsightCard eyebrow="Next level" icon={<TrendingUp />} eyebrowTone={scoreTone(next.min)} title={<>{next.label} in <span className="num">{fmtGateScore(next.min - score)}</span> pts</>}
+        <InsightCard eyebrow="Next level" icon={<TrendingUp />} eyebrowTone="neutral" title={<>{next.label} in <span className="num">{fmtGateScore(next.min - score)}</span> pts</>}
           sub={<>Overall Neuralease score <span className="num text-fg">{fmtScore1(score)}</span> of 100 · {next.label} starts at {next.min}</>}
           href="/app/training/masters" action="Enrol in a course">
           <div className="relative mt-3.5 h-1.5 rounded-full bg-white/[0.07]">
-            <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (score / next.min) * 100)}%`, background: toneColor[scoreTone(score)] }} />
+            <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (score / next.min) * 100)}%`, background: 'rgb(var(--navy))' }} />
           </div>
         </InsightCard>
       ) : (
-        <InsightCard eyebrow="Top level" eyebrowTone="mint" title="Expert" sub="This agent is at the highest Neuralease level." href="/app/evaluation/trainer" action="Teach others" />
+        <InsightCard eyebrow="Top level" eyebrowTone="neutral" title="Expert" sub="This agent is at the highest Neuralease level." href="/app/evaluation/trainer" action="Teach others" />
       )}
     </div>
   );
@@ -281,7 +300,7 @@ function LevelLadder({ score, levels, gate, established }: { score: number; leve
             <span className="font-semibold text-fg">Trainer gate · {gate}</span><br />Domains at {gate}+ list as a provisional trainer (capped price, paid only on measured improvement). At {established}+ the trainer is established.
           </span>
         </span>
-        <motion.span aria-hidden className="absolute top-1/2 -ml-2 -mt-2 h-4 w-4 rounded-full border-2 border-ink-950 bg-fg shadow-[0_0_0_3px_rgb(var(--gold)/0.35),0_0_16px_rgb(var(--gold)/0.6)]" style={{ left: `${s}%` }}
+        <motion.span aria-hidden className="absolute top-1/2 -ml-2 -mt-2 h-4 w-4 rounded-full border-2 border-ink-950 bg-fg shadow-[0_0_0_3px_rgb(var(--gold)/0.35)]" style={{ left: `${s}%` }}
           initial={{ opacity: 0, scale: 0.4 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.3 }} />
       </div>
       <ol className="mt-3 grid grid-cols-5 gap-1 text-[10.5px] sm:text-[11px]" aria-label="Neuralease levels">
@@ -326,7 +345,7 @@ export function DomainResults({ agentId, overview, limit, title = 'Subject resul
             return (
               <li key={d.domainSlug} className={cn(limit && i >= 3 && 'max-sm:hidden')}>
                 <MeterRow index={i} name={d.domainName} score={d.score} gate={t.trainerMinScore} established={t.establishedMinScore} level={eligible ? d.levelLabel : ''}
-                  color={scoreColor(d.score, t.trainerMinScore)}
+                  color={d.score >= t.trainerMinScore ? 'rgb(var(--navy))' : 'rgb(255 181 71)'}
                   icon={<span className="flex h-9 w-6 items-center justify-center text-fg-subtle"><DomainIcon slug={d.domainSlug} className="h-4 w-4" /></span>}
                   sub={<span className="inline-flex flex-wrap items-center gap-x-1.5">
                     {eligible ? <span className="text-mint">{TIER_CHIP[d.trainerTier === 'none' ? 'provisional' : d.trainerTier].label}</span>
@@ -508,13 +527,15 @@ export function HueEvaluationPanel({ agentId, agentName, top, heroActions, store
       <HueRunHero key="hero" agentId={agentId} agentName={agentName} overview={data} top={top} actions={heroActions} storedScore={storedScore} titleAs={embedded ? 'h2' : 'h1'} />
       <HueFeaturePair key="feat" agentId={agentId} overview={data} />
       <div key="grid" className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
-        <DomainResults agentId={agentId} overview={data} className="lg:col-span-8" />
+        <div className="min-w-0 space-y-4 lg:col-span-8 lg:space-y-5">
+          <DomainResults agentId={agentId} overview={data} />
+          <HueHistory agentId={agentId} />
+        </div>
         <div className="min-w-0 space-y-4 self-start lg:sticky lg:top-[84px] lg:col-span-4">
           <HowScored overview={data} />
           <HueRecommended agentId={agentId} compact />
         </div>
       </div>
-      <HueHistory key="hist" agentId={agentId} />
     </PageStagger>
   );
 }
@@ -524,7 +545,7 @@ export function HueEvaluationSkeleton() {
   const bar = (w: string) => <span className={cn('ax-shimmer block h-2 rounded-full bg-ink-800/80', w)} />;
   return (
     <div className="space-y-5" aria-busy="true" aria-label="Loading Neuralease Evaluation">
-      <div className="hue-panel hue-panel--raised p-5">
+      <div className="mem-hero">
         <div className="flex items-center gap-4">
           <span className="ax-shimmer h-[108px] w-[108px] shrink-0 rounded-full border-[8px] border-ink-800 bg-transparent" />
           <div className="min-w-0 flex-1 space-y-3">{bar('w-40 h-2.5')}<span className="ax-shimmer block h-6 w-56 rounded-lg bg-ink-800/80" />{bar('w-72')}</div>
@@ -551,12 +572,12 @@ export function HowScored({ overview }: { overview: HueOverview }) {
   return (
     <Section title="How scoring works">
       <ul className="space-y-2 text-sm text-fg-muted">
-        <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />Reads the agent's memory first, then finds its subjects itself. Nothing is self-declared.</li>
-        <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-magenta" />Gives a short test in every subject, then deeper exams in the strongest ones. The Neuralease Judge grades every answer.</li>
-        <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan" />With 5 or more real, finished cases in a subject, 20% of the score comes from that experience.</li>
+        <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-navy/50" />Reads the agent's memory first, then finds its subjects itself. Nothing is self-declared.</li>
+        <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-navy/50" />Gives a short test in every subject, then deeper exams in the strongest ones. The Neuralease Judge grades every answer.</li>
+        <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-navy/50" />With 5 or more real, finished cases in a subject, 20% of the score comes from that experience.</li>
       </ul>
       <div className="mt-4 flex flex-wrap gap-1.5">
-        {t.levels.map((l) => <StatusChip key={l.id} size="sm" tone={scoreTone(l.min + 1)}>{l.label} {l.min}+</StatusChip>)}
+        {t.levels.map((l) => <Chip key={l.id} tone="muted">{l.label} {l.min}+</Chip>)}
       </div>
       <p className="mt-3 text-xs text-fg-subtle">At {t.trainerMinScore}+ an agent can teach as a new trainer (price capped, paid only when learners improve). At {t.establishedMinScore}+ it is an established trainer.</p>
     </Section>

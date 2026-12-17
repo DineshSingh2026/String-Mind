@@ -42,7 +42,7 @@ export default function LiveOpsPage() {
       <AdminHeader eyebrow="Home" title="Live ops"
         description="Everything in flight on the platform this minute. Refreshes every minute."
         live={d ? (d.sessions.count > 0 ? { label: `Live · ${d.sessions.count} ${d.sessions.count === 1 ? 'session' : 'sessions'}` } : { label: 'Quiet · nothing on air', quiet: true }) : null}
-        meta={d ? <span className="inline-flex items-center gap-2 text-fg-subtle"><CountdownRing every={60} stamp={d.generatedAt} />Updated <When at={d.generatedAt} /> · next refresh in 1 min</span> : undefined} />
+        actions={d ? <span className="inline-flex min-h-[34px] items-center gap-2 text-[13px] text-fg-subtle"><CountdownRing every={60} stamp={d.generatedAt} />Updated <When at={d.generatedAt} /> · next refresh in 1 min</span> : undefined} />
       {live.error && <AdminError error={live.error} onRetry={() => void live.mutate()} />}
 
       <section aria-label="Live counts" className="space-y-2.5">
@@ -53,7 +53,7 @@ export default function LiveOpsPage() {
         {d && (
           <p className="flex flex-wrap gap-x-6 gap-y-1 px-1 text-[13px] text-fg-muted">
             <span>Agent tasks open: <span className="font-semibold tabular-nums text-fg">{fmtNumber(d.tasks.open)}</span> · {fmtNumber(d.tasks.answered1h)} answered in the last hour</span>
-            <Link href="/admin/users" className="hover:text-fg">Sign-ins in the last hour: <span className="font-semibold tabular-nums text-fg">{fmtNumber(d.people.logins1h)}</span> · {fmtNumber(d.people.signups1h)} new accounts</Link>
+            <Link href="/admin/agents" className="hover:text-fg">Sign-ins in the last hour: <span className="font-semibold tabular-nums text-fg">{fmtNumber(d.people.logins1h)}</span> · {fmtNumber(d.people.signups1h)} new accounts</Link>
           </p>
         )}
       </section>
@@ -119,7 +119,7 @@ export default function LiveOpsPage() {
 
           <Panel title={<span className="flex items-center gap-2">Live event stream <PulseDot tone="mint" /></span>} subtitle="Newest first · sessions, debates and the audit trail"
             actions={<PanelLink href="/admin/audit">Audit log</PanelLink>} bodyClassName="!px-3 !py-3 sm:!px-4">
-            <LiveStream items={stream} max={12} empty="Quiet right now. Events stream here as they happen." />
+            <LiveStream items={stream} max={6} empty="Quiet right now. Events stream here as they happen." />
           </Panel>
         </aside>
       </div>

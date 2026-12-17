@@ -51,14 +51,14 @@ export default function SessionsOutcomesPage() {
       <div className="grid divide-y divide-line xl:grid-cols-3 xl:divide-x xl:divide-y-0">
         <section className="min-w-0 px-5 py-4 sm:px-6">
           <h3 className="text-[13.5px] font-semibold text-fg">Improvement distribution</h3><p className="mb-3 text-[12.5px] text-fg-subtle">Completed sessions with a measured result</p>
-          {!o ? <Skeleton className="h-[200px]" /> : <>
+          {!o ? <Skeleton className="h-[200px]" /> : !o.histogram.some((h) => h.value > 0) ? <p className="py-10 text-center text-[13.5px] text-fg-subtle">No measured sessions in this period</p> : <>
             <BarChart height={200} tone="electric" ariaLabel="Sessions per improvement band" data={o.histogram.map((h) => ({ label: h.label, value: h.value, tone: h.key === 'neg' ? 'danger' as const : 'electric' as const }))} empty="No measured sessions in this period" />
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-fg-muted"><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-electric" aria-hidden />Learner improved or held</span><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-danger" aria-hidden />Learner got worse</span></p>
           </>}
         </section>
         <section className="min-w-0 px-5 py-4 sm:px-6">
           <h3 className="text-[13.5px] font-semibold text-fg">Before → after</h3><p className="mb-3 text-[12.5px] text-fg-subtle">Average pretest and posttest score</p>
-          {!o ? <Skeleton className="h-[200px]" /> : o.avgPre == null ? <p className="py-16 text-center text-sm text-fg-subtle">No completed sessions in this period.</p> : (
+          {!o ? <Skeleton className="h-[200px]" /> : o.avgPre == null ? <p className="py-10 text-center text-[13.5px] text-fg-subtle">No completed sessions in this period.</p> : (
             <div className="space-y-5 pt-2">
               <ScoreBar score={o.avgPre} label="Pretest (before coaching)" tone="neutral" />
               <ScoreBar score={o.avgPost} label="Posttest (different items)" />

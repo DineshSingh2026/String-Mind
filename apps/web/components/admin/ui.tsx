@@ -241,7 +241,7 @@ export function AdminTable<T = Row>({ title, subtitle, icon, iconTone, toolbar, 
   return (
     <section className={cn('v2-card adm-table flex min-w-0 flex-col rounded-xl', className)}>
       {(title || actions) && (
-        <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-[var(--adm-pad)] py-3">
+        <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-[var(--adm-pad)] py-2">
           <div className="min-w-0 flex-[1_1_12rem]">
             {title && <h2 className="v2-title">{title}</h2>}
             {sub && <p className="mt-0.5 text-[13px] tabular-nums text-fg-subtle">{sub}</p>}

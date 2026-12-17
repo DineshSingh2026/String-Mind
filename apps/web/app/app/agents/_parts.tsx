@@ -1,17 +1,18 @@
 'use client';
 /**
  * Small layout pieces shared by the member pages Home, My agents and the agent detail page (UI only, no data):
- * a flat-table header style, a quiet overflow ("More") menu, a slim navy next-step bar and a property list.
+ * a flat-table header style, a quiet overflow ("More") menu, a next-step card and a property list.
  */
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, MoreHorizontal } from 'lucide-react';
 import { clsx as cn } from 'clsx';
+import { btnPrimary, btnSecondary } from '@/components/v2';
 
 /** Flat table header cell (11.5px uppercase, muted). */
-export const thCls = 'whitespace-nowrap border-b border-line bg-ink-900 px-3 py-2.5 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-fg-subtle first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6';
+export const thCls = 'whitespace-nowrap border-b border-line bg-ink-900 px-3 py-2.5 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-fg-subtle first:pl-5 last:pr-5';
 /** Flat table body cell. */
-export const tdCls = 'border-b border-line px-3 py-2.5 align-middle first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6 group-last:border-b-0';
+export const tdCls = 'border-b border-line px-3 py-2.5 align-middle first:pl-5 last:pr-5 group-last:border-b-0';
 
 /* ───────── overflow menu ───────── */
 export interface MoreItem { label: string; icon?: ReactNode; href?: string; onClick?: () => void; disabled?: boolean; title?: string }
@@ -45,23 +46,39 @@ export function MoreMenu({ items, label = 'More actions', className }: { items: 
   );
 }
 
-/* ───────── slim navy "next step" bar: one line + one button ───────── */
+/* ───────── top panel parts (styles: components/shell/dash-member.css) ───────── */
+/** The one next step, set inside the top panel: a title, one line and one button. */
 export function NextBar({ title, body, href, action, secondary }: { title: ReactNode; body?: ReactNode; href: string; action: string; secondary?: { href: string; label: string } }) {
   return (
-    <section aria-label="Your next step" className="v2-night v2-night-bg relative overflow-hidden rounded-2xl px-5 py-4 shadow-elev-2 sm:px-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-6">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">Your next step</p>
-          <h2 className="v2-serif mt-1 text-[clamp(19px,0.5vw+15px,23px)] leading-snug text-fg">{title}</h2>
-          {body && <p className="mt-0.5 text-[13.5px] leading-snug text-fg-muted">{body}</p>}
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {secondary && <Link href={secondary.href} className="inline-flex h-11 items-center justify-center rounded-xl border border-line-strong px-4 text-[13.5px] font-semibold text-fg transition hover:bg-white/[0.07]">{secondary.label}</Link>}
-          <Link href={href} className="v2-btn-gold inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 text-[14px] font-semibold">{action}<ArrowRight aria-hidden className="h-4 w-4" /></Link>
-        </div>
+    <section aria-label="Your next step" className="mem-next">
+      <p className="text-[13px] font-semibold text-navy">Next step</p>
+      <h2 className="mt-1.5 text-[20px] font-semibold leading-[1.3] tracking-[-0.015em] text-fg">{title}</h2>
+      {body && <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-fg-muted">{body}</p>}
+      <div className="mt-5 flex flex-wrap items-center gap-2.5">
+        <Link href={href} className={btnPrimary}>{action}<ArrowRight aria-hidden className="h-4 w-4" /></Link>
+        {secondary && <Link href={secondary.href} className={btnSecondary}>{secondary.label}</Link>}
       </div>
     </section>
   );
+}
+
+/** One figure as a card in a logo colour (the colour follows its place in the row). An unknown value is a quiet dash, never a made-up number. */
+export function HeroFigure({ icon, label, value, unit, hint, href, loading }: { icon: ReactNode; label: string; value: ReactNode; unit?: string; hint?: ReactNode; href?: string; loading?: boolean }) {
+  const inner = (
+    <>
+      <span className="flex items-center gap-2.5 text-[13.5px] font-medium leading-tight text-fg-muted"><span aria-hidden className="mem-fig__i [&>svg]:h-[18px] [&>svg]:w-[18px]">{icon}</span>{label}{href && <ArrowRight aria-hidden className="mem-fig__go h-3.5 w-3.5" />}</span>
+      {loading ? <span className="mem-skel mb-2 mt-4 block h-8 w-24" /> : value == null ? <span className="mem-fig__n mem-fig__n--nil">–</span>
+        : <span className="mem-fig__n">{value}{unit && <span className="mem-unit">{unit}</span>}</span>}
+      {hint && <span className="block text-[13px] leading-snug text-fg-muted">{hint}</span>}
+    </>
+  );
+  return href ? <Link href={href} className="mem-fig">{inner}</Link> : <div className="mem-fig">{inner}</div>;
+}
+
+/** A score out of 100 as a fine line under its number. */
+export function ScoreRule({ score, className }: { score: number | null | undefined; className?: string }) {
+  const v = typeof score === 'number' && Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
+  return <span aria-hidden className={cn('mem-rule', className)}><span style={{ width: `${v}%` }} /></span>;
 }
 
 /* ───────── property list (label / value rows) ───────── */

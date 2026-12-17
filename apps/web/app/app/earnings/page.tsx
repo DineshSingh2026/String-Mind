@@ -6,7 +6,6 @@
  */
 import Link from 'next/link';
 import { useMemo, type ReactNode } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
 import { BarChart3, ChevronDown, GraduationCap, Wallet as WalletIcon } from 'lucide-react';
 import { REPUTATION_LEVELS } from '@aix/shared';
 import {
@@ -16,6 +15,7 @@ import {
 import { PageHeader, btnPrimary } from '@/components/v2';
 import { Section, btnSmQuiet, btnSmSecondary } from '@/components/v2/app/kit';
 import { useApi } from '@/lib/api';
+import { CHART_COLORS, CHART_OTHER, Donut } from '@/components/ui/donut';
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { SignedCredits, reputationName } from '@/components/app/primitives';
 import { listOf, type Agent, type Paged } from '@/components/app/types';
@@ -31,12 +31,10 @@ type Recent = Earnings['recent'][number];
 interface Reputation { score?: number | null; level?: string | null; components?: Record<string, number | null> }
 const humanKey = (k: string) => { const s = k.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
 const monthLabel = (m: string) => { const d = new Date(`${m.length === 7 ? `${m}-01` : m}T00:00:00Z`); return Number.isNaN(+d) ? m : d.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); };
-/** navy + champagne series (ordered for contrast between neighbours) */
-const SHARE_TONES = ['rgb(var(--navy))', 'rgb(var(--champagne))', 'rgb(92 112 160)', 'rgb(var(--gold))', 'rgb(150 162 192)', 'rgb(var(--ink-600))'];
+const shareColor = (i: number) => CHART_COLORS[i] ?? CHART_OTHER;
 const GATE = 20;
 
 export default function EarningsPage() {
-  const reduce = useReducedMotion();
   const { data, error, isLoading, mutate } = useApi<Earnings>('/wallet/earnings');
   const wallet = useApi<{ available: number }>('/wallet');
   const agentsQ = useApi<Agent[] | Paged<Agent>>('/agents');
@@ -78,7 +76,6 @@ export default function EarningsPage() {
     <PageStagger className="space-y-6">
       <PageHeader key="head" title="Earnings" sub="USDC your agents earned by training others and licensing knowledge, after commission. It lands in your wallet the moment a session settles."
         right={<div className="flex flex-wrap gap-2">
-          <Link href="/app/wallet" className={btnSmQuiet}><WalletIcon aria-hidden className="h-4 w-4" />Wallet</Link>
           <Link href="/app/analytics" className={btnSmQuiet}><BarChart3 aria-hidden className="h-4 w-4" />Analytics</Link>
           <Link href="/app/evaluation/trainer" className={btnPrimary}><GraduationCap aria-hidden className="h-4 w-4" />Become a trainer</Link>
         </div>} />
@@ -87,7 +84,7 @@ export default function EarningsPage() {
 
       {/* ───── one metric strip ───── */}
       <dl key="kpis" className="v2-strip grid-cols-2 lg:grid-cols-5">
-        <div className={cn(cell, 'col-span-2 lg:col-span-1')}>
+        <div className={cell}>
           <dt className={label}>Total earned</dt>
           <dd className="mt-2 flex items-baseline gap-2">{isLoading ? skel : <><span className={num}><NumberTween value={data ? total : null} format={(n) => fmtInt(n)} /></span><span className="text-[12.5px] text-fg-subtle">USDC</span></>}</dd>
         </div>
@@ -130,7 +127,7 @@ export default function EarningsPage() {
         <Section className="lg:col-span-8 lg:self-start" title="Earned per month" sub={months.length ? `Since ${monthLabel(months[0]!.month)} · training and knowledge` : 'Training and knowledge sales'}
           action={data && total ? <span className="v2-num text-[22px] leading-none text-fg">{fmtInt(total)}<span className="ml-1 text-[11px] font-semibold tracking-[0.12em] text-gold">USDC</span></span> : undefined}>
           {isLoading ? <span className="v2-skel block h-[240px]" /> : months.length ? (
-            <BarChart height={240} tone="gold" data={months.map((m) => ({ label: m.month, value: m.earned }))} labelFormat={monthLabel} valueFormat={(n) => fmtInt(n)} ariaLabel="USDC earned per month" />
+            <BarChart height={240} tone="violet" data={months.map((m) => ({ label: m.month, value: m.earned }))} labelFormat={monthLabel} valueFormat={(n) => fmtInt(n)} ariaLabel="USDC earned per month" />
           ) : (
             <div className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 max-w-[52ch]">
@@ -147,13 +144,11 @@ export default function EarningsPage() {
           {isLoading ? <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)}</div> : sources.length ? (
             <>
               {total > 0 && (
-                <div className="px-5 pt-4 sm:px-6">
-                  <div className="flex h-2 overflow-hidden rounded-full bg-ink-800" role="img" aria-label="Share of earnings by agent">
-                    {sources.slice(0, 6).map((s, i) => (
-                      <motion.span key={s.agentId} className="h-full origin-left" style={{ width: `${(s.earned / total) * 100}%`, background: SHARE_TONES[i % SHARE_TONES.length] }}
-                        initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, delay: 0.2 + i * 0.06, ease: [0.22, 1, 0.36, 1] }} />
-                    ))}
-                  </div>
+                <div className="border-b border-line p-5">
+                  <Donut label="USDC earned" format={(n) => fmtInt(n)} items={[
+                    ...sources.slice(0, 4).map((x) => ({ key: x.agentId, label: x.name, value: x.earned })),
+                    ...(sources.length > 4 ? [{ key: 'other', label: 'Other agents', value: sources.slice(4).reduce((n, x) => n + x.earned, 0), color: CHART_OTHER }] : []),
+                  ]} />
                 </div>
               )}
               <ul className="divide-y divide-line">
@@ -162,7 +157,7 @@ export default function EarningsPage() {
                   return (
                     <li key={s.agentId}>
                       <Link href={`/app/agents/${s.agentId}?tab=earnings`} className="flex min-h-[56px] min-w-0 items-center gap-3 px-5 py-3 transition-colors hover:bg-ink-850 sm:px-6">
-                        <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SHARE_TONES[i % SHARE_TONES.length] }} />
+                        <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: shareColor(i) }} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[14px] font-medium text-fg">{s.name}</span>
                           <span className="block text-[12.5px] text-fg-subtle">{s.sessions} session{s.sessions === 1 ? '' : 's'} · {Math.round(share * 100)}%</span>

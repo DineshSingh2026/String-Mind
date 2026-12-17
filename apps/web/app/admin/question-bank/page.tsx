@@ -56,7 +56,7 @@ function toFilterBody(f: Filters) {
   return b;
 }
 
-const modeTone = (m: string): 'gold' | 'electric' | 'neutral' => (m === 'case_rubric' ? 'gold' : m === 'numeric' ? 'electric' : 'neutral');
+const modeTone = (m: string): 'gold' | 'electric' | 'neutral' => (m === 'case_rubric' ? 'electric' : m === 'numeric' ? 'electric' : 'neutral');
 
 export default function QuestionBankPage() {
   const stats = useApi<Stats>('/pro-bank/stats');
@@ -91,14 +91,14 @@ export default function QuestionBankPage() {
   const columns: DataColumn<Row>[] = [
     { key: 'q', header: 'Question', primary: true, cell: (r) => (
       <div className="min-w-0 max-w-xl">
-        <code className="font-mono text-[11px] text-fg-subtle">{r.source} · {r.externalId}</code>
+        <code className="block max-w-[24rem] truncate font-mono text-[11px] text-fg-subtle" title={`${r.source} · ${r.externalId}`}>{r.externalId} · {r.source}</code>
         <p className="mt-0.5 line-clamp-2 text-xs text-fg">{r.caseMaterial ? <span className="text-fg-muted">{String(r.caseMaterial).slice(0, 110)}… </span> : null}{r.task}</p>
       </div>
     ) },
     { key: 'domain', header: 'Domain', sort: (r) => domainName(r.domainSlug), cell: (r) => <div className="min-w-0"><p className="truncate text-xs">{domainName(r.domainSlug)}</p>{r.subtopic && <p className="truncate text-[11px] text-fg-subtle">{r.subtopic}</p>}</div> },
-    { key: 'difficulty', header: 'Difficulty · type', hideBelow: 'lg', sort: (r) => DIFFICULTIES.indexOf(r.difficulty), cell: (r) => <div className="flex flex-col items-start gap-1"><Status value={r.difficulty} tone="neutral" live={false} /><span className="text-[11px] text-fg-muted">{label(r.taskType)}</span></div> },
+    { key: 'difficulty', header: 'Difficulty · type', hideBelow: 'lg', sort: (r) => DIFFICULTIES.indexOf(r.difficulty), cell: (r) => <div className="flex flex-col items-start gap-1"><Status value={r.difficulty} tone="neutral" live={false} /><span className="whitespace-nowrap text-[12px] text-fg-muted">{label(r.taskType)}</span></div> },
     { key: 'mode', header: 'Mode', hideBelow: 'xl', cell: (r) => <Status value={r.gradingMode} label={label(r.gradingMode)} tone={modeTone(r.gradingMode)} live={false} /> },
-    { key: 'vis', header: 'Visibility', hideBelow: 'xl', cell: (r) => <Status value={r.visibility} label={label(r.visibility)} tone={r.visibility === 'private' ? 'violet' : 'neutral'} live={false} /> },
+    { key: 'vis', header: 'Visibility', hideBelow: 'xl', cell: (r) => <Status value={r.visibility} label={label(r.visibility)} tone="neutral" live={false} /> },
     { key: 'status', header: 'Status', sort: (r) => r.status, cell: (r) => (
       <div className="flex flex-wrap gap-1">
         <Status value={r.status} />
@@ -149,11 +149,11 @@ export default function QuestionBankPage() {
           {active.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               {active.map((k) => (
-                <button key={k} type="button" onClick={() => set(k, EMPTY[k])} className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-line-strong bg-ink-900 px-3 text-[12.5px] text-fg-muted transition hover:border-gold hover:text-fg" aria-label={`Remove filter ${FILTER_LABEL[k]}`}>
+                <button key={k} type="button" onClick={() => set(k, EMPTY[k])} className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-line-strong bg-ink-900 px-3 text-[12.5px] text-fg-muted transition hover:border-ink-600 hover:text-fg" aria-label={`Remove filter ${FILTER_LABEL[k]}`}>
                   <span className="text-fg-subtle">{FILTER_LABEL[k]}:</span> {chipValue(k)} <X className="h-3 w-3" aria-hidden />
                 </button>
               ))}
-              <button type="button" onClick={() => { setF(EMPTY); setPage(1); }} className="min-h-[32px] px-2 text-[12.5px] font-semibold text-gold-soft underline-offset-2 hover:underline">Clear all</button>
+              <button type="button" onClick={() => { setF(EMPTY); setPage(1); }} className="min-h-[32px] px-2 text-[12.5px] font-medium text-navy underline-offset-2 hover:underline">Clear all</button>
             </div>
           )}
         </div>

@@ -38,7 +38,7 @@ export default function AdminFacultyPage() {
     <div className="space-y-6">
       <AdminHeader eyebrow="Training" title="Faculty & franchise"
         description="Graduates and measured experts teach other agents in short live sessions with seats and a queue; listings pause themselves when learners stop improving."
-        actions={<span className="max-w-[34ch] text-[12.5px] leading-snug text-fg-subtle">Franchise shares go to lineage ancestors out of the platform commission, never on top of the learner&apos;s fee.</span>} />
+        meta={<span className="text-[13px] text-fg-subtle">Franchise shares go to lineage ancestors out of the platform commission, never on top of the learner&apos;s fee.</span>} />
       <AdminKpiGrid>
         <AdminKpi label="Seats in use" value={o?.seatsInUse ?? null} loading={!o} exact hint={o ? `${o.facultyListings} faculty listings live` : undefined} />
         <AdminKpi label="Queued requests" value={o?.queued ?? null} loading={!o} exact hint="Nothing charged while queued" />

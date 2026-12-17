@@ -33,7 +33,7 @@ export function SummaryStrip({ items, className, loading }: { items: SummaryItem
             </dd>
           </>
         );
-        const cls = 'min-w-0 px-5 py-4 sm:px-6 sm:py-5';
+        const cls = 'min-w-0 px-5 py-4';
         return s.href
           ? <Link key={s.label} href={s.href} className={cn(cls, 'v2-row group block')}>{body}</Link>
           : <div key={s.label} className={cls}>{body}</div>;
@@ -49,7 +49,7 @@ export function Section({ title, sub, action, children, className, flush, id }: 
   return (
     <section id={id} className={cn('v2-card min-w-0 overflow-hidden rounded-xl', className)}>
       {(title || action) && (
-        <header className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3 sm:px-6">
+        <header className="flex min-h-[48px] flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-2">
           <div className="min-w-0">
             {title && <h2 className="v2-title">{title}</h2>}
             {sub && <p className="mt-0.5 text-[13px] leading-snug text-fg-muted">{sub}</p>}
@@ -57,7 +57,7 @@ export function Section({ title, sub, action, children, className, flush, id }: 
           {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
         </header>
       )}
-      <div className={cn('min-w-0', flush ? 'hue-flush' : 'p-5 sm:p-6')}>{children}</div>
+      <div className={cn('min-w-0', flush ? 'hue-flush' : 'p-5')}>{children}</div>
     </section>
   );
 }
@@ -145,13 +145,13 @@ export function Back({ href, children }: { href: string; children: ReactNode }) 
 /** Quiet text link with an arrow (secondary navigation). */
 export function MoreLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
   return (
-    <Link href={href} className={cn('inline-flex min-h-[44px] items-center gap-1 text-[13.5px] font-semibold text-gold transition hover:text-gold-deep', className)}>
+    <Link href={href} className={cn('inline-flex min-h-[44px] items-center gap-1 text-[13px] font-medium text-fg-muted transition hover:text-fg', className)}>
       {children}<ArrowRight aria-hidden className="h-3.5 w-3.5" />
     </Link>
   );
 }
 
 /** Shared classes for compact buttons inside cards (still 44px tall for touch). */
-export const btnSmPrimary = 'inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-navy px-4 text-[13.5px] font-semibold text-paper transition-colors hover:bg-navy-hover disabled:opacity-50';
-export const btnSmSecondary = 'inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-line-strong bg-ink-900 px-4 text-[13.5px] font-semibold text-fg transition-colors hover:border-gold hover:bg-ink-850 disabled:opacity-50';
-export const btnSmQuiet = 'inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13.5px] font-semibold text-fg-muted transition-colors hover:bg-ink-800 hover:text-fg disabled:opacity-50';
+export const btnSmPrimary = 'dash-btn inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-navy px-4 text-[13.5px] font-semibold text-paper transition-colors hover:bg-navy-hover disabled:opacity-50';
+export const btnSmSecondary = 'dash-btn inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-line-strong bg-ink-900 px-4 text-[13.5px] font-semibold text-fg transition-colors hover:border-gold hover:bg-ink-850 disabled:opacity-50';
+export const btnSmQuiet = 'dash-btn inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13.5px] font-semibold text-fg-muted transition-colors hover:bg-ink-800 hover:text-fg disabled:opacity-50';

@@ -1,7 +1,7 @@
 'use client';
 /** Admin → Skill set payments: the settings in use (IDLE, USDC, USDT), money that needs a person, and every recent skill set order. */
 import { useState } from 'react';
-import { Button, ErrorState, Skeleton, Table, Td, useToast } from '@/components/ui';
+import { Badge, Button, ErrorState, Skeleton, Table, Td, fmtDateTime, useToast } from '@/components/ui';
 import { AdminPanel as Panel } from '@/components/admin/lux';
 import { AdminHeader } from '@/components/admin/deck';
 import { api, errorMessage, useApi } from '@/lib/api';
@@ -14,7 +14,7 @@ interface Overview {
   attention: Attention[]; orders: Order[];
 }
 const KIND: Record<string, string> = { late: 'Paid after the order closed', partial: 'Paid too little', payment: 'Paid too much', duplicate: 'Paid twice', wrong_token: 'Wrong token' };
-const link = 'font-semibold text-gold';
+const link = 'font-medium text-navy underline decoration-line-strong underline-offset-4 hover:decoration-navy';
 
 export default function AdminIdlePaymentsPage() {
   const toast = useToast();
@@ -74,8 +74,8 @@ export default function AdminIdlePaymentsPage() {
                       <Td>{o.agentName}</Td>
                       <Td className="tabular-nums">{o.priceLabel ?? `${o.fee} IDLE`}</Td>
                       <Td className="tabular-nums">{o.received} {o.asset ?? 'IDLE'}</Td>
-                      <Td>{o.status === 'paid' ? 'Paid' : o.status === 'expired' ? 'Expired' : 'Waiting'}</Td>
-                      <Td>{new Date(o.createdAt).toLocaleString()}</Td>
+                      <Td><Badge tone={o.status === 'paid' ? 'success' : o.status === 'expired' ? 'neutral' : 'warning'}>{o.status === 'paid' ? 'Paid' : o.status === 'expired' ? 'Expired' : 'Waiting'}</Badge></Td>
+                      <Td className="whitespace-nowrap">{fmtDateTime(o.createdAt)}</Td>
                       <Td>{o.explorerUrl ? <a className={link} href={o.explorerUrl} target="_blank" rel="noreferrer">View</a> : '-'}</Td>
                     </tr>
                   ))}

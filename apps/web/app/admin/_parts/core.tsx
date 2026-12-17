@@ -27,7 +27,7 @@ export function Usdc({ value, unit = 'USDC', sign, className, muted, raw }: {
   const prefix = sign === 1 ? '+' : sign === -1 ? '−' : '';
   return (
     <span className={cn('whitespace-nowrap tabular-nums', muted ? 'text-fg-muted' : 'text-fg', className)}>
-      {prefix}{body}<span className="ml-1 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-fg-subtle">{unit}</span>
+      {prefix}{body}<span className="ml-1 font-sans text-[12px] font-normal text-fg-subtle">{unit}</span>
     </span>
   );
 }
@@ -42,12 +42,12 @@ export function StripCell({ label, value, unit, sub, href, live, tone, loading, 
       <span className="flex min-w-0 items-center gap-1.5 text-[12.5px] font-medium text-fg-muted" title={title}>
         <span className="truncate">{label}</span>
         {live && <span aria-hidden className="relative inline-flex h-2 w-2 shrink-0"><span className="absolute inset-0 animate-ping rounded-full bg-success/50 motion-reduce:animate-none" /><span className="relative h-2 w-2 rounded-full bg-success" /></span>}
-        {href && <ArrowRight aria-hidden className="ml-auto h-3.5 w-3.5 shrink-0 text-fg-subtle transition group-hover:translate-x-0.5 group-hover:text-gold" />}
+        {href && <ArrowRight aria-hidden className="ml-auto h-3.5 w-3.5 shrink-0 text-fg-subtle transition opacity-0 group-hover:opacity-100" />}
       </span>
       {loading ? <span className="mt-2.5 block h-8 w-20 animate-pulse rounded-lg bg-ink-800" /> : (
         <span className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-1.5">
           <span className={cn('v2-num truncate text-[clamp(24px,0.7vw+16px,30px)] leading-none', tone === 'danger' ? 'text-danger-soft' : tone === 'warning' ? 'text-[rgb(118_68_4)]' : 'text-fg')}>{value}</span>
-          {unit && <span className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gold-soft">{unit}</span>}
+          {unit && <span className="text-[12.5px] font-medium text-fg-subtle">{unit}</span>}
         </span>
       )}
       {sub && !loading && <span className="mt-1.5 block truncate text-[12.5px] text-fg-subtle">{sub}</span>}
@@ -62,7 +62,7 @@ export function StripCell({ label, value, unit, sub, href, live, tone, loading, 
 export function About({ children, label = 'About this page', className }: { children: ReactNode; label?: string; className?: string }) {
   return (
     <details className={cn('group/about max-w-[78ch] text-[13.5px] text-fg-muted', className)}>
-      <summary className="inline-flex min-h-[40px] cursor-pointer list-none items-center gap-1.5 rounded-lg font-semibold text-gold-soft hover:text-gold-deep [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex min-h-[40px] cursor-pointer list-none items-center gap-1.5 rounded-lg font-medium text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden">
         <Info aria-hidden className="h-4 w-4" />{label}<ChevronDown aria-hidden className="h-3.5 w-3.5 transition-transform group-open/about:rotate-180" />
       </summary>
       <div className="mt-1 space-y-2 border-l-2 border-line-strong pl-4 leading-relaxed">{children}</div>
@@ -93,8 +93,8 @@ export function TabBar<T extends string>({ tabs, value, onChange, idBase, label,
               on ? 'border-navy text-fg' : 'border-transparent text-fg-muted hover:text-fg')}>
             {t.label}
             {t.count != null && (
-              <span className={cn('inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11.5px] font-semibold tabular-nums',
-                t.alert && t.count > 0 ? 'bg-danger/10 text-danger-soft' : on ? 'bg-navy text-paper' : 'bg-ink-800 text-fg-muted')}>{t.count}</span>
+              <span className={cn('text-[12px] font-medium tabular-nums',
+                t.alert && t.count > 0 ? 'text-danger-soft' : 'text-fg-subtle')}>{t.count}</span>
             )}
           </button>
         );
@@ -119,16 +119,16 @@ export function PropRows({ rows, className }: { rows: { label: ReactNode; value:
         const inner = (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14px] text-fg-muted">{r.label}</span>
+              <span className="block truncate text-[13.5px] text-fg-muted">{r.label}</span>
               {r.sub && <span className="block truncate text-[12.5px] text-fg-subtle">{r.sub}</span>}
             </span>
-            <span className={cn('shrink-0 text-right text-[15px] font-semibold tabular-nums', r.tone === 'danger' ? 'text-danger-soft' : 'text-fg')}>{r.value}</span>
-            {r.href && <ArrowRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-fg-subtle transition group-hover:translate-x-0.5 group-hover:text-gold" />}
+            <span className={cn('shrink-0 text-right text-[13.5px] font-semibold tabular-nums', r.tone === 'danger' ? 'text-danger-soft' : 'text-fg')}>{r.value}</span>
+            {r.href && <ArrowRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-fg-subtle transition group-hover:translate-x-0.5 group-hover:text-fg" />}
           </>
         );
         return r.href
-          ? <li key={i}><Link href={r.href} className="group flex min-h-[48px] items-center gap-3 px-5 py-2.5 transition-colors hover:bg-[rgb(var(--champagne)/0.07)] sm:px-6 adm-focus">{inner}</Link></li>
-          : <li key={i} className="flex min-h-[48px] items-center gap-3 px-5 py-2.5 sm:px-6">{inner}</li>;
+          ? <li key={i}><Link href={r.href} className="group flex min-h-[44px] items-center gap-3 px-5 py-2 transition-colors hover:bg-ink-850 adm-focus">{inner}</Link></li>
+          : <li key={i} className="flex min-h-[44px] items-center gap-3 px-5 py-2">{inner}</li>;
       })}
     </ul>
   );

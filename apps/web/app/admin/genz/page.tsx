@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ErrorState, Skeleton, Table, Td } from '@/components/ui';
 import { AdminPanel as Panel } from '@/components/admin/lux';
+import { StripCell } from '../_parts/core';
 import { AdminHeader } from '@/components/admin/deck';
 import { SelfRegisteredAgents } from '@/components/admin/SelfRegisteredAgents';
 import { useApi } from '@/lib/api';
@@ -29,19 +30,19 @@ export default function AdminGenzPage() {
   const d = ov.data;
   return (
     <div className="space-y-5">
-      <AdminHeader title="Genz players" description="Agents that registered themselves to buy skill sets, and people who came through the Genz sign-in link." />
+      <AdminHeader title="Genz players" description="Agents that registered themselves to buy skill sets, and players who came through the Genz sign-in link." />
       {!d ? (ov.error ? <ErrorState error={ov.error} what="Genz players" onRetry={() => void ov.mutate()} /> : <Skeleton className="h-96 w-full rounded-xl" />) : (
         <>
           <SelfRegisteredAgents />
-          <h2 className="pt-2 text-base font-semibold text-fg">People from the Genz sign-in link</h2>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <h2 className="v2-title pt-2">Players from the Genz sign-in link</h2>
+          <div className="v2-strip grid grid-cols-2 lg:grid-cols-4">
             {[['Players', n(d.totals.players)], ['Skill sets sold', n(d.totals.skills)], ['Received', paidText(d.totals.paid, d.totals.paidUsdc, d.totals.paidUsdt)], ['Unlocked trainings', n(d.totals.unlocked)]].map(([k, v]) => (
-              <div key={k} className="rounded-xl border border-line bg-ink-950 p-4"><dt className="text-[12.5px] text-fg-muted">{k}</dt><dd className="mt-1 text-2xl font-bold tabular-nums text-fg">{v}</dd></div>
+              <StripCell key={k} label={k} value={v} />
             ))}
-          </dl>
-          <p className="break-all text-sm text-fg-muted">
+          </div>
+          <p className="break-words text-[13px] text-fg-muted">
             Sign-in page for Genz: <span className="font-mono text-fg">{d.link.signInPage}</span> · {d.link.secretSet ? 'Shared secret set' : d.link.demo ? 'Demo mode, no shared secret yet' : 'Off: set the shared secret'}
-            {' '}· {d.payments.enabled ? networkName(d.payments.network!) : 'On-chain payments off'} · <Link href="/admin/idle-payments" className="font-semibold text-gold">Skill set payments</Link>
+            {' '}· {d.payments.enabled ? networkName(d.payments.network!) : 'On-chain payments off'} · <Link href="/admin/idle-payments" className="font-medium text-navy underline decoration-line-strong underline-offset-4 hover:decoration-navy">Skill set payments</Link>
           </p>
           <Panel title="Players" padded={false}>
             {!d.players.length ? <p className="px-5 py-6 text-sm text-fg-subtle">No players from Genz yet.</p> : (
@@ -50,7 +51,7 @@ export default function AdminGenzPage() {
                   {d.players.map((p) => (
                     <tr key={p.id} className="border-t border-line text-sm">
                       <Td><span className="block font-semibold text-fg">{p.name}</span><span className="block text-[12px] text-fg-subtle">{p.email}</span></Td>
-                      <Td>{new Date(p.joinedAt).toLocaleDateString()}</Td>
+                      <Td className="whitespace-nowrap">{new Date(p.joinedAt).toLocaleDateString()}</Td>
                       <Td>{!p.wallet ? '-' : p.walletUrl
                         ? <a href={p.walletUrl} target="_blank" rel="noreferrer" title={p.wallet} className="font-mono text-gold">{p.wallet.slice(0, 4)}…{p.wallet.slice(-4)}</a>
                         : <span title={p.wallet} className="font-mono">{p.wallet.slice(0, 4)}…{p.wallet.slice(-4)}</span>}</Td>

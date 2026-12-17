@@ -1,8 +1,8 @@
 'use client';
 /**
  * Domain map: every domain Neuralease scored, one hex each, strongest at the centre spiralling out.
- * Colour = one navy + champagne scale (light champagne → champagne at the teaching gate → navy) and intensity follows
- * the score. Cells at or above the gate get a champagne rim; the top three carry numbered markers named in the key below. Cells animate in ring by
+ * Colour = the logo scale (honey below the teaching gate, violet from it up) and depth follows
+ * the score. Cells at or above the gate get a violet rim; the top three carry numbered markers named in the key below. Cells animate in ring by
  * ring from the centre (transform/opacity; static under reduced motion). Legend: one gradient scale with 0–80 ticks.
  */
 import Link from 'next/link';
@@ -10,12 +10,18 @@ import { useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { hexPoints } from '@/components/brand/hex';
 import { cn, fmtGateScore, fmtScore1, scoreLevel } from '@/components/ui';
-import { luxColor, luxDark, luxGradient } from '@/components/v2/app/kit';
 
-/** v2: one navy + champagne scale (light champagne → champagne at the gate → navy). */
-const scoreColor = (score: number, _gate = 20) => luxColor(score);
 import { shortDomain } from '@/components/app/domain-short';
 import type { HueDomainResult } from './types';
+
+/** Logo scale: pale honey → honey up to the teaching gate, then pale violet → deep violet. */
+const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((x, i) => Math.round(x + (b[i]! - x) * t)).join(' ')})`;
+const scoreColor = (score: number, gate = 20) => {
+  const s = Math.max(0, Math.min(100, score));
+  return s < gate ? mix([255, 240, 217], [255, 181, 71], s / gate) : mix([217, 203, 255], [98, 56, 214], (s - gate) / (100 - gate));
+};
+const darkCell = (score: number) => score >= 72;
+const scaleGradient = (gate: number) => `linear-gradient(90deg, ${scoreColor(0, gate)}, rgb(255 181 71) ${gate}%, ${scoreColor(gate, gate)} ${gate}%, ${scoreColor(100, gate)})`;
 
 const R = 10; // cell circumradius (viewBox units)
 const W = R * Math.sqrt(3);
@@ -68,11 +74,11 @@ export function DomainHoneycomb({ domains, gate = 20, agentId, className }: { do
                   initial={reduce ? false : { opacity: 0, scale: 0.3 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }}
                   transition={reduce ? { duration: 0 } : { duration: 0.55, delay: 0.1 + c.ring * 0.11, ease: [0.22, 1, 0.36, 1] }}>
                   <g className="hc-cell">
-                    <polygon points={hexPoints(c.x, c.y, R - 0.9)} fill={col} fillOpacity={0.35 + 0.65 * c.k}
-                      stroke={c.ok ? 'rgb(var(--champagne))' : 'rgb(var(--line-strong))'} strokeOpacity={1} strokeWidth={c.ok ? 1.1 : 0.5}
+                    <polygon points={hexPoints(c.x, c.y, R - 0.9)} fill={col} fillOpacity={1}
+                      stroke={c.ok ? 'rgb(155 107 255)' : 'rgb(var(--line-strong))'} strokeOpacity={1} strokeWidth={c.ok ? 1.1 : 0.5}
                       className="cursor-pointer transition-[fill-opacity] duration-200 hover:fill-opacity-100" />
                     {i < 3 && (
-                      <text x={c.x} y={c.y} dy="0.36em" textAnchor="middle" className="pointer-events-none font-mono font-semibold" fontSize={7.5} fill={luxDark(c.d.score) && c.k >= 0.6 ? '#fff' : 'rgb(var(--fg))'}>{i + 1}</text>
+                      <text x={c.x} y={c.y} dy="0.36em" textAnchor="middle" className="pointer-events-none font-mono font-semibold" fontSize={7.5} fill={darkCell(c.d.score) ? '#fff' : 'rgb(var(--fg))'}>{i + 1}</text>
                     )}
                   </g>
                 </motion.g>
@@ -99,7 +105,7 @@ export function DomainHoneycomb({ domains, gate = 20, agentId, className }: { do
       <ol className="mt-4 space-y-1.5">
         {top3.map((c, i) => (
           <li key={c.d.domainSlug} className="flex min-w-0 items-center gap-2.5 text-[12.5px]">
-            <span className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] text-[10.5px] font-semibold" style={{ background: scoreColor(c.d.score, gate), color: luxDark(c.d.score) ? '#fff' : 'rgb(var(--fg))' }}>{i + 1}</span>
+            <span className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] text-[10.5px] font-semibold" style={{ background: scoreColor(c.d.score, gate), color: darkCell(c.d.score) ? '#fff' : 'rgb(var(--fg))' }}>{i + 1}</span>
             <span className="min-w-0 flex-1 truncate text-fg-muted" title={c.d.domainName}>{shortDomain(c.d.domainName)}</span>
             {c.ok && <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-success">can teach</span>}
             <span className="v2-num shrink-0 text-[15px] text-fg">{fmtScore1(c.d.score)}</span>
@@ -114,7 +120,7 @@ export function DomainHoneycomb({ domains, gate = 20, agentId, className }: { do
 export function ScoreScale({ gate = 20, className }: { gate?: number; className?: string }) {
   return (
     <div className={cn('min-w-0', className)} aria-label={`Colour scale 0 to 100; trainer gate at ${gate}`} role="img">
-      <div className="relative h-2 rounded-full" style={{ background: luxGradient() }}>
+      <div className="relative h-2 rounded-full" style={{ background: scaleGradient(gate) }}>
         <span aria-hidden className="absolute -bottom-1 -top-1 w-[2px] rounded-full bg-navy" style={{ left: `calc(${gate}% - 1px)` }} />
       </div>
       <div className="relative mt-1.5 h-3 text-[10.5px] text-fg-subtle">

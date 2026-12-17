@@ -96,7 +96,7 @@ export function Chip({ active, onClick, children, className, ...rest }: { active
   return (
     <button type="button" aria-pressed={active} onClick={onClick}
       className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition',
-        active ? 'border-gold/50 bg-gold/15 text-gold-soft' : 'border-line bg-ink-900 text-fg-muted hover:border-ink-600 hover:text-fg', className)} {...rest}>
+        active ? 'border-transparent bg-ink-800 font-semibold text-fg' : 'border-line bg-ink-900 text-fg-muted hover:border-ink-600 hover:text-fg', className)} {...rest}>
       {children}
     </button>
   );

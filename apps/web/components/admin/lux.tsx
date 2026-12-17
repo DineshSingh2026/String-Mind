@@ -9,7 +9,7 @@
  * Every number comes from props (API data). Nothing here invents a value.
  */
 import Link from 'next/link';
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus } from 'lucide-react';
 import { clsx as cn } from 'clsx';
 import './admin-v2.css';
@@ -26,8 +26,8 @@ export function AdminPanel({ title, subtitle, actions, footer, children, classNa
   return (
     <As id={id} className={cn('v2-card adm-panel flex min-w-0 flex-col rounded-xl', className)}>
       {head && (
-        <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-5 py-3 sm:px-6">
-          <div className="min-w-0 flex-[1_1_12rem]">
+        <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-5 py-2">
+          <div className="min-w-0 flex-[1_1_8rem]">
             {eyebrow && <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-soft">{eyebrow}</p>}
             {title && <h2 className="v2-title">{title}</h2>}
             {subtitle && <p className="mt-0.5 text-[13px] leading-snug text-fg-subtle">{subtitle}</p>}
@@ -35,7 +35,7 @@ export function AdminPanel({ title, subtitle, actions, footer, children, classNa
           {actions && <div className="flex min-w-0 max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
-      <div className={cn('min-w-0 flex-1', padded && 'p-5 sm:p-6', bodyClassName)}>{children}</div>
+      <div className={cn('min-w-0 flex-1', padded && 'p-5', bodyClassName)}>{children}</div>
       {footer && <div className="border-t border-line px-5 py-3 sm:px-6">{footer}</div>}
     </As>
   );
@@ -44,7 +44,7 @@ export function AdminPanel({ title, subtitle, actions, footer, children, classNa
 /** Quiet text link with an arrow, for panel headers ("Audit log →"). 44px tall touch target. */
 export function PanelAction({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="group/pa -mr-2 inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 text-[13.5px] font-semibold text-gold-soft transition-colors hover:text-gold-deep">
+    <Link href={href} className="group/pa -mr-2 inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 text-[13px] font-medium text-fg-muted transition-colors hover:text-fg">
       {children}<ArrowRight aria-hidden className="h-3.5 w-3.5 transition-transform group-hover/pa:translate-x-0.5" />
     </Link>
   );
@@ -107,7 +107,6 @@ export function LuxChart({ labels, values, seriesLabel, height = 280, labelForma
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
-  const gid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const n = labels.length;
   const nums = values.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null));
   const max = Math.max(0, ...nums.map((v) => v ?? 0));
@@ -117,19 +116,18 @@ export function LuxChart({ labels, values, seriesLabel, height = 280, labelForma
   const tipFmt = tipLabelFormat ?? labelFormat;
 
   if (n === 0 || allZero) {
-    return <div ref={ref} className={cn('flex items-center justify-center rounded-2xl border border-dashed border-line-strong bg-ink-950/40 px-5 text-center text-[14px] text-fg-muted', className)} style={{ height: Math.min(height, 180) }}>{empty ?? 'Nothing recorded in this window yet.'}</div>;
+    return <div ref={ref} className={cn('flex items-center justify-center rounded-lg bg-ink-850 px-5 text-center text-[13.5px] text-fg-subtle', className)} style={{ height: height }}>{empty ?? 'Nothing recorded in this window yet.'}</div>;
   }
   const padL = 40, padR = 14, padT = 14, padB = 30;
   const iw = Math.max(0, width - padL - padR), ih = height - padT - padB;
-  const x = (i: number) => padL + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+  // every series here is a total per hour or day, so each bucket is its own bar
+  const slot = iw / n, bw = Math.max(2, Math.min(40, slot * 0.56));
+  const x = (i: number) => padL + slot * (i + 0.5);
   const y = (v: number) => padT + ih - (v / hi) * ih;
-  let line = ''; const segs: string[] = [];
-  nums.forEach((v, i) => { if (v != null) line += `${line ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; else if (line) { segs.push(line); line = ''; } });
-  if (line) segs.push(line);
   const xEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 84))));
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const i = n === 1 ? 0 : Math.round(((e.clientX - r.left - padL) / iw) * (n - 1));
+    const i = Math.floor((e.clientX - r.left - padL) / slot);
     setHover(Math.max(0, Math.min(n - 1, i)));
   };
   const onKey = (e: KeyboardEvent) => {
@@ -145,32 +143,20 @@ export function LuxChart({ labels, values, seriesLabel, height = 280, labelForma
       {width > 0 && (
         <svg width={width} height={height} role="img" tabIndex={0} aria-label={`${ariaLabel ?? seriesLabel}. Use the arrow keys to read each point.`}
           onPointerMove={onMove} onPointerLeave={() => setHover(null)} onKeyDown={onKey} onBlur={() => setHover(null)} className="touch-pan-y rounded-xl outline-none focus-visible:shadow-[var(--ring)]">
-          <defs>
-            <linearGradient id={`lx${gid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="rgb(var(--champagne))" stopOpacity="0.34" />
-              <stop offset="1" stopColor="rgb(var(--champagne))" stopOpacity="0.02" />
-            </linearGradient>
-          </defs>
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={padL} x2={width - padR} y1={y(t)} y2={y(t)} stroke="rgb(var(--line-strong))" strokeOpacity={t === 0 ? 1 : 0.55} strokeDasharray={t === 0 ? undefined : '2 5'} />
+              <line x1={padL} x2={width - padR} y1={y(t)} y2={y(t)} stroke="rgb(var(--line-strong))" strokeOpacity={t === 0 ? 0.9 : 0.4} strokeDasharray={undefined} />
               <text x={padL - 10} y={y(t)} dy="0.32em" textAnchor="end" className="fill-fg-subtle text-[11px] tabular-nums">{valueFormat(t)}</text>
             </g>
           ))}
           {labels.map((l, i) => ((i % xEvery === 0 && n - 1 - i >= xEvery * 0.6) || i === n - 1) && (
-            <text key={i} x={x(i)} y={height - 9} textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'} className="fill-fg-subtle text-[11px]">{labelFormat(l)}</text>
+            <text key={i} x={x(i)} y={height - 9} textAnchor="middle" className="fill-fg-subtle text-[11px]">{labelFormat(l)}</text>
           ))}
-          {segs.map((d, k) => {
-            const xs = [...d.matchAll(/[ML]([\d.]+) /g)].map((m) => m[1]);
-            return <path key={`a${k}`} d={`${d} L${xs[xs.length - 1]} ${y(0)} L${xs[0]} ${y(0)} Z`} fill={`url(#lx${gid})`} />;
-          })}
-          {segs.map((d, k) => <path key={`l${k}`} d={d} fill="none" stroke="rgb(var(--navy))" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
-          {hover != null && (
-            <g pointerEvents="none">
-              <line x1={x(hover)} x2={x(hover)} y1={padT} y2={padT + ih} stroke="rgb(var(--navy))" strokeOpacity={0.28} />
-              {hv != null && <circle cx={x(hover)} cy={y(hv)} r={5} fill="rgb(var(--navy))" stroke="rgb(var(--ink-900))" strokeWidth={2.5} />}
-            </g>
-          )}
+          {hover != null && <rect x={padL + slot * hover} y={padT} width={slot} height={ih} rx={6} fill="rgb(var(--navy))" fillOpacity={0.06} pointerEvents="none" />}
+          {nums.map((v, i) => v != null && v > 0 && (() => {
+            const t = y(v), h = y(0) - t, q = Math.min(5, bw / 2, h);
+            return <path key={i} d={`M${x(i) - bw / 2} ${y(0)}V${t + q}q0 ${-q} ${q} ${-q}h${bw - 2 * q}q${q} 0 ${q} ${q}V${y(0)}Z`} fill={hover === i ? '#5B32CC' : '#7A4DF0'} />;
+          })())}
         </svg>
       )}
       {hover != null && (

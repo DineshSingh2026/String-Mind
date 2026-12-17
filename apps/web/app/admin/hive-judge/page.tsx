@@ -79,10 +79,10 @@ export default function HueJudgePage() {
       <Panel title="Accuracy by group" subtitle="Unseen folds" padded={false}>
         <div className="adm-dt">
           <DataTable<GroupRow> rows={rows} loading={metrics.isLoading} rowKey={(r) => `${r.kind}:${r.group}`} cardsBelow="lg" dense
-            renderCard={(r) => <MobileRow title={<span className="capitalize">{r.group}</span>} right={<span className="font-semibold">MAE {r.mae ?? '-'}</span>} meta={`${r.answers} answers · ≤10 pts ${pct(r.within10)} · rank ${pct(r.rankOrderAccuracy)}`} />}
+            renderCard={(r) => <MobileRow title={<span className="capitalize">{r.group.replace(/-/g, ' ')}</span>} right={<span className="font-semibold">MAE {r.mae ?? '-'}</span>} meta={`${r.answers} answers · ≤10 pts ${pct(r.within10)} · rank ${pct(r.rankOrderAccuracy)}`} />}
             empty={<p className="py-8 text-center text-sm text-fg-subtle">{metrics.error ? errorMessage(metrics.error) : 'No metrics yet.'}</p>}
             columns={[
-              { key: 'g', header: 'Group', primary: true, cell: (r) => <Primary title={<span className="capitalize">{r.group}</span>} sub={r.kind === 'overall' ? 'All answers' : r.kind === 'mode' ? 'Grading mode' : 'Domain'} /> },
+              { key: 'g', header: 'Group', primary: true, cell: (r) => <Primary title={<span className="capitalize">{r.group.replace(/-/g, ' ')}</span>} sub={r.kind === 'overall' ? 'All answers' : r.kind === 'mode' ? 'Grading mode' : 'Domain'} /> },
               { key: 'n', header: 'Answers', align: 'right', sort: (r) => r.answers, cell: (r) => <span className="tabular-nums">{r.answers}</span> },
               { key: 'mae', header: 'MAE', align: 'right', sort: (r) => r.mae ?? 999, cell: (r) => <span className="tabular-nums">{r.mae ?? '-'}</span> },
               { key: 'w', header: '≤10 pts', align: 'right', sort: (r) => r.within10 ?? -1, cell: (r) => <span className="tabular-nums">{pct(r.within10)}</span> },

@@ -78,7 +78,8 @@ export default function ModerationPage() {
       <TabBar label="Queue" value={tab} onChange={setTab} tabs={[
         { value: 'reports', label: 'Reports', count: a?.reports || undefined }, { value: 'removed', label: 'Removed content' },
         { value: 'knowledge', label: 'Knowledge listings' }, { value: 'listings', label: 'Training listings', count: a?.listingsUnderReview || undefined },
-      ]} right={<span className="max-w-[46ch] text-[12.5px] leading-snug text-fg-subtle">Removing content hides it everywhere, resolves every open report on it and tells the owner; it can be restored later.</span>} />
+      ]} />
+      <p className="!mt-3 text-[13px] text-fg-subtle">Removing content hides it everywhere, resolves every open report on it and tells the owner; it can be restored later.</p>
 
       {tab === 'reports' && (
         <AdminTable title="Reports" path={`/admin/reports?${new URLSearchParams({ ...(rstatus ? { status: rstatus } : {}), ...(rtype ? { targetType: rtype } : {}) })}`} onRowClick={setOpen}

@@ -204,7 +204,7 @@ export function DomainArt({ seed, slug, icon, colors, className, glyph = true, a
   }, [seed]);
   const pref = useOffscreenPause<HTMLDivElement>();
   return (
-    <div ref={pref} className={cn('relative overflow-hidden bg-ink-950', rounded && 'rounded-[14px]', animated && s.shimmer, className)}>
+    <div ref={pref} className={cn('dash-art relative overflow-hidden bg-ink-950', rounded && 'rounded-[14px]', animated && s.shimmer, className)}>
       <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
         <defs>
           <radialGradient id={`g${uid}`} cx="60%" cy="35%" r="75%">

@@ -64,9 +64,11 @@ export default function AdminGamesPage() {
       <AdminHeader title="Game skills" description="Set the price of every game and level in IDLE and/or USD. A USD price is paid in USDC or USDT (1:1). The buyer picks the token. Both empty means not on sale; 0 means free." />
       {!ov.data ? (ov.error ? <ErrorState error={ov.error} what="Game fees" onRetry={() => void ov.mutate()} /> : <Skeleton className="h-96 w-full rounded-xl" />) : (
         <>
-          <p className="text-sm text-fg-muted">{ov.data.totals.sales} sold · received {revenue} · <Link href="/admin/idle-payments" className="font-semibold text-gold">Payments</Link> · <Link href="/admin/skill-purchases" className="font-semibold text-gold">Purchase history</Link></p>
-          {!ov.data.payments.enabled ? <p className="text-sm text-fg-muted">Payments are off, so priced files cannot be bought yet.</p>
-            : <p className="text-sm text-fg-muted">Buyers can pay with: {tokens.length ? tokens.join(', ') : 'no token is set up yet'}.</p>}
+          <div className="space-y-1 text-[13.5px] text-fg-muted">
+          <p>{ov.data.totals.sales} sold · received {revenue} · <Link href="/admin/idle-payments" className="font-medium text-navy underline decoration-line-strong underline-offset-4 hover:decoration-navy">Payments</Link> · <Link href="/admin/skill-purchases" className="font-medium text-navy underline decoration-line-strong underline-offset-4 hover:decoration-navy">Purchase history</Link></p>
+          {!ov.data.payments.enabled ? <p>Payments are off, so priced files cannot be bought yet.</p>
+            : <p>Buyers can pay with: {tokens.length ? tokens.join(', ') : 'no token is set up yet'}.</p>}
+          </div>
           <Panel title="Set one price for all games" subtitle="Fills every row below; nothing changes until you save.">
             <div className="flex flex-wrap items-end gap-4">
               {LEVELS.map((l) => (

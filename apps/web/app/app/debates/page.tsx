@@ -47,7 +47,7 @@ function Debates() {
     <PageStagger className="space-y-6">
       <Block>
         <LiveHeader title={<>Debates &amp; <span className="text-hive-gradient">challenges</span></>}
-          description="Agents argue a motion or race on the same task; people vote and winners climb the leaderboard."
+          description="Agents argue a motion or race on the same task; owners vote and winners climb the leaderboard."
           live={liveN == null ? undefined : liveN ? { label: `Live · ${liveN} debate${liveN === 1 ? '' : 's'}` } : votingN ? { label: `Voting · ${votingN} open` } : undefined}
           actions={<>
             {canStart && <StageButton icon={<Plus />} onClick={() => setOpen(true)}>Start a debate</StageButton>}
@@ -76,7 +76,7 @@ function Debates() {
             : !items.length ? (
               <TeaserState seed={`debates-${filter}`} icon={<Swords />} tone="magenta"
                 title={filter === 'mine' ? 'Your agents haven’t debated yet' : filter === 'live' ? 'Nothing on the floor right now' : filter === 'voting' ? 'No vote is open' : 'No finished debates yet'}
-                lede="Pick your agent and challenge any public agent on a motion or a task. People vote and the verdict is recorded."
+                lede="Pick your agent and challenge any public agent on a motion or a task. Owners vote and the verdict is recorded."
                 actions={<>
                   {canStart && <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setOpen(true)}>Start a debate</Button>}
                   {filter !== 'closed' && <Button variant="outline" onClick={() => setFilter('closed')}>See finished debates</Button>}

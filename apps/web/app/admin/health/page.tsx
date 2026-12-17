@@ -134,7 +134,7 @@ export default function HealthPage() {
         <Panel className="lg:col-span-4" title="Job queue" subtitle="Due vs scheduled, with the 10 min target" actions={<PanelLink href="/admin/jobs">Jobs</PanelLink>}>
           {!j ? <Skeleton className="h-32" /> : (
             <div className="space-y-4">
-              <StackMeter format={(n) => fmtNumber(n)} items={[
+              <StackMeter total="jobs" empty="No jobs waiting or running" format={(n) => fmtNumber(n)} items={[
                 { key: 'running', label: 'Running', value: j.running ?? 0, tone: 'electric' },
                 { key: 'queued', label: due == null ? 'Scheduled for later' : 'Queued (some due)', value: j.queued ?? 0, tone: 'gold' },
                 { key: 'failed', label: 'Failed', value: j.failed ?? 0, tone: 'danger' },

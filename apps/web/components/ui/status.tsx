@@ -23,7 +23,7 @@ export function StatusChip({ tone = 'neutral', children, live, dot, icon, size =
   uppercase?: boolean; className?: string; title?: string;
 }) {
   return (
-    <span title={title} className={cn('inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border font-medium leading-none',
+    <span title={title} className={cn('hue-chip inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border font-medium leading-none',
       size === 'sm' ? 'h-5 px-2 text-[10.5px]' : 'h-7 px-2.5 text-xs',
       uppercase && 'font-semibold uppercase tracking-[0.12em]', toneChip[tone], className)}>
       {(live || dot) && <LiveDot tone={tone} live={!!live} className={size === 'sm' ? 'h-1.5 w-1.5' : undefined} />}

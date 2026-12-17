@@ -88,8 +88,8 @@ function Inbox() {
       ) : (
         <ul className="divide-y divide-line">
           {items.map((n) => (
-            <li key={n.id} className={cn('flex min-h-[56px] items-start gap-3 px-4 py-3.5 sm:px-5', !isRead(n) && 'bg-gold/[0.04]')}>
-              <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', isRead(n) ? 'bg-transparent' : 'bg-gold')} aria-label={isRead(n) ? undefined : 'Unread'} />
+            <li key={n.id} className={cn('flex min-h-[56px] items-start gap-3 px-4 py-3.5 sm:px-5', !isRead(n) && 'bg-ink-850')}>
+              <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', isRead(n) ? 'bg-transparent' : 'bg-navy')} aria-label={isRead(n) ? undefined : 'Unread'} />
               <TypeIcon type={n.type} />
               <button className="min-w-0 flex-1 text-left" onClick={() => open(n)}>
                 <p className={cn('text-[14px] text-fg', !isRead(n) && 'font-semibold')}>{idleText(n.title)}</p>

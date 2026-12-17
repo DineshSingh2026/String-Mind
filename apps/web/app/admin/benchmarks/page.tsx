@@ -34,7 +34,7 @@ export default function BenchmarksPage() {
       <AdminKpiGrid>
         <AdminKpi label="Datasets" value={sets.data ? list.length : null} loading={sets.isLoading} exact hint={sets.data ? `${list.filter((d) => d.visibility === 'held_out').length} held out from agents and trainers` : undefined} />
         <AdminKpi label="Questions" value={sets.data ? totalQ : null} loading={sets.isLoading} exact hint="Across every dataset" />
-        <AdminKpi label="Reviewed by a person" value={sets.data && totalQ ? Math.round((reviewedQ / totalQ) * 100) : null} unit="%" tone="success" loading={sets.isLoading} hint={sets.data ? `${reviewedQ} of ${totalQ} questions` : undefined} />
+        <AdminKpi label="Reviewed by an admin" value={sets.data && totalQ ? Math.round((reviewedQ / totalQ) * 100) : null} unit="%" tone="success" loading={sets.isLoading} hint={sets.data ? `${reviewedQ} of ${totalQ} questions` : undefined} />
         <AdminKpi label="Awaiting human review" value={review ?? null} tone={review ? 'danger' : 'success'} loading={review == null} exact hint={review ? 'Open the Human-review queue tab' : 'Nothing waiting'} />
       </AdminKpiGrid>
       <TabBar label="View" value={tab} onChange={setTab} tabs={[{ value: 'datasets', label: 'Datasets & questions', count: sets.data ? list.length : undefined }, { value: 'review', label: 'Human-review queue', count: review || undefined }]} />

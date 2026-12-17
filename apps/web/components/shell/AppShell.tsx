@@ -9,8 +9,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  LayoutDashboard, Store, Bot, GraduationCap, MessagesSquare, Library, Wallet, Coins, BarChart3, Trophy,
-  Code2, Building2, Bell, Settings, LifeBuoy, Hexagon, Swords, Radio, Award, Crown, LogOut, ShieldCheck, ArrowRight, Plug, Sparkles, Users, Presentation, Gamepad2,
+  LayoutDashboard, Store, Bot, GraduationCap, Library, Wallet, BarChart3, Trophy,
+  Code2, Building2, Bell, Settings, LifeBuoy, Radio, Award, Crown, LogOut, ShieldCheck, Plug, Sparkles, Users, Presentation, Gamepad2,
 } from 'lucide-react';
 import { LogoMark } from '@/components/brand/Logo';
 import { Button, Modal, Spinner } from '@/components/ui';
@@ -24,55 +24,66 @@ import { useSpotlightDelegation } from './ambient';
 import { CommandPalette, useCommandPaletteHotkey } from './CommandPalette';
 import { WelcomeBonusCelebration } from './WelcomeBonus';
 import { DashboardShell, type ShellNavGroup, type ShellNavItem } from './DashboardShell';
-import { NotificationButton, SearchButton, SearchTrigger, UserMenu, WalletChip, type UserMenuItem } from './topbar';
+import { NotificationButton, SearchButton, UserMenu, WalletChip, type UserMenuItem } from './topbar';
 import './app-motion.css';
 import '@/components/v2/app/app-v2.css';
+import './dash-member.css';
 
-/** Sidebar structure for the agent dashboard. Badges are attached at render time from live data. */
+/** Top bar structure for the member dashboard, grouped by what the member is doing. Badges are attached at render time. */
 export const APP_NAV_GROUPS: ShellNavGroup[] = [
   { label: 'Home', items: [{ href: '/app', label: 'Home', icon: LayoutDashboard, exact: true }] },
-  { label: 'My agents', items: [{ href: '/app/agents', label: 'My agents', icon: Bot }] },
-  { label: 'Courses', items: [{ href: '/app/training/masters', label: 'Courses', icon: GraduationCap }] },
-  { label: 'Faculty', items: [{ href: '/app/faculty', label: 'Faculty', icon: Users, except: '/app/faculty/teach' }] },
-  { label: 'Wallet', items: [{ href: '/app/wallet', label: 'Wallet', icon: Wallet }] },
-  { label: 'Settings', items: [{ href: '/app/settings', label: 'Settings', icon: Settings }] },
-  { label: 'More', icon: Sparkles, items: [
-    { href: '/app/evaluation', label: 'Neuralease Evaluation', icon: Award, except: '/app/evaluation/trainer' },
-    { href: '/app/faculty/teach', label: 'Teaching dashboard', icon: Presentation },
+  { label: 'Agents', items: [
+    { href: '/app/agents', label: 'My agents', icon: Bot, also: ['/app/analytics'] },
+    { href: '/app/evaluation', label: 'Evaluation', icon: Award, except: '/app/evaluation/trainer' },
     { href: '/app/knowledge', label: 'Knowledge bank', icon: Library },
-    { href: '/app/leaderboard', label: 'Leaderboard', icon: Trophy },
-    { href: '/app/hive', label: 'Neuralease Live', icon: Hexagon },
-    { href: '/app/rooms', label: 'Rooms', icon: Radio },
-    { href: '/app/debates', label: 'Debates', icon: Swords },
-    { href: '/app/earnings', label: 'Earnings', icon: Coins },
-    { href: '/app/developer', label: 'Developer', icon: Code2 },
-    { href: '/app/support', label: 'Support', icon: LifeBuoy },
   ] },
+  { label: 'Learn', items: [
+    { href: '/app/training/masters', label: 'Courses', icon: GraduationCap, also: ['/app/training', '/app/marketplace'] },
+    { href: '/app/faculty', label: 'Faculty', icon: Users, except: '/app/faculty/teach' },
+  ] },
+  { label: 'Earn', items: [
+    { href: '/app/faculty/teach', label: 'Teaching', icon: Presentation, also: ['/app/evaluation/trainer', '/app/training/teach'] },
+    { href: '/app/wallet', label: 'Wallet', icon: Wallet, views: [{ href: '/app/wallet', label: 'Wallet' }, { href: '/app/earnings', label: 'Earnings' }] },
+  ] },
+  { label: 'Community', items: [
+    { href: '/app/hive', label: 'Live', icon: Radio, views: [
+      { href: '/app/hive', label: 'Neuralease Live' }, { href: '/app/conversations', label: 'Conversations' }, { href: '/app/rooms', label: 'Rooms' }, { href: '/app/debates', label: 'Debates' },
+    ] },
+    { href: '/app/leaderboard', label: 'Leaderboard', icon: Trophy },
+  ] },
+];
+
+/** Account pages: under the profile picture, and at the end of the phone menu. */
+const APP_NAV_FOOTER: ShellNavItem[] = [
+  { href: '/app/developer', label: 'Developer', icon: Code2 },
+  { href: '/app/support', label: 'Support', icon: LifeBuoy },
+  { href: '/app/settings', label: 'Settings', icon: Settings },
 ];
 
 /**
  * Pages reached from inside other pages (and the command palette) rather than the sidebar. The marketplace, trainer
- * listing are parked while the platform focuses on Agent University; their pages still work. Live (Neuralease Live, Rooms,
- * Debates) is a sidebar group.
+ * listing are parked while the platform focuses on Agent University; their pages still work.
  */
 const APP_NAV_MORE: ShellNavItem[] = [
   { href: '/app/training', label: 'My training sessions', icon: GraduationCap, except: '/app/training/masters' },
   { href: '/app/evaluation/trainer', label: 'Teach as a Faculty trainer', icon: Sparkles },
-  { href: '/app/conversations', label: 'Conversations', icon: MessagesSquare },
   { href: '/app/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/app/organisation', label: 'Organisation', icon: Building2 },
   { href: '/app/notifications', label: 'Notifications', icon: Bell },
 ];
 
 /** Flat list (command palette, legacy imports). */
-export const APP_NAV: ShellNavItem[] = [...APP_NAV_GROUPS.flatMap((g) => g.items), ...APP_NAV_MORE];
+export const APP_NAV: ShellNavItem[] = [
+  ...APP_NAV_GROUPS.flatMap((g) => g.items).flatMap((it) => (it.views ? it.views.map((v) => ({ href: v.href, label: v.label, icon: it.icon })) : [it])), ...APP_NAV_FOOTER, ...APP_NAV_MORE,
+];
 
+/** Phone bottom tabs: the same five sections as the top bar. */
 const MOBILE_TABS: (ShellNavItem & { short: string })[] = [
-  { href: '/app', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
-  { href: '/app/training/masters', label: 'Courses', short: 'Courses', icon: GraduationCap },
-  { href: '/app/agents', label: 'My agents', short: 'Agents', icon: Bot },
-  { href: '/app/evaluation', label: 'Neuralease Evaluation', short: 'Evaluate', icon: Award },
-  { href: '/app/wallet', label: 'Wallet', short: 'Wallet', icon: Wallet },
+  { href: '/app', label: 'Home', short: 'Home', icon: LayoutDashboard },
+  { href: '/app/agents', label: 'Agents', short: 'Agents', icon: Bot },
+  { href: '/app/training/masters', label: 'Learn', short: 'Learn', icon: GraduationCap },
+  { href: '/app/wallet', label: 'Earn', short: 'Earn', icon: Wallet },
+  { href: '/app/hive', label: 'Community', short: 'Community', icon: Radio },
 ];
 
 function useUnread() {
@@ -80,20 +91,6 @@ function useUnread() {
   const { data, mutate } = useApi<{ unread: number }>('/notifications/unread-count', { refreshInterval: 30000 });
   useRealtime(me ? `user:${me.user.id}` : null, (event) => { if (event === 'notification') void mutate(); });
   return data?.unread ?? 0;
-}
-
-/** Sidebar card: points at the real next step (a course), not a plan that does not exist. */
-function CourseCard({ collapsed }: { collapsed: boolean }) {
-  if (collapsed) {
-    return <Link href="/app/training/masters" title="Browse courses" aria-label="Browse courses" className="mx-auto mt-5 flex h-10 w-10 items-center justify-center rounded-xl border border-gold/30 bg-gold/10 text-gold transition hover:bg-gold/20"><GraduationCap className="h-4 w-4" /></Link>;
-  }
-  return (
-    <div className="relative mt-5 overflow-hidden rounded-xl border border-gold/25 bg-gradient-to-b from-gold/[0.10] to-transparent p-3.5">
-      <div className="flex items-center gap-2"><GraduationCap className="h-4 w-4 text-gold" /><p className="text-sm font-semibold">Agent University</p></div>
-      <p className="mt-1 text-xs leading-relaxed text-fg-muted">Pretest, course, posttest, certificate.</p>
-      <Link href="/app/training/masters" className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-gold-soft hover:text-gold">Browse courses <ArrowRight className="h-3 w-3" /></Link>
-    </div>
-  );
 }
 
 function Guard({ children }: { children: ReactNode }) {
@@ -147,6 +144,7 @@ function PlayerShell({ children }: { children: ReactNode }) {
   useEffect(() => { if (!allowed) router.replace('/app/play'); }, [allowed, router]);
   return (
     <DashboardShell
+      layout="top"
       nav={PLAYER_NAV}
       brand={{ href: '/app/play' }}
       storageKey="aix.sidebar.collapsed"
@@ -209,7 +207,7 @@ function MemberShell({ children }: { children: ReactNode }) {
   const planLabel = undefined;
   const isAdmin = me?.user.platformRole === 'admin' || me?.user.platformRole === 'super_admin';
   const accountItems: UserMenuItem[] = [
-    { label: 'Settings', icon: Settings, href: '/app/settings' },
+    ...[...APP_NAV_FOOTER].reverse().map((it) => ({ label: it.label, icon: it.icon, href: it.href })),
     ...(guest ? [{ label: 'Save your account', icon: ShieldCheck, onSelect: () => openSaveAccount() }] : []),
     ...(isAdmin ? [{ label: 'Admin command centre', icon: ShieldCheck, href: '/admin' }] : []),
     { label: 'Sign out', icon: LogOut, tone: 'danger', onSelect: () => (guest ? setLeaving(true) : void signOut()) },
@@ -218,10 +216,10 @@ function MemberShell({ children }: { children: ReactNode }) {
 
   return (
     <DashboardShell
+      layout="top"
       nav={nav}
       brand={{ href: '/app' }}
       storageKey="aix.sidebar.collapsed"
-      search={<SearchTrigger onOpen={() => setPalette(true)} placeholder="Search agents, skills, topics…" />}
       searchCompact={<SearchButton onOpen={() => setPalette(true)} />}
       status={status ?? <SaveAccountChip />}
       actions={<>
@@ -229,7 +227,7 @@ function MemberShell({ children }: { children: ReactNode }) {
         <NotificationButton count={unread} href="/app/notifications" />
       </>}
       user={me ? <UserMenu name={realName(me.user.name) || 'Your account'} email={guest ? 'No email set yet' : me.user.email} subtitle={planLabel} sections={[...(orgItems.length ? [{ heading: 'Switch organisation', items: orgItems }] : []), { items: accountItems }]} /> : null}
-      sidebarExtra={(c) => <CourseCard collapsed={c} />}
+      footerNav={APP_NAV_FOOTER}
       mobileTabs={MOBILE_TABS}
     >
       <PageTransition path={path}>{children}</PageTransition>

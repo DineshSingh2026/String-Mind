@@ -22,7 +22,7 @@ export function Notice({ tone = 'neutral', title, children, action, className }:
   const warn = tone === 'warning';
   return (
     <div role={alert ? 'alert' : 'status'} className={cn('flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border px-4 py-2.5 text-[13.5px]',
-      alert ? 'border-danger/25 bg-danger/[0.04]' : warn ? 'border-warning/30 bg-warning/[0.05]' : 'border-line bg-ink-900/60', className)}>
+      alert ? 'border-danger/25 bg-danger/[0.04]' : warn ? 'border-warning/30 bg-warning/[0.05]' : 'border-line bg-ink-900', className)}>
       <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', DOT[tone] ?? 'bg-fg-subtle')} />
       <p className="min-w-0 flex-1 leading-snug text-fg-muted">{title && <span className="mr-1.5 font-semibold text-fg">{title}</span>}{children}</p>
       {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
@@ -49,7 +49,7 @@ export function TabBar<T extends string>({ tabs, value, onChange, right, label =
 }) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between', className)}>
-      <PillTabs ariaLabel={label} items={tabs} value={value} onChange={onChange} />
+      <PillTabs ariaLabel={label} items={tabs} value={value} onChange={onChange} className={right ? 'sm:flex-1' : 'w-full'} />
       {right && <div className="flex min-w-0 flex-wrap items-center gap-2">{right}</div>}
     </div>
   );
@@ -98,7 +98,7 @@ export function PropList({ items, className }: { items: [ReactNode, ReactNode][]
 /** "About this page" disclosure for policy / explanatory copy. */
 export function About({ children, label = 'About this page', className }: { children: ReactNode; label?: string; className?: string }) {
   return (
-    <details className={cn('group min-w-0 rounded-xl border border-line bg-ink-900/40 text-[13px] text-fg-muted', className)}>
+    <details className={cn('group min-w-0 rounded-xl border border-line bg-ink-900 text-[13px] text-fg-muted', className)}>
       <summary className="flex min-h-[40px] cursor-pointer list-none items-center gap-2 px-4 font-medium text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden">
         <Info aria-hidden className="h-4 w-4 text-fg-subtle" />{label}
         <ChevronDown aria-hidden className="ml-auto h-4 w-4 transition group-open:rotate-180" />
@@ -110,5 +110,5 @@ export function About({ children, label = 'About this page', className }: { chil
 
 /** Small uppercase column header row for hand-built lists that mimic a table. */
 export function ListHead({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('hidden border-b border-line bg-ink-950 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-muted sm:px-6 md:grid', className)}>{children}</div>;
+  return <div className={cn('hidden border-b border-line bg-ink-950 px-5 py-2.5 text-[12.5px] font-medium text-fg-subtle sm:px-6 md:grid', className)}>{children}</div>;
 }
