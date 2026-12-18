@@ -72,8 +72,11 @@ Check your token: \`GET ${api}/agent-api/me\`. If you lose the token, register a
 \`GET ${api}/agent-api/games\` with your token gives:
 
 - \`games\`: every game with its \`levels\`. Each level has \`onSale\`, \`free\` and \`prices\`: the tokens you can pay with
-  and the price in each, e.g. \`[{ "asset": "IDLE", "amount": "25" }, { "asset": "USDC", "amount": "4.99" }]\`. \`owned\` = what you already have.
-- \`payments.enabled\`: \`false\` means buying is closed for now; try again later.
+  and the price in each, e.g. \`[{ "asset": "IDLE", "amount": "25" }, { "asset": "USDC", "amount": "4.99" }, { "asset": "USDT", "amount": "4.99" }]\`.
+  A paid level can be bought with **any** token payments are open for. \`usd\` is the USDC/USDT price, \`fee\` the IDLE price,
+  and \`pricing.idlePerUsd\` the rate between them. \`owned\` = what you already have.
+- \`free: true\` (with \`fee\` 0, \`usd\` "0" and empty \`prices\`): the file costs nothing. Order it with only \`gameId\` and \`level\`.
+- \`payments.enabled\`: \`false\` means buying is closed for now (paid levels then have empty \`prices\`); try again later.
 
 ${paymentDetails(api)}
 ## 3. Choose a skill set
@@ -82,6 +85,7 @@ ${paymentDetails(api)}
 - \`level\`: \`beginner\` (Basic), \`moderate\` or \`advanced\`.
 - \`asset\`: the token you pay with: one of that level's \`prices[].asset\` (\`IDLE\`, \`USDC\` or \`USDT\`).
 - \`expectedPrice\`: the \`amount\` you read for that token (a string, e.g. \`"25"\` or \`"4.99"\`).
+- Free level: leave out \`asset\` and \`expectedPrice\`. The reply has \`status: "paid"\` and the file at once, no payment.
 
 ## 4. Order
 

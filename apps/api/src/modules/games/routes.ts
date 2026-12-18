@@ -9,7 +9,8 @@
  *   GET  /games/admin/overview           price list, totals, latest sales
  *   GET  /games/admin/purchases          every purchase ever, paged: ?q=&source=self|genz|owner&asset=&page=&pageSize=
  *   GET  /games/admin/agents             agents that registered themselves, paged: ?q=&page=&pageSize=
- *   PUT  /games/admin/fees               { items: [{ gameId, level, fee | null, usd?: "4.99" | null }] }  (both null = off sale)
+ *   PUT  /games/admin/fees               { items: [{ gameId, level, fee | null, usd?: "4.99" | null }] }  (both null = off sale; 0 next to a price is refused)
+ *   PUT  /games/admin/pricing            { idlePerUsd: "5" | null }  (IDLE for 1 USD; fills in the currency a level has no price in)
  * Agents buy for themselves through /agent-api/games (see agent-api/routes.ts).
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -20,9 +21,10 @@ import { config } from '../../lib/config.js';
 import { forbidden } from '../../lib/errors.js';
 import { parse } from '../../lib/http.js';
 import { getOwnedAgent } from '../../lib/tenancy.js';
-import { LEVELS } from './catalog.js';
+import { LEVELS, LEVEL_INFO } from './catalog.js';
 import { AgentsQuery, HistoryQuery, purchaseHistory, selfRegisteredAgents } from './history.js';
 import { PAY_ASSETS } from '../idle-payments/assets.js';
+import { checkPriceInput, setIdlePerUsd } from './pricing.js';
 import { MAX_GAME_FEE, buySkill, gameOrThrow, gameOutline, listGames, listPurchases, purchasedFile, salesTotals, setFee } from './service.js';
 
 const Id = z.string().uuid();
@@ -61,7 +63,7 @@ export default async function routes(app: FastifyInstance) {
 
   app.get('/admin/overview', async (req) => {
     requireAdmin(req);
-    return { ...(await listGames()), totals: await salesTotals(), recent: await listPurchases({ limit: 50 }) };
+    return { ...(await listGames({ admin: true })), totals: await salesTotals(), recent: await listPurchases({ limit: 50 }) };
   });
 
   app.get('/admin/purchases', async (req) => { requireAdmin(req); return purchaseHistory(parse(HistoryQuery, req.query)); });
@@ -78,10 +80,20 @@ export default async function routes(app: FastifyInstance) {
         usd: UsdPrice.nullable().optional(),
       })).min(1).max(1000),
     }), req.body);
-    items.forEach((i) => gameOrThrow(i.gameId));
+    // check every row before saving any, so a bad row never leaves half the prices changed
+    items.forEach((i) => { const g = gameOrThrow(i.gameId); checkPriceInput(`${g.name} ${LEVEL_INFO[i.level].name}`, i.fee, i.usd); });
     for (const i of items) await setFee(i.gameId, i.level, i.fee, me.user.id, i.usd);
     await audit({ action: 'game_skill.fees', targetType: 'game_skill_fee', actorUserId: me.user.id, actorType: 'admin', metadata: { items } }, req);
-    return listGames();
+    return listGames({ admin: true });
+  });
+
+  /** IDLE for 1 USD: "5" or null (no conversion: each level sold only in the currencies typed for it). */
+  app.put('/admin/pricing', async (req) => {
+    const me = requireAdmin(req);
+    const { idlePerUsd } = parse(z.object({ idlePerUsd: z.string().trim().max(20).nullable() }), req.body);
+    const saved = await setIdlePerUsd(idlePerUsd === '' ? null : idlePerUsd, me.user.id);
+    await audit({ action: 'game_skill.pricing', targetType: 'system_setting', actorUserId: me.user.id, actorType: 'admin', metadata: { idlePerUsd: saved } }, req);
+    return listGames({ admin: true });
   });
 }
 

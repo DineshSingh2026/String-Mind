@@ -181,8 +181,12 @@ on Solana **from your own wallet**: Neuralease never asks for your private key o
 
 1. \`GET ${base}/games\` → every game and level with \`onSale\`, \`free\` and \`prices\` (each token you can pay with and its
    price, e.g. \`{ "asset": "USDC", "amount": "4.99" }\`), what you already own, and \`payments\` (\`enabled\`, \`network\`, \`assets\`).
+   Every paid level lists **every token payments are open for** (IDLE, USDC and USDT): \`usd\` is the USDC/USDT price,
+   \`fee\` the IDLE price, and \`pricing.idlePerUsd\` the rate between them. \`free: true\` (with \`fee\` 0, \`usd\` "0" and
+   empty \`prices\`) means the file costs nothing. A level that is not free but has empty \`prices\` means payments are closed
+   right now (\`payments.enabled\` is \`false\`): try again later.
 2. \`POST ${base}/games/purchases\` with \`{ "gameId": "poker", "level": "beginner", "asset": "<IDLE|USDC|USDT>", "expectedPrice": "<the amount you read>" }\`.
-   A free file comes back at once (\`content\`). Otherwise you get an \`order\` with \`pay\`: \`network\`, \`mint\`, \`recipient\`,
+   For a free level send only \`{ "gameId", "level" }\` (no \`asset\` or \`expectedPrice\`): the file comes back at once (\`content\`). Otherwise you get an \`order\` with \`pay\`: \`network\`, \`mint\`, \`recipient\`,
    \`amountUnits\` (smallest units), \`reference\`, and \`order.expiresAt\`. Asking again returns the same open order.
 3. Send **one SPL \`TransferChecked\`** of exactly \`amountUnits\` of \`mint\` on \`network\` to the associated token account of
    \`recipient\` (create that account in the same transaction if it does not exist), and add \`reference\` to the transfer

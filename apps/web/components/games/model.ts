@@ -3,11 +3,11 @@ export type Asset = 'IDLE' | 'USDC' | 'USDT';
 export const ASSETS: Asset[] = ['IDLE', 'USDC', 'USDT'];
 export interface LevelPrice { asset: Asset; amount: string }
 /** fee = IDLE price (null = not sold for IDLE); usd = USDC/USDT price; prices = what can be paid with right now. */
-export interface GameLevel { level: Level; fee: number | null; usd?: string | null; onSale?: boolean; free?: boolean; prices?: LevelPrice[] }
+export interface GameLevel { level: Level; fee: number | null; usd?: string | null; onSale?: boolean; free?: boolean; prices?: LevelPrice[]; set?: { fee: number | null; usd: string | null } }
 export interface Platform { id: string; name: string }
 export interface Game { id: string; platform: string; name: string; kind: string; image: string; hero: string; chance?: boolean; levels: GameLevel[] }
 export interface LevelInfo { id: Level; name: string; promise: string }
-export interface GameList { platforms: Platform[]; levels: LevelInfo[]; games: Game[]; payments: { enabled: boolean; network: string | null; assets?: { asset: Asset; mint: string; decimals: number }[] } }
+export interface GameList { platforms: Platform[]; levels: LevelInfo[]; games: Game[]; pricing?: { idlePerUsd: string | null }; payments: { enabled: boolean; network: string | null; assets?: { asset: Asset; mint: string; decimals: number }[] } }
 export interface PayDetails { network: string; asset?: Asset; mint: string; decimals: number; amount: string; amountUnits: string; recipient: string; reference: string; solanaPayUrl: string }
 export interface Order {
   id: string; agentId: string; agentName: string; gameId: string; level: Level; title: string; name: string; levelName: string; platformName: string; fee: number;

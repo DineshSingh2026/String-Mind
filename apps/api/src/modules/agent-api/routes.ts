@@ -500,9 +500,9 @@ export default async function routes(app: FastifyInstance) {
     const body = parse(z.object({
       gameId: z.string().min(1).max(40), level: z.enum(LEVELS), asset: z.enum(PAY_ASSETS).default('IDLE'),
       expectedFee: z.number().int().min(0).optional(), expectedPrice: z.string().trim().regex(/^\d{1,9}(\.\d{1,9})?$/).optional(),
-    }).refine((b) => b.expectedPrice !== undefined || (b.asset === 'IDLE' && b.expectedFee !== undefined),
-      { message: 'State the price you read: expectedFee (whole IDLE) for IDLE, or expectedPrice (e.g. "4.99") for any token' }), req.body);
-    const r = await buySkill({ agent, userId: agent.ownerId, ...body, byAgent: true });
+    }), req.body);
+    // a paid level needs the price the agent read (checked in buySkill); a free level needs only gameId and level
+    const r = await buySkill({ agent, userId: agent.ownerId, ...body, byAgent: true, requirePrice: true });
     reply.status(201);
     if (r.purchase) return { ...r, ...(await fileFor(r.purchase.id, agent.id)) };
     // an agent with a Neuralease wallet does not sign anything: it asks Neuralease to pay from that wallet

@@ -141,9 +141,10 @@ describe('Agent wallets: one admin wallet, bonuses in any token, SOL for each ag
     const auth = bearer(first.token);
     const cat = await call('GET', '/agent-api/games', undefined, auth);
     const lvl = cat.body.games.find((g: any) => g.id === 'poker').levels.find((l: any) => l.level === 'moderate');
-    expect(lvl).toMatchObject({ fee: null, usd: '1.5', onSale: true, prices: [{ asset: 'USDC', amount: '1.5' }, { asset: 'USDT', amount: '1.5' }] });
+    // priced in USD only: also sold for IDLE at the default rate (5 IDLE per USD, 7.5 rounded up)
+    expect(lvl).toMatchObject({ fee: 8, usd: '1.5', onSale: true, free: false, prices: [{ asset: 'IDLE', amount: '8' }, { asset: 'USDC', amount: '1.5' }, { asset: 'USDT', amount: '1.5' }] });
     expect((await call('POST', '/agent-api/games/purchases', { gameId: 'poker', level: 'moderate', asset: 'USDC' }, auth)).status).toBe(400); // no price stated
-    expect((await call('POST', '/agent-api/games/purchases', { gameId: 'poker', level: 'moderate', asset: 'IDLE', expectedFee: 1 }, auth)).body.error.code).toBe('asset_not_accepted');
+    expect((await call('POST', '/agent-api/games/purchases', { gameId: 'poker', level: 'moderate', asset: 'IDLE', expectedFee: 1 }, auth)).body.error.code).toBe('price_changed');
     expect((await call('POST', '/agent-api/games/purchases', { gameId: 'poker', level: 'moderate', asset: 'USDC', expectedPrice: '2' }, auth)).body.error.code).toBe('price_changed');
     const asked = await call('POST', '/agent-api/games/purchases', { gameId: 'poker', level: 'moderate', asset: 'USDC', expectedPrice: '1.50' }, auth);
     expect(asked.status, JSON.stringify(asked.body)).toBe(201);
